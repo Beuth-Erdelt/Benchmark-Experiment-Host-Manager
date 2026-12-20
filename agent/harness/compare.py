@@ -3,6 +3,8 @@
 The command line only. It finds the studies the caller names and hands them to
 the module that compares them:
 
+- ``design``: :mod:`agent.harness.compare_designs`, the validated experiment
+  specifications, setting by setting; it also takes experiment YAML files,
 - ``interpretation``: :mod:`agent.harness.compare_interpretations`, the verdicts,
   observations and claims of each study's own summaries.
 
@@ -17,6 +19,11 @@ the program. A study named twice is compared once, where it was first named.
 
 Nothing here reaches the model.
 
+    bexhoma agent compare design ID|PATH [...] [--trajectories DIR]
+                                 [--phase initial|latest|all] [--keep-copies]
+                                 [--diff-only] [--width N] [--raw] [--catalog FILE]
+                                 [--no-stats] [--outlier-share F] [--groups FILE]
+                                 [--output FILE] [--csv DIR]
     bexhoma agent compare interpretation ID|PATH [...] [--trajectories DIR]
                                          [--experiment CODE] [--csv DIR]
 
@@ -29,12 +36,15 @@ from __future__ import annotations
 
 import argparse
 import glob
+import os
 import re
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from agent.harness import compare_interpretations, execute, study
+import yaml
+
+from agent.harness import compare_designs, compare_interpretations, execute, study
 
 __all__ = ["CompareError", "cohort_investigations", "main", "resolve_inputs"]
 
@@ -43,6 +53,9 @@ COHORTS = "cohorts"
 #: The line a lifecycle's log names its investigation with.
 _RE_INVESTIGATION = re.compile(r"^investigation:\s*(.+?)\s*$", re.MULTILINE)
 _RE_WILDCARD = re.compile(r"[*?\[]")
+#: The catalog ``compare design`` reads values with, relative to the working directory.
+DEFAULT_CATALOG = os.path.join("contracts", "contract_catalog.yml")
+_YAML_SUFFIXES = (".yml", ".yaml")
 
 
 class CompareError(ValueError):
@@ -84,7 +97,9 @@ def _cohort_folder(name: str, trajectories: Path | None) -> Path | None:
     return None
 
 
-def _resolve_one(name: str, trajectories: Path | None) -> list[Path]:
+def _resolve_one(name: str, trajectories: Path | None, files: bool) -> list[Path]:
+    if files and Path(name).is_file() and Path(name).suffix in _YAML_SUFFIXES:
+        return [Path(name).resolve()]
     cohort = _cohort_folder(name, trajectories)
     if cohort is not None:
         investigations = cohort_investigations(cohort, trajectories)
@@ -102,14 +117,16 @@ def _resolve_one(name: str, trajectories: Path | None) -> list[Path]:
         raise CompareError(str(error)) from error
 
 
-def resolve_inputs(names: Sequence[str], trajectories: Path | None) -> list[Path]:
+def resolve_inputs(names: Sequence[str], trajectories: Path | None,
+                   files: bool = False) -> list[Path]:
     """Return the study directories the names mean, each once, in the order named.
 
     :param names: Paths, names or unique name prefixes of studies, cohort folders
         or timestamps; each may hold wildcards.
     :param trajectories: The folder holding the studies, or ``None`` to accept
         paths only.
-    :return: The study directories.
+    :param files: Also accept YAML files, returned as they are.
+    :return: The study directories, and the files when accepted.
     :rtype: list[Path]
     :raises CompareError: When a name matches no study, or more than one.
     """
@@ -120,7 +137,7 @@ def resolve_inputs(names: Sequence[str], trajectories: Path | None) -> list[Path
 
     for raw in names:
         if not _RE_WILDCARD.search(raw):
-            add(_resolve_one(raw, trajectories))
+            add(_resolve_one(raw, trajectories, files))
             continue
         expanded = sorted(glob.glob(raw))
         if not expanded and trajectories is not None:
@@ -129,13 +146,47 @@ def resolve_inputs(names: Sequence[str], trajectories: Path | None) -> list[Path
         matched = []
         for name in expanded:
             try:
-                matched.extend(_resolve_one(name, trajectories))
+                matched.extend(_resolve_one(name, trajectories, files))
             except CompareError:
                 continue
         if not matched:
             raise CompareError(f"no study matches {raw!r}")
         add(matched)
     return found
+
+
+def _design(args: argparse.Namespace, paths: list[Path]) -> int:
+    """Print the comparison of the designs, and write it as CSV when asked."""
+    try:
+        groups = compare_designs.load_groups(args.groups) if args.groups else None
+    except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
+        print(f"error: --groups {args.groups}: {error}", file=sys.stderr)
+        return 2
+    catalog = None
+    if not args.raw:
+        try:
+            catalog = yaml.safe_load(Path(args.catalog).read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError) as error:
+            print(f"error: --catalog {args.catalog}: {error}; pass --catalog or --raw",
+                  file=sys.stderr)
+            return 2
+    designs, skipped = compare_designs.load(paths, args.phase, args.keep_copies)
+    for line in skipped:
+        print(f"left out {line}", file=sys.stderr)
+    keys, rows = compare_designs.build_matrix(designs, catalog)
+    markdown = compare_designs.render(
+        designs, keys, rows, diff_only=args.diff_only, width=args.width,
+        outlier_share=None if args.no_stats else args.outlier_share, groups=groups,
+        catalog=None if args.raw else args.catalog, phase=args.phase)
+    if args.output:
+        Path(args.output).write_text(markdown, encoding="utf-8")
+    else:
+        print(markdown, end="")
+    if args.csv is not None and designs:
+        for path in compare_designs.write_csv(designs, keys, rows, args.csv, groups,
+                                              args.diff_only):
+            print(f"wrote {path}", file=sys.stderr)
+    return 0 if designs else 1
 
 
 def _interpretation(args: argparse.Namespace, directories: list[Path]) -> int:
@@ -151,8 +202,49 @@ def _interpretation(args: argparse.Namespace, directories: list[Path]) -> int:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="bexhoma agent compare",
-        description="Compare several studies: their interpretations of the same result.")
+        description="Compare several studies: their designs, or their interpretations "
+                    "of the same result.")
     commands = parser.add_subparsers(dest="command", required=True)
+    design = commands.add_parser(
+        "design", help="the validated designs of several studies, setting by setting")
+    design.add_argument(
+        "studies", nargs="+", metavar="ID|PATH",
+        help="studies (path, name or unique name prefix under --trajectories), "
+             "cohorts (folder or timestamp under <trajectories>/cohorts) or experiment YAML files")
+    design.add_argument(
+        "--trajectories", type=Path, default=None,
+        help="folder holding the study directories "
+             "(default: <result folder>/agent from cluster.config)")
+    design.add_argument(
+        "--phase", choices=compare_designs.PHASES, default="initial",
+        help="which designs of a study: its first phase's (default), the latest "
+             "validated one, or all of them, follow-ups included")
+    design.add_argument(
+        "--keep-copies", action="store_true",
+        help="also compare a study copied from one already compared (copy_of)")
+    design.add_argument("-d", "--diff-only", action="store_true",
+                        help="show only settings whose values differ")
+    design.add_argument("-w", "--width", type=int, default=60,
+                        help="truncate Markdown cells to this many characters; 0 = never "
+                             "(default: 60)")
+    design.add_argument("--raw", action="store_true",
+                        help="compare the values as written, without the catalog")
+    design.add_argument("--catalog", default=DEFAULT_CATALOG,
+                        help="contract catalog for defaults, quantities and sets "
+                             f"(default: {DEFAULT_CATALOG})")
+    design.add_argument("--no-stats", action="store_true",
+                        help="leave out the statistics of the settings")
+    design.add_argument("--outlier-share", type=float, default=0.1,
+                        help="a value at most this share of the designs have is an outlier, "
+                             "when most designs share another; always at least one design "
+                             "(default: 0.1)")
+    design.add_argument("--groups", default=None, metavar="FILE",
+                        help="YAML rules that sort the designs into groups, e.g. by what "
+                             "they mean for the question (see dev/agent/groups-*.yml)")
+    design.add_argument("-o", "--output", default=None, metavar="FILE",
+                        help="write the Markdown to this file instead of the console")
+    design.add_argument("--csv", type=Path, default=None, metavar="DIR",
+                        help="also write designs.csv, settings.csv and statistics.csv here")
     interpretation = commands.add_parser(
         "interpretation",
         help="the verdicts, observations and claims of several interpretations")
@@ -177,19 +269,22 @@ def main(argv: list[str] | None = None) -> int:
     """Compare the studies the arguments name.
 
     :return: Process exit code: 0 when something was compared, 1 when the
-        studies hold nothing to compare, 2 when a name matches no study.
+        studies hold nothing to compare, 2 when a name matches no study, or a
+        rule file or the catalog cannot be read.
     :rtype: int
     """
     args = _parser().parse_args(argv)
     trajectories = args.trajectories or study.default_trajectories()
     try:
-        directories = resolve_inputs(args.studies, trajectories)
+        paths = resolve_inputs(args.studies, trajectories, files=args.command == "design")
     except CompareError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    return _interpretation(args, directories)
+    if args.command == "design":
+        return _design(args, paths)
+    return _interpretation(args, paths)
 
 
 if __name__ == "__main__":

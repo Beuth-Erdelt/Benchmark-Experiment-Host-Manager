@@ -1,4 +1,4 @@
-# Grouping rules for dev/agent/compare-validated-experiments.py --groups.
+# Grouping rules for bexhoma agent compare design --groups.
 #
 # Study: "Is pg_duckdb faster than PostgreSQL for aggregation under
 # concurrency, and does that depend on how many cores we give it? We have a

@@ -1,34 +1,33 @@
-#!/usr/bin/env python3
-"""
-Compare validated experiment specifications side by side.
+"""Compare designs: the validated experiment specifications of several studies.
 
-Builds a matrix with one row per setting (flattened YAML key path) and one
-column per validated experiment file, e.g. the designs of the replicas of
-``bexhoma agent lifecycle --replicas N --dry-run``.
+``bexhoma agent compare design`` puts the designs side by side, e.g. the
+replicas of ``bexhoma agent lifecycle --replicas N --dry-run``: one row per
+setting (a flattened YAML key path), one column per design. Which studies to
+compare is the command line's business (:mod:`agent.harness.compare`); this
+module takes their directories, or experiment YAML files, and picks the design
+of each:
 
-Each PATH may be
+- ``initial``: the design of the first phase, ``phases/01-design``,
+- ``latest``: the design of the last phase that validated one, a follow-up
+  when an interpretation authored one,
+- ``all``: every validated design, follow-ups included; a column of a later
+  phase is labelled ``<study>/<NN-phase>``.
 
-- an experiment YAML file,
-- a cohort folder (``<trajectories>/cohorts/<id>``): its ``*.log``
-  files name the investigations of that cohort,
-- any other folder: searched recursively for ``validated-experiment.yml``
-  (an investigation folder, or the whole trajectories folder).
+A study copied from another one (``copy_of`` in ``study.yml``, as
+``lifecycle --interpret --replicas N`` makes them) carries that one's design.
+Of the studies that share an origin only the first named is compared, unless
+copies are asked for. When the studies ask different questions (``task.txt``),
+the output says which column asks which.
 
-Run from the repo root, e.g.:
-    python dev/agent/compare-validated-experiments.py D:/data/benchmarks/agent/cohorts/20261215T232446457541
-    python dev/agent/compare-validated-experiments.py D:/data/benchmarks/agent/cohorts/* --diff-only
-    python dev/agent/compare-validated-experiments.py inbox/a.yml inbox/b.yml --csv designs.csv
+The output has four parts, and a fifth with grouping rules:
 
-The output has three parts, and a fourth with ``--groups``:
-
-- **Runs**: for a design inside an investigation, the model, the turns of its
-  phase and the ``validate`` calls, how many were refused and by which check
-  (read from the investigation's ``trajectory.jsonl``); with more than one
-  model also a summary per model.
-- **Groups** (with ``--groups RULES.yml``): each design in the first group of
-  the rules whose conditions it meets, with the conditions that put it there,
-  and per group how many designs each model has and what outcome to expect.
-  The rules belong to a study, not to this script; see
+- **Runs**: per design from a study, the model, the turns of its phase and the
+  ``validate`` calls, how many were refused and by which check, read from the
+  study's trajectory; with more than one model also a summary per model.
+- **Groups** (with rules): each design in the first group of the rules whose
+  conditions it meets, with the conditions that put it there, and per group
+  how many designs each model has and what outcome to expect. The rules belong
+  to a question, not to this module; see
   ``dev/agent/groups-pgduckdb-aggregation.yml``. A condition names a
   ``setting`` as the matrix does (``systems[*]`` matches every system) and one
   operator: ``is``, ``is_not``, ``in``, ``not_in`` (values as the catalog reads
@@ -36,20 +35,21 @@ The output has three parts, and a fourth with ``--groups``:
   ``min_lt``, ``max_ge``, ``max_lt`` (the smallest or largest number among the
   items), ``items_lt``, ``items_ge`` (how many items), or ``written_contains``
   (the cell as written, e.g. ``(override)``).
-- **Settings**: the matrix, one row per setting and one column per file.
-- **Statistics**: per setting, the most common value and how many files have
-  it, the other values with their counts, and the outliers: values that at
-  most ``--outlier-share`` of the files have (at least one file), named with
-  their files and models. A setting without a value most files share lists
-  only how many distinct values it has. With more than one model, each model's
-  most common value is shown too. A count like ``false ×12 (7 unset)`` means
-  7 of the 12 files did not write the setting and get the catalog default.
-  For lists and per-configuration values (``workload.rounds``,
-  ``resources.cpu.request: 8 / 32``), the items column says in how many files
-  each item occurs (``4: 37/40``), as such a setting rarely has a majority.
+- **Settings**: the matrix, one row per setting and one column per design.
+- **Statistics**: per setting, the most common value and how many designs
+  have it, the other values with their counts, and the outliers: values that
+  at most a given share of the designs have (at least one), named with their
+  designs and models. A setting without a value most designs share lists only
+  how many distinct values it has. With more than one model, each model's most
+  common value is shown too. A count like ``false ×12 (7 unset)`` means 7 of
+  the 12 designs did not write the setting and get the catalog default. For
+  lists and per-configuration values (``workload.rounds``,
+  ``resources.cpu.request: 8 / 32``), the items column says in how many
+  designs each item occurs (``4: 37/40``), as such a setting rarely has a
+  majority.
 
 Cells show the values as written. Whether a row differs is decided on the
-values as the catalog reads them (``--raw`` turns this off):
+values as the catalog reads them, unless no catalog is given:
 
 - an unset field counts as its catalog default, and ``null`` as unset, so
   ``mode: run`` next to no ``mode`` is no difference; the row then names the
@@ -66,7 +66,7 @@ With the catalog, each system also gets one row per knob its profile or
 the run is given, as Bexhoma resolves it -- profile ``knobs:``, ``derive:``
 evaluated against each configuration's limits, then ``override:`` -- with its
 source. A knob that takes different values across configurations shows one
-per configuration (``8 / 64 (derive)``); a file that does not set the knob
+per configuration (``8 / 64 (derive)``); a design that does not set the knob
 counts as the catalog's default for it. Such a row names ``override`` as its
 source, so the raw ``override.<knob>`` row is left out.
 
@@ -77,42 +77,48 @@ Rows are normalized so that one setting is one row:
   reads like a ``memory:`` mapping,
 - with the catalog, ``loading.post_load`` and ``systems[X].post_load`` become
   the post_load each system resolves to (``systems[X].post_load.indexes``),
-- a setting with the same values for every system in every file is shown once
-  as ``systems[*]``,
-- a setting only some files have stays next to its neighbours; cohort columns
-  are in investigation-id order.
+- a setting with the same values for every system in every design is shown
+  once as ``systems[*]``,
+- a setting only some designs have stays next to its neighbours.
 
 In the Markdown table ``null`` shows as ``–``, like an unset field.
-"""
 
+Nothing here reaches the model.
+
+    bexhoma agent compare design ID|PATH [...] [--phase initial|latest|all] [--groups RULES]
+
+Authors: Patrick K. Erdelt
+Copyright (C) 2026 Patrick K. Erdelt
+SPDX-License-Identifier: AGPL-3.0-or-later
+See LICENSE for details.
+"""
 from __future__ import annotations
 
-import argparse
 import csv
-import glob
-import json
 import re
 import statistics
 import sys
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
 import yaml
 
-# The working tree, not an installed copy, decides how the catalog is read.
-REPO_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO_ROOT))
+from agent.harness import study as study_record, trajectory, validation
+from bexhoma import spec, spec_argv
 
-from agent.harness import validation  # noqa: E402
-from bexhoma import spec, spec_argv  # noqa: E402
+__all__ = ["PHASES", "Design", "Group", "Row", "Run", "assign_groups", "build_matrix",
+           "load", "load_groups", "read_run", "render", "write_csv"]
 
 VALIDATED_NAME = "validated-experiment.yml"
+#: Which designs of a study to compare (see the module docstring).
+PHASES = ("initial", "latest", "all")
 MISSING = "–"
 ITEM_SEPARATOR = " / "
-DEFAULT_CATALOG = REPO_ROOT / "contracts" / "contract_catalog.yml"
-_RE_INVESTIGATION = re.compile(r"^investigation:\s*(.+?)\s*$", re.MULTILINE)
+_QUESTION_FILE = "task.txt"
+_QUESTION_WIDTH = 120
 _RE_INDEX = re.compile(r"\[[^\]]*\]")
 _RE_RESOURCE_MEMORY = re.compile(r"^resources\.(memory|storage)\.(request|limit|size)$")
 _RE_RESOURCE_CPU = re.compile(r"^resources\.cpu\.(request|limit)$")
@@ -121,52 +127,6 @@ _RE_KNOB = re.compile(r"^systems\[([^\]]+)\]\.knobs\.(.+)$")
 _RE_SYSTEM = re.compile(r"^systems\[([^\]]+)\](\..+)$")
 _ITEM_WIDTH = 24  # longer "items" are free text, not a list
 _BINARY_UNITS = (("Ti", 1024 ** 4), ("Gi", 1024 ** 3), ("Mi", 1024 ** 2), ("Ki", 1024))
-
-
-# ── Finding the files ─────────────────────────────────────────────────────────
-
-def _cohort_investigations(folder: Path) -> list[Path]:
-    """Return the investigation folders named in a cohort's replica logs."""
-    found: list[Path] = []
-    for log in sorted(folder.glob("*.log")):
-        text = log.read_text(encoding="utf-8", errors="replace")
-        for match in _RE_INVESTIGATION.finditer(text):
-            path = Path(match.group(1))
-            if path not in found:
-                found.append(path)
-    # The logs finish in any order; the investigation ids sort by start time.
-    return sorted(found, key=lambda path: path.name)
-
-
-def find_specifications(paths: list[str]) -> list[Path]:
-    """Expand the command-line paths to a list of specification files."""
-    files: list[Path] = []
-    for raw in paths:
-        # PowerShell does not expand wildcards, so do it here.
-        matches = [Path(p) for p in sorted(glob.glob(raw))] or [Path(raw)]
-        for path in matches:
-            if path.is_file():
-                candidates = [path]
-            elif path.is_dir():
-                folders = _cohort_investigations(path) or [path]
-                candidates = [f for folder in folders
-                              for f in sorted(folder.rglob(VALIDATED_NAME))]
-            else:
-                print(f"warning: {path} does not exist", file=sys.stderr)
-                continue
-            if not candidates:
-                print(f"warning: no {VALIDATED_NAME} below {path}", file=sys.stderr)
-            files.extend(c for c in candidates if c not in files)
-    return files
-
-
-def column_label(path: Path) -> str:
-    """Short column name: the investigation id, plus the phase if not the first."""
-    if path.name == VALIDATED_NAME and path.parent.parent.name == "phases":
-        investigation = path.parent.parent.parent.name
-        phase = path.parent.name
-        return investigation if phase.startswith("01-") else f"{investigation}/{phase}"
-    return path.stem
 
 
 # ── Runs ──────────────────────────────────────────────────────────────────────
@@ -187,35 +147,20 @@ class Run:
         return self.model.split("@")[0].rsplit("/", 1)[-1]
 
 
-def _phase_segment(trajectory: Path, phase_number: int) -> list[dict[str, Any]]:
-    """Return the events of the ``phase_number``-th phase of a trajectory.
+def read_run(study: Path, phase: str) -> Run | None:
+    """Return how the agent arrived at the design of one phase, else ``None``.
 
-    A phase starts at its ``meta`` event; the phases are numbered as the
-    harness numbers the ``phases/NN-<phase>`` folders (``_phase_number`` in
-    ``agent/harness/agent.py``).
+    :param study: The study directory.
+    :param phase: The phase folder's name, ``NN-<phase>``.
+    :return: The run, or ``None`` when the trajectory has no such phase.
+    :rtype: Run | None
     """
-    segments: list[list[dict[str, Any]]] = [[]]
-    for line in trajectory.read_text(encoding="utf-8", errors="replace").splitlines():
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if event.get("type") == "meta" and event.get("phase") in {"design", "interpret"}:
-            segments.append([])
-        segments[-1].append(event)
-    return segments[phase_number] if 0 < phase_number < len(segments) else []
-
-
-def read_run(path: Path) -> Run | None:
-    """Return the run that produced a ``phases/NN-<phase>/`` design, else ``None``."""
-    if path.parent.parent.name != "phases":
-        return None
-    trajectory = path.parent.parent.parent / "trajectory.jsonl"
-    number = path.parent.name.split("-", 1)[0]
-    if not trajectory.is_file() or not number.isdigit():
+    number = phase.split("-", 1)[0]
+    events = trajectory.phase_events(study, int(number)) if number.isdigit() else []
+    if not events:
         return None
     run = Run()
-    for event in _phase_segment(trajectory, int(number)):
+    for event in events:
         kind = event.get("type")
         if kind == "meta":
             run.model = str(event.get("model") or MISSING)
@@ -267,6 +212,103 @@ def runs_markdown(labels: list[str], runs: list[Run | None]) -> list[str]:
                 f" | {sum(r.validations for r in group)} | {sum(r.refused for r in group)}"
                 f" | {', '.join(f'{k} ×{n}' for k, n in reasons.most_common())} |")
     return lines + [""]
+
+
+# ── Designs ───────────────────────────────────────────────────────────────────
+
+@dataclass
+class Design:
+    """One design to compare: its file, its study and phase, and how it came about."""
+
+    label: str
+    path: Path
+    document: dict[str, Any]
+    study: Path | None = None
+    phase: str | None = None
+    run: Run | None = None
+    question: str | None = None
+
+
+def _load(path: Path) -> dict[str, Any]:
+    try:
+        document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError) as error:
+        print(f"warning: {path} is not valid YAML: {error}", file=sys.stderr)
+        return {}
+    return document if isinstance(document, dict) else {}
+
+
+def _question(study: Path) -> str | None:
+    """The question a study asks, whitespace normalised, or ``None`` when unknown."""
+    path = study / _QUESTION_FILE
+    if not path.is_file():
+        return None
+    return " ".join(path.read_text(encoding="utf-8", errors="replace").split()) or None
+
+
+def _origin(study: Path) -> str:
+    """The study whose design a study carries: the one it was copied from, else itself."""
+    record = study_record.load(study) or {}
+    return str(record.get("copy_of") or study.name)
+
+
+def _label(study: Path, phase: str) -> str:
+    return study.name if phase.startswith("01-") else f"{study.name}/{phase}"
+
+
+def _design_phases(study: Path, phase: str) -> list[Path]:
+    """The phase folders of a study whose designs to compare."""
+    folders = [folder for folder in trajectory.phase_directories(study)
+               if (folder / VALIDATED_NAME).is_file()]
+    if phase == "initial":
+        return [folder for folder in folders[:1] if folder.name.startswith("01-")]
+    if phase == "latest":
+        return folders[-1:]
+    return folders
+
+
+def _study_design(study: Path, folder: Path) -> Design:
+    path = folder / VALIDATED_NAME
+    return Design(_label(study, folder.name), path, _load(path), study, folder.name,
+                  read_run(study, folder.name), _question(study))
+
+
+def _file_design(path: Path) -> Design:
+    """A design given as a file; one inside a study's phase folder keeps its study."""
+    if path.name == VALIDATED_NAME and path.parent.parent.name == trajectory.PHASES_DIRECTORY:
+        return _study_design(path.parent.parent.parent, path.parent)
+    return Design(path.stem, path, _load(path))
+
+
+def load(paths: Sequence[Path], phase: str = "initial", keep_copies: bool = False
+         ) -> tuple[list[Design], list[str]]:
+    """Return the designs to compare, in the order given, and what was left out.
+
+    :param paths: Study directories and experiment YAML files.
+    :param phase: ``initial``, ``latest`` or ``all`` (see the module docstring).
+    :param keep_copies: Also compare a study whose origin an earlier study shares.
+    :return: The designs, and one line per study left out and why.
+    :rtype: tuple[list[Design], list[str]]
+    """
+    if phase not in PHASES:
+        raise ValueError(f"phase must be one of {', '.join(PHASES)}, not {phase!r}")
+    designs: list[Design] = []
+    skipped: list[str] = []
+    origins: dict[str, str] = {}
+    for path in paths:
+        if path.is_file():
+            designs.append(_file_design(path))
+            continue
+        origin = _origin(path)
+        if origin in origins and not keep_copies:
+            skipped.append(f"{path.name}: a copy of {origin}, as {origins[origin]} is")
+            continue
+        origins.setdefault(origin, path.name)
+        folders = _design_phases(path, phase)
+        if not folders:
+            skipped.append(f"{path.name}: no validated design (--phase {phase})")
+        designs.extend(_study_design(path, folder) for folder in folders)
+    return designs, skipped
 
 
 # ── Flattening ────────────────────────────────────────────────────────────────
@@ -538,23 +580,17 @@ class Row:
         return len(set(self.effective)) > 1
 
 
-def _load(path: Path) -> dict[str, Any]:
-    try:
-        document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    except yaml.YAMLError as error:
-        print(f"warning: {path} is not valid YAML: {error}", file=sys.stderr)
-        return {}
-    return document if isinstance(document, dict) else {}
-
-
-def build_matrix(files: list[Path], catalog: dict[str, Any] | None
+def build_matrix(designs: Sequence[Design], catalog: dict[str, Any] | None
                  ) -> tuple[list[str], dict[str, Row]]:
     """Return the row keys in order of first appearance and their rows.
 
+    :param designs: From :func:`load`.
     :param catalog: Read values as this catalog does; ``None`` compares the
         values as written.
+    :return: The row keys and the rows, one per setting.
     """
-    documents = [_load(path) for path in files]
+    files = [design.path for design in designs]
+    documents = [design.document for design in designs]
     if catalog:
         documents = [normalize_post_load(document) for document in documents]
     flats = [flatten(document) for document in documents]
@@ -651,19 +687,19 @@ def collapse_systems(keys: list[str], rows: dict[str, Row], systems: list[str]
 
 @dataclass
 class Distribution:
-    """The values of one setting across the files, as the catalog reads them."""
+    """The values of one setting across the designs, as the catalog reads them."""
 
     counts: Counter
     unset: Counter
-    files: dict[str, list[int]]
+    designs: dict[str, list[int]]
 
     @classmethod
     def of(cls, row: Row) -> "Distribution":
-        files: dict[str, list[int]] = {}
+        designs: dict[str, list[int]] = {}
         for index, value in enumerate(row.effective):
-            files.setdefault(value, []).append(index)
+            designs.setdefault(value, []).append(index)
         unset = Counter(e for e, w in zip(row.effective, row.written) if w in (MISSING, "null"))
-        return cls(Counter(row.effective), unset, files)
+        return cls(Counter(row.effective), unset, designs)
 
     def label(self, value: str, width: int = 0) -> str:
         """``value ×count``, with how many of them were not written."""
@@ -672,7 +708,7 @@ class Distribution:
 
 
 def _outlier_limit(total: int, share: float) -> int:
-    """At most this many files may share a value for it to be an outlier."""
+    """At most this many designs may share a value for it to be an outlier."""
     return max(1, int(total * share))
 
 
@@ -680,9 +716,9 @@ def classify(dist: Distribution, total: int, share: float
              ) -> tuple[str | None, list[str], list[str]]:
     """Return the majority value, the other values and the outliers of a setting.
 
-    A value most files have is the majority; without one there are no
+    A value most designs have is the majority; without one there are no
     outliers, only values. An outlier is a value no more than ``share`` of the
-    files have.
+    designs have.
     """
     ranked = [value for value, _ in dist.counts.most_common()]
     majority = ranked[0] if dist.counts[ranked[0]] * 2 > total else None
@@ -704,9 +740,9 @@ def _items(value: str) -> list[str] | None:
 
 
 def item_shares(values: list[str]) -> str:
-    """In how many files each item of a list-valued setting occurs, most common first.
+    """In how many designs each item of a list-valued setting occurs, most common first.
 
-    Only for settings most files give as several short items; a single value
+    Only for settings most designs give as several short items; a single value
     counts as one item.
     """
     split = [_items(value) or [value] for value in values if value != MISSING]
@@ -726,11 +762,11 @@ def statistics_markdown(labels: list[str], runs: list[Run | None], keys: list[st
     per_model = list(dict.fromkeys(models)) if len(set(models)) > 1 else []
     lines = [
         "## Statistics", "",
-        f"Majority: the value more than half of the {total} files have. Outliers: values"
-        f" at most {_outlier_limit(total, share)} file(s) have ({share:.0%}), when there is a"
-        f" majority. Values as the catalog reads them; \"unset\" files get the default.", "",
+        f"Majority: the value more than half of the {total} designs have. Outliers: values"
+        f" at most {_outlier_limit(total, share)} design(s) have ({share:.0%}), when there is a"
+        f" majority. Values as the catalog reads them; \"unset\" designs get the default.", "",
         "Items: for a list (``[4, 8]``) or one value per configuration (``8 / 32``), in how"
-        " many files each item occurs.", "",
+        " many designs each item occurs.", "",
         "| setting | majority | share | other values | outliers | items |"
         + "".join(f" {m} |" for m in per_model),
         "|---|---|---|---|---|---|" + "---|" * len(per_model),
@@ -755,7 +791,7 @@ def statistics_markdown(labels: list[str], runs: list[Run | None], keys: list[st
                 "; ".join(
                     dist.label(v, width) + ": " + ", ".join(
                         labels[i] + (f" ({models[i]})" if per_model else "")
-                        for i in dist.files[v]) for v in outliers),
+                        for i in dist.designs[v]) for v in outliers),
                 item_shares(row.effective) if row.differs else "",
             ]
         for model in per_model:
@@ -766,29 +802,9 @@ def statistics_markdown(labels: list[str], runs: list[Run | None], keys: list[st
                          else _cell(value, width))
         lines.append(f"| {_cell(key, 0)} | " + " | ".join(cells) + " |")
     differing = sum(rows[k].differs for k in keys)
-    lines += ["", f"{len(keys)} settings: {len(keys) - differing} the same in all {total} files,"
+    lines += ["", f"{len(keys)} settings: {len(keys) - differing} the same in all {total} designs,"
               f" {differing} differ."]
     return lines + [""]
-
-
-def write_statistics_csv(target: str, files: list[Path], runs: list[Run | None],
-                         keys: list[str], rows: dict[str, Row], diff_only: bool) -> None:
-    """One line per setting and value: its count, how many unset, and its files."""
-    models = [run.model if run else "" for run in runs]
-    with open(target, "w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(["setting", "value", "count", "share", "unset", "models", "files"])
-        for key in keys:
-            row = rows[key]
-            if diff_only and not row.differs:
-                continue
-            dist = Distribution.of(row)
-            for value, count in dist.counts.most_common():
-                indices = dist.files[value]
-                writer.writerow([key, value, count, round(count / len(files), 4),
-                                 dist.unset[value],
-                                 "; ".join(dict.fromkeys(models[i] for i in indices)),
-                                 "; ".join(str(files[i]) for i in indices)])
 
 
 # ── Groups ────────────────────────────────────────────────────────────────────
@@ -818,7 +834,7 @@ def _rule_value(value: Any) -> str:
     return _scalar(value)
 
 
-def load_groups(path: str) -> list[Group]:
+def load_groups(path: str | Path) -> list[Group]:
     """Read the grouping rules: groups in order, the first that matches wins.
 
     A group with ``any:`` matches when one of its conditions holds, one with
@@ -954,18 +970,54 @@ def _setting(key: str, row: Row) -> str:
     return f"{key} ({row.note})" if row.note else key
 
 
-def to_markdown(files: list[Path], keys: list[str], rows: dict[str, Row],
-                diff_only: bool, width: int, runs: list[Run | None] | None = None,
-                outlier_share: float | None = None,
-                groups: list[Group] | None = None) -> str:
-    """The runs, the groups, the settings matrix and, with ``outlier_share``, the statistics."""
-    labels = [column_label(f) for f in files]
-    runs = runs or [None] * len(files)
+def _questions_markdown(designs: Sequence[Design], width: int) -> list[str]:
+    """Which column asks which question, when the designs answer more than one."""
+    asked: dict[str, list[str]] = {}
+    for design in designs:
+        if design.question is not None:
+            asked.setdefault(design.question, []).append(design.label)
+    if len(asked) < 2:
+        return []
+    lines = [f"The designs answer {len(asked)} different questions; comparing them"
+             " compares the questions as well.", "", "| question | columns |", "|---|---|"]
+    for question, labels in asked.items():
+        lines.append(f"| {_cell(question, width and _QUESTION_WIDTH)} | {', '.join(labels)} |")
+    return lines + [""]
+
+
+def render(designs: Sequence[Design], keys: list[str], rows: dict[str, Row], *,
+           diff_only: bool = False, width: int = 60, outlier_share: float | None = 0.1,
+           groups: list[Group] | None = None, catalog: str | None = None,
+           phase: str = "initial") -> str:
+    """Return the comparison as Markdown.
+
+    :param designs: From :func:`load`.
+    :param keys: From :func:`build_matrix`, as are ``rows``.
+    :param diff_only: Show only the settings that differ.
+    :param width: Truncate cells to this many characters; 0 never does.
+    :param outlier_share: Add the statistics, with this share for outliers;
+        ``None`` leaves them out.
+    :param groups: Grouping rules, from :func:`load_groups`.
+    :param catalog: The catalog the values were read with, for the heading;
+        ``None`` when they were compared as written.
+    :param phase: Which designs of each study were picked, for the heading.
+    :return: The Markdown text.
+    :rtype: str
+    """
+    if not designs:
+        return "# Comparison of 0 designs\n\nNo designs found.\n"
+    labels = [design.label for design in designs]
+    runs = [design.run for design in designs]
     shown = [k for k in keys if not diff_only or rows[k].differs]
-    lines = runs_markdown(labels, runs)
+    reading = f"values as {catalog} reads them" if catalog else "values as written"
+    heading = "1 design" if len(designs) == 1 else f"{len(designs)} designs"
+    lines = [f"# Comparison of {heading}", "",
+             f"Designs: {phase}; {reading}.", ""]
+    lines += _questions_markdown(designs, width)
+    lines += runs_markdown(labels, runs)
     if groups:
         lines += groups_markdown(groups, labels, runs,
-                                 assign_groups(groups, rows, len(files)), width)
+                                 assign_groups(groups, rows, len(designs)), width)
     lines += [
         "## Settings", "",
         "| ≠ | setting | " + " | ".join(labels) + " |",
@@ -980,90 +1032,72 @@ def to_markdown(files: list[Path], keys: list[str], rows: dict[str, Row],
     differing = sum(rows[k].differs for k in keys)
     lines += [
         "",
-        f"{len(files)} files, {len(keys)} settings, {differing} differ"
-        f" ({MISSING} = not set in that file, or null).",
+        f"{len(designs)} designs, {len(keys)} settings, {differing} differ"
+        f" ({MISSING} = not set in that design, or null).",
         "",
         "| column | file |",
         "|---|---|",
     ]
-    lines += [f"| {label} | {path} |" for label, path in zip(labels, files)]
+    lines += [f"| {design.label} | {design.path} |" for design in designs]
     if outlier_share is not None:
         lines += [""] + statistics_markdown(labels, runs, keys, rows, diff_only, width,
                                             outlier_share)
-    return "\n".join(lines).rstrip("\n")
+    return "\n".join(lines).rstrip("\n") + "\n"
 
 
-def write_csv(target: str, files: list[Path], keys: list[str],
-              rows: dict[str, Row], diff_only: bool) -> None:
-    with open(target, "w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(["differs", "setting", "note"] + [str(f) for f in files])
-        for key in keys:
-            row = rows[key]
-            if diff_only and not row.differs:
-                continue
-            writer.writerow([row.differs, key, row.note] + row.written)
+def write_csv(designs: Sequence[Design], keys: list[str], rows: dict[str, Row],
+              directory: Path, groups: list[Group] | None = None,
+              diff_only: bool = False) -> list[Path]:
+    """Write the comparison in long format, untruncated.
 
-
-# ── Main ──────────────────────────────────────────────────────────────────────
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Compare validated experiment YAMLs as a settings × files matrix.")
-    parser.add_argument("paths", nargs="+",
-                        help="experiment YAMLs, investigation/cohort/trajectories folders")
-    parser.add_argument("-d", "--diff-only", action="store_true",
-                        help="show only settings whose values differ between files")
-    parser.add_argument("-w", "--width", type=int, default=60,
-                        help="truncate Markdown cells to this many characters; 0 = never "
-                             "(default: 60)")
-    parser.add_argument("-o", "--output", help="write the Markdown table to this file")
-    parser.add_argument("--csv", help="also write the full matrix (untruncated) as CSV")
-    parser.add_argument("--catalog", default=str(DEFAULT_CATALOG),
-                        help="contract catalog for defaults, quantities and sets "
-                             "(default: contracts/contract_catalog.yml)")
-    parser.add_argument("--raw", action="store_true",
-                        help="compare the values as written, without the catalog")
-    parser.add_argument("--no-stats", action="store_true",
-                        help="leave out the statistics of the settings")
-    parser.add_argument("--outlier-share", type=float, default=0.1,
-                        help="a value at most this share of the files have is an outlier, "
-                             "when most files share another; always at least one file "
-                             "(default: 0.1)")
-    parser.add_argument("--stats-csv",
-                        help="also write every setting's values with counts and files as CSV")
-    parser.add_argument("--groups",
-                        help="YAML rules that sort the designs into groups, e.g. by quality "
-                             "and expected outcome (see dev/agent/groups-*.yml)")
-    args = parser.parse_args(argv)
-
-    files = find_specifications(args.paths)
-    if not files:
-        print("no experiment specifications found", file=sys.stderr)
-        return 1
-    try:
-        groups = load_groups(args.groups) if args.groups else None
-    except (OSError, ValueError, KeyError, yaml.YAMLError) as error:
-        print(f"error: --groups {args.groups}: {error}", file=sys.stderr)
-        return 1
-    catalog = None
-    if not args.raw:
-        catalog = yaml.safe_load(Path(args.catalog).read_text(encoding="utf-8"))
-    keys, rows = build_matrix(files, catalog)
-    runs = [read_run(path) for path in files]
-    markdown = to_markdown(files, keys, rows, args.diff_only, args.width, runs,
-                           None if args.no_stats else args.outlier_share, groups)
-    if args.output:
-        Path(args.output).write_text(markdown + "\n", encoding="utf-8")
-    else:
-        sys.stdout.reconfigure(encoding="utf-8")
-        print(markdown)
-    if args.csv:
-        write_csv(args.csv, files, keys, rows, args.diff_only)
-    if args.stats_csv:
-        write_statistics_csv(args.stats_csv, files, runs, keys, rows, args.diff_only)
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    :param designs: From :func:`load`.
+    :param keys: From :func:`build_matrix`, as are ``rows``.
+    :param directory: Created if missing.
+    :param groups: Grouping rules; their group and reasons go into ``designs.csv``.
+    :param diff_only: Only the settings that differ.
+    :return: The files written: ``designs.csv``, ``settings.csv``, ``statistics.csv``.
+    :rtype: list[Path]
+    """
+    directory.mkdir(parents=True, exist_ok=True)
+    labels = [design.label for design in designs]
+    assigned = (assign_groups(groups, rows, len(designs)) if groups
+                else [(None, [])] * len(designs))
+    shown = [key for key in keys if not diff_only or rows[key].differs]
+    design_rows = []
+    for design, (group, reasons) in zip(designs, assigned):
+        run = design.run
+        design_rows.append([
+            design.label, design.study.name if design.study else "", design.phase or "",
+            str(design.path), run.model if run else "",
+            run.turns if run and run.turns is not None else "",
+            run.validations if run else "", run.refused if run else "",
+            "; ".join(f"{k} ×{n}" for k, n in run.refusals.most_common()) if run else "",
+            group.name if group else "", "; ".join(reasons)])
+    statistics_rows = []
+    for key in shown:
+        dist = Distribution.of(rows[key])
+        for value, count in dist.counts.most_common():
+            indices = dist.designs[value]
+            statistics_rows.append([
+                key, value, count, round(count / len(designs), 4), dist.unset[value],
+                "; ".join(dict.fromkeys(designs[i].run.model for i in indices
+                                        if designs[i].run)),
+                "; ".join(labels[i] for i in indices)])
+    tables = {
+        "designs.csv": (["label", "study", "phase", "file", "model", "turns", "validations",
+                         "refused", "refused_by", "group", "because"], design_rows),
+        "settings.csv": (["setting", "differs", "note", *labels],
+                         [[key, rows[key].differs, rows[key].note, *rows[key].written]
+                          for key in shown]),
+        "statistics.csv": (["setting", "value", "count", "share", "unset", "models",
+                            "labels"], statistics_rows),
+    }
+    written = []
+    for name, (header, table) in tables.items():
+        path = directory / name
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(header)
+            writer.writerows(table)
+        written.append(path)
+    return written
