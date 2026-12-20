@@ -415,7 +415,7 @@ def quantity_reader(catalog: dict[str, Any], key: str) -> Callable[[str], str] |
         if knob.get("type") == "memory":
             # The harness's own reading of a memory knob: the system's units, else a
             # Kubernetes quantity, as memory_knob_format rewrites it.
-            return lambda value: _bytes_label(validation._knob_number(value, "memory", units))
+            return lambda value: _bytes_label(validation.knob_number(value, "memory", units))
     return None
 
 
@@ -423,7 +423,7 @@ def _knob_label(value: Any, knob_type: str | None, units: list[str]) -> str:
     """Show a knob value; a memory knob as an amount (``16Gi``)."""
     if knob_type == "memory" and value is not None:
         try:
-            return _bytes_label(validation._knob_number(value, "memory", units))
+            return _bytes_label(validation.knob_number(value, "memory", units))
         except (ValueError, TypeError):
             pass
     return _scalar(value)
