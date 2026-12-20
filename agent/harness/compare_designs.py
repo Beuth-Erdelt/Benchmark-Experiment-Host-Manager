@@ -307,7 +307,8 @@ def load(paths: Sequence[Path], phase: str = "initial", keep_copies: bool = Fals
             continue
         origin = _origin(path)
         if origin in origins and not keep_copies:
-            skipped.append(f"{path.name}: a copy of {origin}, as {origins[origin]} is")
+            skipped.append(f"{path.name}: carries the design of {origin}, "
+                           f"compared as {origins[origin]}")
             continue
         origins.setdefault(origin, path.name)
         folders = _design_phases(path, phase)

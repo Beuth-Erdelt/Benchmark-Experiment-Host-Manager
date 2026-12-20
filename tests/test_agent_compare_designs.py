@@ -277,7 +277,8 @@ class LoadTest(unittest.TestCase):
                    self._study("orig-2", copy_of="orig"), self._study("other")]
         found, skipped = designs_module.load(studies)
         self.assertEqual([design.label for design in found], ["orig", "other"])
-        self.assertEqual(len(skipped), 2)
+        self.assertEqual(skipped, ["orig-1: carries the design of orig, compared as orig",
+                                   "orig-2: carries the design of orig, compared as orig"])
         # Copies without their origin: the first named stands for the others.
         found, _ = designs_module.load(studies[1:])
         self.assertEqual([design.label for design in found], ["orig-1", "other"])
