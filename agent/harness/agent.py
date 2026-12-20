@@ -868,7 +868,8 @@ def _write_agent_summary(
             # Absent when an incomplete record left the model's validity account out.
             "scope": validity.get("scope"),
         },
-        "unresolved_question": follow_up["unresolved_question"],
+        # A finish may leave the question out; the contract writes it empty then.
+        "unresolved_question": follow_up.get("unresolved_question") or "",
         "study": study_id,
         "design": _design_block(experiment) if experiment else None,
         "observations": [dict(entry) for entry in observations],
