@@ -635,6 +635,23 @@ def _converse(
                     remaining -= 1
                 if done_when is not None and done_when(call.name, result):
                     finished = True
+            if call.restored and isinstance(result, dict):
+                # Said beside the result, whatever it is, so the model learns to
+                # send structure as JSON rather than relying on the decoding.
+                result = {**result, "decoded_from_text": {
+                    "arguments": call.restored,
+                    "note": ("these arguments arrived as text or wrapped and were "
+                             "decoded; send arrays and objects as JSON values, "
+                             "not as strings"),
+                }}
+            if call.undecoded and isinstance(result, dict):
+                # The tool's own refusal ("must be a list") reads as nonsense to a
+                # model that believes it sent one; this says what actually came.
+                result = {**result, "sent_as_text": {
+                    "arguments": call.undecoded,
+                    "note": ("these arguments arrived as a string, not as a JSON "
+                             "array or object; send the value itself"),
+                }}
             events.append((call.name, call.arguments, result))
             _progress(_tool_progress(call.name, call.arguments, result), stage, turn)
             trajectory.record("tool_call", turn=turn, tool=call.name,
@@ -2572,12 +2589,28 @@ class _InterpretationGate:
         return errors
 
     def _validate_record(self, arguments: dict[str, Any]) -> dict[str, Any]:
-        """Check one structured interpretation record, refusing what is unusable."""
-        if (error := self._evidence_error(arguments)) is not None:
-            return error
-        if errors := self._section_errors(arguments):
-            return next(iter(errors.values()))
-        return {"recorded": True, "questions": len(arguments["questions"])}
+        """Check one structured interpretation record, refusing what is unusable.
+
+        A refusal names the first problem as before and lists every other
+        failing part under ``also_refused``, so one round can repair them all;
+        naming one per round let the repair budget run out with parts the
+        model was never told about.
+        """
+        evidence = self._evidence_error(arguments)
+        # The parts beside the verdict read its status; when the verdict has no
+        # status word they cannot be checked, and its refusal comes alone.
+        verdict = arguments.get("hypothesis_verdict")
+        if evidence is not None and not (
+                isinstance(verdict, dict) and isinstance(verdict.get("status"), str)):
+            return evidence
+        refusals = ([("hypothesis_verdict", evidence)] if evidence is not None else []) \
+            + list(self._section_errors(arguments).items())
+        if not refusals:
+            return {"recorded": True, "questions": len(arguments["questions"])}
+        refusal = dict(refusals[0][1])
+        if len(refusals) > 1:
+            refusal["also_refused"] = [{"field": field, **error} for field, error in refusals[1:]]
+        return refusal
 
     #: Consecutive refusals of one record before the harness stops refusing. A
     #: model that cannot satisfy a structural rule after this many tries is not

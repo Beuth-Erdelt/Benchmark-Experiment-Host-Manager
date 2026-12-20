@@ -4142,6 +4142,99 @@ resources:
             .read_text())
         self.assertEqual(summary["incomplete_record"], stalled)
 
+    def _record_refusals(self) -> list[dict]:
+        """Return the record_interpretation results the trajectory logged, in order."""
+        events = [json.loads(line)
+                  for line in (self.run / "trajectory.jsonl").read_text().splitlines()]
+        return [event["result"] for event in events
+                if event.get("tool") == "record_interpretation"]
+
+    def test_a_refusal_names_every_failing_part_at_once(self) -> None:
+        """One part per round let the repair budget run out on parts the model
+        was never told about (#1112)."""
+        assessment = {
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "",
+        }
+        broken = {**_record_arguments([assessment], follow_up={"action": "maybe"}),
+                  "disputes": "none"}
+        model = _Model([
+            _evidence_record_reply("first", broken),
+            _tool_reply(ToolCall("repaired", "record_interpretation",
+                                 _record_arguments([assessment]))),
+            _text_reply(_interpretation_text()),
+        ])
+
+        outcome = run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        refusal = self._record_refusals()[0]
+        # The first part keeps the refusal's own kind; the others follow it.
+        self.assertEqual(refusal["kind"], "invalid_disputes")
+        self.assertEqual([entry["field"] for entry in refusal["also_refused"]], ["follow_up"])
+        self.assertTrue(all(entry["error"] for entry in refusal["also_refused"]))
+        self.assertIsNone(outcome.get("incomplete_record"))
+
+    def test_a_verdict_refusal_also_names_the_failing_parts(self) -> None:
+        assessment = {
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "",
+        }
+        broken = _record_arguments([assessment])
+        broken = {**broken, "disputes": "none",
+                  "hypothesis_verdict": {**broken["hypothesis_verdict"], "evidence_paths": []}}
+        model = _Model([
+            _evidence_record_reply("first", broken),
+            _tool_reply(ToolCall("repaired", "record_interpretation",
+                                 _record_arguments([assessment]))),
+            _text_reply(_interpretation_text()),
+        ])
+
+        run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        refusal = self._record_refusals()[0]
+        self.assertIn("evidence_paths", refusal["error"])
+        self.assertEqual([entry["field"] for entry in refusal["also_refused"]], ["disputes"])
+
+    def test_a_call_decoded_from_text_says_so_beside_its_result(self) -> None:
+        assessment = {
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "",
+        }
+        arguments = _record_arguments([assessment])
+        model = _Model([
+            _tool_reply(
+                ToolCall("report", "read_file", {"path": _REPORT_PATH}),
+                ToolCall("contract", "read_file", {"path": _RESULT_CONTRACT_PATH}),
+                ToolCall("decoded", "record_interpretation", arguments, restored=["questions"],
+                         undecoded=["disputes: text that is not valid JSON"]),
+            ),
+            _text_reply(_interpretation_text()),
+        ])
+
+        run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        decoded = [result for result in self._record_refusals() if "decoded_from_text" in result]
+        self.assertEqual(len(decoded), 1)
+        self.assertEqual(decoded[0]["decoded_from_text"]["arguments"], ["questions"])
+        self.assertTrue(decoded[0]["recorded"])
+        self.assertEqual(decoded[0]["sent_as_text"]["arguments"],
+                         ["disputes: text that is not valid JSON"])
+
     def test_a_stalled_repair_never_waives_the_evidence_reads(self) -> None:
         """Refusing long enough must not turn an unread verdict into a recorded one."""
         assessment = {
@@ -6894,6 +6987,34 @@ class ChatModelTest(unittest.TestCase):
         self.assertEqual(reply.tool_calls[0].arguments, {"path": "a"})
         self.assertEqual(reply.message["tool_calls"][0]["function"]["arguments"],
                          '{"path": "a"}')
+
+    def test_structure_sent_as_text_is_decoded_and_replayed_decoded(self) -> None:
+        """A list wrapped in a leftover parameter tag reaches the tool as a list,
+        and the history shows the call as acted on (#1112)."""
+        model = self._model()
+        arguments = json.dumps({"rows": '<atem:parameter name="items">[1, 2]', "path": "a"})
+        call = mock.Mock(id="call_1")
+        call.function.name = "read_file"
+        call.function.arguments = arguments
+        message = model._client.chat.completions.create.return_value.choices[0].message
+        message.tool_calls = [call]
+        message.model_dump.return_value = {
+            "role": "assistant",
+            "tool_calls": [{"id": "call_1", "type": "function",
+                            "function": {"name": "read_file", "arguments": arguments}}],
+        }
+        schema = {"type": "object", "properties": {"rows": {"type": "array"},
+                                                   "path": {"type": "string"}}}
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            reply = model.reply([{"role": "user", "content": "question"}], tools=[
+                {"type": "function", "function": {"name": "read_file", "parameters": schema}}])
+
+        self.assertEqual(reply.tool_calls[0].arguments, {"rows": [1, 2], "path": "a"})
+        self.assertEqual(reply.tool_calls[0].restored, ["rows"])
+        self.assertEqual(json.loads(reply.message["tool_calls"][0]["function"]["arguments"]),
+                         {"rows": [1, 2], "path": "a"})
+        self.assertIn("decoded rows", stderr.getvalue())
+        self.assertNotIn("several argument objects", stderr.getvalue())
 
     def test_undecodable_arguments_are_replayed_as_an_empty_object(self) -> None:
         """The model is told its call failed, and the history it is replayed in

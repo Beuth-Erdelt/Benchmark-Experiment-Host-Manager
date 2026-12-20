@@ -203,11 +203,18 @@ class ToolCall:
     :ivar name: Tool name.
     :ivar arguments: Decoded arguments, empty when the model emitted invalid JSON.
     :ivar decode_error: Why the arguments could not be decoded, or ``None``.
+    :ivar restored: Paths of arguments the tool's schema types as an array or
+        object that arrived in another shape and were decoded; see
+        :func:`restore_structured`.
+    :ivar undecoded: ``path: reason`` of such arguments sent as text that
+        would not decode.
     """
     id: str
     name: str
     arguments: dict[str, Any] = field(default_factory=dict)
     decode_error: str | None = None
+    restored: list[str] = field(default_factory=list)
+    undecoded: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -702,7 +709,16 @@ class ChatModel:
                 "turn; keeping only the first and dropping the rest",
                 file=sys.stderr, flush=True,
             )
-        parsed_tool_calls = [_parse_tool_call(call) for call in kept_tool_calls]
+        parsed_tool_calls = [
+            _with_structure_restored(_parse_tool_call(call), tools)
+            for call in kept_tool_calls
+        ]
+        if parsed_tool_calls and parsed_tool_calls[0].restored:
+            print(
+                "the model sent structured arguments as text; decoded "
+                + ", ".join(parsed_tool_calls[0].restored),
+                file=sys.stderr, flush=True,
+            )
         if kept_tool_calls:
             replayed["tool_calls"] = (replayed.get("tool_calls") or [])[:1]
             # A strict server refuses the whole next request when a replayed
@@ -714,7 +730,8 @@ class ChatModel:
             raw_arguments = kept_tool_calls[0].function.arguments or "{}"
             replay_arguments = _replayable_arguments(raw_arguments, parsed_tool_calls[0])
             if replay_arguments != raw_arguments and replayed["tool_calls"]:
-                if parsed_tool_calls[0].decode_error is None:
+                if (parsed_tool_calls[0].decode_error is None
+                        and not parsed_tool_calls[0].restored):
                     print(
                         "the model's tool call carried several argument objects; "
                         "keeping only the first",
@@ -852,11 +869,16 @@ def _replayable_arguments(raw: str, call: ToolCall) -> str:
     :param raw: The argument string the model produced.
     :param call: That call as decoded by :func:`_parse_tool_call`.
     :return: ``raw`` when it is valid JSON, the kept first object when several
-        were glued together, or an empty object when nothing could be decoded.
+        were glued together or text was decoded into structure, or an empty
+        object when nothing could be decoded.
     :rtype: str
     """
     if call.decode_error is not None:
         return "{}"
+    if call.restored:
+        # The history shows what was acted on, so the next turn sees its own
+        # arguments in the shape the tool expects rather than as text again.
+        return json.dumps(call.arguments, ensure_ascii=False)
     try:
         json.loads(raw)
     except json.JSONDecodeError:
@@ -992,3 +1014,161 @@ def _parse_tool_call(call: Any) -> ToolCall:
             decode_error="tool arguments must be a JSON object",
         )
     return ToolCall(id=call.id, name=call.function.name, arguments=arguments)
+
+
+#: An opening tool-call parameter tag, with or without a namespace prefix
+#: (``<parameter name="x">``, ``<atem:parameter name="items">``). Some chat
+#: templates write nested arguments this way, and a server parser that only
+#: decodes the outer level leaves them inside a string argument.
+_PARAMETER_OPEN = re.compile(r'<\s*(?:[\w.-]+:)?parameter\b[^>]*?name\s*=\s*"([^"]*)"[^>]*>')
+_PARAMETER_CLOSE = re.compile(r'<\s*/\s*(?:[\w.-]+:)?parameter\s*>')
+#: JSON-schema types that hold structure; a string is never decoded into another.
+_STRUCTURED = {"array": list, "object": dict}
+
+
+def _schema_types(schema: Any) -> set[str]:
+    """Return the JSON-schema types a schema allows, ``type`` given as a word or a list."""
+    declared = schema.get("type") if isinstance(schema, dict) else None
+    if isinstance(declared, str):
+        return {declared}
+    return {item for item in declared if isinstance(item, str)} if isinstance(declared, list) else set()
+
+
+def _json_value(text: str, wanted: tuple[type, ...]) -> Any:
+    """Decode text holding one JSON value of a wanted type, or return ``None``.
+
+    Trailing text after the value (a stray comma or bracket) is ignored, array
+    items sent without their brackets (``{...}, {...}``) are wrapped, and an
+    array whose closing bracket was cut off is closed.
+    """
+    candidates = [text]
+    if list in wanted and text.startswith("{"):
+        candidates.append("[" + text.rstrip().rstrip(",") + "]")
+    if list in wanted and text.startswith("[") and not text.rstrip().endswith("]"):
+        candidates.append(text.rstrip().rstrip(",") + "]")
+    for candidate in candidates:
+        try:
+            value, _ = json.JSONDecoder().raw_decode(candidate)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, wanted):
+            return value
+    return None
+
+
+def _parameter_pairs(text: str) -> dict[str, str] | None:
+    """Read ``<parameter name="k">v</parameter>`` pairs into a mapping, or return ``None``.
+
+    A closing tag may be missing; a value then runs to the next opening tag or
+    the end of the text.
+    """
+    openings = list(_PARAMETER_OPEN.finditer(text))
+    if not openings or text[:openings[0].start()].strip():
+        return None
+    pairs = {}
+    for index, opening in enumerate(openings):
+        end = openings[index + 1].start() if index + 1 < len(openings) else len(text)
+        pairs[opening.group(1)] = _PARAMETER_CLOSE.sub("", text[opening.end():end]).strip()
+    return pairs
+
+
+def _from_text(text: str, types: set[str]) -> Any:
+    """Decode text sent where the schema wants an array or object, or return ``None``.
+
+    :param text: The string argument.
+    :param types: The schema's types, at least one of them ``array`` or ``object``.
+    :return: The decoded list or dict, or ``None`` when the text holds neither.
+    """
+    wanted = tuple(_STRUCTURED[name] for name in sorted(types) if name in _STRUCTURED)
+    text = text.strip()
+    if (value := _json_value(text, wanted)) is not None:
+        return value
+    pairs = _parameter_pairs(text)
+    if pairs is None:
+        return None
+    # One wrapper around the whole value: <atem:parameter name="items">[...]
+    if len(pairs) == 1 and (value := _json_value(next(iter(pairs.values())), wanted)) is not None:
+        return value
+    # Each tag one key of the object: <parameter name="status">supported ...
+    return pairs if dict in wanted else None
+
+
+def _undecodable_reason(text: str) -> str:
+    """Say where text sent for an array or object stops being JSON."""
+    try:
+        json.loads(text.strip())
+    except json.JSONDecodeError as error:
+        return f"text that is not valid JSON ({error.msg} at character {error.pos})"
+    return "text holding JSON of another type"
+
+
+def _restored(value: Any, schema: Any, path: str, found: dict[str, list[str]]) -> Any:
+    """Return ``value`` with every text the schema types as structure decoded.
+
+    Walks ``properties`` and ``items`` of the schema and nothing else, so it
+    follows whatever the tool declares and knows no field by name. Decoded
+    paths go to ``found["restored"]``, text that would not decode to
+    ``found["undecoded"]`` with the reason.
+    """
+    types = _schema_types(schema)
+    if isinstance(value, str) and value.strip() and types & set(_STRUCTURED) \
+            and "string" not in types:
+        decoded = _from_text(value, types)
+        if decoded is None:
+            found["undecoded"].append(f"{path}: {_undecodable_reason(value)}")
+        else:
+            found["restored"].append(path)
+            value = decoded
+    # An array sent inside an object of one key, the way some chat templates
+    # name an array's items: {"items": [...]}.
+    if "array" in types and "object" not in types and isinstance(value, dict) \
+            and len(value) == 1 and isinstance(next(iter(value.values())), list):
+        found["restored"].append(path)
+        value = next(iter(value.values()))
+    if isinstance(value, dict) and isinstance(schema, dict):
+        properties = schema.get("properties")
+        if isinstance(properties, dict):
+            value = {key: (_restored(item, properties[key], f"{path}.{key}" if path else key,
+                                     found) if key in properties else item)
+                     for key, item in value.items()}
+    if isinstance(value, list) and isinstance(schema, dict) and isinstance(schema.get("items"), dict):
+        value = [_restored(item, schema["items"], f"{path}[{index}]", found)
+                 for index, item in enumerate(value)]
+    return value
+
+
+def restore_structured(
+    arguments: dict[str, Any], parameters: Any,
+) -> tuple[dict[str, Any], list[str], list[str]]:
+    """Decode arguments the tool's schema types as an array or object but that came otherwise.
+
+    Some models and server parsers deliver a nested argument as a string: JSON
+    text, JSON wrapped in a leftover parameter tag, array items without their
+    brackets, an array missing its closing bracket, or an object as a run of
+    parameter tags; or an array inside an object of one key. Refusing it as
+    "must be a list" tells the model nothing it can act on, since it believes
+    it sent one. Only the types the tool schema declares are consulted; a
+    string the schema allows as a string is left alone, and text that decodes
+    to neither is left for the tool's own checks to refuse.
+
+    :param arguments: The decoded top-level arguments.
+    :param parameters: The tool's ``parameters`` JSON schema.
+    :return: The arguments, decoded where needed; the paths that were; and,
+        for text that would not decode, its path and why.
+    """
+    found: dict[str, list[str]] = {"restored": [], "undecoded": []}
+    value = _restored(arguments, parameters, "", found)
+    return (value if isinstance(value, dict) else arguments), found["restored"], found["undecoded"]
+
+
+def _with_structure_restored(call: ToolCall, tools: list[dict[str, Any]] | None) -> ToolCall:
+    """Apply :func:`restore_structured` with the schema of the tool the call names."""
+    if call.decode_error is not None:
+        return call
+    schema = next((tool.get("function", {}).get("parameters") for tool in tools or []
+                   if tool.get("function", {}).get("name") == call.name), None)
+    if not isinstance(schema, dict):
+        return call
+    arguments, restored, undecoded = restore_structured(call.arguments, schema)
+    return ToolCall(id=call.id, name=call.name, arguments=arguments, restored=restored,
+                    undecoded=undecoded)

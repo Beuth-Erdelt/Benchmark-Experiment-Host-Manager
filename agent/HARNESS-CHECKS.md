@@ -351,6 +351,23 @@ the parent already ran all of it.
 
 ### When the model cannot satisfy the checks
 
+A refused record names every part that fails, not only the first, so the model
+can repair all of them in one round. When the verdict itself is refused, the
+other parts are still checked and named beside it, unless the verdict lacks a
+status they could be read against.
+
+Some models, or the servers in front of them, send a list or an object as a
+string: JSON text, JSON inside a leftover tool-call tag, list items without
+their brackets, a list cut off before its closing bracket, an object written as
+a run of parameter tags, or a list inside an object with one key. Before any
+check, the harness decodes such an argument wherever the tool's own description
+says it should be a list or an object. It looks only at those declared types,
+never at field names, so it applies to every tool unchanged. The model is told
+which arguments were decoded and asked to send the values themselves. Text that
+does not decode is left for the checks to refuse, and the model is told that it
+sent text and where that text stops being valid JSON. The trajectory records
+both.
+
 After four refused records in a row, the harness stops refusing and accepts
 the record **incomplete**, so a finished benchmark is not thrown away. It does
 so only for the side parts (disputes, validity explanation, questions,
