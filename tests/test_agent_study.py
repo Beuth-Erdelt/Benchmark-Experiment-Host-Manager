@@ -599,6 +599,19 @@ class StudySummaryCopyTest(unittest.TestCase):
         self.assertEqual(study.derive_standing(self.results / "101", own),
                          ("sound", None))
 
+    def test_a_finish_without_unresolved_question_writes_it_empty(self) -> None:
+        path, summary = agent_module._write_agent_summary(
+            report_path=str(self.results / "101" / "report" / "index.md"),
+            specification=None,
+            hypothesis_verdict={"status": "supported", "conclusion": "faster",
+                                "evidence_paths": []},
+            validity={"failed_checks": 0, "scope": ""},
+            follow_up={"action": "finish", "rationale": "answered"},
+            root=self.root, study_directory=self.study, beside_result=False)
+
+        self.assertEqual(summary["unresolved_question"], "")
+        self.assertEqual(yaml.safe_load(path.read_text())["unresolved_question"], "")
+
     def test_without_its_own_copy_the_summary_beside_the_result_is_read(self) -> None:
         self.assertEqual(study.summary_file(self.study, self.results, "101"),
                          self.results / "101" / "agent_summary.yml")

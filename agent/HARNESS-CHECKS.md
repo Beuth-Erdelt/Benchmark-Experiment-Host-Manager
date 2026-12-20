@@ -351,11 +351,41 @@ the parent already ran all of it.
 
 ### When the model cannot satisfy the checks
 
+A refused record names every part that fails, not only the first, so the model
+can repair all of them in one round. When the verdict itself is refused, the
+other parts are still checked and named beside it, unless the verdict lacks a
+status they could be read against.
+
+Refusals point the way out using what is at hand: the experiment and the
+report, never a fixed list of systems, workloads or tables. A claim missing the
+factor it is about is told the factors this experiment varies, with their
+levels, and, when its ranking names one factor's levels, the field to add. A
+value cited under a heading with no table is told which headings on that page
+hold one. A follow-up decision whose fields conflict is told which ones it set.
+
+Some models, or the servers in front of them, send a list or an object as a
+string: JSON text, JSON inside a leftover tool-call tag, list items without
+their brackets, a list cut off before its closing bracket, an object written as
+a run of parameter tags, or a list inside an object with one key. Before any
+check, the harness decodes such an argument wherever the tool's own description
+says it should be a list or an object. It looks only at those declared types,
+never at field names, so it applies to every tool unchanged. The model is told
+which arguments were decoded and asked to send the values themselves. Text that
+does not decode is left for the checks to refuse, and the model is told that it
+sent text and where that text stops being valid JSON. The trajectory records
+both.
+
 After four refused records in a row, the harness stops refusing and accepts
 the record **incomplete**, so a finished benchmark is not thrown away. It does
 so only for the side parts (disputes, validity explanation, questions,
 observations and claims, follow-up decision). Any part that still fails is
-**left out**, never filed unchecked. Three things are never waived: the
+**left out**, never filed unchecked. Questions, observations and claims are
+lists, and there the harness leaves out only the entries that fail on their
+own. It keeps the others, so one wrong value no longer costs every value. A
+claim stays only if everything it cites stays. It keeps the text of the
+question it answers even when that question's own assessment fails. Each
+dropped entry is named with its reason. A list with no entry left is left out
+as a whole. Three things are never waived: the
 required reading, the harness's own assessment, and the verdict's evidence from
 this result. An incomplete record is marked as such in the summary and at the
 end of the answer, and it starts no follow-up.

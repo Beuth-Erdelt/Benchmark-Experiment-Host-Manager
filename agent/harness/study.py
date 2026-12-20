@@ -446,8 +446,11 @@ def _experiment_section(
                 for factor, values in design["levels"].items())
             lines.append(_bullet("Levels", levels))
         if summary.get("incomplete_record"):
-            lines.append(_bullet("Incomplete record", ", ".join(
-                summary["incomplete_record"].get("omitted", {}))))
+            incomplete = summary["incomplete_record"]
+            parts = list(incomplete.get("omitted") or {})
+            parts += [f"{len(reasons)} dropped from {field}"
+                      for field, reasons in (incomplete.get("dropped") or {}).items()]
+            lines.append(_bullet("Incomplete record", ", ".join(parts)))
         if summary.get("measurement_restriction"):
             lines.append(_bullet("Measurement restriction", summary["measurement_restriction"]))
         lines += _claims_table(summary)

@@ -4141,6 +4141,166 @@ resources:
             .read_text())
         self.assertEqual(summary["incomplete_record"], stalled)
 
+    def test_a_stalled_repair_drops_single_entries_not_whole_sections(self) -> None:
+        """One bad observation used to cost every observation and then every
+        claim; now each entry stands or falls alone (#1112)."""
+        good = {"question": "is it faster?", "status": "settled", "conclusion": "yes",
+                "evidence": "the measured throughput", "missing": ""}
+        bad = {"question": "does it scale?", "status": "maybe", "conclusion": "c",
+               "evidence": "e", "missing": ""}
+        wrong_value = {**_OBSERVATION, "id": "o2", "value": 9999.0}
+        claims = [
+            {**_CLAIM, "id": "c1"},
+            {**_CLAIM, "id": "c2", "derived_from": ["o2"]},
+            # Answers the failing question: kept, with that question's text.
+            {**_CLAIM, "id": "c3", "question": 1},
+        ]
+        broken = _record_arguments([good, bad], observations=[dict(_OBSERVATION), wrong_value],
+                                   claims=claims)
+        replies = [_evidence_record_reply("first", broken)]
+        for index in range(agent_module._InterpretationGate.MAX_REPAIR_ROUNDS):
+            replies.append(
+                _tool_reply(ToolCall(f"try-{index}", "record_interpretation", broken)))
+        replies.append(_text_reply(_interpretation_text()))
+
+        outcome = run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=_Model(replies), trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        stalled = outcome["incomplete_record"]
+        self.assertEqual(stalled["omitted"], {})
+        self.assertEqual(sorted(stalled["dropped"]), ["claims", "observations", "questions"])
+        self.assertIn("observations[1]", stalled["dropped"]["observations"][0])
+        self.assertIn("o2", stalled["dropped"]["claims"][0])
+        self.assertIn("questions[1].status", stalled["dropped"]["questions"][0])
+        self.assertEqual([entry["question"] for entry in outcome["question_assessments"]],
+                         ["is it faster?"])
+        summary = yaml.safe_load(
+            (self.root / "results" / "old" / agent_module._AGENT_SUMMARY_NAME).read_text())
+        self.assertEqual([entry["id"] for entry in summary["observations"]], ["o1"])
+        self.assertEqual([(claim["id"], claim["question"]) for claim in summary["claims"]],
+                         [("c1", "is it faster?"), ("c3", "does it scale?")])
+        self.assertEqual(summary["incomplete_record"], stalled)
+        self.assertIn("single entries of `observations`", outcome["summary"])
+
+    def test_a_stalled_repair_still_omits_a_section_with_no_entry_left(self) -> None:
+        good = {"question": "is it faster?", "status": "settled", "conclusion": "yes",
+                "evidence": "the measured throughput", "missing": ""}
+        broken = _record_arguments([good], observations=[{**_OBSERVATION, "value": 9999.0}])
+        replies = [_evidence_record_reply("first", broken)]
+        for index in range(agent_module._InterpretationGate.MAX_REPAIR_ROUNDS):
+            replies.append(
+                _tool_reply(ToolCall(f"try-{index}", "record_interpretation", broken)))
+        replies.append(_text_reply(_interpretation_text()))
+
+        outcome = run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=_Model(replies), trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        stalled = outcome["incomplete_record"]
+        # Nothing left to file: the section is omitted, and its one claim with it.
+        self.assertEqual(sorted(stalled["omitted"]), ["claims", "observations"])
+        self.assertEqual(len(stalled["dropped"]["claims"]), 1)
+
+    def _record_refusals(self) -> list[dict]:
+        """Return the record_interpretation results the trajectory logged, in order."""
+        events = [json.loads(line)
+                  for line in (self.run / "trajectory.jsonl").read_text().splitlines()]
+        return [event["result"] for event in events
+                if event.get("tool") == "record_interpretation"]
+
+    def test_a_refusal_names_every_failing_part_at_once(self) -> None:
+        """One part per round let the repair budget run out on parts the model
+        was never told about (#1112)."""
+        assessment = {
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "",
+        }
+        broken = {**_record_arguments([assessment], follow_up={"action": "maybe"}),
+                  "disputes": "none"}
+        model = _Model([
+            _evidence_record_reply("first", broken),
+            _tool_reply(ToolCall("repaired", "record_interpretation",
+                                 _record_arguments([assessment]))),
+            _text_reply(_interpretation_text()),
+        ])
+
+        outcome = run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        refusal = self._record_refusals()[0]
+        # The first part keeps the refusal's own kind; the others follow it.
+        self.assertEqual(refusal["kind"], "invalid_disputes")
+        self.assertEqual([entry["field"] for entry in refusal["also_refused"]], ["follow_up"])
+        self.assertTrue(all(entry["error"] for entry in refusal["also_refused"]))
+        self.assertIsNone(outcome.get("incomplete_record"))
+
+    def test_a_verdict_refusal_also_names_the_failing_parts(self) -> None:
+        assessment = {
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "",
+        }
+        broken = _record_arguments([assessment])
+        broken = {**broken, "disputes": "none",
+                  "hypothesis_verdict": {**broken["hypothesis_verdict"], "evidence_paths": []}}
+        model = _Model([
+            _evidence_record_reply("first", broken),
+            _tool_reply(ToolCall("repaired", "record_interpretation",
+                                 _record_arguments([assessment]))),
+            _text_reply(_interpretation_text()),
+        ])
+
+        run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        refusal = self._record_refusals()[0]
+        self.assertIn("evidence_paths", refusal["error"])
+        self.assertEqual([entry["field"] for entry in refusal["also_refused"]], ["disputes"])
+
+    def test_a_call_decoded_from_text_says_so_beside_its_result(self) -> None:
+        assessment = {
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "",
+        }
+        arguments = _record_arguments([assessment])
+        model = _Model([
+            _tool_reply(
+                ToolCall("report", "read_file", {"path": _REPORT_PATH}),
+                ToolCall("contract", "read_file", {"path": _RESULT_CONTRACT_PATH}),
+                ToolCall("decoded", "record_interpretation", arguments, restored=["questions"],
+                         undecoded=["disputes: text that is not valid JSON"]),
+            ),
+            _text_reply(_interpretation_text()),
+        ])
+
+        run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        decoded = [result for result in self._record_refusals() if "decoded_from_text" in result]
+        self.assertEqual(len(decoded), 1)
+        self.assertEqual(decoded[0]["decoded_from_text"]["arguments"], ["questions"])
+        self.assertTrue(decoded[0]["recorded"])
+        self.assertEqual(decoded[0]["sent_as_text"]["arguments"],
+                         ["disputes: text that is not valid JSON"])
+
     def test_a_stalled_repair_never_waives_the_evidence_reads(self) -> None:
         """Refusing long enough must not turn an unread verdict into a recorded one."""
         assessment = {
@@ -4531,6 +4691,28 @@ resources:
             workspace, report_path, _RESULT_CONTRACT_PATH)
         self.assertIn("text", gate.read_file({"path": report_path}))
         return gate
+
+    def test_a_claim_refusal_names_the_factor_and_levels_of_this_experiment(self) -> None:
+        """GLM ranked the systems but left out the factor five times (#1112)."""
+        self.workspace.restrict_to_result(_REPORT_PATH, _RESULT_CONTRACT_PATH)
+        gate = agent_module._InterpretationGate(
+            self.workspace, _REPORT_PATH, _RESULT_CONTRACT_PATH, specification=_SPEC)
+        discriminates = ["system", "concurrency"]
+
+        def refusal(claim):
+            return gate._claim_fields_error("claims[0]", "comparison", claim, {},
+                                            discriminates)["error"]
+
+        no_factor = refusal({"ranking": ["pg_duckdb", "PostgreSQL"]})
+        self.assertIn("one of system (PostgreSQL, PgDuckDB)", no_factor)
+        self.assertIn('its ranking names levels of system, so add "factor": "system"',
+                      no_factor)
+        # A ranking of levels this experiment does not have suggests nothing.
+        self.assertNotIn("so add", refusal({"ranking": ["MySQL", "PostgreSQL"]}))
+        no_ranking = gate._claim_fields_error("claims[0]", "comparison", {"factor": "system"},
+                                              {}, discriminates)["error"]
+        self.assertIn("the levels of system in this experiment are PostgreSQL, PgDuckDB",
+                      no_ranking)
 
     def test_cited_evidence_matches_its_read_in_every_path_form(self) -> None:
         """A model read the report by its absolute path and cited it the way the
@@ -5335,6 +5517,14 @@ class RefusalKindTest(unittest.TestCase):
             with self.subTest(scope):
                 self.assertIsNone(check({"follow_up": {
                     **followup, "workload_scope": scope, "target_queries": queries}}))
+        # Each refusal says what was sent and both ways out (#1112).
+        named = check({"follow_up": {**followup, "target_queries": [1, 13, 18]}})["error"]
+        self.assertIn("workload_scope is parent but target_queries names [1, 13, 18]", named)
+        empty = check({"follow_up": {**followup, "workload_scope": "subset"}})["error"]
+        self.assertIn("workload_scope is subset but target_queries is empty", empty)
+        finish = check({"follow_up": {**followup, "action": "finish",
+                                      "experiment_goal": ""}})["error"]
+        self.assertIn("set here: unresolved_question;", finish)
 
         full = {"follow_up": {**followup, "workload_scope": "full"}}
         gate = self._evidence_gate(self.workspace, _REPORT_PATH)
@@ -6878,6 +7068,34 @@ class ChatModelTest(unittest.TestCase):
         self.assertEqual(reply.tool_calls[0].arguments, {"path": "a"})
         self.assertEqual(reply.message["tool_calls"][0]["function"]["arguments"],
                          '{"path": "a"}')
+
+    def test_structure_sent_as_text_is_decoded_and_replayed_decoded(self) -> None:
+        """A list wrapped in a leftover parameter tag reaches the tool as a list,
+        and the history shows the call as acted on (#1112)."""
+        model = self._model()
+        arguments = json.dumps({"rows": '<atem:parameter name="items">[1, 2]', "path": "a"})
+        call = mock.Mock(id="call_1")
+        call.function.name = "read_file"
+        call.function.arguments = arguments
+        message = model._client.chat.completions.create.return_value.choices[0].message
+        message.tool_calls = [call]
+        message.model_dump.return_value = {
+            "role": "assistant",
+            "tool_calls": [{"id": "call_1", "type": "function",
+                            "function": {"name": "read_file", "arguments": arguments}}],
+        }
+        schema = {"type": "object", "properties": {"rows": {"type": "array"},
+                                                   "path": {"type": "string"}}}
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            reply = model.reply([{"role": "user", "content": "question"}], tools=[
+                {"type": "function", "function": {"name": "read_file", "parameters": schema}}])
+
+        self.assertEqual(reply.tool_calls[0].arguments, {"rows": [1, 2], "path": "a"})
+        self.assertEqual(reply.tool_calls[0].restored, ["rows"])
+        self.assertEqual(json.loads(reply.message["tool_calls"][0]["function"]["arguments"]),
+                         {"rows": [1, 2], "path": "a"})
+        self.assertIn("decoded rows", stderr.getvalue())
+        self.assertNotIn("several argument objects", stderr.getvalue())
 
     def test_undecodable_arguments_are_replayed_as_an_empty_object(self) -> None:
         """The model is told its call failed, and the history it is replayed in

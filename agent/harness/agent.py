@@ -636,6 +636,23 @@ def _converse(
                     remaining -= 1
                 if done_when is not None and done_when(call.name, result):
                     finished = True
+            if call.restored and isinstance(result, dict):
+                # Said beside the result, whatever it is, so the model learns to
+                # send structure as JSON rather than relying on the decoding.
+                result = {**result, "decoded_from_text": {
+                    "arguments": call.restored,
+                    "note": ("these arguments arrived as text or wrapped and were "
+                             "decoded; send arrays and objects as JSON values, "
+                             "not as strings"),
+                }}
+            if call.undecoded and isinstance(result, dict):
+                # The tool's own refusal ("must be a list") reads as nonsense to a
+                # model that believes it sent one; this says what actually came.
+                result = {**result, "sent_as_text": {
+                    "arguments": call.undecoded,
+                    "note": ("these arguments arrived as a string, not as a JSON "
+                             "array or object; send the value itself"),
+                }}
             events.append((call.name, call.arguments, result))
             _progress(_tool_progress(call.name, call.arguments, result), stage, turn)
             trajectory.record("tool_call", turn=turn, tool=call.name,
@@ -852,7 +869,8 @@ def _write_agent_summary(
             # Absent when an incomplete record left the model's validity account out.
             "scope": validity.get("scope"),
         },
-        "unresolved_question": follow_up["unresolved_question"],
+        # A finish may leave the question out; the contract writes it empty then.
+        "unresolved_question": follow_up.get("unresolved_question") or "",
         "study": study_id,
         "design": _design_block(experiment) if experiment else None,
         "observations": [dict(entry) for entry in observations],
@@ -946,13 +964,13 @@ def _incomplete_record_notice(incomplete: dict[str, Any]) -> str:
     :return: One Markdown paragraph for the end of the answer.
     :rtype: str
     """
-    omitted = "; ".join(
-        f"`{field}` ({reason})" for field, reason in incomplete["omitted"].items()
-    )
+    parts = [f"`{field}` ({reason})" for field, reason in incomplete["omitted"].items()]
+    parts += [f"single entries of `{field}` ({'; '.join(reasons)})"
+              for field, reasons in (incomplete.get("dropped") or {}).items()]
     return (
         "**Incomplete record.** The harness accepted this interpretation after "
         f"{incomplete['rounds']} refused attempts and left out the parts that "
-        f"still failed its checks: {omitted}. The verdict cites only evidence "
+        f"still failed its checks: {'; '.join(parts)}. The verdict cites only evidence "
         "the model read from this result; the harness checks that, not whether "
         "the evidence supports the conclusion. No follow-up was started on the "
         "basis of this record."
@@ -1661,6 +1679,9 @@ class _InterpretationGate:
         self.comparison_quality: dict[str, Any] | None = None
         self._failed_repairs = 0
         self.accepted_after_failed_repairs: dict[str, Any] | None = None
+        #: The questions that passed one by one in a record accepted incomplete;
+        #: ``None`` when the questions were filed as sent.
+        self.kept_questions: list[dict[str, Any]] | None = None
         self.result_claims: dict[str, Any] | None = None
         self.validity_scope: dict[str, Any] | None = None
         #: The observations of the last record whose observations passed, in
@@ -2013,47 +2034,53 @@ class _InterpretationGate:
         questions = arguments.get("questions")
         if not isinstance(questions, list) or not questions:
             return {"kind": "invalid_questions", "error": "questions must be a non-empty list"}
+        for index, question in enumerate(questions):
+            if (error := self._question_error(index, question)) is not None:
+                return error
+        return None
+
+    def _question_error(self, index: int, question: Any) -> dict[str, Any] | None:
+        """Check one question's assessment; ``None`` when it passes."""
         statuses = {"settled", "partial", "unresolved"}
         validity_states = {"supported", "limited", "invalid"}
         text_fields = {"question", "status", "conclusion", "evidence", "missing"}
-        for index, question in enumerate(questions):
-            if not isinstance(question, dict):
-                return {"kind": "invalid_questions",
-                        "error": f"questions[{index}] must be an object"}
-            # A refusal that only said "valid states" left the model guessing
-            # which field was wrong, so each names the field and its words.
-            for field, allowed in (("status", statuses), ("validity", validity_states)):
-                if not _is_one_of(question.get(field), allowed):
-                    return {"kind": "invalid_questions", "error": (
-                        f"questions[{index}].{field} must be one word: "
-                        f"{', '.join(sorted(allowed))}"
-                    )}
-            not_text = sorted(
-                field for field in text_fields if not isinstance(question.get(field), str)
-            )
-            if not_text:
-                return {"kind": "invalid_questions",
-                        "error": f"questions[{index}] needs text in: {', '.join(not_text)}"}
-            unread_evidence = self._unread(question.get("evidence_paths"))
-            if unread_evidence is None:
-                return {"kind": "invalid_questions",
-                        "error": "every question needs non-empty evidence_paths"}
-            if unread_evidence:
-                return self._unread_error("question cites unread evidence", unread_evidence)
-            uncited = self._uncited_codes(
-                [question["conclusion"], question["evidence"]], question["evidence_paths"])
-            if uncited:
-                return self._uncited_codes_error(f"questions[{index}]", uncited)
-            if question["status"] == "settled" and question["missing"].strip():
-                return {"kind": "invalid_questions",
-                        "error": "a settled question cannot list missing evidence; "
-                        "use partial or unresolved"}
-            if question["status"] == "settled" and question["validity"] != "supported":
-                return {"kind": "invalid_questions",
-                        "error": "a settled question requires supported evidence"}
-            if question["status"] != "settled" and not question["missing"].strip():
-                return {"kind": "invalid_questions",
-                        "error": "a partial or unresolved question must name missing evidence"}
+        if not isinstance(question, dict):
+            return {"kind": "invalid_questions",
+                    "error": f"questions[{index}] must be an object"}
+        # A refusal that only said "valid states" left the model guessing
+        # which field was wrong, so each names the field and its words.
+        for field, allowed in (("status", statuses), ("validity", validity_states)):
+            if not _is_one_of(question.get(field), allowed):
+                return {"kind": "invalid_questions", "error": (
+                    f"questions[{index}].{field} must be one word: "
+                    f"{', '.join(sorted(allowed))}"
+                )}
+        not_text = sorted(
+            field for field in text_fields if not isinstance(question.get(field), str)
+        )
+        if not_text:
+            return {"kind": "invalid_questions",
+                    "error": f"questions[{index}] needs text in: {', '.join(not_text)}"}
+        unread_evidence = self._unread(question.get("evidence_paths"))
+        if unread_evidence is None:
+            return {"kind": "invalid_questions",
+                    "error": "every question needs non-empty evidence_paths"}
+        if unread_evidence:
+            return self._unread_error("question cites unread evidence", unread_evidence)
+        uncited = self._uncited_codes(
+            [question["conclusion"], question["evidence"]], question["evidence_paths"])
+        if uncited:
+            return self._uncited_codes_error(f"questions[{index}]", uncited)
+        if question["status"] == "settled" and question["missing"].strip():
+            return {"kind": "invalid_questions",
+                    "error": "a settled question cannot list missing evidence; "
+                    "use partial or unresolved"}
+        if question["status"] == "settled" and question["validity"] != "supported":
+            return {"kind": "invalid_questions",
+                    "error": "a settled question requires supported evidence"}
+        if question["status"] != "settled" and not question["missing"].strip():
+            return {"kind": "invalid_questions",
+                    "error": "a partial or unresolved question must name missing evidence"}
         return None
 
     def _observations_error(self, arguments: dict[str, Any]) -> dict[str, Any] | None:
@@ -2080,76 +2107,88 @@ class _InterpretationGate:
         kept: list[dict[str, Any]] = []
         seen: set[str] = set()
         for index, entry in enumerate(entries):
-            field = f"observations[{index}]"
-            if not isinstance(entry, dict):
-                return {"kind": "invalid_observations", "error": f"{field} must be an object"}
-            identifier, metric = entry.get("id"), entry.get("metric")
-            condition, value = entry.get("condition", {}), entry.get("value")
-            if not isinstance(identifier, str) or not identifier.strip() or identifier in seen:
-                return {"kind": "invalid_observations",
-                        "error": f"{field}.id must be a non-empty id used once, e.g. o{index + 1}"}
-            seen.add(identifier)
-            if not isinstance(metric, str) or not metric.strip():
-                return {"kind": "invalid_observations",
-                        "error": f"{field}.metric must name a column of the table"}
-            if not isinstance(condition, dict) or any(
-                    isinstance(item, (dict, list)) or item is None
-                    for item in condition.values()):
-                return {"kind": "invalid_observations",
-                        "error": f"{field}.condition must map column names to single values"}
-            if isinstance(value, bool) or not isinstance(value, (int, float)) \
-                    or not math.isfinite(value):
-                return {"kind": "invalid_observations",
-                        "error": f"{field}.value must be a number"}
-            source = entry.get("source")
-            parts = observations.split_source(source) if isinstance(source, str) else None
-            if parts is None:
-                return {"kind": "invalid_observations",
-                        "error": f"{field}.source must be <file>#<heading>, "
-                                 "e.g. report/benchmarking.md#Per Phase"}
-            path, heading = parts
-            page = self._cited(path)
-            if page is None:
-                return self._unread_error(f"{field} cites an unread page", [path])
-            if not self._in_results(page):
-                return {"kind": "evidence_outside_result",
-                        "error": f"{field}.source must be a page of this result "
-                                 "or of its lineage"}
-            try:
-                text = page.read_text(encoding="utf-8")
-            except OSError as error:
-                return {"kind": "invalid_observations",
-                        "error": f"{field}.source cannot be read: {error}"}
-            folder = next(directory for directory in (self.result_directory, *self.lineage)
-                          if page.is_relative_to(directory))
-            # A row may be picked by the factors the claims name (cpu, system):
-            # their levels are this experiment's, so a lineage page has none.
-            refusal, match = observations.verify(
-                text, heading, metric, condition, float(value),
-                self._phase_setup if folder == self.result_directory else None)
-            if refusal is not None:
-                return {**refusal, "error": f"{field}: {refusal['error']}"}
-            entry = {
-                "id": identifier,
-                "experiment": folder.name,
-                "metric": match["metric"],
-                "condition": dict(condition),
-                "row": match["row"],
-                "value": value,
-                "unit": match["unit"],
-                "source": f"{page.relative_to(folder).as_posix()}#{heading}",
-            }
-            if match.get("aggregate"):
-                entry.update(aggregate=match["aggregate"], repetitions=match["repetitions"])
-            # The factor levels of the cell's phase, read off this experiment's
-            # specification as the assessor reads them; a lineage experiment
-            # has its own specification, so its cells carry none.
-            if folder == self.result_directory and match["phase"] and (
-                    setup := self._phase_setup(match["phase"])) is not None:
-                entry["setup"] = setup
-            kept.append(entry)
+            if (error := self._observation_error(index, entry, seen, kept)) is not None:
+                return error
         self.observations = kept
         return None
+
+    def _observation_error(self, index: int, entry: Any, seen: set[str],
+                           kept: list[dict[str, Any]]) -> dict[str, Any] | None:
+        """Check one quoted value against its report cell, filing it in ``kept`` when it passes.
+
+        :param seen: Ids used by earlier observations; this one's is added.
+        :return: The refusal, or ``None`` when the value was filed.
+        """
+        field = f"observations[{index}]"
+        if not isinstance(entry, dict):
+            return {"kind": "invalid_observations", "error": f"{field} must be an object"}
+        identifier, metric = entry.get("id"), entry.get("metric")
+        condition, value = entry.get("condition", {}), entry.get("value")
+        if not isinstance(identifier, str) or not identifier.strip() or identifier in seen:
+            return {"kind": "invalid_observations",
+                    "error": f"{field}.id must be a non-empty id used once, e.g. o{index + 1}"}
+        seen.add(identifier)
+        if not isinstance(metric, str) or not metric.strip():
+            return {"kind": "invalid_observations",
+                    "error": f"{field}.metric must name a column of the table"}
+        if not isinstance(condition, dict) or any(
+                isinstance(item, (dict, list)) or item is None
+                for item in condition.values()):
+            return {"kind": "invalid_observations",
+                    "error": f"{field}.condition must map column names to single values"}
+        if isinstance(value, bool) or not isinstance(value, (int, float)) \
+                or not math.isfinite(value):
+            return {"kind": "invalid_observations",
+                    "error": f"{field}.value must be a number"}
+        source = entry.get("source")
+        parts = observations.split_source(source) if isinstance(source, str) else None
+        if parts is None:
+            return {"kind": "invalid_observations",
+                    "error": f"{field}.source must be <file>#<heading>, "
+                             "e.g. report/benchmarking.md#Per Phase"}
+        path, heading = parts
+        page = self._cited(path)
+        if page is None:
+            return self._unread_error(f"{field} cites an unread page", [path])
+        if not self._in_results(page):
+            return {"kind": "evidence_outside_result",
+                    "error": f"{field}.source must be a page of this result "
+                             "or of its lineage"}
+        try:
+            text = page.read_text(encoding="utf-8")
+        except OSError as error:
+            return {"kind": "invalid_observations",
+                    "error": f"{field}.source cannot be read: {error}"}
+        folder = next(directory for directory in (self.result_directory, *self.lineage)
+                      if page.is_relative_to(directory))
+        # A row may be picked by the factors the claims name (cpu, system):
+        # their levels are this experiment's, so a lineage page has none.
+        refusal, match = observations.verify(
+            text, heading, metric, condition, float(value),
+            self._phase_setup if folder == self.result_directory else None)
+        if refusal is not None:
+            return {**refusal, "error": f"{field}: {refusal['error']}"}
+        entry = {
+            "id": identifier,
+            "experiment": folder.name,
+            "metric": match["metric"],
+            "condition": dict(condition),
+            "row": match["row"],
+            "value": value,
+            "unit": match["unit"],
+            "source": f"{page.relative_to(folder).as_posix()}#{heading}",
+        }
+        if match.get("aggregate"):
+            entry.update(aggregate=match["aggregate"], repetitions=match["repetitions"])
+        # The factor levels of the cell's phase, read off this experiment's
+        # specification as the assessor reads them; a lineage experiment
+        # has its own specification, so its cells carry none.
+        if folder == self.result_directory and match["phase"] and (
+                setup := self._phase_setup(match["phase"])) is not None:
+            entry["setup"] = setup
+        kept.append(entry)
+        return None
+
 
     def _phase_setup(self, phase: str) -> dict[str, Any] | None:
         """Return the levels of the varied factors one phase of this result ran with.
@@ -2209,6 +2248,33 @@ class _InterpretationGate:
             names = []
         return {_level_key(name): name for name in names}
 
+    def _factors_with_levels(self, factors: list[str]) -> str:
+        """Name factors for a refusal, each with this experiment's levels where it names them."""
+        named = []
+        for factor in factors:
+            levels = self._factor_levels(factor)
+            named.append(f"{factor} ({', '.join(levels.values())})" if levels else factor)
+        return ", ".join(named)
+
+    def _factor_named_by(self, ranking: Any, factors: list[str]) -> str:
+        """Say which factor a claim's ranking names the levels of, when exactly one fits.
+
+        A model that ranked the systems but left out ``factor`` is told the one
+        word to add, read off this experiment's levels rather than assumed.
+
+        :return: ``"; ..."`` to append to the refusal, or empty when none or several fit.
+        """
+        if not isinstance(ranking, list) or not ranking \
+                or not all(isinstance(level, str) for level in ranking):
+            return ""
+        fitting = [factor for factor in factors
+                   if (levels := self._factor_levels(factor))
+                   and all(_level_key(level) in levels for level in ranking)]
+        if len(fitting) != 1:
+            return ""
+        return (f"; its ranking names levels of {fitting[0]}, so add "
+                f'"factor": "{fitting[0]}"')
+
     def _assessor_claims(self) -> dict[str, dict[str, Any]]:
         """Return the assessor's claims by id, as the model was given them."""
         claims = self.result_claims or {}
@@ -2256,71 +2322,90 @@ class _InterpretationGate:
         discriminates = self._discriminates()
         kept: list[dict[str, Any]] = []
         seen: set[str] = set()
+        filed = {entry["id"]: entry for entry in self.observations or []}
         for index, claim in enumerate(entries):
-            field = f"claims[{index}]"
-            if not isinstance(claim, dict):
-                return _claim_refusal(f"{field} must be an object")
-            identifier = claim.get("id")
-            if not isinstance(identifier, str) or not identifier.strip() or identifier in seen:
-                return _claim_refusal(f"{field}.id must be a non-empty id used once, e.g. c{index + 1}")
-            seen.add(identifier)
-            question = claim.get("question")
-            if isinstance(question, bool) or not isinstance(question, int) \
-                    or not 0 <= question < len(questions):
-                return _claim_refusal(f"{field}.question must be the index of a question in "
-                                      f"questions, 0 to {len(questions) - 1}")
-            kind, stance = claim.get("kind"), claim.get("stance")
-            if not _is_one_of(kind, set(_CLAIM_KINDS)):
-                return _claim_refusal(f"{field}.kind must be one word: {', '.join(_CLAIM_KINDS)}")
-            if not _is_one_of(stance, set(_CLAIM_STANCES)):
-                return _claim_refusal(f"{field}.stance must be one word: {', '.join(_CLAIM_STANCES)}")
-            statement = claim.get("statement")
-            if not isinstance(statement, str) or not statement.strip():
-                return _claim_refusal(f"{field}.statement must be a non-empty sentence")
-            derived = claim.get("derived_from", [])
-            if not isinstance(derived, list) or any(not isinstance(item, str) for item in derived):
-                return _claim_refusal(f"{field}.derived_from must be a list of ids")
-            if (error := self._claim_reference_error(
-                    field, kind, derived, observed, assessed)) is not None:
+            if (error := self._claim_error(index, claim, seen, kept, questions=questions,
+                                           observed=observed, filed=filed, assessed=assessed,
+                                           discriminates=discriminates)) is not None:
                 return error
-            sources = [observed[item] for item in derived if item in observed]
-            links = [assessed[item] for item in derived if item in assessed]
-            asked = questions[question]
-            kept_claim: dict[str, Any] = {
-                "id": identifier,
-                "question": str(asked.get("question", "")) if isinstance(asked, dict) else "",
-                "kind": kind, "stance": stance, "statement": statement.strip(),
-            }
-            if (error := self._claim_fields_error(
-                    field, kind, claim, kept_claim, discriminates)) is not None:
-                return error
-            for item in derived:
-                if item in assessed and (error := self._link_error(
-                        field, kind, kept_claim, item, assessed[item])):
-                    return error
-            filed = {entry["id"]: entry for entry in self.observations or []}
-            cells = [filed.get(item) for item in derived if item in observed]
-            if kind in _FACTOR_KINDS and cells and discriminates and all(
-                    cell is not None and "setup" in cell for cell in cells):
-                if (error := _structure_error(field, kind, kept_claim, cells,
-                                              discriminates)) is not None:
-                    return error
-            kept_claim["metrics"] = sorted({entry["metric"] for entry in [*sources, *links]
-                                            if isinstance(entry.get("metric"), str)})
-            kept_claim["derived_from"] = [item for item in derived if item in observed]
-            if links:
-                kept_claim["assessor"] = [
-                    {key: value for key, value in link.items()
-                     if key in ("factor", "context", "metric", "shape", "ranking")}
-                    for link in links
-                ]
-            kept.append(kept_claim)
         stances = {claim["stance"] for claim in kept}
         needed = {"supported": "supports", "refuted": "refutes"}.get(verdict.get("status"))
         if needed and needed not in stances:
             return _claim_refusal(f"the verdict is {verdict['status']}, so at least one claim "
                                   f"must have stance {needed}", "verdict_without_claim")
         self.claims = kept
+        return None
+
+    def _claim_error(
+        self, index: int, claim: Any, seen: set[str], kept: list[dict[str, Any]], *,
+        questions: list[Any], observed: dict[str, Any], filed: dict[str, dict[str, Any]],
+        assessed: dict[str, dict[str, Any]], discriminates: list[str] | None,
+    ) -> dict[str, Any] | None:
+        """Check one claim and what it rests on, filing it in ``kept`` when it passes.
+
+        :param seen: Ids used by earlier claims; this one's is added.
+        :param questions: The record's questions, which a claim names by index.
+        :param observed: The observations a claim may cite, by id, as sent.
+        :param filed: The same observations as the harness filed them, by id.
+        :return: The refusal, or ``None`` when the claim was filed.
+        """
+        field = f"claims[{index}]"
+        if not isinstance(claim, dict):
+            return _claim_refusal(f"{field} must be an object")
+        identifier = claim.get("id")
+        if not isinstance(identifier, str) or not identifier.strip() or identifier in seen:
+            return _claim_refusal(f"{field}.id must be a non-empty id used once, e.g. c{index + 1}")
+        seen.add(identifier)
+        question = claim.get("question")
+        if isinstance(question, bool) or not isinstance(question, int) \
+                or not 0 <= question < len(questions):
+            return _claim_refusal(f"{field}.question must be the index of a question in "
+                                  f"questions, 0 to {len(questions) - 1}")
+        kind, stance = claim.get("kind"), claim.get("stance")
+        if not _is_one_of(kind, set(_CLAIM_KINDS)):
+            return _claim_refusal(f"{field}.kind must be one word: {', '.join(_CLAIM_KINDS)}")
+        if not _is_one_of(stance, set(_CLAIM_STANCES)):
+            return _claim_refusal(f"{field}.stance must be one word: {', '.join(_CLAIM_STANCES)}")
+        statement = claim.get("statement")
+        if not isinstance(statement, str) or not statement.strip():
+            return _claim_refusal(f"{field}.statement must be a non-empty sentence")
+        derived = claim.get("derived_from", [])
+        if not isinstance(derived, list) or any(not isinstance(item, str) for item in derived):
+            return _claim_refusal(f"{field}.derived_from must be a list of ids")
+        if (error := self._claim_reference_error(
+                field, kind, derived, observed, assessed)) is not None:
+            return error
+        sources = [observed[item] for item in derived if item in observed]
+        links = [assessed[item] for item in derived if item in assessed]
+        asked = questions[question]
+        kept_claim: dict[str, Any] = {
+            "id": identifier,
+            "question": str(asked.get("question", "")) if isinstance(asked, dict) else "",
+            "kind": kind, "stance": stance, "statement": statement.strip(),
+        }
+        if (error := self._claim_fields_error(
+                field, kind, claim, kept_claim, discriminates)) is not None:
+            return error
+        for item in derived:
+            if item in assessed and (error := self._link_error(
+                    field, kind, kept_claim, item, assessed[item])):
+                return error
+        cells = [filed.get(item) for item in derived if item in observed]
+        if kind in _FACTOR_KINDS and cells and discriminates and all(
+                cell is not None and "setup" in cell for cell in cells):
+            if (error := _structure_error(field, kind, kept_claim, cells,
+                                          discriminates)) is not None:
+                return error
+        kept_claim["metrics"] = sorted({entry["metric"] for entry in [*sources, *links]
+                                        if isinstance(entry.get("metric"), str)})
+        kept_claim["derived_from"] = [item for item in derived if item in observed]
+        if links:
+            kept_claim["assessor"] = [
+                {key: value for key, value in link.items()
+                 if key in ("factor", "context", "metric", "shape", "ranking")}
+                for link in links
+            ]
+        kept.append(kept_claim)
         return None
 
     @staticmethod
@@ -2366,8 +2451,8 @@ class _InterpretationGate:
             if not _is_one_of(factor, set(allowed)):
                 return _claim_refusal(
                     f"{field} is a {kind} claim and needs the factor it is about, "
-                    f"one of {', '.join(allowed) or 'none this experiment varies'}"
-                    + _KIND_HINTS[kind])
+                    f"one of {self._factors_with_levels(allowed) or 'none this experiment varies'}"
+                    + _KIND_HINTS[kind] + self._factor_named_by(claim.get("ranking"), allowed))
             kept_claim["factor"] = factor
         if kind == "interaction":
             allowed = [factor for factor in _ORDERED_FACTORS
@@ -2398,8 +2483,12 @@ class _InterpretationGate:
             ranking = claim.get("ranking")
             if not isinstance(ranking, list) or len(ranking) < 2 or any(
                     not isinstance(level, str) or not level.strip() for level in ranking):
-                return _claim_refusal(f"{field} is a comparison and needs ranking: the "
-                                      "levels it compares, best first")
+                levels = self._factor_levels(kept_claim["factor"])
+                return _claim_refusal(
+                    f"{field} is a comparison and needs ranking: the levels it compares, "
+                    "best first, as a list"
+                    + (f"; the levels of {kept_claim['factor']} in this experiment are "
+                       f"{', '.join(levels.values())}" if levels else ""))
             levels = self._factor_levels(kept_claim["factor"])
             if levels:
                 named = [levels.get(_level_key(level)) for level in ranking]
@@ -2453,7 +2542,9 @@ class _InterpretationGate:
             return {"kind": "invalid_follow_up",
                     "error": "follow_up.action must be finish or followup"}
         if not isinstance(follow_up.get("rationale"), str) or not follow_up["rationale"]:
-            return {"kind": "invalid_follow_up", "error": "follow_up needs a rationale"}
+            return {"kind": "invalid_follow_up", "error": (
+                "follow_up needs a rationale: text saying why this result is enough "
+                "(finish) or why another experiment is needed (followup)")}
         target_queries = follow_up.get("target_queries")
         if (
             not isinstance(target_queries, list)
@@ -2498,24 +2589,33 @@ class _InterpretationGate:
                 )
             }
         if action == "followup" and (scope == "subset") != bool(target_queries):
+            # Says which of the two the model set, and both ways out.
+            sent = ("workload_scope is subset but target_queries is empty: list the "
+                    "queries to run, or use workload_scope parent or full"
+                    if scope == "subset" else
+                    f"workload_scope is {scope} but target_queries names "
+                    f"{json.dumps(target_queries)}: use workload_scope subset to run only "
+                    f"those queries, or leave target_queries empty to run the {scope} workload")
             return {
                 "kind": "invalid_follow_up",
                 "error": (
                     "workload_scope=subset needs a non-empty target_queries list, "
-                    "and only subset may name target_queries"
+                    "and only subset may name target_queries; " + sent
                 )
             }
-        if action == "finish" and (
-            follow_up.get("unresolved_question")
-            or follow_up.get("experiment_goal")
-            or target_queries
-            or scope != "parent"
-        ):
+        set_on_finish = [name for name in ("unresolved_question", "experiment_goal",
+                                           "target_queries") if follow_up.get(name)]
+        if scope != "parent":
+            set_on_finish.append(f"workload_scope={scope}")
+        if action == "finish" and set_on_finish:
             return {
                 "kind": "invalid_follow_up",
                 "error": (
                     "finish must leave unresolved_question, experiment_goal, and "
-                    "target_queries empty, with workload_scope=parent"
+                    "target_queries empty, with workload_scope=parent; set here: "
+                    + ", ".join(set_on_finish)
+                    + "; empty them to finish, or use action followup to run the next "
+                    "experiment"
                 )
             }
         return None
@@ -2573,12 +2673,28 @@ class _InterpretationGate:
         return errors
 
     def _validate_record(self, arguments: dict[str, Any]) -> dict[str, Any]:
-        """Check one structured interpretation record, refusing what is unusable."""
-        if (error := self._evidence_error(arguments)) is not None:
-            return error
-        if errors := self._section_errors(arguments):
-            return next(iter(errors.values()))
-        return {"recorded": True, "questions": len(arguments["questions"])}
+        """Check one structured interpretation record, refusing what is unusable.
+
+        A refusal names the first problem as before and lists every other
+        failing part under ``also_refused``, so one round can repair them all;
+        naming one per round let the repair budget run out with parts the
+        model was never told about.
+        """
+        evidence = self._evidence_error(arguments)
+        # The parts beside the verdict read its status; when the verdict has no
+        # status word they cannot be checked, and its refusal comes alone.
+        verdict = arguments.get("hypothesis_verdict")
+        if evidence is not None and not (
+                isinstance(verdict, dict) and isinstance(verdict.get("status"), str)):
+            return evidence
+        refusals = ([("hypothesis_verdict", evidence)] if evidence is not None else []) \
+            + list(self._section_errors(arguments).items())
+        if not refusals:
+            return {"recorded": True, "questions": len(arguments["questions"])}
+        refusal = dict(refusals[0][1])
+        if len(refusals) > 1:
+            refusal["also_refused"] = [{"field": field, **error} for field, error in refusals[1:]]
+        return refusal
 
     #: Consecutive refusals of one record before the harness stops refusing. A
     #: model that cannot satisfy a structural rule after this many tries is not
@@ -2618,17 +2734,96 @@ class _InterpretationGate:
         # losing the interpretation altogether. The failing parts are left out
         # rather than filed unchecked, and the record names each one with its
         # refusal.
+        errors = self._section_errors(arguments)
+        dropped = self._salvage(arguments, errors)
         self.accepted_after_failed_repairs = {
             "rounds": self._failed_repairs,
-            "omitted": {
-                field: error["error"]
-                for field, error in self._section_errors(arguments).items()
-            },
+            "omitted": {field: error["error"] for field, error in errors.items()},
         }
+        if dropped:
+            self.accepted_after_failed_repairs["dropped"] = dropped
         return {
             "recorded": True,
             "accepted_after_failed_repairs": self.accepted_after_failed_repairs,
         }
+
+    def _salvage(
+        self, arguments: dict[str, Any], errors: dict[str, dict[str, Any]],
+    ) -> dict[str, list[str]]:
+        """Keep each entry of a failing list section that passes on its own.
+
+        Only for a record accepted after failed repairs: refusing stays strict,
+        so the model still repairs the whole record while it can. Left out
+        whole, one bad observation cost every observation and then every claim.
+        Each question, observation and claim is checked alone with the check
+        the record uses; a claim stays only when everything it cites stays,
+        and it takes its question's text from the record even when that
+        question itself fails. A section that keeps an entry leaves ``errors``.
+
+        :param arguments: The record as accepted.
+        :param errors: The failing sections, by field; updated in place.
+        :return: Per section, why each dropped entry was dropped; empty when
+            nothing was dropped one by one.
+        """
+        dropped: dict[str, list[str]] = {}
+        questions = arguments.get("questions")
+        if "questions" in errors and isinstance(questions, list):
+            kept_questions = []
+            for index, question in enumerate(questions):
+                if (error := self._question_error(index, question)) is None:
+                    kept_questions.append(question)
+                else:
+                    dropped.setdefault("questions", []).append(error["error"])
+            if kept_questions:
+                self.kept_questions = kept_questions
+                del errors["questions"]
+        entries = arguments.get("observations")
+        if "observations" in errors and isinstance(entries, list):
+            kept_observations: list[dict[str, Any]] = []
+            seen: set[str] = set()
+            for index, entry in enumerate(entries):
+                if index >= observations.MAX_OBSERVATIONS:
+                    error = {"error": f"observations[{index}]: past the first "
+                                      f"{observations.MAX_OBSERVATIONS}"}
+                else:
+                    error = self._observation_error(index, entry, seen, kept_observations)
+                if error is not None:
+                    dropped.setdefault("observations", []).append(error["error"])
+            if kept_observations:
+                self.observations = kept_observations
+                del errors["observations"]
+        claims = arguments.get("claims")
+        if "claims" in errors and isinstance(claims, list):
+            # Whatever observations were filed, whole or one by one; a claim
+            # citing any other is dropped with the reference refusal.
+            filed = {entry["id"]: entry for entry in self.observations or []}
+            observed = {entry["id"]: entry for entry in entries or []
+                        if isinstance(entry, dict) and entry.get("id") in filed} \
+                if isinstance(entries, list) else {}
+            kept_claims: list[dict[str, Any]] = []
+            seen = set()
+            assessed, discriminates = self._assessor_claims(), self._discriminates()
+            for index, claim in enumerate(claims):
+                if index >= _MAX_CLAIMS:
+                    error = {"error": f"claims[{index}]: past the first {_MAX_CLAIMS}"}
+                else:
+                    error = self._claim_error(
+                        index, claim, seen, kept_claims,
+                        questions=questions if isinstance(questions, list) else [],
+                        observed=observed, filed=filed, assessed=assessed,
+                        discriminates=discriminates)
+                if error is not None:
+                    dropped.setdefault("claims", []).append(error["error"])
+            if kept_claims:
+                verdict = arguments.get("hypothesis_verdict") or {}
+                needed = {"supported": "supports", "refuted": "refutes"}.get(verdict.get("status"))
+                if needed and needed not in {claim["stance"] for claim in kept_claims}:
+                    dropped.setdefault("claims", []).append(
+                        f"the verdict is {verdict['status']}, but no kept claim has "
+                        f"stance {needed}")
+                self.claims = kept_claims
+                del errors["claims"]
+        return dropped
 
     def harness_validity_scope(self) -> dict[str, Any]:
         """Give the validity figures the harness reads off the report itself.
@@ -2760,7 +2955,8 @@ def _interpret_evidence(
             omitted = incomplete["omitted"] if incomplete else {}
             hypothesis_verdict.update(arguments["hypothesis_verdict"])
             if "questions" not in omitted:
-                question_assessments[:] = arguments["questions"]
+                question_assessments[:] = (gate.kept_questions if gate.kept_questions is not None
+                                           else arguments["questions"])
             if "validity" not in omitted:
                 validity_assessment.update(arguments["validity"])
             # Filed as the harness checked them, with experiment and unit

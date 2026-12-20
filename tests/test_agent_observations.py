@@ -117,6 +117,17 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual(self.verify({"cores": 4}, 1)["kind"], "unknown_condition")
         self.assertEqual(self.verify({}, 1, heading="Per Query")["kind"], "no_table")
 
+    def test_a_missing_table_names_the_tables_the_page_has(self) -> None:
+        """GLM cited a heading that holds no table of its own (#1112); the
+        refusal names the page's tables, those containing the cited text first."""
+        page = _PAGE.replace("### Latency\n", "### Per Phase Totals\n\nNo rows.\n\n### Latency\n")
+        near = observations.verify(page, "Phase", "x", {}, 1)[0]["error"]
+        self.assertIn("headings that hold a table and contain it: 'Phase Factors', 'Per Phase'",
+                      near)
+        elsewhere = self.verify({}, 1, heading="Per Query")["error"]
+        self.assertIn("headings that hold a table on this page:", elsewhere)
+        self.assertIn("'Latency'", elsewhere)
+
     def test_every_table_with_a_phase_column_offers_the_factors(self) -> None:
         self.assertIsNone(self.verify({"host_limits_cpu": 2}, 0.25,
                                       metric="Geo Times [s]", heading="Latency"))
