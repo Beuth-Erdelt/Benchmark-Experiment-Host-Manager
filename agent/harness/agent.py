@@ -2138,6 +2138,8 @@ class _InterpretationGate:
                 "unit": match["unit"],
                 "source": f"{page.relative_to(folder).as_posix()}#{heading}",
             }
+            if match.get("aggregate"):
+                entry.update(aggregate=match["aggregate"], repetitions=match["repetitions"])
             # The factor levels of the cell's phase, read off this experiment's
             # specification as the assessor reads them; a lineage experiment
             # has its own specification, so its cells carry none.

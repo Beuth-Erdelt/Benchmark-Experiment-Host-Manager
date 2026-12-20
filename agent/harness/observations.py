@@ -20,6 +20,14 @@ name the reader would have to decode. Such a row can also be picked by the
 factor's own name (``cpu: 4``, ``system: PgDuckDB``), the name the claims use:
 the harness decodes each phase's levels as the assessor does and matches them.
 
+An experiment that repeats its phases (``experiment_run``) has one row per
+repetition, and the comparison assessment reports the mean over them. A
+condition that picks exactly the repetitions of one phase -- the same
+configuration and client, every one of its runs -- with the value of their
+mean is an observation too: the harness computes the mean from the cells and
+names the row ``phase: <configuration>-*-<client>`` with ``aggregate: mean``.
+A ``phase`` condition may name that group the same way.
+
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
@@ -27,6 +35,7 @@ See LICENSE for details.
 """
 from __future__ import annotations
 
+import fnmatch
 import math
 import re
 from collections.abc import Callable
@@ -166,6 +175,84 @@ def _rows(text: str, heading: str) -> tuple[list[str], list[str], list[dict[str,
     return headers + factor_headers, headers, rows
 
 
+def _repetition_of(phase: str) -> tuple[str, str, str] | None:
+    """Split ``<configuration>-<experiment_run>-<client>`` into its parts, or ``None``."""
+    parts = phase.rsplit("-", 2)
+    if len(parts) != 3 or not parts[1].isdigit() or not parts[2].isdigit():
+        return None
+    return parts[0], parts[1], parts[2]
+
+
+def _repetitions(rows: list[dict[str, str]], phase: str) -> list[dict[str, str]]:
+    """Return the rows of every repetition of a phase: same configuration and client."""
+    own = _repetition_of(phase)
+    if own is None:
+        return []
+    return [row for row in rows
+            if (other := _repetition_of(row.get("phase", ""))) is not None
+            and (other[0], other[2]) == (own[0], own[2])]
+
+
+def _group_name(phase: str) -> str:
+    """Name the repetitions of a phase together: ``<configuration>-*-<client>``."""
+    configuration, _, client = _repetition_of(phase)  # type: ignore[misc]
+    return f"{configuration}-*-{client}"
+
+
+def _mean_of(cells: list[str]) -> float | None:
+    """Return the mean of numeric cells, or ``None`` when one is not a number."""
+    numbers = [_number(cell) for cell in cells]
+    if not numbers or any(number is None for number in numbers):
+        return None
+    return sum(numbers) / len(numbers)  # type: ignore[arg-type]
+
+
+def _repetition_hint(rows: list[dict[str, str]], row: dict[str, str], metric: str,
+                     value: float) -> str:
+    """Say where a value that is not in the matched row comes from, among its repetitions.
+
+    :return: ``; <value> is the mean ...`` or ``; <value> is in <phase> ...``, or
+        an empty string when it is neither.
+    """
+    group = _repetitions(rows, row.get("phase", ""))
+    if len(group) < 2:
+        return ""
+    cells = [other[metric] for other in group]
+    if _mean_matches(cells, value) is not None:
+        return (f"; {value} is the mean of the {len(group)} repetitions of "
+                f"{_group_name(row['phase'])}: to quote it, pick them all "
+                f"(phase: {_group_name(row['phase'])}, no experiment_run)")
+    for other in group:
+        if other is not row and _value_matches(other[metric], value):
+            run = _repetition_of(other["phase"])[1]  # type: ignore[index]
+            return f"; {value} is in {other['phase']}, experiment_run {run}"
+    return ""
+
+
+def _mean_matches(cells: list[str], value: float) -> float | None:
+    """Return the mean of the cells when the quoted value is that mean, else ``None``.
+
+    Each cell is rounded as shown, so their mean may be off by half a unit of
+    the cells' last place; the quote may round it once more.
+    """
+    mean = _mean_of(cells)
+    if len(cells) < 2 or mean is None:
+        return None
+    tolerance = 0.5 * 10 ** -max(_decimals(cell) for cell in cells) \
+        + 0.5 * 10 ** -_decimals(repr(value))
+    return mean if abs(mean - value) <= tolerance * (1 + 1e-9) else None
+
+
+def _is_repetition_group(matching: list[dict[str, str]], rows: list[dict[str, str]]) -> bool:
+    """Report whether the rows are exactly all repetitions of one phase, more than one."""
+    if len(matching) < 2 or any(_repetition_of(row.get("phase", "")) is None
+                                for row in matching):
+        return False
+    group = _repetitions(rows, matching[0]["phase"])
+    return len(group) == len(matching) and all(any(row is other for other in group)
+                                               for row in matching)
+
+
 def _identity(own: list[str], rows: list[dict[str, str]], row: dict[str, str],
               metric: str) -> dict[str, str]:
     """Name a row by the first column whose values tell the table's rows apart.
@@ -236,7 +323,8 @@ def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
     :param text: The report page the source names.
     :param heading: The heading of the table.
     :param metric: The column the value is read from.
-    :param condition: Columns and values that pick exactly one row.
+    :param condition: Columns and values that pick exactly one row, or every
+        repetition of one phase when the value is their mean.
     :param value: The value quoted.
     :param setup: A phase's factor levels (``system``, ``cpu``, ...), or
         ``None`` when unknown; with it a table with a ``phase`` column lets the
@@ -248,7 +336,10 @@ def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
         ``None``; and ``metric`` and ``unit`` as filed. A table with one column
         per connection or phase holds one metric, named by its heading, and
         the column becomes part of the row (``connection``), so the same
-        quantity has the same metric whichever column was quoted.
+        quantity has the same metric whichever column was quoted. The mean
+        over the repetitions of one phase also carries ``aggregate`` (``mean``)
+        and ``repetitions``; its row is ``phase: <configuration>-*-<client>``
+        and ``phase`` one of the repetitions, whose factor levels they share.
     """
     table = _rows(text, heading)
     if table is None:
@@ -285,16 +376,29 @@ def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
                             if factors else ""),
                 "columns": columns, **({"factors": factors} if factors else {})}, None
 
+    def same_phase(row: dict[str, str], wanted: Any) -> bool:
+        # <configuration>-*-<client> names every repetition of a phase.
+        if isinstance(wanted, str) and "*" in wanted:
+            return fnmatch.fnmatchcase(row["phase"].casefold(), wanted.strip().casefold())
+        return _same(row["phase"], wanted)
+
     def picked(row: dict[str, str]) -> bool:
         return all(
-            _same(row[key], wanted) if key in columns
+            same_phase(row, wanted) if key == "phase" and "phase" in own
+            else _same(row[key], wanted) if key in columns
             else _same_level(levels.get(row["phase"], {}).get(key), wanted, key)
             for key, wanted in condition.items()
         )
 
     matching = [row for row in rows if picked(row)]
+    repetitions = "phase" in own and _is_repetition_group(matching, rows)
+    if repetitions and _mean_matches([row[metric] for row in matching], value) is not None:
+        group = _group_name(matching[0]["phase"])
+        return None, {"row": {"phase": group}, "phase": matching[0]["phase"],
+                      "metric": metric, "unit": unit_of(metric),
+                      "aggregate": "mean", "repetitions": len(matching)}
     if len(matching) != 1:
-        return {
+        refusal: dict[str, Any] = {
             "kind": "no_row" if not matching else "several_rows",
             "error": (
                 f"condition matches {len(matching)} rows of '{heading}'; it must "
@@ -303,12 +407,21 @@ def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
             ),
             **({"phases": [row.get("phase", "") for row in matching][:12]}
                if "phase" in columns and matching else {}),
-        }, None
+        }
+        if repetitions:
+            mean = _mean_of([row[metric] for row in matching])
+            refusal["error"] += (
+                f"; these are the {len(matching)} repetitions of "
+                f"{_group_name(matching[0]['phase'])}"
+                + (f": quote their mean, {mean:.2f}, or name one experiment_run"
+                   if mean is not None else ""))
+        return refusal, None
     cell = matching[0][metric]
     if not _value_matches(cell, value):
-        return {"kind": "value_mismatch",
-                "error": f"the report shows {cell or 'an empty cell'} there, not {value}",
-                "shown": cell}, None
+        error = f"the report shows {cell or 'an empty cell'} there, not {value}"
+        if "phase" in own:
+            error += _repetition_hint(rows, matching[0], metric, value)
+        return {"kind": "value_mismatch", "error": error, "shown": cell}, None
     row = _identity(own, rows, matching[0], metric)
     if "phase" in own:
         return None, {"row": row, "phase": matching[0]["phase"] or None,

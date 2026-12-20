@@ -313,6 +313,13 @@ report (allowing only for rounding) is refused. So every number in the record
 is one a reader can find in the report. At most 24 observations are allowed;
 the record should carry what the verdict rests on, not copy whole tables.
 
+When the experiment repeats its phases, the report has one row per repetition,
+while the harness's assessment reports their mean. An observation may quote
+that mean: its row then names every repetition of one phase, and the harness
+computes the mean from the cells before comparing. When a quoted number is
+refused, the refusal says where it does come from, if it is the mean of the
+repetitions or the value of another repetition.
+
 ### Claims: every statement rests on something
 
 Each statement the verdict rests on is a **claim** of a fixed kind:

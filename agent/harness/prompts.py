@@ -249,10 +249,12 @@ the table's heading (`report/benchmarking.md#Per Phase`), `metric` the column,
 and `condition` the columns and values that pick exactly one row of it. Where
 the table has a `phase` column, the factors your claims name pick the row too,
 and so do the columns of the page's Phase Factors table, so name the factor you
-compare rather than a phase name (`{{system: PgDuckDB, cpu: 4, concurrency: 2}}`;
-add `experiment_run` where the experiment repeats a phase). The harness looks every value up and
-refuses one the report does not show; a mean or ratio you compute yourself is
-not an observation, its inputs are. Leave the list empty only when the verdict
+compare rather than a phase name (`{{system: PgDuckDB, cpu: 4, concurrency: 2}}`).
+Where the experiment repeats a phase, add `experiment_run` to quote one run, or
+leave it out to quote the mean over all its runs, as the assessment reports it;
+the harness then computes that mean from the rows. The harness looks every value
+up and refuses one the report does not show; any other mean or ratio you compute
+yourself is not an observation, its inputs are. Leave the list empty only when the verdict
 is `invalid`.
 
 State in `claims` what your verdict rests on, one short statement each, tied to

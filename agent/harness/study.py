@@ -371,6 +371,8 @@ def _rests_on(claim: dict[str, Any], observations: dict[str, dict[str, Any]]) ->
             continue
         unit = f" {observation['unit']}" if observation.get("unit") else ""
         row = ", ".join(str(value) for value in (observation.get("row") or {}).values())
+        if observation.get("aggregate"):
+            row += f", {observation['aggregate']} of {observation.get('repetitions')} repetitions"
         parts.append(f"{identifier}: {observation.get('metric')} = "
                      f"{observation.get('value')}{unit}" + (f" ({row})" if row else ""))
     for link in claim.get("assessor") or []:

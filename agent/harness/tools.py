@@ -3063,7 +3063,9 @@ _RECORD_INTERPRETATION = {
                         "values that pick exactly one row. A table with a phase column "
                         "also takes the factors the claims name and the Phase Factors "
                         "columns of its page, so pick rows by the factor varied, e.g. "
-                        "{system: PgDuckDB, cpu: 4, concurrency: 2}. The harness "
+                        "{system: PgDuckDB, cpu: 4, concurrency: 2}. Where a phase "
+                        "is repeated, add experiment_run for one run, or leave it out "
+                        "and quote the mean over all runs. The harness "
                         "checks every value against the report. Empty only when the "
                         "verdict is invalid; at most 24."
                     ),

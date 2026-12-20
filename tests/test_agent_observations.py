@@ -236,6 +236,38 @@ class FactorConditionTest(unittest.TestCase):
         self.assertEqual(refusal["kind"], "several_rows")
         self.assertIn("experiment_run", refusal["error"])
 
+    def test_the_mean_over_the_repetitions_of_a_phase_is_an_observation(self) -> None:
+        # citus-1-1-1 and citus-1-2-1 are the two runs of one phase: 1458.35, 1460.10.
+        for condition, value in (({"cpu": 2}, 1459.23), ({"cpu": 2}, 1459.2),
+                                 ({"phase": "citus-1-*-1"}, 1459.23)):
+            with self.subTest(condition=condition, value=value):
+                refusal, match = self.verify(condition, value)
+                self.assertIsNone(refusal)
+                self.assertEqual(match["row"], {"phase": "citus-1-*-1"})
+                self.assertEqual((match["aggregate"], match["repetitions"]), ("mean", 2))
+                # Its factor levels are those of one of the runs.
+                self.assertEqual(match["phase"], "citus-1-1-1")
+
+    def test_only_the_mean_of_all_repetitions_of_one_phase_counts(self) -> None:
+        # Not the mean: still several rows, with the mean to quote.
+        refusal, _ = self.verify({"cpu": 2}, 1459.9)
+        self.assertEqual(refusal["kind"], "several_rows")
+        self.assertIn("repetitions of citus-1-*-1: quote their mean", refusal["error"])
+        # Rows of different phases are no repetitions, whatever their mean.
+        refusal, _ = self.verify({}, round((1458.35 + 1372.72 + 1460.10) / 3, 2))
+        self.assertEqual(refusal["kind"], "several_rows")
+        self.assertNotIn("repetitions", refusal["error"])
+
+    def test_a_mismatch_says_which_repetition_or_mean_the_value_is(self) -> None:
+        refusal, _ = self.verify({"phase": "citus-1-1-1"}, 1459.23)
+        self.assertEqual(refusal["kind"], "value_mismatch")
+        self.assertIn("1459.23 is the mean of the 2 repetitions of citus-1-*-1", refusal["error"])
+        refusal, _ = self.verify({"phase": "citus-1-1-1"}, 1460.10)
+        self.assertIn("1460.1 is in citus-1-2-1, experiment_run 2", refusal["error"])
+        # A phase that ran once has no repetitions to point to.
+        refusal, _ = self.verify({"phase": "citus-1-1-2"}, 1.0)
+        self.assertEqual(refusal["error"], "the report shows 1372.72 there, not 1.0")
+
     def test_an_unknown_name_lists_columns_and_factors(self) -> None:
         refusal, _ = self.verify({"storage_class": "ssd"})
         self.assertEqual(refusal["kind"], "unknown_condition")
