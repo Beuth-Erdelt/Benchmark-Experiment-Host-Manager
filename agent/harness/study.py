@@ -13,7 +13,8 @@ can hold only one of their verdicts.
 Nothing here reaches the model.
 
     python -m agent.harness.study list [--model TEXT] [--status STATUS]
-    python -m agent.harness.study compare ID [ID ...] [--experiment CODE] [--csv DIR]
+
+Several studies are compared by :mod:`agent.harness.compare`.
 
 Authors: Leonhard Liu
 Copyright (C) 2026 Patrick K. Erdelt
@@ -34,7 +35,7 @@ from agent.harness import validation
 
 __all__ = [
     "STANDINGS", "STUDY_FILE", "STUDY_VERSION", "SUMMARIES_DIRECTORY", "add_experiment",
-    "create", "derive_standing", "finish", "load", "render_answer", "reopen", "save",
+    "create", "default_trajectories", "derive_standing", "finish", "load", "render_answer", "reopen", "save",
     "set_interpreted_by", "set_standing", "study_id", "summary_file", "supersede", "unreported_standing",
 ]
 
@@ -572,38 +573,20 @@ def _list_line(directory: Path, record: dict[str, Any]) -> str:
     ])
 
 
-def _default_trajectories() -> Path | None:
-    """Return ``<result folder>/agent`` from ``cluster.config``, when it names one."""
+def default_trajectories() -> Path | None:
+    """Return ``<result folder>/agent`` from ``cluster.config``, when it names one.
+
+    :return: The folder holding the study directories, or ``None``.
+    :rtype: Path | None
+    """
     from agent.harness import tools
 
     results = tools.default_result_root(Path.cwd())
     return results / "agent" if results else None
 
 
-def _compare(args: argparse.Namespace) -> int:
-    """Print the comparison of the named studies, and write it as CSV when asked."""
-    from agent.harness import compare
-
-    trajectories = args.trajectories or _default_trajectories()
-    directories = []
-    for name in args.studies:
-        path = Path(name)
-        if not path.is_dir() and trajectories is not None:
-            path = trajectories / name
-        if not path.is_dir():
-            print(f"error: no study {name}", file=sys.stderr)
-            return 2
-        directories.append(path)
-    interpretations = compare.load(directories, args.experiment)
-    print(compare.render(interpretations), end="")
-    if args.csv is not None:
-        for path in compare.write_csv(interpretations, args.csv):
-            print(f"wrote {path}", file=sys.stderr)
-    return 0 if interpretations else 1
-
-
 def main(argv: list[str] | None = None) -> int:
-    """List studies, one line each, or compare the interpretations of several.
+    """List studies, one line each.
 
     :return: Process exit code.
     :rtype: int
@@ -616,21 +599,8 @@ def main(argv: list[str] | None = None) -> int:
                               "(default: <result folder>/agent from cluster.config)")
     listing.add_argument("--model", default=None, help="only studies whose design or interpreting model contains this")
     listing.add_argument("--status", choices=STATUSES, default=None)
-    comparing = commands.add_parser(
-        "compare", help="compare the verdicts, observations and claims of several studies")
-    comparing.add_argument("studies", nargs="+",
-                           help="study IDs (directories under --trajectories) or paths")
-    comparing.add_argument("--trajectories", type=Path, default=None,
-                           help="folder holding the study directories "
-                                "(default: <result folder>/agent from cluster.config)")
-    comparing.add_argument("--experiment", default=None,
-                           help="only this experiment code (default: every one interpreted)")
-    comparing.add_argument("--csv", type=Path, default=None, metavar="DIR",
-                           help="also write verdicts.csv, observations.csv and claims.csv here")
     args = parser.parse_args(argv)
-    if args.command == "compare":
-        return _compare(args)
-    trajectories = args.trajectories or _default_trajectories()
+    trajectories = args.trajectories or default_trajectories()
     if trajectories is None or not trajectories.is_dir():
         print("error: no trajectories folder; pass --trajectories", file=sys.stderr)
         return 2

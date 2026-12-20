@@ -468,13 +468,34 @@ One answer is one sample of what a model decides. To see how stable it is:
   replica is its own investigation.
 - **Interpreting again.** One finished result can be interpreted several
   times, by the same or other models, without running the benchmark again.
-- **Comparing.** `bexhoma agent study compare` puts several interpretations of
-  the same results side by side: their verdicts, the values they quoted and the
-  claims they made, and where they agree. It also reads each verdict against
-  that record's own claims, question by question, and marks one that claims
-  more or less than its claims carry, or contradicts them. This is a reading
-  aid after the fact: when a record is made, the harness only requires that a
-  supported or refuted verdict has at least one claim with that stance.
+- **Comparing designs.** `bexhoma agent compare design` puts the validated
+  designs of several investigations side by side, e.g. the replicas of one
+  question: one row per setting, one column per design. Values count as the
+  catalog reads them, so an unset field equals its default and `32` cores
+  equal `32000m`. Each system's knobs appear as they will be set, with their
+  source (profile, derived, or override). The output also lists how each design came
+  about (model, turns, refused validations) and, per setting, the majority
+  value and the outliers. By default only each investigation's first design
+  is compared; follow-ups on request. An investigation copied to interpret a
+  result again carries the same design and is compared once. Rules written for
+  one question can sort the designs into groups, e.g. "baseline without
+  statistics: confounded", and say what outcome to expect from each group.
+  A rule file names the question it was written for and is kept beside the
+  investigations; it is then used whenever designs of that question are
+  compared, and the comparison warns when rules meet designs of another
+  question.
+- **Comparing interpretations.** `bexhoma agent compare interpretation` puts
+  several interpretations of the same results side by side: their verdicts,
+  the values they quoted and the claims they made, and where they agree. It
+  also reads each verdict against that record's own claims, question by
+  question, and marks one that claims more or less than its claims carry, or
+  contradicts them. This is a reading aid after the fact: when a record is
+  made, the harness only requires that a supported or refuted verdict has at
+  least one claim with that stance.
+
+Both take investigations by folder name, a unique prefix of it, or a path, and
+a cohort (the investigations one `lifecycle --replicas` or `--interpret`
+started together) by its timestamp. Neither changes anything they read.
 
 When a step is executed again after a stopped run, both experiments stay in
 the study; the newer one is marked as replacing the older.

@@ -1,37 +1,32 @@
-"""Compare several interpretations of the same results, value by value and claim by claim.
+"""Compare several studies: ``bexhoma agent compare <what> ID|PATH [...]``.
 
-Each study keeps its own copy of the summary of every experiment it
-interpreted (``summaries/<code>.yml``). Several studies -- other models, other
-prompts, replicas of one study -- may have interpreted the same result. Their
-verdicts are compared directly; their observations line up on
-``(source, row, metric)`` and their claims on ``(kind, factor, by, metrics)``,
-the comparison keys of ``agent_summary_contract``. A summary written before
-1.2.0 has neither and contributes its verdict only.
+The command line only. It finds the studies the caller names and hands them to
+the module that compares them:
 
-A summary the harness accepted after failed repair rounds (``incomplete_record``)
-is marked as such: the sections it left out are absent because they were
-refused, not because the model had nothing to say, and a verdict without claims
-was never checked against the assessor. Numbers agree by amount, so ``6750``
-and ``6750.0`` are the same value. With more than one model, a table per model
-says what each did: its verdicts, how they stand against their claims, how many
-records were checked or accepted after failed repairs, and how many
-observations and claims it typically filed.
+- ``design``: :mod:`agent.harness.compare_designs`, the validated experiment
+  specifications, setting by setting; it also takes experiment YAML files,
+- ``interpretation``: :mod:`agent.harness.compare_interpretations`, the verdicts,
+  observations and claims of each study's own summaries.
 
-Each verdict is also checked against its own claims (:func:`consistency`).
-The claims are grouped by the question they answer, and each question takes
-one stance from them: ``supports``, ``refutes``, ``mixed`` or ``open``. Taking
-the hypothesis as the conjunction of the questions, a question that refutes
-implies ``refuted``, all questions supporting imply ``supported``, anything
-else ``inconclusive``. A verdict that differs from that is marked: stronger than
-its claims, weaker than its claims, or contradicting them. ``check`` claims
-speak to validity, not to the result, and take no part. The questions come from
-the request, not the hypothesis, so a mismatch is a reason to read the record,
-not proof of a wrong verdict.
+A study is named the way ``bexhoma agent lifecycle --execute`` names one: by
+its path, its directory name under ``--trajectories``, or a prefix of that name
+no other study has. A cohort names all of its studies at once: its folder
+``<trajectories>/cohorts/<timestamp>``, the path to it, or the timestamp alone.
+The cohort's logs say which investigation each lifecycle ran. A cohort is looked
+for first, since the timestamp of a cohort of replicas is also a prefix of the
+names of its studies. Wildcards are expanded here, as PowerShell leaves them to
+the program. A study named twice is compared once, where it was first named.
 
-Only a study's own copy is read: the summary beside a result is whichever
-interpretation wrote last, not necessarily this study's.
+Nothing here reaches the model.
 
-    python -m agent.harness.study compare ID [ID ...] [--experiment CODE] [--csv DIR]
+    bexhoma agent compare design ID|PATH [...] [--trajectories DIR]
+                                 [--phase initial|latest|all] [--keep-copies]
+                                 [--diff-only] [--width N] [--raw] [--catalog FILE]
+                                 [--no-stats] [--outlier-share F]
+                                 [--groups FILE|NAME | --no-groups]
+                                 [--output FILE] [--csv DIR]
+    bexhoma agent compare interpretation ID|PATH [...] [--trajectories DIR]
+                                         [--experiment CODE] [--csv DIR]
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -40,444 +35,300 @@ See LICENSE for details.
 """
 from __future__ import annotations
 
-import csv
-import statistics
+import argparse
+import glob
+import os
+import re
+import sys
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
 
 import yaml
 
-__all__ = ["Consistency", "Interpretation", "claim_key", "consistency", "load",
-           "observation_key", "render", "write_csv"]
+from agent.harness import compare_designs, compare_interpretations, execute, study
 
-_SUMMARIES = "summaries"
-#: Claim kinds that speak to validity rather than to the result; no stance of theirs counts.
-_VALIDITY_KINDS = frozenset({"check"})
-#: Labels of :func:`consistency`, in the order the per-model table counts them.
-FOLLOWS = "follows"
-STRONGER = "stronger than claims"
-WEAKER = "weaker than claims"
-CONTRADICTS = "contradicts"
-NO_CLAIMS = "no claims"
-NOT_APPLICABLE = "not applicable"
-_LABELS = (FOLLOWS, STRONGER, WEAKER, CONTRADICTS, NO_CLAIMS, NOT_APPLICABLE)
+__all__ = ["CompareError", "cohort_investigations", "main", "resolve_inputs"]
+
+#: Where ``bexhoma agent lifecycle`` keeps the logs of a cohort, below the trajectories.
+COHORTS = "cohorts"
+#: The line a lifecycle's log names its investigation with.
+_RE_INVESTIGATION = re.compile(r"^investigation:\s*(.+?)\s*$", re.MULTILINE)
+_RE_WILDCARD = re.compile(r"[*?\[]")
+#: The catalog ``compare design`` reads values with, relative to the working directory.
+DEFAULT_CATALOG = os.path.join("contracts", "contract_catalog.yml")
+_YAML_SUFFIXES = (".yml", ".yaml")
 
 
-class Interpretation:
-    """One study's summary of one experiment."""
-
-    def __init__(self, study: str, code: str, summary: dict[str, Any]) -> None:
-        self.study = study
-        self.code = code
-        self.summary = summary
-
-    @property
-    def model(self) -> str:
-        model = self.summary.get("model")
-        return str(model.get("model")) if isinstance(model, dict) else ""
-
-    @property
-    def verdict(self) -> str:
-        verdict = self.summary.get("verdict")
-        return str(verdict.get("status")) if isinstance(verdict, dict) else ""
-
-    @property
-    def observations(self) -> list[dict[str, Any]]:
-        return [entry for entry in self.summary.get("observations") or []
-                if isinstance(entry, dict)]
-
-    @property
-    def claims(self) -> list[dict[str, Any]]:
-        return [entry for entry in self.summary.get("claims") or [] if isinstance(entry, dict)]
-
-    @property
-    def incomplete(self) -> dict[str, Any] | None:
-        """Return ``incomplete_record`` (rounds, omitted sections) or ``None`` if fully checked."""
-        record = self.summary.get("incomplete_record")
-        return record if isinstance(record, dict) else None
-
-    @property
-    def omitted(self) -> list[str]:
-        """Return the sections the harness left out after failed repairs."""
-        omitted = (self.incomplete or {}).get("omitted")
-        return list(omitted) if isinstance(omitted, dict) else []
-
-    @property
-    def dropped(self) -> dict[str, int]:
-        """Return how many single entries of each section were left out, the rest kept."""
-        dropped = (self.incomplete or {}).get("dropped")
-        return ({str(field): len(reasons) for field, reasons in dropped.items()
-                 if isinstance(reasons, list)} if isinstance(dropped, dict) else {})
-
-    @property
-    def recorded(self) -> str:
-        """Say how the harness accepted the record: ``checked`` or after how many rounds."""
-        if self.incomplete is None:
-            return "checked"
-        rounds = self.incomplete.get("rounds")
-        text = f"after {rounds} failed rounds" if rounds else "after failed rounds"
-        text += f", omitted {', '.join(self.omitted)}" if self.omitted else ""
-        return text + "".join(f", dropped {count} of {field}"
-                              for field, count in self.dropped.items())
+class CompareError(ValueError):
+    """Raised when a name the caller gave matches no study, or more than one."""
 
 
-def load(studies: Sequence[Path], experiment: str | None = None) -> list[Interpretation]:
-    """Read every summary the given studies keep, in the order given.
+def cohort_investigations(folder: Path, trajectories: Path | None) -> list[Path]:
+    """Return the investigations a cohort ran, in the order of their names.
 
-    :param studies: Study directories.
-    :param experiment: Only this experiment code, or every one when ``None``.
-    :return: One interpretation per study and experiment it has a summary of.
+    :param folder: The cohort's folder of ``*.log`` files.
+    :param trajectories: Where to look for an investigation by its name when the
+        path its log gives does not exist here, e.g. a log written on another
+        machine; ``None`` keeps the path as written.
+    :return: The investigation directories that exist; empty when the folder
+        holds no lifecycle logs.
+    :rtype: list[Path]
     """
-    found = []
-    for directory in studies:
-        folder = directory / _SUMMARIES
-        if not folder.is_dir():
+    found: list[Path] = []
+    for log in sorted(folder.glob("*.log")):
+        text = log.read_text(encoding="utf-8", errors="replace")
+        for match in _RE_INVESTIGATION.finditer(text):
+            path = Path(match.group(1))
+            if not path.is_dir() and trajectories is not None:
+                path = trajectories / path.name
+            if path.is_dir() and path.resolve() not in found:
+                found.append(path.resolve())
+    # The logs finish in any order; the investigation names sort by start time.
+    return sorted(found, key=lambda path: path.name)
+
+
+def _cohort_folder(name: str, trajectories: Path | None) -> Path | None:
+    """Return the cohort folder a name means, or ``None`` when it means none."""
+    candidates = [Path(name)]
+    if trajectories is not None:
+        candidates.append(trajectories / COHORTS / name)
+    for path in candidates:
+        if path.is_dir() and any(path.glob("*.log")):
+            return path
+    return None
+
+
+def _resolve_one(name: str, trajectories: Path | None, files: bool) -> list[Path]:
+    if files and Path(name).is_file() and Path(name).suffix in _YAML_SUFFIXES:
+        return [Path(name).resolve()]
+    cohort = _cohort_folder(name, trajectories)
+    if cohort is not None:
+        investigations = cohort_investigations(cohort, trajectories)
+        if not investigations:
+            raise CompareError(f"cohort {cohort} names no investigation that exists")
+        return investigations
+    if trajectories is None:
+        path = Path(name)
+        if path.is_dir():
+            return [path.resolve()]
+        raise CompareError(f"no study {name!r}; pass --trajectories to look it up by name")
+    try:
+        return [execute.resolve_investigation(trajectories, name)]
+    except execute.ExecuteError as error:
+        raise CompareError(str(error)) from error
+
+
+def resolve_inputs(names: Sequence[str], trajectories: Path | None,
+                   files: bool = False) -> list[Path]:
+    """Return the study directories the names mean, each once, in the order named.
+
+    :param names: Paths, names or unique name prefixes of studies, cohort folders
+        or timestamps; each may hold wildcards.
+    :param trajectories: The folder holding the studies, or ``None`` to accept
+        paths only.
+    :param files: Also accept YAML files, returned as they are.
+    :return: The study directories, and the files when accepted.
+    :rtype: list[Path]
+    :raises CompareError: When a name matches no study, or more than one.
+    """
+    found: list[Path] = []
+
+    def add(paths: list[Path]) -> None:
+        found.extend(path for path in paths if path not in found)
+
+    for raw in names:
+        if not _RE_WILDCARD.search(raw):
+            add(_resolve_one(raw, trajectories, files))
             continue
-        for path in sorted(folder.glob("*.yml")):
-            if experiment is not None and path.stem != experiment:
-                continue
+        expanded = sorted(glob.glob(raw))
+        if not expanded and trajectories is not None:
+            expanded = sorted(glob.glob(str(trajectories / raw)))
+        # A wildcard also matches what is no study (archives, the cohorts folder).
+        matched = []
+        for name in expanded:
             try:
-                summary = yaml.safe_load(path.read_text(encoding="utf-8"))
-            except (OSError, yaml.YAMLError):
+                matched.extend(_resolve_one(name, trajectories, files))
+            except CompareError:
                 continue
-            if isinstance(summary, dict):
-                found.append(Interpretation(directory.name, path.stem, summary))
+        if not matched:
+            raise CompareError(f"no study matches {raw!r}")
+        add(matched)
     return found
 
 
-def _text(value: Any) -> str:
-    """Return a mapping as ``key=value; ...``, a list joined, anything else as text."""
-    if isinstance(value, dict):
-        return "; ".join(f"{key}={item}" for key, item in value.items())
-    if isinstance(value, list):
-        return ", ".join(str(item) for item in value)
-    return "" if value is None else str(value)
+def _rules_file(value: str, trajectories: Path | None) -> Path:
+    """The rule file ``--groups`` names: a path, or a name under ``<trajectories>/groups``."""
+    if Path(value).is_file():
+        return Path(value)
+    if trajectories is not None:
+        folder = trajectories / compare_designs.GROUPS_DIRECTORY
+        for name in (value, *(value + suffix for suffix in _YAML_SUFFIXES)):
+            if (folder / name).is_file():
+                return folder / name
+    raise CompareError(f"no rule file {value!r}"
+                       + (f" in {trajectories / compare_designs.GROUPS_DIRECTORY}"
+                          if trajectories is not None else ""))
 
 
-def observation_key(observation: dict[str, Any]) -> tuple[str, str, str, str]:
-    """Return ``(experiment, source, row, metric)``: where a cell is, however it was picked."""
-    return (str(observation.get("experiment", "")), str(observation.get("source", "")),
-            _text(observation.get("row")), str(observation.get("metric", "")))
-
-
-def claim_key(claim: dict[str, Any]) -> tuple[str, str, str, str]:
-    """Return ``(kind, factor, by, metrics)``: what a claim is about."""
-    return (str(claim.get("kind", "")), str(claim.get("factor") or ""),
-            str(claim.get("by") or ""), _text(claim.get("metrics") or []))
-
-
-def finding(claim: dict[str, Any]) -> str:
-    """Return what a claim found, beside its stance: ranking, shape or change."""
-    if claim.get("ranking"):
-        return " > ".join(str(level) for level in claim["ranking"])
-    if claim.get("shape"):
-        return str(claim["shape"])
-    if claim.get("change"):
-        measure = f" ({claim['measure']})" if claim.get("measure") else ""
-        return f"{claim['change']}{measure}"
-    return ""
-
-
-class Consistency:
-    """A verdict against its claims: what the claims imply and how the verdict relates.
-
-    :ivar label: One of ``follows``, ``stronger than claims``, ``weaker than
-        claims``, ``contradicts``, ``no claims`` or ``not applicable``.
-    :ivar implied: The verdict the claims imply, empty when there are none to go by.
-    :ivar questions: ``(question, stance, claim ids)`` per question, in claim order.
-    """
-
-    def __init__(self, label: str, implied: str,
-                 questions: list[tuple[str, str, list[str]]]) -> None:
-        self.label = label
-        self.implied = implied
-        self.questions = questions
-
-    @property
-    def reason(self) -> str:
-        """Say per question which stance its claims take, and which claims those are."""
-        return "; ".join(f"{question or '(no question)'}: {stance} ({', '.join(ids)})"
-                         for question, stance, ids in self.questions)
-
-
-def _question_stance(stances: Sequence[str]) -> str:
-    """Return the one stance of a question: ``supports``, ``refutes``, ``mixed`` or ``open``."""
-    supports, refutes = "supports" in stances, "refutes" in stances
-    if supports and refutes:
-        return "mixed"
-    if supports:
-        return "supports"
-    return "refutes" if refutes else "open"
-
-
-def consistency(interpretation: Interpretation) -> Consistency:
-    """Check a verdict against the claims the same record carries.
-
-    The claims are grouped by question; a question with only ``check`` claims
-    is left out. The hypothesis is taken as the conjunction of the questions:
-    one refuting question implies ``refuted``, every question supporting
-    implies ``supported``, and mixed or open questions otherwise leave it
-    ``inconclusive``.
-
-    :param interpretation: One study's summary of one experiment.
-    :return: The implied verdict and how the recorded one relates to it.
-    """
-    verdict = interpretation.verdict
-    grouped: dict[str, list[dict[str, Any]]] = {}
-    for claim in interpretation.claims:
-        if claim.get("kind") in _VALIDITY_KINDS:
-            continue
-        grouped.setdefault(str(claim.get("question") or ""), []).append(claim)
-    questions = [(question, _question_stance([str(claim.get("stance")) for claim in claims]),
-                  [str(claim.get("id")) for claim in claims])
-                 for question, claims in grouped.items()]
-    if verdict not in ("supported", "refuted", "inconclusive"):
-        # An invalid verdict rests on validity, not on claims; none is expected.
-        return Consistency(NOT_APPLICABLE, "", questions)
-    if not questions:
-        return Consistency(NO_CLAIMS, "", questions)
-    stances = {stance for _, stance, _ in questions}
-    if "refutes" in stances:
-        implied = "refuted"
-    elif stances == {"supports"}:
-        implied = "supported"
+def _rules(args: argparse.Namespace, designs: list[compare_designs.Design],
+           trajectories: Path | None) -> compare_designs.Rules | None:
+    """The grouping rules: those ``--groups`` names, else those written for the question."""
+    if args.no_groups:
+        return None
+    if args.groups:
+        rules = compare_designs.load_rules(_rules_file(args.groups, trajectories))
     else:
-        implied = "inconclusive"
-    if verdict == implied:
-        label = FOLLOWS
-    elif verdict == "inconclusive":
-        label = WEAKER
-    elif implied == "inconclusive":
-        label = STRONGER
+        if trajectories is None:
+            return None
+        rules, passed = compare_designs.find_rules(
+            designs, trajectories / compare_designs.GROUPS_DIRECTORY)
+        for line in passed:
+            print(f"passed over rule file {line}", file=sys.stderr)
+        if rules is not None:
+            print(f"groups: {rules.path}, written for this question", file=sys.stderr)
+    if rules is not None and (others := compare_designs.other_questions(rules, designs)):
+        print(f"warning: the rules in {rules.path} were written for another question than "
+              f"{', '.join(others)} ask", file=sys.stderr)
+    return rules
+
+
+def _design(args: argparse.Namespace, paths: list[Path], trajectories: Path | None) -> int:
+    """Print the comparison of the designs, and write it as CSV when asked."""
+    designs, skipped = compare_designs.load(paths, args.phase, args.keep_copies)
+    for line in skipped:
+        print(f"left out {line}", file=sys.stderr)
+    try:
+        rules = _rules(args, designs, trajectories)
+    except (CompareError, OSError, ValueError, yaml.YAMLError) as error:
+        print(f"error: --groups: {error}", file=sys.stderr)
+        return 2
+    catalog = None
+    if not args.raw:
+        try:
+            catalog = yaml.safe_load(Path(args.catalog).read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError) as error:
+            print(f"error: --catalog {args.catalog}: {error}; pass --catalog or --raw",
+                  file=sys.stderr)
+            return 2
+    keys, rows = compare_designs.build_matrix(designs, catalog)
+    markdown = compare_designs.render(
+        designs, keys, rows, diff_only=args.diff_only, width=args.width,
+        outlier_share=None if args.no_stats else args.outlier_share, rules=rules,
+        catalog=None if args.raw else args.catalog, phase=args.phase)
+    if args.output:
+        Path(args.output).write_text(markdown, encoding="utf-8")
     else:
-        label = CONTRADICTS
-    return Consistency(label, implied, questions)
+        print(markdown, end="")
+    if args.csv is not None and designs:
+        for path in compare_designs.write_csv(designs, keys, rows, args.csv, rules,
+                                              args.diff_only):
+            print(f"wrote {path}", file=sys.stderr)
+    return 0 if designs else 1
 
 
-def _cell(value: Any) -> str:
-    return str(value).replace("|", "\\|").replace("\n", " ")
+def _interpretation(args: argparse.Namespace, directories: list[Path]) -> int:
+    """Print the comparison of the interpretations, and write it as CSV when asked."""
+    interpretations = compare_interpretations.load(directories, args.experiment)
+    print(compare_interpretations.render(interpretations), end="")
+    if args.csv is not None:
+        for path in compare_interpretations.write_csv(interpretations, args.csv):
+            print(f"wrote {path}", file=sys.stderr)
+    return 0 if interpretations else 1
 
 
-def _comparable(value: Any) -> str:
-    """Return a key under which equal values meet: numbers by amount, containers item by item."""
-    if isinstance(value, bool):
-        return repr(value)
-    if isinstance(value, (int, float)):
-        return repr(float(value))
-    if isinstance(value, (list, tuple)):
-        return "[" + ", ".join(_comparable(item) for item in value) + "]"
-    if isinstance(value, dict):
-        items = sorted(value.items(), key=lambda pair: str(pair[0]))
-        return "{" + ", ".join(f"{key!r}: {_comparable(item)}" for key, item in items) + "}"
-    return repr(value)
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="bexhoma agent compare",
+        description="Compare several studies: their designs, or their interpretations "
+                    "of the same result.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    design = commands.add_parser(
+        "design", help="the validated designs of several studies, setting by setting")
+    design.add_argument(
+        "studies", nargs="+", metavar="ID|PATH",
+        help="studies (path, name or unique name prefix under --trajectories), "
+             "cohorts (folder or timestamp under <trajectories>/cohorts) or experiment YAML files")
+    design.add_argument(
+        "--trajectories", type=Path, default=None,
+        help="folder holding the study directories "
+             "(default: <result folder>/agent from cluster.config)")
+    design.add_argument(
+        "--phase", choices=compare_designs.PHASES, default="initial",
+        help="which designs of a study: its first phase's (default), the latest "
+             "validated one, or all of them, follow-ups included")
+    design.add_argument(
+        "--keep-copies", action="store_true",
+        help="also compare a study copied from one already compared (copy_of)")
+    design.add_argument("-d", "--diff-only", action="store_true",
+                        help="show only settings whose values differ")
+    design.add_argument("-w", "--width", type=int, default=60,
+                        help="truncate Markdown cells to this many characters; 0 = never "
+                             "(default: 60)")
+    design.add_argument("--raw", action="store_true",
+                        help="compare the values as written, without the catalog")
+    design.add_argument("--catalog", default=DEFAULT_CATALOG,
+                        help="contract catalog for defaults, quantities and sets "
+                             f"(default: {DEFAULT_CATALOG})")
+    design.add_argument("--no-stats", action="store_true",
+                        help="leave out the statistics of the settings")
+    design.add_argument("--outlier-share", type=float, default=0.1,
+                        help="a value at most this share of the designs have is an outlier, "
+                             "when most designs share another; always at least one design "
+                             "(default: 0.1)")
+    grouping = design.add_mutually_exclusive_group()
+    grouping.add_argument(
+        "--groups", default=None, metavar="FILE|NAME",
+        help="YAML rules that sort the designs into groups by what they mean for the "
+             "question: a file, or NAME for <trajectories>/groups/NAME.yml (default: the "
+             "file there written for the question the designs ask, if any; see "
+             "dev/agent/groups-*.yml)")
+    grouping.add_argument("--no-groups", action="store_true",
+                          help="no groups, even when a rule file was written for the question")
+    design.add_argument("-o", "--output", default=None, metavar="FILE",
+                        help="write the Markdown to this file instead of the console")
+    design.add_argument("--csv", type=Path, default=None, metavar="DIR",
+                        help="also write designs.csv, settings.csv and statistics.csv here")
+    interpretation = commands.add_parser(
+        "interpretation",
+        help="the verdicts, observations and claims of several interpretations")
+    interpretation.add_argument(
+        "studies", nargs="+", metavar="ID|PATH",
+        help="studies (path, name or unique name prefix under --trajectories) "
+             "or cohorts (folder or timestamp under <trajectories>/cohorts)")
+    interpretation.add_argument(
+        "--trajectories", type=Path, default=None,
+        help="folder holding the study directories "
+             "(default: <result folder>/agent from cluster.config)")
+    interpretation.add_argument(
+        "--experiment", default=None,
+        help="only this experiment code (default: every one interpreted)")
+    interpretation.add_argument(
+        "--csv", type=Path, default=None, metavar="DIR",
+        help="also write verdicts.csv, observations.csv and claims.csv here")
+    return parser
 
 
-def _agreement(values: list[Any], present: int, total: int) -> str:
-    """Say whether the interpretations that have an entry agree, and how many have one."""
-    if present < 2:
-        return f"only {present} of {total}"
-    same = len({_comparable(value) for value in values}) == 1
-    return ("same" if same else "differs") + ("" if present == total else f", {present} of {total}")
+def main(argv: list[str] | None = None) -> int:
+    """Compare the studies the arguments name.
 
-
-def _count_verdicts(members: Sequence[Interpretation]) -> dict[str, list[str]]:
-    """Group the studies by verdict, the most common verdict first."""
-    counts: dict[str, list[str]] = {}
-    for item in members:
-        counts.setdefault(item.verdict, []).append(item.study)
-    return dict(sorted(counts.items(), key=lambda pair: -len(pair[1])))
-
-
-def _per_model(interpretations: Sequence[Interpretation]) -> list[str]:
-    """Build the table of what each model did, one row per model in order of appearance.
-
-    :return: The table lines, or none when only one model interpreted.
+    :return: Process exit code: 0 when something was compared, 1 when the
+        studies hold nothing to compare, 2 when a name matches no study, or a
+        rule file or the catalog cannot be read.
+    :rtype: int
     """
-    models: dict[str, list[Interpretation]] = {}
-    for item in interpretations:
-        models.setdefault(item.model or "(unknown)", []).append(item)
-    if len(models) < 2:
-        return []
-    lines = ["", "## Per model", "",
-             "| model | interpretations | verdicts | against claims | checked | "
-             "after failed repairs | omitted observations | omitted claims | "
-             "observations (median) | claims (median) |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
-    for model, items in models.items():
-        verdicts = ", ".join(f"{len(studies)} {verdict or '(no verdict)'}"
-                             for verdict, studies in _count_verdicts(items).items())
-        labels = [consistency(item).label for item in items]
-        against = ", ".join(f"{labels.count(label)} {label}"
-                            for label in _LABELS if label in labels)
-        incomplete = [item for item in items if item.incomplete is not None]
-        lines.append("| " + " | ".join(_cell(part) for part in (
-            model, len(items), verdicts, against, len(items) - len(incomplete), len(incomplete),
-            sum("observations" in item.omitted for item in incomplete),
-            sum("claims" in item.omitted for item in incomplete),
-            f"{statistics.median(len(item.observations) for item in items):g}",
-            f"{statistics.median(len(item.claims) for item in items):g}")) + " |")
-    return lines
+    args = _parser().parse_args(argv)
+    trajectories = args.trajectories or study.default_trajectories()
+    try:
+        paths = resolve_inputs(args.studies, trajectories, files=args.command == "design")
+    except CompareError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    if args.command == "design":
+        return _design(args, paths, trajectories)
+    return _interpretation(args, paths)
 
 
-def _verdicts(members: Sequence[Interpretation]) -> list[str]:
-    """Count the verdicts, naming the studies of every one but the most common.
-
-    :return: The verdict line and, if any study was recorded after failed
-        repairs, a line naming those studies and what they left out.
-    """
-    counts = _count_verdicts(members)
-    parts = [f"{len(studies)} {verdict or '(no verdict)'}"
-             + ("" if index == 0 else f" ({', '.join(studies)})")
-             for index, (verdict, studies) in enumerate(counts.items())]
-    lines = [f"Verdicts: {'same' if len(counts) == 1 else 'differs'}: {', '.join(parts)}"]
-    incomplete = [item for item in members if item.incomplete is not None]
-    if incomplete:
-        sections = sorted({section for item in incomplete for section in item.omitted})
-        left_out = "; ".join(
-            f"{section} omitted in {sum(section in item.omitted for item in incomplete)}"
-            for section in sections)
-        lines += ["", f"Recorded after failed repairs: {len(incomplete)} of {len(members)}"
-                  + (f" ({left_out})" if left_out else "") + ": "
-                  + ", ".join(f"{item.study} ({item.verdict})" for item in incomplete)]
-    return lines
-
-
-def _against_claims(members: Sequence[Interpretation]) -> list[str]:
-    """List the verdicts that do not follow from their own claims, with the reason.
-
-    :return: The section lines; a single line when every verdict follows.
-    """
-    checked = [(item, consistency(item)) for item in members]
-    labels = [result.label for _, result in checked]
-    lines = ["### Verdict against claims", "",
-             ", ".join(f"{labels.count(label)} {label}" for label in _LABELS if label in labels)
-             + "."]
-    differing = [(item, result) for item, result in checked
-                 if result.label in (STRONGER, WEAKER, CONTRADICTS)]
-    if differing:
-        lines += ["", "| study | verdict | claims imply | against claims | questions |",
-                  "|---|---|---|---|---|"]
-        lines += ["| " + " | ".join(_cell(part) for part in (
-            item.study, item.verdict, result.implied, result.label, result.reason)) + " |"
-            for item, result in differing]
-    return lines
-
-
-def render(interpretations: Sequence[Interpretation]) -> str:
-    """Build the Markdown comparison, one section per experiment.
-
-    :param interpretations: From :func:`load`.
-    :return: The Markdown text.
-    """
-    lines = [f"# Comparison of {len({item.study for item in interpretations})} studies", ""]
-    if not interpretations:
-        return "\n".join(lines + ["No summaries found.", ""])
-    lines += ["| study | model | experiment | verdict | against claims | observations | "
-              "claims | recorded |",
-              "|---|---|---|---|---|---|---|---|"]
-    lines += [f"| {item.study} | {_cell(item.model)} | {item.code} | {item.verdict} | "
-              f"{consistency(item).label} | "
-              f"{len(item.observations)} | {len(item.claims)} | {_cell(item.recorded)} |"
-              for item in interpretations]
-    lines += _per_model(interpretations)
-    for code in sorted({item.code for item in interpretations}):
-        members = [item for item in interpretations if item.code == code]
-        studies = [item.study for item in members]
-        header = " | ".join(studies)
-        lines += ["", f"## Experiment {code}", "", *_verdicts(members), "",
-                  *_against_claims(members), ""]
-        cells: dict[tuple[str, ...], dict[str, dict[str, Any]]] = {}
-        for item in members:
-            for observation in item.observations:
-                cells.setdefault(observation_key(observation), {})[item.study] = observation
-        lines += ["### Observations", ""]
-        if cells:
-            lines += [f"| source | row | metric | unit | {header} | agreement |",
-                      "|---|---|---|---|" + "---|" * len(studies) + "---|"]
-            for key in sorted(cells):
-                by_study = cells[key]
-                unit = next((entry.get("unit") for entry in by_study.values()
-                             if entry.get("unit")), "")
-                values = [by_study[study]["value"] for study in studies if study in by_study]
-                lines.append("| " + " | ".join(_cell(part) for part in (
-                    key[1], key[2], key[3], unit or "",
-                    *(by_study[study]["value"] if study in by_study else "" for study in studies),
-                    _agreement(values, len(values), len(studies)))) + " |")
-        else:
-            lines.append("None recorded.")
-        claims: dict[tuple[str, ...], dict[str, list[dict[str, Any]]]] = {}
-        for item in members:
-            for claim in item.claims:
-                claims.setdefault(claim_key(claim), {}).setdefault(item.study, []).append(claim)
-        lines += ["", "### Claims", ""]
-        if claims:
-            lines += [f"| kind | factor | by | metrics | {header} | agreement |",
-                      "|---|---|---|---|" + "---|" * len(studies) + "---|"]
-            for key in sorted(claims):
-                by_study = claims[key]
-                summaries = {
-                    study: sorted({(claim.get("stance"), finding(claim))
-                                   for claim in by_study[study]})
-                    for study in by_study
-                }
-                lines.append("| " + " | ".join(_cell(part) for part in (
-                    *key,
-                    *("<br>".join(f"{claim.get('id')} {claim.get('stance')}"
-                                  + (f": {finding(claim)}" if finding(claim) else "")
-                                  for claim in by_study[study]) if study in by_study else ""
-                      for study in studies),
-                    _agreement([summaries[study] for study in studies if study in summaries],
-                               len(summaries), len(studies)))) + " |")
-        else:
-            lines.append("None recorded.")
-    return "\n".join(lines) + "\n"
-
-
-def write_csv(interpretations: Sequence[Interpretation], directory: Path) -> list[Path]:
-    """Write the comparison in long format, one row per verdict, observation and claim.
-
-    :param interpretations: From :func:`load`.
-    :param directory: Created if missing.
-    :return: The files written: ``verdicts.csv``, ``observations.csv``, ``claims.csv``.
-    """
-    directory.mkdir(parents=True, exist_ok=True)
-    factors = sorted({factor for item in interpretations for observation in item.observations
-                      for factor in (observation.get("setup") or {})})
-    tables = {
-        "verdicts.csv": (
-            ["study", "model", "experiment", "verdict", "implied_verdict", "against_claims",
-             "question_stances", "conclusion", "observations", "claims", "failed_rounds",
-             "omitted"],
-            [[item.study, item.model, item.code, item.verdict, result.implied, result.label,
-              result.reason, (item.summary.get("verdict") or {}).get("conclusion", ""),
-              len(item.observations), len(item.claims),
-              (item.incomplete or {}).get("rounds", ""), ", ".join(item.omitted)]
-             for item, result in ((item, consistency(item)) for item in interpretations)]),
-        "observations.csv": (
-            ["study", "model", "experiment", "id", "source", "row", "metric", "value", "unit",
-             "condition", *(f"setup_{factor}" for factor in factors)],
-            [[item.study, item.model, *observation_key(observation)[:1], observation.get("id"),
-              *observation_key(observation)[1:], observation.get("value"),
-              observation.get("unit") or "", _text(observation.get("condition")),
-              *((observation.get("setup") or {}).get(factor, "") for factor in factors)]
-             for item in interpretations for observation in item.observations]),
-        "claims.csv": (
-            ["study", "model", "experiment", "id", "kind", "factor", "by", "metrics", "stance",
-             "finding", "question", "statement", "derived_from", "assessor"],
-            [[item.study, item.model, item.code, claim.get("id"), *claim_key(claim),
-              claim.get("stance"), finding(claim), claim.get("question", ""),
-              claim.get("statement", ""), _text(claim.get("derived_from") or []),
-              "; ".join(f"{link.get('factor')}/{_text(link.get('context'))}/{link.get('metric')}"
-                        for link in claim.get("assessor") or [])]
-             for item in interpretations for claim in item.claims]),
-    }
-    written = []
-    for name, (header, rows) in tables.items():
-        path = directory / name
-        with path.open("w", encoding="utf-8", newline="") as handle:
-            writer = csv.writer(handle)
-            writer.writerow(header)
-            writer.writerows(rows)
-        written.append(path)
-    return written
+if __name__ == "__main__":
+    sys.exit(main())

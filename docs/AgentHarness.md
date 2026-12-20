@@ -15,10 +15,14 @@ without code in [What the harness checks](https://github.com/Beuth-Erdelt/Benchm
 | `bexhoma agent interpret` | one interpretation phase |
 | `bexhoma agent baseline` | the bare model's answer, without catalog, handbook or tools |
 | `bexhoma agent validate` | validate a hand-written `experiment.yml`; no model, no cluster |
+| `bexhoma agent study list` | one line per study |
+| `bexhoma agent compare design` | the designs of several studies side by side, setting by setting |
+| `bexhoma agent compare interpretation` | several interpretations of the same results side by side |
 
 `bexhoma agent <x>` forwards its arguments unchanged to `python -m
 agent.lifecycle` (lifecycle) or `python -m agent.harness.agent --phase <x>`
-(design, interpret, baseline) or `python -m agent.harness.validate`.
+(design, interpret, baseline) or `python -m agent.harness.<x>` (validate, study,
+compare).
 
 ## Configuration
 
@@ -101,9 +105,77 @@ bexhoma agent study list [--trajectories DIR] [--model TEXT] [--status STATUS]
 One line per study under `<resultfolder>/agent/`: ID, model, scale factors,
 status, number of experiments, and whether a baseline exists.
 
+### `agent.harness.compare`
+
 ```sh
-bexhoma agent study compare ID [ID ...] [--trajectories DIR] [--experiment CODE] [--csv DIR]
+bexhoma agent compare design         ID|PATH [...] [options]
+bexhoma agent compare interpretation ID|PATH [...] [--trajectories DIR] [--experiment CODE] [--csv DIR]
 ```
+
+Both name studies the way `lifecycle --execute` does: by path, by folder name
+under `--trajectories` (default `<resultfolder>/agent` from `cluster.config`),
+or by a prefix of that name no other study has. A cohort names all of its
+studies: its folder `<trajectories>/cohorts/<timestamp>`, the path to it, or
+the timestamp alone; the cohort's logs say which investigation each lifecycle
+ran. A cohort is looked for before a prefix, as the timestamp of a cohort of
+replicas is also a prefix of their names. Wildcards are expanded by the command
+and match studies only. Each study is compared once, in the order named. Exit
+code 0 when something was compared, 1 when there was nothing to compare, 2 when
+a name matches no study, or a rule file or the catalog cannot be read.
+
+#### `compare design`
+
+```sh
+bexhoma agent compare design ID|PATH [...] [--trajectories DIR]
+    [--phase initial|latest|all] [--keep-copies] [-d|--diff-only] [-w|--width N]
+    [--raw] [--catalog FILE] [--no-stats] [--outlier-share F]
+    [--groups FILE|NAME | --no-groups] [-o|--output FILE] [--csv DIR]
+```
+
+Puts the validated designs side by side, one row per setting (a flattened YAML
+key path) and one column per design; it also takes experiment YAML files.
+`--phase` picks the designs of each study: `initial` (default) the first
+phase's, `latest` the last phase that validated one (a follow-up when an
+interpretation authored one), `all` every one, labelled `<study>/<NN-phase>`
+after the first. Of studies copied from one another (`copy_of` in `study.yml`,
+as `lifecycle --interpret --replicas N` makes them) only the first named is
+compared; `--keep-copies` compares all. When the studies ask different
+questions (`task.txt`), the output says which column asks which.
+
+The output has a **Runs** table (per design the model, the turns of its phase,
+the `validate` calls and the checks that refused them, read from the
+trajectory), the **Settings** matrix and the **Statistics** (per setting the
+majority value, the other values, the outliers that at most `--outlier-share`
+of the designs have, and how often each list item occurs; per model too when
+there are several). Whether a row differs is decided on the values as the
+catalog reads them (`--raw` compares them as written): an unset field counts as
+its default, quantities by amount, lists of fixed values as sets. Each system's
+knobs appear as Bexhoma resolves them (profile, `derive:`, `override:`) with
+their source, and a setting every system has alike is shown once as
+`systems[*]`.
+
+A **Groups** section sorts each design into the first group of a rule file
+whose conditions it meets and says what outcome to expect from it, e.g.
+"PostgreSQL without ANALYZE: confounded baseline". What a design means depends
+on the question, so rules belong to one question: a rule file may name it
+(`question:`, the text of the `task.txt` it was written for; whitespace does
+not count). Rule files live in `<trajectories>/groups/`, and the one written
+for the question every design asks is used without being named; none means
+no groups, several are refused. `--groups NAME` picks
+`<trajectories>/groups/NAME.yml` and `--groups FILE` any file; rules written
+for another question are used with a warning naming the designs that ask
+something else. `--no-groups` leaves the section out.
+`dev/agent/groups-pgduckdb-aggregation.yml` is an example. A condition names a `setting` as the matrix does (`systems[*]`
+matches every system) and one operator: `is`, `is_not`, `in`, `not_in`,
+`has_all`, `has_any`, `lacks_any`, `min_ge`, `min_lt`, `max_ge`, `max_lt`,
+`items_lt`, `items_ge` or `written_contains`. A group lists its conditions
+under `any:` or `all:`; one without conditions takes the rest.
+
+`--csv` writes `designs.csv` (per design its study, phase, file, run and
+group), `settings.csv` (the matrix, untruncated) and `statistics.csv` (per
+setting and value its count, share, unset count, models and designs).
+
+#### `compare interpretation`
 
 Compares the interpretations of several studies, e.g. other models or the
 copies of `lifecycle --interpret --replicas N`, from each study's own
@@ -270,7 +342,7 @@ separated by commas and run in step on one model server, like replicas.
 bexhoma agent lifecycle --replicas 3 --allow-parallel-runs --dry-run --task "<question>"
 
 # compare the designs
-python dev/agent/compare-validated-experiments.py <trajectories>/cohorts/<timestamp> --diff-only
+bexhoma agent compare design <cohort timestamp> --diff-only
 
 # 2. run the benchmarks of some of them, without interpreting
 bexhoma agent lifecycle --execute <id1>,<id2> --allow-parallel-runs --no-interpret

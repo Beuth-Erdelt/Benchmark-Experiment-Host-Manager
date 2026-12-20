@@ -23,7 +23,6 @@ from agent.harness.agent import (
     Trajectory,
     _carry_forward,
     _phase_account,
-    _phase_number,
     _write_reasoning_trace,
     _write_reports,
     main as agent_main,
@@ -6338,21 +6337,6 @@ class PhaseTest(unittest.TestCase):
             self.assertIn("## Turn 3", text)
             self.assertIn("_(no reasoning recorded for this turn)_", text)
             self.assertEqual(trace, reports / "01-design-reasoning.md")
-
-    def test_phase_number_counts_all_phases_in_one_trajectory(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            investigation = Path(directory)
-            (investigation / "trajectory.jsonl").write_text(
-                "".join(json.dumps(event) + "\n" for event in (
-                    {"type": "meta", "phase": "design"},
-                    {"type": "outcome", "code": "41"},
-                    {"type": "meta", "phase": "interpret"},
-                    {"type": "outcome", "code": "42"},
-                )),
-                encoding="utf-8",
-            )
-
-            self.assertEqual(_phase_number(investigation), 3)
 
     def test_agents_started_on_the_same_clock_tick_get_their_own_directory(self) -> None:
         """A shared timestamp name would interleave two agents' trajectories."""

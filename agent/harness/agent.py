@@ -36,6 +36,7 @@ import yaml
 from dotenv import load_dotenv
 
 from agent.harness import model_client, observations, prompts, revision, study, tools, validation
+from agent.harness.trajectory import next_phase_number
 
 __all__ = ["Trajectory", "run_baseline", "run_design", "run_interpret"]
 
@@ -3613,22 +3614,6 @@ def _new_investigation_directory(trajectories: Path) -> Path:
     raise FileExistsError(f"investigation {stamp} and all its numbered variants exist")
 
 
-def _phase_number(run_directory: Path) -> int:
-    """Return the next one-based phase number in an investigation."""
-    log = run_directory / "trajectory.jsonl"
-    if not log.is_file():
-        return 1
-    count = 0
-    for line in log.read_text(encoding="utf-8").splitlines():
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if event.get("type") == "meta" and event.get("phase") in {"design", "interpret"}:
-            count += 1
-    return count + 1
-
-
 def _resolve_investigation(root: Path, value: str) -> Path:
     """Resolve ``--run`` relative to the repository for predictable replay."""
     path = Path(value)
@@ -4264,7 +4249,7 @@ def _main(crash: dict[str, Any]) -> int:
         print(f"error: {error}", file=sys.stderr)
         return 2
 
-    phase_number = _phase_number(run_directory)
+    phase_number = next_phase_number(run_directory)
     phase_directory = run_directory / "phases" / f"{phase_number:02d}-{args.phase}"
     phase_directory.mkdir(parents=True, exist_ok=True)
     _record_run_directory(args.run_record, run_directory)

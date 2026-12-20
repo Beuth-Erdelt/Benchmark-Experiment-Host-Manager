@@ -1,4 +1,4 @@
-"""Tests for :mod:`agent.harness.compare`: interpretations side by side (#1109).
+"""Tests for :mod:`agent.harness.compare_interpretations`: interpretations side by side (#1109).
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -8,15 +8,13 @@ See LICENSE for details.
 from __future__ import annotations
 
 import csv
-import io
 import tempfile
 import unittest
-from contextlib import redirect_stdout
 from pathlib import Path
 
 import yaml
 
-from agent.harness import compare, study
+from agent.harness import compare_interpretations as compare
 
 
 def _observation(identifier, phase, value, condition=None, metric="Power@Size [~Q/h]"):
@@ -244,16 +242,6 @@ class CompareTest(unittest.TestCase):
         self.assertEqual([(row["study"], row["finding"]) for row in claims], [
             ("s1", "PgDuckDB > PostgreSQL"), ("s1", "narrows (relative)"),
             ("s2", "PgDuckDB > PostgreSQL"), ("s2", "widens (absolute)")])
-
-    def test_the_command_takes_ids_under_the_trajectories_folder(self) -> None:
-        output = io.StringIO()
-        with redirect_stdout(output):
-            code = study.main(["compare", "s1", "s2", "--trajectories", str(self.root),
-                               "--csv", str(self.root / "out")])
-        self.assertEqual(code, 0)
-        self.assertIn("# Comparison of 2 studies", output.getvalue())
-        self.assertTrue((self.root / "out" / "claims.csv").is_file())
-        self.assertEqual(study.main(["compare", "nope", "--trajectories", str(self.root)]), 2)
 
 
 if __name__ == "__main__":

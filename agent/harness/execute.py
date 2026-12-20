@@ -27,13 +27,14 @@ from typing import Any, Collection
 import yaml
 
 from agent.harness import study, tools
+from agent.harness.trajectory import FILE_NAME, phase_directories, read_events
 
 __all__ = ["ExecuteError", "execute", "latest_result_code", "latest_validated_phase",
            "resolve_investigation"]
 
 _VALIDATED_SPEC = "validated-experiment.yml"
 _SUBMITTED_SPEC = "submitted-experiment.yml"
-_TRAJECTORY = "trajectory.jsonl"
+_TRAJECTORY = FILE_NAME
 
 
 class ExecuteError(RuntimeError):
@@ -42,18 +43,6 @@ class ExecuteError(RuntimeError):
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
-def _events(investigation: Path) -> list[dict[str, Any]]:
-    events = []
-    for line in (investigation / _TRAJECTORY).read_text(encoding="utf-8").splitlines():
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(event, dict):
-            events.append(event)
-    return events
 
 
 def resolve_investigation(trajectories: Path, identifier: str) -> Path:
@@ -73,22 +62,16 @@ def resolve_investigation(trajectories: Path, identifier: str) -> Path:
     for path in (candidate, trajectories / identifier):
         if (path / _TRAJECTORY).is_file():
             return path.resolve()
-    matches = sorted(path for path in trajectories.glob(f"{identifier}*")
-                     if (path / _TRAJECTORY).is_file())
+    # Only a bare name can be a prefix; a path is either an investigation or none.
+    matches = [] if candidate.name != identifier else sorted(
+        path for path in trajectories.glob(f"{identifier}*")
+        if (path / _TRAJECTORY).is_file())
     if len(matches) == 1:
         return matches[0].resolve()
     if not matches:
         raise ExecuteError(f"no investigation {identifier!r} in {trajectories}")
     names = ", ".join(path.name for path in matches)
     raise ExecuteError(f"investigation {identifier!r} is ambiguous: {names}")
-
-
-def _phase_directories(investigation: Path) -> list[Path]:
-    phases = investigation / "phases"
-    if not phases.is_dir():
-        return []
-    return sorted(path for path in phases.iterdir()
-                  if path.is_dir() and path.name[:2].isdigit())
 
 
 def phase_submissions(phase: Path) -> list[str]:
@@ -123,7 +106,7 @@ def latest_validated_phase(investigation: Path, status_dir: Path | None = None) 
     :raises ExecuteError: When the latest phase has no validated design, or
         a submission of it finished, may still run or cannot be judged.
     """
-    phases = _phase_directories(investigation)
+    phases = phase_directories(investigation)
     if not phases:
         raise ExecuteError(f"{investigation.name} has no phases")
     latest = phases[-1]
@@ -159,7 +142,7 @@ def latest_result_code(investigation: Path, exclude: Collection[str] = ()) -> st
     :rtype: str | None
     """
     code: str | None = None
-    for event in _events(investigation):
+    for event in read_events(investigation):
         if (event.get("type") == "outcome" and event.get("code")
                 and str(event["code"]) not in exclude):
             code = str(event["code"])
@@ -183,7 +166,7 @@ def _earlier_submissions(investigation: Path, phase: Path, code: str) -> list[st
     archived flat in the phase is found by the trajectory's outcome events.
     """
     earlier = [other for other in phase_submissions(phase) if other != code]
-    for event in _events(investigation):
+    for event in read_events(investigation):
         other = str(event.get("code") or "")
         if event.get("type") != "outcome" or not other or other == code or other in earlier:
             continue
@@ -248,7 +231,7 @@ def execute(
     # A phase executed again after a stopped run reads the phase's own outcome
     # and the result it interpreted, not what the stopped submission recorded.
     earlier = set(_earlier_submissions(investigation, phase, ""))
-    events = _events(investigation)
+    events = read_events(investigation)
     outcome = next((event for event in reversed(events)
                     if event.get("type") == "outcome"
                     and str(event.get("code") or "") not in earlier), {})

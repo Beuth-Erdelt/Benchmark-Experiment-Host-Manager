@@ -160,7 +160,7 @@ over cores resting on both systems, which is an interaction. A table with one
 column per connection (the latency table) holds one metric, its heading; the
 connection becomes part of the row, so the quoted column no longer poses as a
 metric. A comparison's ranking is filed with the level names of `experiment.yml`, so
-`pg_duckdb` and `PgDuckDB` rank the same system. `bexhoma agent study compare`
+`pg_duckdb` and `PgDuckDB` rank the same system. `bexhoma agent compare interpretation`
 puts several studies' summaries side by side on these keys and writes them as
 CSV. Interpretations line up on `(kind, factor, by, metrics)`, and their stance, ranking and shape show
 where they differ. `answer.md` lists each experiment's claims with the checked

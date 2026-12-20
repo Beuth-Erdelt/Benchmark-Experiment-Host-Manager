@@ -116,6 +116,9 @@ class ExecuteTest(unittest.TestCase):
             execute.resolve_investigation(self.trajectories, "20261216T00302762")
         with self.assertRaisesRegex(execute.ExecuteError, "no investigation"):
             execute.resolve_investigation(self.trajectories, "2025")
+        # A path that is no investigation is not tried as a prefix.
+        with self.assertRaisesRegex(execute.ExecuteError, "no investigation"):
+            execute.resolve_investigation(self.trajectories, str(first) + "-gone")
 
     def test_a_dry_run_design_is_submitted_and_the_study_goes_on(self) -> None:
         investigation = self._dry_run_design()
