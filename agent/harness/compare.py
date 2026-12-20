@@ -13,8 +13,20 @@ is marked as such: the sections it left out are absent because they were
 refused, not because the model had nothing to say, and a verdict without claims
 was never checked against the assessor. Numbers agree by amount, so ``6750``
 and ``6750.0`` are the same value. With more than one model, a table per model
-says what each did: its verdicts, how many records were checked or accepted
-after failed repairs, and how many observations and claims it typically filed.
+says what each did: its verdicts, how they stand against their claims, how many
+records were checked or accepted after failed repairs, and how many
+observations and claims it typically filed.
+
+Each verdict is also checked against its own claims (:func:`consistency`).
+The claims are grouped by the question they answer, and each question takes
+one stance from them: ``supports``, ``refutes``, ``mixed`` or ``open``. Taking
+the hypothesis as the conjunction of the questions, a question that refutes
+implies ``refuted``, all questions supporting imply ``supported``, anything
+else ``inconclusive``. A verdict that differs from that is marked: stronger than
+its claims, weaker than its claims, or contradicting them. ``check`` claims
+speak to validity, not to the result, and take no part. The questions come from
+the request, not the hypothesis, so a mismatch is a reason to read the record,
+not proof of a wrong verdict.
 
 Only a study's own copy is read: the summary beside a result is whichever
 interpretation wrote last, not necessarily this study's.
@@ -36,9 +48,20 @@ from typing import Any
 
 import yaml
 
-__all__ = ["Interpretation", "claim_key", "load", "observation_key", "render", "write_csv"]
+__all__ = ["Consistency", "Interpretation", "claim_key", "consistency", "load",
+           "observation_key", "render", "write_csv"]
 
 _SUMMARIES = "summaries"
+#: Claim kinds that speak to validity rather than to the result; no stance of theirs counts.
+_VALIDITY_KINDS = frozenset({"check"})
+#: Labels of :func:`consistency`, in the order the per-model table counts them.
+FOLLOWS = "follows"
+STRONGER = "stronger than claims"
+WEAKER = "weaker than claims"
+CONTRADICTS = "contradicts"
+NO_CLAIMS = "no claims"
+NOT_APPLICABLE = "not applicable"
+_LABELS = (FOLLOWS, STRONGER, WEAKER, CONTRADICTS, NO_CLAIMS, NOT_APPLICABLE)
 
 
 class Interpretation:
@@ -147,6 +170,82 @@ def finding(claim: dict[str, Any]) -> str:
     return ""
 
 
+class Consistency:
+    """A verdict against its claims: what the claims imply and how the verdict relates.
+
+    :ivar label: One of ``follows``, ``stronger than claims``, ``weaker than
+        claims``, ``contradicts``, ``no claims`` or ``not applicable``.
+    :ivar implied: The verdict the claims imply, empty when there are none to go by.
+    :ivar questions: ``(question, stance, claim ids)`` per question, in claim order.
+    """
+
+    def __init__(self, label: str, implied: str,
+                 questions: list[tuple[str, str, list[str]]]) -> None:
+        self.label = label
+        self.implied = implied
+        self.questions = questions
+
+    @property
+    def reason(self) -> str:
+        """Say per question which stance its claims take, and which claims those are."""
+        return "; ".join(f"{question or '(no question)'}: {stance} ({', '.join(ids)})"
+                         for question, stance, ids in self.questions)
+
+
+def _question_stance(stances: Sequence[str]) -> str:
+    """Return the one stance of a question: ``supports``, ``refutes``, ``mixed`` or ``open``."""
+    supports, refutes = "supports" in stances, "refutes" in stances
+    if supports and refutes:
+        return "mixed"
+    if supports:
+        return "supports"
+    return "refutes" if refutes else "open"
+
+
+def consistency(interpretation: Interpretation) -> Consistency:
+    """Check a verdict against the claims the same record carries.
+
+    The claims are grouped by question; a question with only ``check`` claims
+    is left out. The hypothesis is taken as the conjunction of the questions:
+    one refuting question implies ``refuted``, every question supporting
+    implies ``supported``, and mixed or open questions otherwise leave it
+    ``inconclusive``.
+
+    :param interpretation: One study's summary of one experiment.
+    :return: The implied verdict and how the recorded one relates to it.
+    """
+    verdict = interpretation.verdict
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for claim in interpretation.claims:
+        if claim.get("kind") in _VALIDITY_KINDS:
+            continue
+        grouped.setdefault(str(claim.get("question") or ""), []).append(claim)
+    questions = [(question, _question_stance([str(claim.get("stance")) for claim in claims]),
+                  [str(claim.get("id")) for claim in claims])
+                 for question, claims in grouped.items()]
+    if verdict not in ("supported", "refuted", "inconclusive"):
+        # An invalid verdict rests on validity, not on claims; none is expected.
+        return Consistency(NOT_APPLICABLE, "", questions)
+    if not questions:
+        return Consistency(NO_CLAIMS, "", questions)
+    stances = {stance for _, stance, _ in questions}
+    if "refutes" in stances:
+        implied = "refuted"
+    elif stances == {"supports"}:
+        implied = "supported"
+    else:
+        implied = "inconclusive"
+    if verdict == implied:
+        label = FOLLOWS
+    elif verdict == "inconclusive":
+        label = WEAKER
+    elif implied == "inconclusive":
+        label = STRONGER
+    else:
+        label = CONTRADICTS
+    return Consistency(label, implied, questions)
+
+
 def _cell(value: Any) -> str:
     return str(value).replace("|", "\\|").replace("\n", " ")
 
@@ -192,15 +291,19 @@ def _per_model(interpretations: Sequence[Interpretation]) -> list[str]:
     if len(models) < 2:
         return []
     lines = ["", "## Per model", "",
-             "| model | interpretations | verdicts | checked | after failed repairs | "
-             "omitted observations | omitted claims | observations (median) | claims (median) |",
-             "|---|---|---|---|---|---|---|---|---|"]
+             "| model | interpretations | verdicts | against claims | checked | "
+             "after failed repairs | omitted observations | omitted claims | "
+             "observations (median) | claims (median) |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
     for model, items in models.items():
         verdicts = ", ".join(f"{len(studies)} {verdict or '(no verdict)'}"
                              for verdict, studies in _count_verdicts(items).items())
+        labels = [consistency(item).label for item in items]
+        against = ", ".join(f"{labels.count(label)} {label}"
+                            for label in _LABELS if label in labels)
         incomplete = [item for item in items if item.incomplete is not None]
         lines.append("| " + " | ".join(_cell(part) for part in (
-            model, len(items), verdicts, len(items) - len(incomplete), len(incomplete),
+            model, len(items), verdicts, against, len(items) - len(incomplete), len(incomplete),
             sum("observations" in item.omitted for item in incomplete),
             sum("claims" in item.omitted for item in incomplete),
             f"{statistics.median(len(item.observations) for item in items):g}",
@@ -231,6 +334,27 @@ def _verdicts(members: Sequence[Interpretation]) -> list[str]:
     return lines
 
 
+def _against_claims(members: Sequence[Interpretation]) -> list[str]:
+    """List the verdicts that do not follow from their own claims, with the reason.
+
+    :return: The section lines; a single line when every verdict follows.
+    """
+    checked = [(item, consistency(item)) for item in members]
+    labels = [result.label for _, result in checked]
+    lines = ["### Verdict against claims", "",
+             ", ".join(f"{labels.count(label)} {label}" for label in _LABELS if label in labels)
+             + "."]
+    differing = [(item, result) for item, result in checked
+                 if result.label in (STRONGER, WEAKER, CONTRADICTS)]
+    if differing:
+        lines += ["", "| study | verdict | claims imply | against claims | questions |",
+                  "|---|---|---|---|---|"]
+        lines += ["| " + " | ".join(_cell(part) for part in (
+            item.study, item.verdict, result.implied, result.label, result.reason)) + " |"
+            for item, result in differing]
+    return lines
+
+
 def render(interpretations: Sequence[Interpretation]) -> str:
     """Build the Markdown comparison, one section per experiment.
 
@@ -240,9 +364,11 @@ def render(interpretations: Sequence[Interpretation]) -> str:
     lines = [f"# Comparison of {len({item.study for item in interpretations})} studies", ""]
     if not interpretations:
         return "\n".join(lines + ["No summaries found.", ""])
-    lines += ["| study | model | experiment | verdict | observations | claims | recorded |",
-              "|---|---|---|---|---|---|---|"]
+    lines += ["| study | model | experiment | verdict | against claims | observations | "
+              "claims | recorded |",
+              "|---|---|---|---|---|---|---|---|"]
     lines += [f"| {item.study} | {_cell(item.model)} | {item.code} | {item.verdict} | "
+              f"{consistency(item).label} | "
               f"{len(item.observations)} | {len(item.claims)} | {_cell(item.recorded)} |"
               for item in interpretations]
     lines += _per_model(interpretations)
@@ -250,7 +376,8 @@ def render(interpretations: Sequence[Interpretation]) -> str:
         members = [item for item in interpretations if item.code == code]
         studies = [item.study for item in members]
         header = " | ".join(studies)
-        lines += ["", f"## Experiment {code}", "", *_verdicts(members), ""]
+        lines += ["", f"## Experiment {code}", "", *_verdicts(members), "",
+                  *_against_claims(members), ""]
         cells: dict[tuple[str, ...], dict[str, dict[str, Any]]] = {}
         for item in members:
             for observation in item.observations:
@@ -310,13 +437,14 @@ def write_csv(interpretations: Sequence[Interpretation], directory: Path) -> lis
                       for factor in (observation.get("setup") or {})})
     tables = {
         "verdicts.csv": (
-            ["study", "model", "experiment", "verdict", "conclusion", "observations", "claims",
-             "failed_rounds", "omitted"],
-            [[item.study, item.model, item.code, item.verdict,
-              (item.summary.get("verdict") or {}).get("conclusion", ""),
+            ["study", "model", "experiment", "verdict", "implied_verdict", "against_claims",
+             "question_stances", "conclusion", "observations", "claims", "failed_rounds",
+             "omitted"],
+            [[item.study, item.model, item.code, item.verdict, result.implied, result.label,
+              result.reason, (item.summary.get("verdict") or {}).get("conclusion", ""),
               len(item.observations), len(item.claims),
               (item.incomplete or {}).get("rounds", ""), ", ".join(item.omitted)]
-             for item in interpretations]),
+             for item, result in ((item, consistency(item)) for item in interpretations)]),
         "observations.csv": (
             ["study", "model", "experiment", "id", "source", "row", "metric", "value", "unit",
              "condition", *(f"setup_{factor}" for factor in factors)],

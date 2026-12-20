@@ -92,7 +92,7 @@ class CompareTest(unittest.TestCase):
                       "c2 supports: narrows (relative) | c2 supports: widens (absolute) |  | "
                       "differs, 2 of 3 |", text)
         self.assertIn("Verdicts: differs: 2 supported, 1 refuted (s2)", text)
-        self.assertIn("| s3 | model-s3 | 101 | supported | 0 | 0 | checked |", text)
+        self.assertIn("| s3 | model-s3 | 101 | supported | no claims | 0 | 0 | checked |", text)
         self.assertNotIn("Recorded after failed repairs", text)
 
     def test_a_table_per_model_says_what_each_did(self) -> None:
@@ -107,11 +107,12 @@ class CompareTest(unittest.TestCase):
             "incomplete_record": {"rounds": 4, "omitted": {"claims": "claims[0]: ..."}}}),
             encoding="utf-8")
         text = compare.render(compare.load([self.root / name for name in ("s1", "s2", "s5")]))
-        self.assertIn("| model | interpretations | verdicts | checked | after failed repairs | "
-                      "omitted observations | omitted claims | observations (median) | "
-                      "claims (median) |", text)
-        self.assertIn("| model-s1 | 2 | 1 supported, 1 refuted | 1 | 1 | 0 | 1 | 1.5 | 1 |", text)
-        self.assertIn("| model-s2 | 1 | 1 refuted | 1 | 0 | 0 | 0 | 2 | 2 |", text)
+        self.assertIn("| model | interpretations | verdicts | against claims | checked | "
+                      "after failed repairs | omitted observations | omitted claims | "
+                      "observations (median) | claims (median) |", text)
+        self.assertIn("| model-s1 | 2 | 1 supported, 1 refuted | 1 follows, 1 no claims | "
+                      "1 | 1 | 0 | 1 | 1.5 | 1 |", text)
+        self.assertIn("| model-s2 | 1 | 1 refuted | 1 follows | 1 | 0 | 0 | 0 | 2 | 2 |", text)
         # One model only: no table.
         self.assertNotIn("## Per model", compare.render(compare.load([self.root / "s1"])))
 
@@ -133,7 +134,7 @@ class CompareTest(unittest.TestCase):
             sort_keys=False), encoding="utf-8")
         interpretations = compare.load([self.root / name for name in ("s1", "s2", "s3", "s4")])
         text = compare.render(interpretations)
-        self.assertIn("| s4 | model-s4 | 101 | refuted | 0 | 0 | "
+        self.assertIn("| s4 | model-s4 | 101 | refuted | no claims | 0 | 0 | "
                       "after 4 failed rounds, omitted observations, claims |", text)
         self.assertIn("Verdicts: differs: 2 supported, 2 refuted (s2, s4)", text)
         self.assertIn("Recorded after failed repairs: 1 of 4 (claims omitted in 1; "
@@ -144,6 +145,77 @@ class CompareTest(unittest.TestCase):
         self.assertEqual((rows["s4"]["failed_rounds"], rows["s4"]["omitted"]),
                          ("4", "observations, claims"))
         self.assertEqual((rows["s1"]["failed_rounds"], rows["s1"]["omitted"]), ("", ""))
+
+    def test_a_verdict_is_checked_against_its_claims_question_by_question(self) -> None:
+        faster, cores = "Is A faster?", "Does it depend on cores?"
+
+        def claim(identifier, question, stance, kind="comparison"):
+            return {"id": identifier, "question": question, "kind": kind, "stance": stance}
+
+        def judged(verdict, claims):
+            return compare.consistency(compare.Interpretation(
+                "s", "101", {"verdict": {"status": verdict}, "claims": claims}))
+
+        # One question refutes: the conjunction is refuted.
+        both = [claim("c1", faster, "supports"), claim("c2", cores, "refutes", "interaction")]
+        self.assertEqual((judged("refuted", both).label, judged("refuted", both).implied),
+                         ("follows", "refuted"))
+        # Inconclusive although a question refutes: weaker than the claims.
+        self.assertEqual(judged("inconclusive", both).label, "weaker than claims")
+        # Supported although a question refutes.
+        self.assertEqual(judged("supported", both).label, "contradicts")
+        # Supported, but the cores question has only neutral claims: one part unbacked.
+        unbacked = judged("supported", [claim("c1", faster, "supports"),
+                                        claim("c2", cores, "neutral", "trend")])
+        self.assertEqual((unbacked.label, unbacked.implied), ("stronger than claims",
+                                                              "inconclusive"))
+        self.assertEqual(unbacked.reason,
+                         "Is A faster?: supports (c1); Does it depend on cores?: open (c2)")
+        # Both stances on one question leave it mixed, hence inconclusive.
+        mixed = judged("inconclusive", [claim("c1", faster, "supports"),
+                                        claim("c2", faster, "refutes")])
+        self.assertEqual((mixed.label, mixed.reason), ("follows", "Is A faster?: mixed (c1, c2)"))
+        # Refuted, though every question supports.
+        self.assertEqual(judged("refuted", [claim("c1", faster, "supports")]).label,
+                         "contradicts")
+        # Check claims speak to validity: neither a stance nor a question of their own.
+        checks = [claim("c1", faster, "supports"), claim("c2", cores, "refutes", "check")]
+        self.assertEqual(judged("supported", checks).label, "follows")
+        self.assertEqual(judged("refuted", [claim("c1", cores, "refutes", "check")]).label,
+                         "no claims")
+        # No claims at all, and an invalid verdict, which needs none.
+        self.assertEqual((judged("supported", []).label, judged("supported", []).implied),
+                         ("no claims", ""))
+        self.assertEqual(judged("invalid", both).label, "not applicable")
+
+    def test_verdicts_that_do_not_follow_their_claims_are_listed(self) -> None:
+        path = self.root / "s6" / "summaries" / "101.yml"
+        path.parent.mkdir(parents=True)
+        path.write_text(yaml.safe_dump({
+            "agent_summary_version": "1.2.0", "experiment_code": "101",
+            "verdict": {"status": "inconclusive", "conclusion": "c"},
+            "model": {"model": "model-s6"}, "observations": [],
+            "claims": [_claim("c1", "refutes", ["PostgreSQL", "PgDuckDB"])]}), encoding="utf-8")
+        interpretations = compare.load([self.root / name for name in ("s1", "s2", "s3", "s6")])
+        text = compare.render(interpretations)
+        self.assertIn("| s6 | model-s6 | 101 | inconclusive | weaker than claims | 0 | 1 | "
+                      "checked |", text)
+        self.assertIn("### Verdict against claims\n\n"
+                      "2 follows, 1 weaker than claims, 1 no claims.", text)
+        self.assertIn("| s6 | inconclusive | refuted | weaker than claims | q: refutes (c1) |",
+                      text)
+        self.assertNotIn("| s1 | supported | supported |", text)
+        compare.write_csv(interpretations, self.root / "csv")
+        with (self.root / "csv" / "verdicts.csv").open(encoding="utf-8") as handle:
+            rows = {row["study"]: row for row in csv.DictReader(handle)}
+        self.assertEqual((rows["s6"]["implied_verdict"], rows["s6"]["against_claims"],
+                          rows["s6"]["question_stances"]),
+                         ("refuted", "weaker than claims", "q: refutes (c1)"))
+        # s1's interaction claim names no question; it groups under "(no question)".
+        self.assertEqual(rows["s1"]["question_stances"],
+                         "q: supports (c1); (no question): supports (c2)")
+        self.assertEqual((rows["s3"]["implied_verdict"], rows["s3"]["against_claims"]),
+                         ("", "no claims"))
 
     def test_one_experiment_or_none_at_all(self) -> None:
         self.assertEqual(compare.load([self.root / "s1"], experiment="999"), [])

@@ -112,8 +112,25 @@ interpretation wrote last). Per experiment it prints the verdicts, the
 observations lined up on `(source, row, metric)` with the value each study
 quoted, and the claims lined up on `(kind, factor, by, metrics)` with each
 study's stance and finding (ranking, shape, or change and measure); a last
-column says whether the studies that have an entry agree. `--csv` also writes
-`verdicts.csv`, `observations.csv` (with each cell's factor levels) and
+column says whether the studies that have an entry agree.
+
+Each verdict is also checked against the study's own claims. The claims are
+grouped by the question they answer, and each question takes one stance:
+`supports`, `refutes`, `mixed` (both) or `open` (only neutral). `check` claims
+are about validity and take no part. Read as a conjunction of the questions,
+one refuting question implies `refuted`, all supporting imply `supported`,
+anything else `inconclusive`. The column *against claims* says how the
+recorded verdict relates to that: `follows`, `stronger than claims` (supported
+or refuted where the claims leave it open), `weaker than claims` (inconclusive
+where the claims settle it), `contradicts`, or `no claims` (none recorded, for
+instance because the harness left them out after failed repairs). Each
+experiment lists the verdicts that do not follow, with every question's stance
+and claims. The questions come from the request, not from the hypothesis, so a
+mismatch is a reason to read the record, not proof of a wrong verdict.
+
+`--csv` also writes
+`verdicts.csv` (with the implied verdict and each question's stance),
+`observations.csv` (with each cell's factor levels) and
 `claims.csv`, one row per entry, for analysis elsewhere.
 
 ### `agent.harness.validate`

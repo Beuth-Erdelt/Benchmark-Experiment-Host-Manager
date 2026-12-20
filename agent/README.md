@@ -904,7 +904,9 @@ baseline exists. `bexhoma agent study compare ID [ID ...] [--experiment CODE]
 [--csv DIR]` puts the interpretations of several studies of the same results
 side by side: verdicts, the observations each quoted (lined up on the cell),
 and the claims each made (lined up on kind, factor and metrics), and says where
-they agree; `--csv` writes the same as long tables.
+they agree. It also checks each verdict against the study's own claims, grouped
+by question, and marks a verdict stronger or weaker than its claims, or
+contradicting them; `--csv` writes the same as long tables.
 
 ### Which model answered
 

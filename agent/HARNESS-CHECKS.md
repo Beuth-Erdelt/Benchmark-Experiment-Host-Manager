@@ -440,7 +440,11 @@ One answer is one sample of what a model decides. To see how stable it is:
   times, by the same or other models, without running the benchmark again.
 - **Comparing.** `bexhoma agent study compare` puts several interpretations of
   the same results side by side: their verdicts, the values they quoted and the
-  claims they made, and where they agree.
+  claims they made, and where they agree. It also reads each verdict against
+  that record's own claims, question by question, and marks one that claims
+  more or less than its claims carry, or contradicts them. This is a reading
+  aid after the fact: when a record is made, the harness only requires that a
+  supported or refuted verdict has at least one claim with that stance.
 
 When a step is executed again after a stopped run, both experiments stay in
 the study; the newer one is marked as replacing the older.
