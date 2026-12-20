@@ -4693,6 +4693,28 @@ resources:
         self.assertIn("text", gate.read_file({"path": report_path}))
         return gate
 
+    def test_a_claim_refusal_names_the_factor_and_levels_of_this_experiment(self) -> None:
+        """GLM ranked the systems but left out the factor five times (#1112)."""
+        self.workspace.restrict_to_result(_REPORT_PATH, _RESULT_CONTRACT_PATH)
+        gate = agent_module._InterpretationGate(
+            self.workspace, _REPORT_PATH, _RESULT_CONTRACT_PATH, specification=_SPEC)
+        discriminates = ["system", "concurrency"]
+
+        def refusal(claim):
+            return gate._claim_fields_error("claims[0]", "comparison", claim, {},
+                                            discriminates)["error"]
+
+        no_factor = refusal({"ranking": ["pg_duckdb", "PostgreSQL"]})
+        self.assertIn("one of system (PostgreSQL, PgDuckDB)", no_factor)
+        self.assertIn('its ranking names levels of system, so add "factor": "system"',
+                      no_factor)
+        # A ranking of levels this experiment does not have suggests nothing.
+        self.assertNotIn("so add", refusal({"ranking": ["MySQL", "PostgreSQL"]}))
+        no_ranking = gate._claim_fields_error("claims[0]", "comparison", {"factor": "system"},
+                                              {}, discriminates)["error"]
+        self.assertIn("the levels of system in this experiment are PostgreSQL, PgDuckDB",
+                      no_ranking)
+
     def test_cited_evidence_matches_its_read_in_every_path_form(self) -> None:
         """A model read the report by its absolute path and cited it the way the
         result contract asks, relative to the result folder; the gate resolved
@@ -5496,6 +5518,14 @@ class RefusalKindTest(unittest.TestCase):
             with self.subTest(scope):
                 self.assertIsNone(check({"follow_up": {
                     **followup, "workload_scope": scope, "target_queries": queries}}))
+        # Each refusal says what was sent and both ways out (#1112).
+        named = check({"follow_up": {**followup, "target_queries": [1, 13, 18]}})["error"]
+        self.assertIn("workload_scope is parent but target_queries names [1, 13, 18]", named)
+        empty = check({"follow_up": {**followup, "workload_scope": "subset"}})["error"]
+        self.assertIn("workload_scope is subset but target_queries is empty", empty)
+        finish = check({"follow_up": {**followup, "action": "finish",
+                                      "experiment_goal": ""}})["error"]
+        self.assertIn("set here: unresolved_question;", finish)
 
         full = {"follow_up": {**followup, "workload_scope": "full"}}
         gate = self._evidence_gate(self.workspace, _REPORT_PATH)

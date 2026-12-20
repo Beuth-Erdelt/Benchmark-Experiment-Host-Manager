@@ -145,6 +145,32 @@ def _value_matches(cell: str, value: float) -> bool:
     return abs(shown - value) <= tolerance * (1 + 1e-9)
 
 
+#: Most headings a refusal names, so a long page does not flood the reply.
+_MAX_NAMED_HEADINGS = 12
+
+
+def _tabled_headings_hint(text: str, heading: str) -> str:
+    """Name the headings of this page that hold a table, for a refusal.
+
+    Read off the page itself, so it names whatever tables a report has. Those
+    whose title contains the cited heading come first and alone, since a model
+    citing ``Per Phase`` most likely meant one of them.
+
+    :return: ``"; ..."`` to append to the refusal, or empty when the page has none.
+    """
+    titles = [match.group(2).strip() for match in re.finditer(r"^(#+)\s+(.+?)\s*$", text, re.M)]
+    tabled = list(dict.fromkeys(
+        title for title in titles
+        if title != heading and tools._markdown_table(text, title) is not None))
+    near = [title for title in tabled if heading.strip().casefold() in title.casefold()]
+    named = (near or tabled)[:_MAX_NAMED_HEADINGS]
+    if not named:
+        return ""
+    return ("; headings " + ("that hold a table and contain it" if near
+                             else "that hold a table on this page")
+            + ": " + ", ".join(f"'{title}'" for title in named))
+
+
 def _rows(text: str, heading: str) -> tuple[list[str], list[str], list[dict[str, str]]] | None:
     """Return a table's columns and rows, each row joined with its phase's factors.
 
@@ -344,7 +370,8 @@ def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
     table = _rows(text, heading)
     if table is None:
         return {"kind": "no_table",
-                "error": f"no table under exactly one heading '{heading}' on this page"}, None
+                "error": f"no table under exactly one heading '{heading}' on this page"
+                + _tabled_headings_hint(text, heading)}, None
     columns, own, rows = table
     if metric not in columns and metric.casefold() == heading.casefold() \
             and "phase" not in own and _phase_of_column(own[-1], _phases(text)):

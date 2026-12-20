@@ -356,6 +356,13 @@ can repair all of them in one round. When the verdict itself is refused, the
 other parts are still checked and named beside it, unless the verdict lacks a
 status they could be read against.
 
+Refusals point the way out using what is at hand: the experiment and the
+report, never a fixed list of systems, workloads or tables. A claim missing the
+factor it is about is told the factors this experiment varies, with their
+levels, and, when its ranking names one factor's levels, the field to add. A
+value cited under a heading with no table is told which headings on that page
+hold one. A follow-up decision whose fields conflict is told which ones it set.
+
 Some models, or the servers in front of them, send a list or an object as a
 string: JSON text, JSON inside a leftover tool-call tag, list items without
 their brackets, a list cut off before its closing bracket, an object written as

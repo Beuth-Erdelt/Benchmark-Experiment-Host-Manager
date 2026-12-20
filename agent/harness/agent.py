@@ -2246,6 +2246,33 @@ class _InterpretationGate:
             names = []
         return {_level_key(name): name for name in names}
 
+    def _factors_with_levels(self, factors: list[str]) -> str:
+        """Name factors for a refusal, each with this experiment's levels where it names them."""
+        named = []
+        for factor in factors:
+            levels = self._factor_levels(factor)
+            named.append(f"{factor} ({', '.join(levels.values())})" if levels else factor)
+        return ", ".join(named)
+
+    def _factor_named_by(self, ranking: Any, factors: list[str]) -> str:
+        """Say which factor a claim's ranking names the levels of, when exactly one fits.
+
+        A model that ranked the systems but left out ``factor`` is told the one
+        word to add, read off this experiment's levels rather than assumed.
+
+        :return: ``"; ..."`` to append to the refusal, or empty when none or several fit.
+        """
+        if not isinstance(ranking, list) or not ranking \
+                or not all(isinstance(level, str) for level in ranking):
+            return ""
+        fitting = [factor for factor in factors
+                   if (levels := self._factor_levels(factor))
+                   and all(_level_key(level) in levels for level in ranking)]
+        if len(fitting) != 1:
+            return ""
+        return (f"; its ranking names levels of {fitting[0]}, so add "
+                f'"factor": "{fitting[0]}"')
+
     def _assessor_claims(self) -> dict[str, dict[str, Any]]:
         """Return the assessor's claims by id, as the model was given them."""
         claims = self.result_claims or {}
@@ -2422,8 +2449,8 @@ class _InterpretationGate:
             if not _is_one_of(factor, set(allowed)):
                 return _claim_refusal(
                     f"{field} is a {kind} claim and needs the factor it is about, "
-                    f"one of {', '.join(allowed) or 'none this experiment varies'}"
-                    + _KIND_HINTS[kind])
+                    f"one of {self._factors_with_levels(allowed) or 'none this experiment varies'}"
+                    + _KIND_HINTS[kind] + self._factor_named_by(claim.get("ranking"), allowed))
             kept_claim["factor"] = factor
         if kind == "interaction":
             allowed = [factor for factor in _ORDERED_FACTORS
@@ -2454,8 +2481,12 @@ class _InterpretationGate:
             ranking = claim.get("ranking")
             if not isinstance(ranking, list) or len(ranking) < 2 or any(
                     not isinstance(level, str) or not level.strip() for level in ranking):
-                return _claim_refusal(f"{field} is a comparison and needs ranking: the "
-                                      "levels it compares, best first")
+                levels = self._factor_levels(kept_claim["factor"])
+                return _claim_refusal(
+                    f"{field} is a comparison and needs ranking: the levels it compares, "
+                    "best first, as a list"
+                    + (f"; the levels of {kept_claim['factor']} in this experiment are "
+                       f"{', '.join(levels.values())}" if levels else ""))
             levels = self._factor_levels(kept_claim["factor"])
             if levels:
                 named = [levels.get(_level_key(level)) for level in ranking]
@@ -2509,7 +2540,9 @@ class _InterpretationGate:
             return {"kind": "invalid_follow_up",
                     "error": "follow_up.action must be finish or followup"}
         if not isinstance(follow_up.get("rationale"), str) or not follow_up["rationale"]:
-            return {"kind": "invalid_follow_up", "error": "follow_up needs a rationale"}
+            return {"kind": "invalid_follow_up", "error": (
+                "follow_up needs a rationale: text saying why this result is enough "
+                "(finish) or why another experiment is needed (followup)")}
         target_queries = follow_up.get("target_queries")
         if (
             not isinstance(target_queries, list)
@@ -2554,24 +2587,33 @@ class _InterpretationGate:
                 )
             }
         if action == "followup" and (scope == "subset") != bool(target_queries):
+            # Says which of the two the model set, and both ways out.
+            sent = ("workload_scope is subset but target_queries is empty: list the "
+                    "queries to run, or use workload_scope parent or full"
+                    if scope == "subset" else
+                    f"workload_scope is {scope} but target_queries names "
+                    f"{json.dumps(target_queries)}: use workload_scope subset to run only "
+                    f"those queries, or leave target_queries empty to run the {scope} workload")
             return {
                 "kind": "invalid_follow_up",
                 "error": (
                     "workload_scope=subset needs a non-empty target_queries list, "
-                    "and only subset may name target_queries"
+                    "and only subset may name target_queries; " + sent
                 )
             }
-        if action == "finish" and (
-            follow_up.get("unresolved_question")
-            or follow_up.get("experiment_goal")
-            or target_queries
-            or scope != "parent"
-        ):
+        set_on_finish = [name for name in ("unresolved_question", "experiment_goal",
+                                           "target_queries") if follow_up.get(name)]
+        if scope != "parent":
+            set_on_finish.append(f"workload_scope={scope}")
+        if action == "finish" and set_on_finish:
             return {
                 "kind": "invalid_follow_up",
                 "error": (
                     "finish must leave unresolved_question, experiment_goal, and "
-                    "target_queries empty, with workload_scope=parent"
+                    "target_queries empty, with workload_scope=parent; set here: "
+                    + ", ".join(set_on_finish)
+                    + "; empty them to finish, or use action followup to run the next "
+                    "experiment"
                 )
             }
         return None
