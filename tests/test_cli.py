@@ -67,6 +67,14 @@ class AgentSubcommandTest(unittest.TestCase):
              "experiment.yml", "--environment", ""],
         )
 
+    def test_compare_maps_to_its_own_module(self) -> None:
+        _code, command = self._run(["compare", "interpretation", "20261218T025126178456"])
+        self.assertEqual(
+            command,
+            [sys.executable, "-m", "agent.harness.compare",
+             "interpretation", "20261218T025126178456"],
+        )
+
     def test_unknown_subcommand_is_rejected(self) -> None:
         with self.assertRaises(SystemExit) as raised:
             cli._run_agent(["frobnicate"])

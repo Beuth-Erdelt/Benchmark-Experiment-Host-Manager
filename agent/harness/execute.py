@@ -73,8 +73,10 @@ def resolve_investigation(trajectories: Path, identifier: str) -> Path:
     for path in (candidate, trajectories / identifier):
         if (path / _TRAJECTORY).is_file():
             return path.resolve()
-    matches = sorted(path for path in trajectories.glob(f"{identifier}*")
-                     if (path / _TRAJECTORY).is_file())
+    # Only a bare name can be a prefix; a path is either an investigation or none.
+    matches = [] if candidate.name != identifier else sorted(
+        path for path in trajectories.glob(f"{identifier}*")
+        if (path / _TRAJECTORY).is_file())
     if len(matches) == 1:
         return matches[0].resolve()
     if not matches:
