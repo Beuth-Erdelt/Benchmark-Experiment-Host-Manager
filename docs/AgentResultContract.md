@@ -121,8 +121,9 @@ and scope, unresolved question, and since summary version 1.1.0 the study and
 a design block (workload, scale factor, systems, `discriminates`, levels per
 factor), and since 1.2.0 the observations: each value the verdict quotes as one
 report table cell (`source` page and heading, `metric` column, `condition`
-picking the row, `value`, `unit`, `experiment`), looked up and checked by the
-harness, which also names the matched `row` (its `phase` where the table has
+picking the row, `value`, `unit`, `experiment`), or the mean over every
+repetition of one phase (`aggregate: mean`, `repetitions`), looked up and
+checked by the harness, which also names the matched `row` (its `phase` where the table has
 one), so observations line up on `(experiment, source, row, metric)` however
 their condition picked the row; and the claims the verdict rests on (kind
 value, comparison, trend, interaction or check; stance toward the hypothesis;
@@ -130,6 +131,11 @@ the observations and assessor claims each rests on), so interpretations line
 up on `(kind, factor, by, metrics)`. A reader accepts every summary of the same major version. Evidence paths are relative to the result
 folder; a file of an earlier experiment of the chain is `../<code>/<path>`.
 Summaries are never evidence.
+
+What the harness checks before it writes a summary or an answer, when it
+refuses a verdict, and what an incomplete record or a measurement restriction
+means for the quality of a result is explained without code in
+[What the harness checks](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/agent/HARNESS-CHECKS.md).
 
 ## Known gaps
 
