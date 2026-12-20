@@ -450,6 +450,10 @@ One answer is one sample of what a model decides. To see how stable it is:
   result again carries the same design and is compared once. Rules written for
   one question can sort the designs into groups, e.g. "baseline without
   statistics: confounded", and say what outcome to expect from each group.
+  A rule file names the question it was written for and is kept beside the
+  investigations; it is then used whenever designs of that question are
+  compared, and the comparison warns when rules meet designs of another
+  question.
 - **Comparing interpretations.** `bexhoma agent compare interpretation` puts
   several interpretations of the same results side by side: their verdicts,
   the values they quoted and the claims they made, and where they agree. It

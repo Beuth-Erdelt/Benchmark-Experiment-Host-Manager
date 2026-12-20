@@ -128,8 +128,8 @@ a name matches no study, or a rule file or the catalog cannot be read.
 ```sh
 bexhoma agent compare design ID|PATH [...] [--trajectories DIR]
     [--phase initial|latest|all] [--keep-copies] [-d|--diff-only] [-w|--width N]
-    [--raw] [--catalog FILE] [--no-stats] [--outlier-share F] [--groups FILE]
-    [-o|--output FILE] [--csv DIR]
+    [--raw] [--catalog FILE] [--no-stats] [--outlier-share F]
+    [--groups FILE|NAME | --no-groups] [-o|--output FILE] [--csv DIR]
 ```
 
 Puts the validated designs side by side, one row per setting (a flattened YAML
@@ -154,10 +154,18 @@ knobs appear as Bexhoma resolves them (profile, `derive:`, `override:`) with
 their source, and a setting every system has alike is shown once as
 `systems[*]`.
 
-`--groups FILE` adds a **Groups** section: rules written for one question sort
-each design into the first group whose conditions it meets and say what
-outcome to expect from it; `dev/agent/groups-pgduckdb-aggregation.yml` is an
-example. A condition names a `setting` as the matrix does (`systems[*]`
+A **Groups** section sorts each design into the first group of a rule file
+whose conditions it meets and says what outcome to expect from it, e.g.
+"PostgreSQL without ANALYZE: confounded baseline". What a design means depends
+on the question, so rules belong to one question: a rule file may name it
+(`question:`, the text of the `task.txt` it was written for; whitespace does
+not count). Rule files live in `<trajectories>/groups/`, and the one written
+for the question every design asks is used without being named; none means
+no groups, several are refused. `--groups NAME` picks
+`<trajectories>/groups/NAME.yml` and `--groups FILE` any file; rules written
+for another question are used with a warning naming the designs that ask
+something else. `--no-groups` leaves the section out.
+`dev/agent/groups-pgduckdb-aggregation.yml` is an example. A condition names a `setting` as the matrix does (`systems[*]`
 matches every system) and one operator: `is`, `is_not`, `in`, `not_in`,
 `has_all`, `has_any`, `lacks_any`, `min_ge`, `min_lt`, `max_ge`, `max_lt`,
 `items_lt`, `items_ge` or `written_contains`. A group lists its conditions

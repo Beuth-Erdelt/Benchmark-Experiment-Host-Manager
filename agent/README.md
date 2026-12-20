@@ -902,8 +902,8 @@ same directory:
 study: ID, model, scale factors, status, number of experiments, and whether a
 baseline exists. `bexhoma agent compare design ID|PATH [...]` puts the
 validated designs of several studies side by side, setting by setting, with how
-each came about and, with `--groups`, a question's rules sorting them into
-groups. `bexhoma agent compare interpretation ID|PATH [...] [--experiment CODE]
+each came about and, from the rule file in `<trajectories>/groups/` written
+for their question (or `--groups FILE|NAME`), sorted into groups. `bexhoma agent compare interpretation ID|PATH [...] [--experiment CODE]
 [--csv DIR]` puts the interpretations of several studies of the same results
 side by side: verdicts, the observations each quoted (lined up on the cell),
 and the claims each made (lined up on kind, factor and metrics), and says where
