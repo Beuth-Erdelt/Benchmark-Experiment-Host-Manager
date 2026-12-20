@@ -151,7 +151,7 @@ class StatisticsAndGroupsTest(unittest.TestCase):
         self.assertIn("[1] ×1: oneround", text)
 
     def test_the_first_matching_group_wins(self) -> None:
-        groups = designs_module.load_groups(self._rules({"groups": [
+        groups = designs_module.load_rules(self._rules({"groups": [
             {"name": "partial", "any": [{"setting": "workload.rounds", "items_lt": 2}]},
             {"name": "confounded",
              "any": [{"setting": "systems[*].post_load.statistics", "is_not": True}]},
@@ -159,7 +159,7 @@ class StatisticsAndGroupsTest(unittest.TestCase):
                 {"setting": "resources.memory.request", "is_not": "64Gi"},
                 {"setting": "workload.params.active_queries", "has_all": [13, 18]}]},
             {"name": "rest"},
-        ]}))
+        ]})).groups
         assigned = designs_module.assign_groups(groups, self.rows, len(self.designs))
         self.assertEqual([group.name for group, _ in assigned],
                          ["rest", "rest", "rest", "confounded", "partial", "confounded"])
@@ -181,16 +181,18 @@ class StatisticsAndGroupsTest(unittest.TestCase):
         for document in ({"groups": []},
                          {"groups": [{"name": "x", "any": [{"setting": "a", "bigger": 1}]}]},
                          {"groups": [{"name": "x", "any": [{"setting": "a", "is": 1, "in": [1]}]}]},
-                         {"groups": [{"name": "x", "any": [], "all": []}]}):
+                         {"groups": [{"name": "x", "any": [], "all": []}]},
+                         {"groups": [{"any": []}]},
+                         ["not", "a", "mapping"]):
             with self.subTest(document=document), self.assertRaises(ValueError):
-                designs_module.load_groups(self._rules(document))
+                designs_module.load_rules(self._rules(document))
 
     def test_csv_is_long_format(self) -> None:
-        groups = designs_module.load_groups(self._rules({"groups": [
+        rules = designs_module.load_rules(self._rules({"groups": [
             {"name": "partial", "any": [{"setting": "workload.rounds", "items_lt": 2}]},
             {"name": "rest"}]}))
         written = designs_module.write_csv(self.designs, self.keys, self.rows,
-                                           self.root / "csv", groups, diff_only=True)
+                                           self.root / "csv", rules, diff_only=True)
         self.assertEqual([path.name for path in written],
                          ["designs.csv", "settings.csv", "statistics.csv"])
         with written[0].open(encoding="utf-8") as handle:
@@ -314,6 +316,70 @@ class LoadTest(unittest.TestCase):
         self.assertNotIn("different questions", designs_module.render(found, keys, rows))
 
 
+class RulesPerQuestionTest(unittest.TestCase):
+    """Rule files belong to a question and are found by it."""
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self.folder = self.root / designs_module.GROUPS_DIRECTORY
+        self.folder.mkdir()
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def _rule_file(self, name: str, question=None, text=None) -> Path:
+        path = self.folder / name
+        document = {"groups": [{"name": "all"}]}
+        if question is not None:
+            document["question"] = question
+        path.write_text(text if text is not None else yaml.safe_dump(document),
+                        encoding="utf-8")
+        return path
+
+    @staticmethod
+    def _designs(*questions):
+        return [Design(f"d{index}", Path(f"d{index}.yml"), {}, question=question)
+                for index, question in enumerate(questions)]
+
+    def test_the_file_written_for_the_question_is_found(self) -> None:
+        self._rule_file("other.yml", "Is Y faster?")
+        wanted = self._rule_file("x.yaml", "Is X\n  faster?")
+        self._rule_file("broken.yml", text="groups: [\n")
+        self._rule_file("notes.txt", "Is X faster?")
+        rules, passed = designs_module.find_rules(
+            self._designs("Is X faster?", None, "Is X faster?"), self.folder)
+        self.assertEqual((rules.path, rules.question), (wanted, "Is X faster?"))
+        self.assertEqual(len(passed), 1)
+        self.assertIn("broken.yml", passed[0])
+
+    def test_no_file_for_several_questions_or_none(self) -> None:
+        self._rule_file("x.yml", "Is X faster?")
+        for questions in (("Is X faster?", "Is Y faster?"), (None,), ("Is Z faster?",)):
+            with self.subTest(questions=questions):
+                self.assertIsNone(designs_module.find_rules(self._designs(*questions),
+                                                            self.folder)[0])
+        self.assertIsNone(designs_module.find_rules(self._designs("Is X faster?"),
+                                                    self.root / "missing")[0])
+
+    def test_two_files_for_one_question_are_refused(self) -> None:
+        self._rule_file("a.yml", "Is X faster?")
+        self._rule_file("b.yml", "Is X faster?")
+        with self.assertRaisesRegex(ValueError, "several rule files"):
+            designs_module.find_rules(self._designs("Is X faster?"), self.folder)
+
+    def test_designs_of_another_question_are_named(self) -> None:
+        rules = designs_module.load_rules(self._rule_file("x.yml", "Is X faster?"))
+        designs = self._designs("Is X faster?", "Is Y faster?", None)
+        self.assertEqual(designs_module.other_questions(rules, designs), ["d1"])
+        keys, rows = build_matrix(designs, None)
+        text = designs_module.render(designs, keys, rows, rules=rules)
+        self.assertIn('written for the question "Is X faster?"', text)
+        self.assertIn("may not fit them: d1.", text)
+        unbound = designs_module.load_rules(self._rule_file("any.yml"))
+        self.assertEqual(designs_module.other_questions(unbound, designs), [])
+
+
 class CommandTest(unittest.TestCase):
 
     def setUp(self) -> None:
@@ -361,6 +427,32 @@ class CommandTest(unittest.TestCase):
         (self.root / "s" / "phases").mkdir(parents=True)
         (self.root / "s" / "trajectory.jsonl").write_text("")
         self.assertEqual(self._main(str(self.root / "s"))[0], 1)
+
+    def test_rules_by_name_by_question_or_none(self) -> None:
+        study = self.root / "s1"
+        (study / "phases" / "01-design").mkdir(parents=True)
+        (study / "phases" / "01-design" / "validated-experiment.yml").write_text(
+            yaml.safe_dump(_BASE), encoding="utf-8")
+        (study / "trajectory.jsonl").write_text("")
+        (study / "task.txt").write_text("Is X faster?")
+        groups = self.root / "groups"
+        groups.mkdir()
+        (groups / "x.yml").write_text(yaml.safe_dump(
+            {"question": "Is X faster?", "groups": [{"name": "mine"}]}), encoding="utf-8")
+        (groups / "y.yml").write_text(yaml.safe_dump(
+            {"question": "Is Y faster?", "groups": [{"name": "theirs"}]}), encoding="utf-8")
+        base = ("s1", "--trajectories", str(self.root), "--no-stats")
+        self.assertIn("| mine | 1 |", self._main(*base)[1])
+        self.assertIn("| theirs | 1 |", self._main(*base, "--groups", "y")[1])
+        self.assertIn("| theirs | 1 |", self._main(*base, "--groups", "y.yml")[1])
+        self.assertIn("| theirs | 1 |", self._main(*base, "--groups", str(groups / "y.yml"))[1])
+        code, text = self._main(*base, "--no-groups")
+        self.assertEqual(code, 0)
+        self.assertNotIn("## Groups", text)
+        self.assertEqual(self._main(*base, "--groups", "z")[0], 2)
+        (groups / "x2.yml").write_text((groups / "x.yml").read_text(encoding="utf-8"),
+                                       encoding="utf-8")
+        self.assertEqual(self._main(*base)[0], 2)
 
     def test_interpretation_takes_no_files(self) -> None:
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):

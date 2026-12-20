@@ -27,8 +27,10 @@ The output has four parts, and a fifth with grouping rules:
 - **Groups** (with rules): each design in the first group of the rules whose
   conditions it meets, with the conditions that put it there, and per group
   how many designs each model has and what outcome to expect. The rules belong
-  to a question, not to this module; see
-  ``dev/agent/groups-pgduckdb-aggregation.yml``. A condition names a
+  to a question, not to this module: a rule file may say which (``question:``,
+  the text of the ``task.txt`` it was written for), and :func:`find_rules`
+  picks the file in ``<trajectories>/groups/`` written for the question every
+  design asks. See ``dev/agent/groups-pgduckdb-aggregation.yml``. A condition names a
   ``setting`` as the matrix does (``systems[*]`` matches every system) and one
   operator: ``is``, ``is_not``, ``in``, ``not_in`` (values as the catalog reads
   them), ``has_all``, ``has_any``, ``lacks_any`` (list items), ``min_ge``,
@@ -85,7 +87,7 @@ In the Markdown table ``null`` shows as ``–``, like an unset field.
 
 Nothing here reaches the model.
 
-    bexhoma agent compare design ID|PATH [...] [--phase initial|latest|all] [--groups RULES]
+    bexhoma agent compare design ID|PATH [...] [--phase initial|latest|all] [--groups FILE|NAME]
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -109,12 +111,16 @@ import yaml
 from agent.harness import study as study_record, trajectory, validation
 from bexhoma import spec, spec_argv
 
-__all__ = ["PHASES", "Design", "Group", "Row", "Run", "assign_groups", "build_matrix",
-           "load", "load_groups", "read_run", "render", "write_csv"]
+__all__ = ["GROUPS_DIRECTORY", "PHASES", "Design", "Group", "Row", "Rules", "Run",
+           "assign_groups", "build_matrix", "find_rules", "load", "load_rules",
+           "other_questions", "read_run", "render", "write_csv"]
 
 VALIDATED_NAME = "validated-experiment.yml"
 #: Which designs of a study to compare (see the module docstring).
 PHASES = ("initial", "latest", "all")
+#: Where rule files live below the trajectories, one per question.
+GROUPS_DIRECTORY = "groups"
+_RULE_SUFFIXES = (".yml", ".yaml")
 MISSING = "–"
 ITEM_SEPARATOR = " / "
 _QUESTION_FILE = "task.txt"
@@ -834,29 +840,105 @@ def _rule_value(value: Any) -> str:
     return _scalar(value)
 
 
-def load_groups(path: str | Path) -> list[Group]:
-    """Read the grouping rules: groups in order, the first that matches wins.
+@dataclass
+class Rules:
+    """A rule file: the groups in order, and the question they were written for."""
+
+    path: Path
+    groups: list[Group]
+    question: str | None = None
+
+
+def _normalised(text: Any) -> str | None:
+    """A question with its whitespace normalised, or ``None`` when there is none."""
+    if text is None:
+        return None
+    return " ".join(str(text).split()) or None
+
+
+def _read_rules(path: Path) -> dict[str, Any]:
+    document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(document, dict):
+        raise ValueError(f"{path} is no mapping of question and groups")
+    return document
+
+
+def load_rules(path: str | Path) -> Rules:
+    """Read a rule file: groups in order, the first that matches wins.
 
     A group with ``any:`` matches when one of its conditions holds, one with
     ``all:`` when every condition holds, and one with neither matches every
     design, so it belongs last.
+
+    :param path: The rule file.
+    :return: The rules.
+    :rtype: Rules
+    :raises ValueError: When the file defines no groups, or a group or
+        condition is malformed.
     """
-    document = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    path = Path(path)
+    document = _read_rules(path)
     groups = []
     for entry in document.get("groups") or []:
+        if not isinstance(entry, dict) or "name" not in entry:
+            raise ValueError(f"{path}: every group needs a name, not {entry!r}")
         if "any" in entry and "all" in entry:
             raise ValueError(f"group {entry.get('name')!r}: use any or all, not both")
         conditions = entry.get("all") or entry.get("any") or []
         for condition in conditions:
-            operators = set(condition) - {"setting"}
-            if "setting" not in condition or len(operators) != 1 or not operators <= OPERATORS:
+            operators = set(condition) - {"setting"} if isinstance(condition, dict) else set()
+            if ("setting" not in condition or len(operators) != 1
+                    or not operators <= OPERATORS):
                 raise ValueError(f"group {entry.get('name')!r}: a condition needs a setting "
                                  f"and one of {sorted(OPERATORS)}, not {condition}")
         groups.append(Group(str(entry["name"]), str(entry.get("expect") or "").strip(),
                             list(conditions), "all" in entry))
     if not groups:
         raise ValueError(f"{path} defines no groups")
-    return groups
+    return Rules(path, groups, _normalised(document.get("question")))
+
+
+def find_rules(designs: Sequence[Design], folder: Path) -> tuple[Rules | None, list[str]]:
+    """Return the rule file in ``folder`` written for the question the designs ask.
+
+    Only when every design whose question is known asks the same one. A file
+    that cannot be read is passed over, as it may belong to another question.
+
+    :param designs: From :func:`load`.
+    :param folder: The rule files, ``<trajectories>/groups``.
+    :return: The rules, or ``None`` when no file was written for that question,
+        and one line per file passed over.
+    :rtype: tuple[Rules | None, list[str]]
+    :raises ValueError: When several files were written for that question, or
+        the one that was is malformed.
+    """
+    questions = {design.question for design in designs if design.question}
+    if len(questions) != 1 or not folder.is_dir():
+        return None, []
+    question = questions.pop()
+    matches, passed = [], []
+    for path in sorted(folder.iterdir()):
+        if path.suffix not in _RULE_SUFFIXES or not path.is_file():
+            continue
+        try:
+            written_for = _normalised(_read_rules(path).get("question"))
+        except (OSError, ValueError, yaml.YAMLError) as error:
+            passed.append(f"{path}: {error}")
+            continue
+        if written_for == question:
+            matches.append(path)
+    if len(matches) > 1:
+        raise ValueError("several rule files were written for this question: "
+                         + ", ".join(str(path) for path in matches) + "; pick one with --groups")
+    return (load_rules(matches[0]) if matches else None), passed
+
+
+def other_questions(rules: Rules, designs: Sequence[Design]) -> list[str]:
+    """Return the labels of the designs that ask another question than the rules were written for."""
+    if rules.question is None:
+        return []
+    return [design.label for design in designs
+            if design.question is not None and design.question != rules.question]
 
 
 def _matching_rows(rows: dict[str, Row], setting: str) -> list[Row]:
@@ -931,13 +1013,21 @@ def assign_groups(groups: list[Group], rows: dict[str, Row], total: int
     return assigned
 
 
-def groups_markdown(groups: list[Group], labels: list[str], runs: list[Run | None],
-                    assigned: list[tuple[Group | None, list[str]]], width: int) -> list[str]:
+def groups_markdown(rules: Rules, labels: list[str], runs: list[Run | None],
+                    assigned: list[tuple[Group | None, list[str]]], width: int,
+                    others: Sequence[str] = ()) -> list[str]:
     """The groups: how many designs each has, per model, and why each design is in it."""
+    groups = rules.groups
     models = [run.short_model if run else MISSING for run in runs]
     per_model = list(dict.fromkeys(models)) if len(set(models)) > 1 else []
     lines = ["## Groups", "",
-             "The first group whose conditions a design meets; the groups are checked in"
+             f"Rules: {rules.path}"
+             + (f", written for the question \"{_cell(rules.question, width and _QUESTION_WIDTH)}\""
+                if rules.question else "") + ".", ""]
+    if others:
+        lines += [f"These designs ask another question, so the rules may not fit them:"
+                  f" {', '.join(others)}.", ""]
+    lines += ["The first group whose conditions a design meets; the groups are checked in"
              " the order the rules list them.", "",
              "| group | designs |" + "".join(f" {m} |" for m in per_model) + " expected |",
              "|---|---|" + "---|" * len(per_model) + "---|"]
@@ -987,7 +1077,7 @@ def _questions_markdown(designs: Sequence[Design], width: int) -> list[str]:
 
 def render(designs: Sequence[Design], keys: list[str], rows: dict[str, Row], *,
            diff_only: bool = False, width: int = 60, outlier_share: float | None = 0.1,
-           groups: list[Group] | None = None, catalog: str | None = None,
+           rules: Rules | None = None, catalog: str | None = None,
            phase: str = "initial") -> str:
     """Return the comparison as Markdown.
 
@@ -997,7 +1087,7 @@ def render(designs: Sequence[Design], keys: list[str], rows: dict[str, Row], *,
     :param width: Truncate cells to this many characters; 0 never does.
     :param outlier_share: Add the statistics, with this share for outliers;
         ``None`` leaves them out.
-    :param groups: Grouping rules, from :func:`load_groups`.
+    :param rules: Grouping rules, from :func:`load_rules` or :func:`find_rules`.
     :param catalog: The catalog the values were read with, for the heading;
         ``None`` when they were compared as written.
     :param phase: Which designs of each study were picked, for the heading.
@@ -1015,9 +1105,10 @@ def render(designs: Sequence[Design], keys: list[str], rows: dict[str, Row], *,
              f"Designs: {phase}; {reading}.", ""]
     lines += _questions_markdown(designs, width)
     lines += runs_markdown(labels, runs)
-    if groups:
-        lines += groups_markdown(groups, labels, runs,
-                                 assign_groups(groups, rows, len(designs)), width)
+    if rules:
+        lines += groups_markdown(rules, labels, runs,
+                                 assign_groups(rules.groups, rows, len(designs)), width,
+                                 other_questions(rules, designs))
     lines += [
         "## Settings", "",
         "| ≠ | setting | " + " | ".join(labels) + " |",
@@ -1046,21 +1137,21 @@ def render(designs: Sequence[Design], keys: list[str], rows: dict[str, Row], *,
 
 
 def write_csv(designs: Sequence[Design], keys: list[str], rows: dict[str, Row],
-              directory: Path, groups: list[Group] | None = None,
+              directory: Path, rules: Rules | None = None,
               diff_only: bool = False) -> list[Path]:
     """Write the comparison in long format, untruncated.
 
     :param designs: From :func:`load`.
     :param keys: From :func:`build_matrix`, as are ``rows``.
     :param directory: Created if missing.
-    :param groups: Grouping rules; their group and reasons go into ``designs.csv``.
+    :param rules: Grouping rules; their group and reasons go into ``designs.csv``.
     :param diff_only: Only the settings that differ.
     :return: The files written: ``designs.csv``, ``settings.csv``, ``statistics.csv``.
     :rtype: list[Path]
     """
     directory.mkdir(parents=True, exist_ok=True)
     labels = [design.label for design in designs]
-    assigned = (assign_groups(groups, rows, len(designs)) if groups
+    assigned = (assign_groups(rules.groups, rows, len(designs)) if rules
                 else [(None, [])] * len(designs))
     shown = [key for key in keys if not diff_only or rows[key].differs]
     design_rows = []

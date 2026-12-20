@@ -22,7 +22,8 @@ Nothing here reaches the model.
     bexhoma agent compare design ID|PATH [...] [--trajectories DIR]
                                  [--phase initial|latest|all] [--keep-copies]
                                  [--diff-only] [--width N] [--raw] [--catalog FILE]
-                                 [--no-stats] [--outlier-share F] [--groups FILE]
+                                 [--no-stats] [--outlier-share F]
+                                 [--groups FILE|NAME | --no-groups]
                                  [--output FILE] [--csv DIR]
     bexhoma agent compare interpretation ID|PATH [...] [--trajectories DIR]
                                          [--experiment CODE] [--csv DIR]
@@ -155,12 +156,51 @@ def resolve_inputs(names: Sequence[str], trajectories: Path | None,
     return found
 
 
-def _design(args: argparse.Namespace, paths: list[Path]) -> int:
+def _rules_file(value: str, trajectories: Path | None) -> Path:
+    """The rule file ``--groups`` names: a path, or a name under ``<trajectories>/groups``."""
+    if Path(value).is_file():
+        return Path(value)
+    if trajectories is not None:
+        folder = trajectories / compare_designs.GROUPS_DIRECTORY
+        for name in (value, *(value + suffix for suffix in _YAML_SUFFIXES)):
+            if (folder / name).is_file():
+                return folder / name
+    raise CompareError(f"no rule file {value!r}"
+                       + (f" in {trajectories / compare_designs.GROUPS_DIRECTORY}"
+                          if trajectories is not None else ""))
+
+
+def _rules(args: argparse.Namespace, designs: list[compare_designs.Design],
+           trajectories: Path | None) -> compare_designs.Rules | None:
+    """The grouping rules: those ``--groups`` names, else those written for the question."""
+    if args.no_groups:
+        return None
+    if args.groups:
+        rules = compare_designs.load_rules(_rules_file(args.groups, trajectories))
+    else:
+        if trajectories is None:
+            return None
+        rules, passed = compare_designs.find_rules(
+            designs, trajectories / compare_designs.GROUPS_DIRECTORY)
+        for line in passed:
+            print(f"passed over rule file {line}", file=sys.stderr)
+        if rules is not None:
+            print(f"groups: {rules.path}, written for this question", file=sys.stderr)
+    if rules is not None and (others := compare_designs.other_questions(rules, designs)):
+        print(f"warning: the rules in {rules.path} were written for another question than "
+              f"{', '.join(others)} ask", file=sys.stderr)
+    return rules
+
+
+def _design(args: argparse.Namespace, paths: list[Path], trajectories: Path | None) -> int:
     """Print the comparison of the designs, and write it as CSV when asked."""
+    designs, skipped = compare_designs.load(paths, args.phase, args.keep_copies)
+    for line in skipped:
+        print(f"left out {line}", file=sys.stderr)
     try:
-        groups = compare_designs.load_groups(args.groups) if args.groups else None
-    except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
-        print(f"error: --groups {args.groups}: {error}", file=sys.stderr)
+        rules = _rules(args, designs, trajectories)
+    except (CompareError, OSError, ValueError, yaml.YAMLError) as error:
+        print(f"error: --groups: {error}", file=sys.stderr)
         return 2
     catalog = None
     if not args.raw:
@@ -170,20 +210,17 @@ def _design(args: argparse.Namespace, paths: list[Path]) -> int:
             print(f"error: --catalog {args.catalog}: {error}; pass --catalog or --raw",
                   file=sys.stderr)
             return 2
-    designs, skipped = compare_designs.load(paths, args.phase, args.keep_copies)
-    for line in skipped:
-        print(f"left out {line}", file=sys.stderr)
     keys, rows = compare_designs.build_matrix(designs, catalog)
     markdown = compare_designs.render(
         designs, keys, rows, diff_only=args.diff_only, width=args.width,
-        outlier_share=None if args.no_stats else args.outlier_share, groups=groups,
+        outlier_share=None if args.no_stats else args.outlier_share, rules=rules,
         catalog=None if args.raw else args.catalog, phase=args.phase)
     if args.output:
         Path(args.output).write_text(markdown, encoding="utf-8")
     else:
         print(markdown, end="")
     if args.csv is not None and designs:
-        for path in compare_designs.write_csv(designs, keys, rows, args.csv, groups,
+        for path in compare_designs.write_csv(designs, keys, rows, args.csv, rules,
                                               args.diff_only):
             print(f"wrote {path}", file=sys.stderr)
     return 0 if designs else 1
@@ -238,9 +275,15 @@ def _parser() -> argparse.ArgumentParser:
                         help="a value at most this share of the designs have is an outlier, "
                              "when most designs share another; always at least one design "
                              "(default: 0.1)")
-    design.add_argument("--groups", default=None, metavar="FILE",
-                        help="YAML rules that sort the designs into groups, e.g. by what "
-                             "they mean for the question (see dev/agent/groups-*.yml)")
+    grouping = design.add_mutually_exclusive_group()
+    grouping.add_argument(
+        "--groups", default=None, metavar="FILE|NAME",
+        help="YAML rules that sort the designs into groups by what they mean for the "
+             "question: a file, or NAME for <trajectories>/groups/NAME.yml (default: the "
+             "file there written for the question the designs ask, if any; see "
+             "dev/agent/groups-*.yml)")
+    grouping.add_argument("--no-groups", action="store_true",
+                          help="no groups, even when a rule file was written for the question")
     design.add_argument("-o", "--output", default=None, metavar="FILE",
                         help="write the Markdown to this file instead of the console")
     design.add_argument("--csv", type=Path, default=None, metavar="DIR",
@@ -283,7 +326,7 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     if args.command == "design":
-        return _design(args, paths)
+        return _design(args, paths, trajectories)
     return _interpretation(args, paths)
 
 

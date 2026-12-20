@@ -1,14 +1,20 @@
-# Grouping rules for bexhoma agent compare design --groups.
+# Grouping rules for bexhoma agent compare design.
 #
-# Study: "Is pg_duckdb faster than PostgreSQL for aggregation under
-# concurrency, and does that depend on how many cores we give it? We have a
-# 10 GB dataset, and our servers have 64 GB of RAM."
+# Rules belong to one question: `question` is the text of the task.txt they
+# were written for (whitespace does not count). Copied to
+# <trajectories>/groups/, the file is picked for every comparison of designs
+# that ask this question; --groups NAME or --groups FILE picks it by hand.
 #
 # The groups are checked in this order and a design goes into the first one it
 # matches, so the most severe come first and the last group, without
 # conditions, takes the rest. The expectations come from the runs of December
 # 2026: 1797578226 (statistics on, 8/32 cores) and 1797587803 (no ANALYZE,
 # 4/16 cores).
+
+question: >
+  Is pg_duckdb faster than PostgreSQL for aggregation under concurrency, and
+  does that depend on how many cores we give it? We have a 10 GB dataset, and
+  our servers have 64 GB of RAM. Run the database server on node cl-worker36.
 
 groups:
   - name: Only partly answers the question
