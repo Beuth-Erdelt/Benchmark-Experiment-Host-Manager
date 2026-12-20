@@ -372,7 +372,13 @@ After four refused records in a row, the harness stops refusing and accepts
 the record **incomplete**, so a finished benchmark is not thrown away. It does
 so only for the side parts (disputes, validity explanation, questions,
 observations and claims, follow-up decision). Any part that still fails is
-**left out**, never filed unchecked. Three things are never waived: the
+**left out**, never filed unchecked. Questions, observations and claims are
+lists, and there the harness leaves out only the entries that fail on their
+own. It keeps the others, so one wrong value no longer costs every value. A
+claim stays only if everything it cites stays. It keeps the text of the
+question it answers even when that question's own assessment fails. Each
+dropped entry is named with its reason. A list with no entry left is left out
+as a whole. Three things are never waived: the
 required reading, the harness's own assessment, and the verdict's evidence from
 this result. An incomplete record is marked as such in the summary and at the
 end of the answer, and it starts no follow-up.

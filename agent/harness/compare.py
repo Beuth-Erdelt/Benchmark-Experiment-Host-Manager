@@ -104,13 +104,22 @@ class Interpretation:
         return list(omitted) if isinstance(omitted, dict) else []
 
     @property
+    def dropped(self) -> dict[str, int]:
+        """Return how many single entries of each section were left out, the rest kept."""
+        dropped = (self.incomplete or {}).get("dropped")
+        return ({str(field): len(reasons) for field, reasons in dropped.items()
+                 if isinstance(reasons, list)} if isinstance(dropped, dict) else {})
+
+    @property
     def recorded(self) -> str:
         """Say how the harness accepted the record: ``checked`` or after how many rounds."""
         if self.incomplete is None:
             return "checked"
         rounds = self.incomplete.get("rounds")
         text = f"after {rounds} failed rounds" if rounds else "after failed rounds"
-        return text + (f", omitted {', '.join(self.omitted)}" if self.omitted else "")
+        text += f", omitted {', '.join(self.omitted)}" if self.omitted else ""
+        return text + "".join(f", dropped {count} of {field}"
+                              for field, count in self.dropped.items())
 
 
 def load(studies: Sequence[Path], experiment: str | None = None) -> list[Interpretation]:

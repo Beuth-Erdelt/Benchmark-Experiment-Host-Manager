@@ -4142,6 +4142,73 @@ resources:
             .read_text())
         self.assertEqual(summary["incomplete_record"], stalled)
 
+    def test_a_stalled_repair_drops_single_entries_not_whole_sections(self) -> None:
+        """One bad observation used to cost every observation and then every
+        claim; now each entry stands or falls alone (#1112)."""
+        good = {"question": "is it faster?", "status": "settled", "conclusion": "yes",
+                "evidence": "the measured throughput", "missing": ""}
+        bad = {"question": "does it scale?", "status": "maybe", "conclusion": "c",
+               "evidence": "e", "missing": ""}
+        wrong_value = {**_OBSERVATION, "id": "o2", "value": 9999.0}
+        claims = [
+            {**_CLAIM, "id": "c1"},
+            {**_CLAIM, "id": "c2", "derived_from": ["o2"]},
+            # Answers the failing question: kept, with that question's text.
+            {**_CLAIM, "id": "c3", "question": 1},
+        ]
+        broken = _record_arguments([good, bad], observations=[dict(_OBSERVATION), wrong_value],
+                                   claims=claims)
+        replies = [_evidence_record_reply("first", broken)]
+        for index in range(agent_module._InterpretationGate.MAX_REPAIR_ROUNDS):
+            replies.append(
+                _tool_reply(ToolCall(f"try-{index}", "record_interpretation", broken)))
+        replies.append(_text_reply(_interpretation_text()))
+
+        outcome = run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=_Model(replies), trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        stalled = outcome["incomplete_record"]
+        self.assertEqual(stalled["omitted"], {})
+        self.assertEqual(sorted(stalled["dropped"]), ["claims", "observations", "questions"])
+        self.assertIn("observations[1]", stalled["dropped"]["observations"][0])
+        self.assertIn("o2", stalled["dropped"]["claims"][0])
+        self.assertIn("questions[1].status", stalled["dropped"]["questions"][0])
+        self.assertEqual([entry["question"] for entry in outcome["question_assessments"]],
+                         ["is it faster?"])
+        summary = yaml.safe_load(
+            (self.root / "results" / "old" / agent_module._AGENT_SUMMARY_NAME).read_text())
+        self.assertEqual([entry["id"] for entry in summary["observations"]], ["o1"])
+        self.assertEqual([(claim["id"], claim["question"]) for claim in summary["claims"]],
+                         [("c1", "is it faster?"), ("c3", "does it scale?")])
+        self.assertEqual(summary["incomplete_record"], stalled)
+        self.assertIn("single entries of `observations`", outcome["summary"])
+
+    def test_a_stalled_repair_still_omits_a_section_with_no_entry_left(self) -> None:
+        good = {"question": "is it faster?", "status": "settled", "conclusion": "yes",
+                "evidence": "the measured throughput", "missing": ""}
+        broken = _record_arguments([good], observations=[{**_OBSERVATION, "value": 9999.0}])
+        replies = [_evidence_record_reply("first", broken)]
+        for index in range(agent_module._InterpretationGate.MAX_REPAIR_ROUNDS):
+            replies.append(
+                _tool_reply(ToolCall(f"try-{index}", "record_interpretation", broken)))
+        replies.append(_text_reply(_interpretation_text()))
+
+        outcome = run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=_Model(replies), trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        stalled = outcome["incomplete_record"]
+        # Nothing left to file: the section is omitted, and its one claim with it.
+        self.assertEqual(sorted(stalled["omitted"]), ["claims", "observations"])
+        self.assertEqual(len(stalled["dropped"]["claims"]), 1)
+
     def _record_refusals(self) -> list[dict]:
         """Return the record_interpretation results the trajectory logged, in order."""
         events = [json.loads(line)

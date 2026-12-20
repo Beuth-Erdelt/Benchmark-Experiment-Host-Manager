@@ -217,6 +217,15 @@ class CompareTest(unittest.TestCase):
         self.assertEqual((rows["s3"]["implied_verdict"], rows["s3"]["against_claims"]),
                          ("", "no claims"))
 
+    def test_entries_dropped_one_by_one_are_counted(self) -> None:
+        item = compare.Interpretation("s7", "101", {
+            "verdict": {"status": "refuted"},
+            "incomplete_record": {"rounds": 4, "omitted": {"follow_up": "x"},
+                                  "dropped": {"observations": ["a", "b"], "claims": ["c"]}}})
+        self.assertEqual(item.dropped, {"observations": 2, "claims": 1})
+        self.assertEqual(item.recorded, "after 4 failed rounds, omitted follow_up, "
+                                        "dropped 2 of observations, dropped 1 of claims")
+
     def test_one_experiment_or_none_at_all(self) -> None:
         self.assertEqual(compare.load([self.root / "s1"], experiment="999"), [])
         self.assertIn("No summaries found.", compare.render([]))
