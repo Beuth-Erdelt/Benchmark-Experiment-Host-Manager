@@ -171,9 +171,23 @@ matches every system) and one operator: `is`, `is_not`, `in`, `not_in`,
 `items_lt`, `items_ge` or `written_contains`. A group lists its conditions
 under `any:` or `all:`; one without conditions takes the rest.
 
-`--csv` writes `designs.csv` (per design its study, phase, file, run and
-group), `settings.csv` (the matrix, untruncated) and `statistics.csv` (per
-setting and value its count, share, unset count, models and designs).
+A **Medoid** section (with the statistics, from three designs on) names the
+most typical design: the one with the fewest differences to all the others,
+followed by the next ones. It is a design an agent wrote, not one assembled
+from the most common values, and it does not depend on how ties between common
+values are broken. A difference is a setting whose values differ, each
+counting 1, as the catalog reads them. Title and hypothesis are left out. A
+knob both designs get from `derive:` follows from their resources and is not
+counted again, while an `override:` counts. A resource's request and limit
+count as one setting. When several designs tie, all are named, with the
+settings they differ in. With more than one model, each model's own medoid is
+shown too. `--no-stats` leaves the section out.
+
+`--csv` writes `designs.csv` (per design its study, phase, file, run, group
+and `distance_sum`, the sum of its differences to all other designs),
+`settings.csv` (the matrix, untruncated), `statistics.csv` (per setting and
+value its count, share, unset count, models and designs) and `distances.csv`
+(the differences between every pair of designs).
 
 #### `compare interpretation`
 

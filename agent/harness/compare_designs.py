@@ -19,7 +19,7 @@ Of the studies that share an origin only the first named is compared, unless
 copies are asked for. When the studies ask different questions (``task.txt``),
 the output says which column asks which.
 
-The output has four parts, and a fifth with grouping rules:
+The output has five parts, and a sixth with grouping rules:
 
 - **Runs**: per design from a study, the model, the turns of its phase and the
   ``validate`` calls, how many were refused and by which check, read from the
@@ -49,6 +49,16 @@ The output has four parts, and a fifth with grouping rules:
   ``resources.cpu.request: 8 / 32``), the items column says in how many
   designs each item occurs (``4: 37/40``), as such a setting rarely has a
   majority.
+- **Medoid** (with the statistics, from three designs on): the most typical
+  design, the one with the fewest differences to all the others, and the next
+  ones. Unlike a design assembled from the most common values, it is one an
+  agent wrote, and it does not depend on how ties between common values are
+  broken. A difference is a setting whose values differ, each counting 1: free
+  text (title, hypothesis) is left out, a knob both designs get from
+  ``derive:`` follows from their resources and is not counted again (an
+  ``override:`` counts), and a resource's request and limit are one setting.
+  Several designs may tie; the section then says what they differ in. With
+  more than one model, each model's own medoid is shown too.
 
 Cells show the values as written. Whether a row differs is decided on the
 values as the catalog reads them, unless no catalog is given:
@@ -111,9 +121,10 @@ import yaml
 from agent.harness import study as study_record, trajectory, validation
 from bexhoma import spec, spec_argv
 
-__all__ = ["GROUPS_DIRECTORY", "PHASES", "Design", "Group", "Row", "Rules", "Run",
-           "assign_groups", "build_matrix", "find_rules", "load", "load_rules",
-           "other_questions", "read_run", "render", "write_csv"]
+__all__ = ["FREE_TEXT", "GROUPS_DIRECTORY", "PHASES", "Design", "Group", "Row", "Rules", "Run",
+           "assign_groups", "build_matrix", "differing", "distance_matrix", "find_rules",
+           "load", "load_rules", "medoids", "other_questions", "read_run", "render",
+           "write_csv"]
 
 VALIDATED_NAME = "validated-experiment.yml"
 #: Which designs of a study to compare (see the module docstring).
@@ -814,6 +825,129 @@ def statistics_markdown(labels: list[str], runs: list[Run | None], keys: list[st
     return lines + [""]
 
 
+# ── Medoid ────────────────────────────────────────────────────────────────────
+
+#: Free text: two designs nearly always word it differently, which tells nothing.
+FREE_TEXT = ("title", "hypothesis")
+_RE_RESOURCE_FAMILY = re.compile(r"^(resources\.(?:cpu|memory))\.(?:request|limit)$")
+_DERIVED = " (derive)"
+#: How many designs after the medoid(s) the Markdown lists.
+_NEXT_DESIGNS = 3
+
+
+def _family(key: str) -> str:
+    """The setting a row counts as: a resource's request and limit are one."""
+    match = _RE_RESOURCE_FAMILY.match(key)
+    return match.group(1) if match else key
+
+
+def differing(keys: list[str], rows: dict[str, Row], indices: Sequence[int]
+              ) -> dict[str, list[str]]:
+    """Return the settings on which the designs ``indices`` differ, with their rows.
+
+    Values as the catalog reads them, each setting counted once:
+
+    - free text (:data:`FREE_TEXT`) is left out,
+    - a knob every one of these designs gets from ``derive:`` is left out, as it
+      follows from settings that are counted already; an ``override:`` counts,
+    - a resource's request and limit are one setting (``resources.cpu``).
+
+    :param keys: From :func:`build_matrix`, as are ``rows``.
+    :param indices: The designs, by position.
+    :return: ``{setting: [row keys that differ]}``, in row order.
+    :rtype: dict[str, list[str]]
+    """
+    found: dict[str, list[str]] = {}
+    for key in keys:
+        if key in FREE_TEXT:
+            continue
+        row = rows[key]
+        if len({row.effective[i] for i in indices}) < 2:
+            continue
+        if _RE_KNOB.match(key) and all(row.written[i].endswith(_DERIVED) for i in indices):
+            continue
+        found.setdefault(_family(key), []).append(key)
+    return found
+
+
+def distance_matrix(keys: list[str], rows: dict[str, Row], total: int) -> list[list[int]]:
+    """Return how many settings each pair of designs differs on (see :func:`differing`)."""
+    matrix = [[0] * total for _ in range(total)]
+    for a in range(total):
+        for b in range(a + 1, total):
+            matrix[a][b] = matrix[b][a] = len(differing(keys, rows, (a, b)))
+    return matrix
+
+
+def medoids(matrix: list[list[int]], indices: Sequence[int] | None = None
+            ) -> tuple[list[int], dict[int, int]]:
+    """Return the medoids of some designs and each one's sum of distances to the others.
+
+    The medoid is the design with the smallest sum; all of them when several tie.
+
+    :param matrix: From :func:`distance_matrix`.
+    :param indices: The designs to choose among and sum over; default all.
+    :return: The medoids by position, and the sums.
+    :rtype: tuple[list[int], dict[int, int]]
+    """
+    indices = list(range(len(matrix))) if indices is None else list(indices)
+    sums = {a: sum(matrix[a][b] for b in indices) for a in indices}
+    if not sums:
+        return [], sums
+    least = min(sums.values())
+    return [a for a in indices if sums[a] == least], sums
+
+
+def medoid_markdown(labels: list[str], runs: list[Run | None], keys: list[str],
+                    rows: dict[str, Row], width: int, raw: bool) -> list[str]:
+    """The medoid: the most typical design, the next ones, and how tied medoids differ."""
+    total = len(labels)
+    if total < 3:
+        return []
+    matrix = distance_matrix(keys, rows, total)
+    found, sums = medoids(matrix)
+    models = [run.short_model if run else MISSING for run in runs]
+    counted = len(differing(keys, rows, range(total)))
+    lines = [
+        "## Medoid", "",
+        "The design with the fewest differences to all the others. A difference is a setting"
+        " whose values differ, each counting 1; "
+        + ("values as written, so a derived knob counts like a choice." if raw else
+           "values as the catalog reads them. Left out: title and hypothesis, and a knob both"
+           " designs get derived from their resources. A resource's request and limit count"
+           " as one setting.")
+        + f" {counted} settings differ among the {total} designs.", "",
+        "| rank | column | model | differences | mean per design |",
+        "|---|---|---|---|---|",
+    ]
+    ranked = sorted(range(total), key=lambda i: (sums[i], labels[i]))
+    shown = ranked[:len(found) + _NEXT_DESIGNS]
+    for index in shown:
+        rank = 1 + sum(value < sums[index] for value in sums.values())
+        lines.append(f"| {rank} | {labels[index]} | {models[index]} | {sums[index]}"
+                     f" | {sums[index] / (total - 1):.2f} |")
+    if len(found) > 1:
+        lines += ["", f"{len(found)} designs tie as medoid. They differ in:", "",
+                  "| setting | " + " | ".join(labels[i] for i in found) + " |",
+                  "|---|" + "---|" * len(found)]
+        for setting, members in differing(keys, rows, found).items():
+            row = rows[members[0]]
+            lines.append(f"| {_cell(setting, 0)} | "
+                         + " | ".join(_cell(row.effective[i], width) for i in found) + " |")
+    per_model = list(dict.fromkeys(models)) if len(set(models)) > 1 else []
+    if per_model:
+        lines += ["", "Per model, among its own designs:", "",
+                  "| model | designs | medoid | differences | mean per design |",
+                  "|---|---|---|---|---|"]
+        for model in per_model:
+            members = [i for i, m in enumerate(models) if m == model]
+            best, own = medoids(matrix, members)
+            others = max(len(members) - 1, 1)
+            lines.append(f"| {model} | {len(members)} | {', '.join(labels[i] for i in best)}"
+                         f" | {own[best[0]]} | {own[best[0]] / others:.2f} |")
+    return lines + [""]
+
+
 # ── Groups ────────────────────────────────────────────────────────────────────
 
 _RE_SYSTEM_PREFIX = re.compile(r"^systems\[[^\]]*\]")
@@ -1134,6 +1268,7 @@ def render(designs: Sequence[Design], keys: list[str], rows: dict[str, Row], *,
     if outlier_share is not None:
         lines += [""] + statistics_markdown(labels, runs, keys, rows, diff_only, width,
                                             outlier_share)
+        lines += medoid_markdown(labels, runs, keys, rows, width, raw=catalog is None)
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
@@ -1147,7 +1282,8 @@ def write_csv(designs: Sequence[Design], keys: list[str], rows: dict[str, Row],
     :param directory: Created if missing.
     :param rules: Grouping rules; their group and reasons go into ``designs.csv``.
     :param diff_only: Only the settings that differ.
-    :return: The files written: ``designs.csv``, ``settings.csv``, ``statistics.csv``.
+    :return: The files written: ``designs.csv``, ``settings.csv``, ``statistics.csv``,
+        ``distances.csv``.
     :rtype: list[Path]
     """
     directory.mkdir(parents=True, exist_ok=True)
@@ -1155,8 +1291,10 @@ def write_csv(designs: Sequence[Design], keys: list[str], rows: dict[str, Row],
     assigned = (assign_groups(rules.groups, rows, len(designs)) if rules
                 else [(None, [])] * len(designs))
     shown = [key for key in keys if not diff_only or rows[key].differs]
+    # Distances over every setting: --diff-only only shortens the tables.
+    matrix = distance_matrix(keys, rows, len(designs))
     design_rows = []
-    for design, (group, reasons) in zip(designs, assigned):
+    for design, (group, reasons), distances in zip(designs, assigned, matrix):
         run = design.run
         design_rows.append([
             design.label, design.study.name if design.study else "", design.phase or "",
@@ -1164,7 +1302,7 @@ def write_csv(designs: Sequence[Design], keys: list[str], rows: dict[str, Row],
             run.turns if run and run.turns is not None else "",
             run.validations if run else "", run.refused if run else "",
             "; ".join(f"{k} ×{n}" for k, n in run.refusals.most_common()) if run else "",
-            group.name if group else "", "; ".join(reasons)])
+            group.name if group else "", "; ".join(reasons), sum(distances)])
     statistics_rows = []
     for key in shown:
         dist = Distribution.of(rows[key])
@@ -1177,12 +1315,15 @@ def write_csv(designs: Sequence[Design], keys: list[str], rows: dict[str, Row],
                 "; ".join(labels[i] for i in indices)])
     tables = {
         "designs.csv": (["label", "study", "phase", "file", "model", "turns", "validations",
-                         "refused", "refused_by", "group", "because"], design_rows),
+                         "refused", "refused_by", "group", "because", "distance_sum"],
+                        design_rows),
         "settings.csv": (["setting", "differs", "note", *labels],
                          [[key, rows[key].differs, rows[key].note, *rows[key].written]
                           for key in shown]),
         "statistics.csv": (["setting", "value", "count", "share", "unset", "models",
                             "labels"], statistics_rows),
+        "distances.csv": (["label", *labels],
+                          [[label, *distances] for label, distances in zip(labels, matrix)]),
     }
     written = []
     for name, (header, table) in tables.items():
