@@ -194,7 +194,7 @@ class StatisticsAndGroupsTest(unittest.TestCase):
         written = designs_module.write_csv(self.designs, self.keys, self.rows,
                                            self.root / "csv", rules, diff_only=True)
         self.assertEqual([path.name for path in written],
-                         ["designs.csv", "settings.csv", "statistics.csv"])
+                         ["designs.csv", "settings.csv", "statistics.csv", "distances.csv"])
         with written[0].open(encoding="utf-8") as handle:
             rows = list(csv.DictReader(handle))
         self.assertEqual([(row["label"], row["group"]) for row in rows][3:5],
@@ -458,6 +458,127 @@ class CommandTest(unittest.TestCase):
     def test_interpretation_takes_no_files(self) -> None:
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             self.assertEqual(compare.main(["interpretation", str(self.a)]), 2)
+
+
+def _rounds(rounds):
+    def change(document):
+        document["workload"]["rounds"] = rounds
+    return change
+
+
+def _post_load(option, value):
+    def change(document):
+        document["loading"]["post_load"][option] = value
+    return change
+
+
+def _memory(amount):
+    def change(document):
+        document["resources"]["memory"] = {"request": amount, "limit": amount}
+    return change
+
+
+class MedoidTest(unittest.TestCase):
+    """The most typical design (#1119)."""
+
+    def _differing(self, *designs, catalog=_CATALOG):
+        keys, rows = _matrix(*designs, catalog=catalog)
+        return designs_module.differing(keys, rows, range(len(designs)))
+
+    def test_the_design_closest_to_all_others_is_the_medoid(self) -> None:
+        designs = [_design("a", [_rounds([1, 4])]), _design("typical"),
+                   _design("b", [_post_load("statistics", False)]),
+                   _design("c", [_post_load("indexes", True)])]
+        keys, rows = _matrix(*designs)
+        matrix = designs_module.distance_matrix(keys, rows, len(designs))
+        self.assertEqual(matrix[1], [1, 0, 1, 1])
+        self.assertEqual(matrix[0][2], 2)
+        found, sums = designs_module.medoids(matrix)
+        self.assertEqual(found, [1])
+        self.assertEqual(sums, {0: 5, 1: 3, 2: 5, 3: 5})
+        # Among a, b and c alone, they tie.
+        self.assertEqual(designs_module.medoids(matrix, [0, 2, 3])[0], [0, 2, 3])
+
+    def test_free_text_does_not_count(self) -> None:
+        def reworded(document):
+            document["title"] = "Another title"
+            document["hypothesis"] = "Another hypothesis."
+        self.assertEqual(self._differing(_design("a"), _design("b", [reworded])), {})
+
+    def test_a_derived_knob_counts_with_its_resource_and_request_and_limit_once(self) -> None:
+        def cpu(document):
+            document["resources"]["cpu"] = [{"request": "8", "limit": "8"},
+                                            {"request": "16", "limit": "16"}]
+        for change, family in ((_memory("32Gi"), "resources.memory"), (cpu, "resources.cpu")):
+            with self.subTest(family=family):
+                keys, rows = _matrix(_design("a"), _design("b", [change]))
+                # The derived knobs differ in the matrix ...
+                self.assertTrue(any(designs_module._RE_KNOB.match(key) and rows[key].differs
+                                    for key in keys))
+                # ... but only the resource counts, once.
+                found = designs_module.differing(keys, rows, (0, 1))
+                self.assertEqual(list(found), [family])
+                self.assertEqual(found[family], [f"{family}.request", f"{family}.limit"])
+
+    def test_an_overridden_knob_counts(self) -> None:
+        def override(document):
+            document["systems"][0]["override"] = {"shared_buffers": "8GB"}
+        found = self._differing(_design("a"), _design("b", [override]))
+        self.assertEqual(list(found), ["systems[PostgreSQL].knobs.shared_buffers"])
+
+    def test_markdown_names_tied_medoids_and_what_they_differ_in(self) -> None:
+        designs = [_design("x"), _design("y", [_rounds([1, 4])]), _design("z", [_rounds([1])])]
+        keys, rows = _matrix(*designs)
+        markdown = designs_module.render(designs, keys, rows, catalog="catalog")
+        section = markdown[markdown.index("## Medoid"):]
+        self.assertIn("3 designs tie as medoid", section)
+        self.assertIn("| workload.rounds | [1, 2, 4] | [1, 4] | [1] |", section)
+        self.assertIn("| 1 | x | – | 2 | 1.00 |", section)
+        self.assertNotIn("Per model", section)
+
+    def test_markdown_shows_each_models_medoid(self) -> None:
+        designs = [_design("a1"), _design("a2", [_rounds([1, 4])]), _design("b1", [_rounds([1, 4])]),
+                   _design("b2", [_rounds([1, 4]), _post_load("indexes", True)])]
+        for design, model in zip(designs, ["org/A@1", "org/A@1", "org/B@1", "org/B@1"]):
+            design.run = designs_module.Run(model=model)
+        keys, rows = _matrix(*designs)
+        markdown = designs_module.render(designs, keys, rows, catalog="catalog")
+        section = markdown[markdown.index("## Medoid"):]
+        # a2 and b1 are the same design from two models: the medoids of all four.
+        self.assertIn("| 1 | a2 | A | 2 | 0.67 |", section)
+        self.assertIn("| 1 | b1 | B | 2 | 0.67 |", section)
+        self.assertIn("| A | 2 | a1, a2 | 1 | 1.00 |", section)
+        self.assertIn("| B | 2 | b1, b2 | 1 | 1.00 |", section)
+
+    def test_without_statistics_or_with_two_designs_there_is_no_medoid(self) -> None:
+        three = [_design("a"), _design("b", [_rounds([1])]), _design("c", [_rounds([2])])]
+        keys, rows = _matrix(*three)
+        self.assertNotIn("## Medoid", designs_module.render(three, keys, rows, outlier_share=None))
+        keys, rows = _matrix(*three[:2])
+        self.assertNotIn("## Medoid", designs_module.render(three[:2], keys, rows))
+
+    def test_raw_values_count_as_written(self) -> None:
+        designs = [_design("a"), _design("b", [_memory("32Gi")]),
+                   _design("c", [_memory("32768Mi")])]
+        keys, rows = _matrix(*designs, catalog=None)
+        # Without the catalog 32Gi and 32768Mi differ; request and limit still count once.
+        self.assertEqual(list(designs_module.differing(keys, rows, (1, 2))), ["resources.memory"])
+        markdown = designs_module.render(designs, keys, rows, catalog=None)
+        self.assertIn("values as written", markdown[markdown.index("## Medoid"):])
+
+    def test_csv_has_the_distances(self) -> None:
+        designs = [_design("a", [_rounds([1, 4])]), _design("typical"),
+                   _design("b", [_post_load("statistics", False)])]
+        keys, rows = _matrix(*designs)
+        with tempfile.TemporaryDirectory() as directory:
+            written = designs_module.write_csv(designs, keys, rows, Path(directory), diff_only=True)
+            with written[0].open(encoding="utf-8") as handle:
+                sums = {row["label"]: row["distance_sum"] for row in csv.DictReader(handle)}
+            with written[3].open(encoding="utf-8") as handle:
+                distances = list(csv.reader(handle))
+        self.assertEqual(sums, {"a": "3", "typical": "2", "b": "3"})
+        self.assertEqual(distances, [["label", "a", "typical", "b"], ["a", "0", "1", "2"],
+                                     ["typical", "1", "0", "1"], ["b", "2", "1", "0"]])
 
 
 if __name__ == "__main__":

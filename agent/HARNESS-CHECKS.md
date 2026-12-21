@@ -475,7 +475,11 @@ One answer is one sample of what a model decides. To see how stable it is:
   equal `32000m`. Each system's knobs appear as they will be set, with their
   source (profile, derived, or override). The output also lists how each design came
   about (model, turns, refused validations) and, per setting, the majority
-  value and the outliers. By default only each investigation's first design
+  value and the outliers. It names the medoid, the most typical design: the
+  one with the fewest differing settings to all the others, where a knob
+  derived from the resources is not counted again and a resource's request
+  and limit count once; tied designs are all named, with what they differ
+  in, and each model's own medoid is shown too. By default only each investigation's first design
   is compared; follow-ups on request. An investigation copied to interpret a
   result again carries the same design and is compared once. Rules written for
   one question can sort the designs into groups, e.g. "baseline without

@@ -270,7 +270,7 @@ def _parser() -> argparse.ArgumentParser:
                         help="contract catalog for defaults, quantities and sets "
                              f"(default: {DEFAULT_CATALOG})")
     design.add_argument("--no-stats", action="store_true",
-                        help="leave out the statistics of the settings")
+                        help="leave out the statistics of the settings and the medoid")
     design.add_argument("--outlier-share", type=float, default=0.1,
                         help="a value at most this share of the designs have is an outlier, "
                              "when most designs share another; always at least one design "
@@ -287,7 +287,8 @@ def _parser() -> argparse.ArgumentParser:
     design.add_argument("-o", "--output", default=None, metavar="FILE",
                         help="write the Markdown to this file instead of the console")
     design.add_argument("--csv", type=Path, default=None, metavar="DIR",
-                        help="also write designs.csv, settings.csv and statistics.csv here")
+                        help="also write designs.csv, settings.csv, statistics.csv and "
+                             "distances.csv here")
     interpretation = commands.add_parser(
         "interpretation",
         help="the verdicts, observations and claims of several interpretations")
