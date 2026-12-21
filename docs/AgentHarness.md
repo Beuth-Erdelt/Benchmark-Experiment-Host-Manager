@@ -616,7 +616,10 @@ Each start and stop of a model server the lifecycle owns adds a
 `model_server` event to `trajectory.jsonl`: the node and GPU it ran on (from
 the node's GPU feature discovery labels), the image, the vLLM version, and
 when it was asked for, became ready and was stopped (`startup_seconds`,
-`online_seconds`). `agent/README.md` lists the fields.
+`online_seconds`). Each stop also records `sampling`: the sampling parameters
+(temperature, top_p, top_k, …) the server applied to the requests since it
+started, read from vLLM's request log, so what a run got is measured, not only
+configured. `agent/README.md` lists the fields.
 
 ### Which harness drove it
 

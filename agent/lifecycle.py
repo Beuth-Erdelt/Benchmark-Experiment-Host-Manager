@@ -54,6 +54,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -62,11 +63,12 @@ import tempfile
 import threading
 import time
 import urllib.request
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, TextIO
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 
 from dotenv import load_dotenv
 
@@ -197,25 +199,31 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def _kubectl_json(arguments: Sequence[str]) -> dict[str, Any] | None:
-    """Run one read-only kubectl call against the model server's namespace.
+def _kubectl() -> list[str]:
+    """Return kubectl with the model server's context and namespace.
 
     Context and namespace are the model server's own (``MODEL_SERVER_CONTEXT``,
-    ``MODEL_SERVER_NAMESPACE``), so this reads where agent/model_server.sh
+    ``MODEL_SERVER_NAMESPACE``), so a call reads where agent/model_server.sh
     created the server.
-
-    :param arguments: kubectl arguments after the context and namespace.
-    :return: The parsed JSON answer, or ``None`` when kubectl failed.
-    :rtype: dict[str, Any] | None
     """
     command = ["kubectl"]
     if os.environ.get("MODEL_SERVER_CONTEXT"):
         command += ["--context", os.environ["MODEL_SERVER_CONTEXT"]]
     if os.environ.get("MODEL_SERVER_NAMESPACE"):
         command += ["--namespace", os.environ["MODEL_SERVER_NAMESPACE"]]
+    return command
+
+
+def _kubectl_json(arguments: Sequence[str]) -> dict[str, Any] | None:
+    """Run one read-only kubectl call against the model server's namespace.
+
+    :param arguments: kubectl arguments after the context and namespace.
+    :return: The parsed JSON answer, or ``None`` when kubectl failed.
+    :rtype: dict[str, Any] | None
+    """
     try:
         query = subprocess.run(
-            [*command, *arguments, "-o", "json"],
+            [*_kubectl(), *arguments, "-o", "json"],
             capture_output=True, text=True, check=False, timeout=60,
         )
     except (OSError, subprocess.SubprocessError):
@@ -290,6 +298,95 @@ def _default_temperature(server: dict[str, Any]) -> float | None:
     return None
 
 
+#: The sampling parameters read from the server's request log, in its order.
+_SAMPLING_FIELDS = ("temperature", "top_p", "top_k", "min_p", "repetition_penalty",
+                    "presence_penalty", "frequency_penalty", "seed")
+_RE_SAMPLING_FIELD = re.compile(r"\b(" + "|".join(_SAMPLING_FIELDS) + r")=([^,)\s]+)")
+#: vLLM logs each request's resolved parameters as ``SamplingParams(...)`` when
+#: started with ``--enable-log-requests``, as the manifests in agent/k8s/ do.
+_SAMPLING_MARK = "SamplingParams("
+#: How long reading the request log may take before the count is given up.
+_SAMPLING_LOG_SECONDS = 300.0
+
+
+def _sampling_value(text: str) -> Any:
+    """Read one logged parameter value: a number, ``None``, or the text itself."""
+    if text == "None":
+        return None
+    for kind in (int, float):
+        try:
+            return kind(text)
+        except ValueError:
+            pass
+    return text
+
+
+def _sampling_summary(lines: Iterable[str]) -> dict[str, Any]:
+    """Count the requests in a vLLM request log by the sampling parameters they got.
+
+    :param lines: The server's log lines.
+    :return: ``requests``, the requests logged, and ``settings``, one entry per
+        distinct combination of :data:`_SAMPLING_FIELDS` with its ``requests``,
+        most frequent first.
+    :rtype: dict[str, Any]
+    """
+    combinations: Counter = Counter()
+    for line in lines:
+        # The parameters follow the prompt in the same line, so a prompt that
+        # mentions them cannot be mistaken for them.
+        start = line.rfind(_SAMPLING_MARK)
+        if start < 0:
+            continue
+        found: dict[str, str] = {}
+        for name, value in _RE_SAMPLING_FIELD.findall(line[start:]):
+            found.setdefault(name, value)
+        combinations[tuple(found.get(name, "None") for name in _SAMPLING_FIELDS)] += 1
+    return {"requests": sum(combinations.values()),
+            "settings": [{**{name: _sampling_value(value)
+                             for name, value in zip(_SAMPLING_FIELDS, combination)},
+                          "requests": count}
+                         for combination, count in combinations.most_common()]}
+
+
+def _server_sampling(pod: str, container: str, since: str) -> dict[str, Any]:
+    """Read which sampling parameters the server applied, from its request log.
+
+    The log is streamed, never held whole: it grows with every request, and
+    some vLLM versions log each request's prompt too.
+
+    :param pod: The server's pod.
+    :param container: Its server container.
+    :param since: Only requests logged from then on (ISO time).
+    :return: :func:`_sampling_summary` and ``since``, or ``error`` when the log
+        could not be read; never raises.
+    :rtype: dict[str, Any]
+    """
+    command = [*_kubectl(), "logs", pod, "-c", container, f"--since-time={since}"]
+    deadline = time.monotonic() + _SAMPLING_LOG_SECONDS
+    try:
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   text=True, encoding="utf-8", errors="replace")
+    except OSError as error:
+        return {"error": f"{type(error).__name__}: {error}"}
+
+    def lines() -> Iterable[str]:
+        for line in process.stdout:
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"the log took longer than {_SAMPLING_LOG_SECONDS:g}s")
+            yield line
+
+    try:
+        summary = _sampling_summary(lines())
+        _, error = process.communicate(timeout=10)
+    except (TimeoutError, subprocess.SubprocessError) as error:
+        process.kill()
+        process.communicate()
+        return {"error": f"{type(error).__name__}: {error}"}
+    if process.returncode:
+        return {"error": f"kubectl logs failed: {' '.join(error.split())[:_REASON_CHARS]}"}
+    return {"since": since, **summary}
+
+
 def _model_server_facts(base_url: str | None = None) -> dict[str, Any]:
     """Describe the running model server: pod, node, GPU, image and times.
 
@@ -299,7 +396,8 @@ def _model_server_facts(base_url: str | None = None) -> dict[str, Any]:
 
     :param base_url: The server's endpoint, to ask for the vLLM version; leave
         it out when the server may not answer (e.g. before stopping it).
-    :return: ``pod`` (``None`` when no pod runs), ``node``,
+    :return: ``pod`` (``None`` when no pod runs), ``container`` (the server's),
+        ``node``,
         ``pod_scheduled_at``, ``pod_ready_at``, ``gpus_requested``, ``image``,
         ``image_id``, ``idle_shutdown_seconds`` (the idle watchdog's window),
         ``default_temperature`` (applied to requests that send none),
@@ -327,6 +425,7 @@ def _model_server_facts(base_url: str | None = None) -> dict[str, Any]:
     gpus = server.get("resources", {}).get("limits", {}).get(_GPU_RESOURCE)
     facts: dict[str, Any] = {
         "pod": pod.get("metadata", {}).get("name"),
+        "container": server.get("name"),
         "node": node,
         "pod_scheduled_at": _condition_time(pod, "PodScheduled"),
         "pod_ready_at": _condition_time(pod, "Ready"),
@@ -548,11 +647,15 @@ class AgentLifecycle:
         refused_pods: Callable[[str], list[str] | None] = _refused_pods,
         server_base_url: str | None = None,
         server_facts: Callable[[str | None], dict[str, Any]] | None = None,
+        server_sampling: Callable[[str, str, str], dict[str, Any]] | None = None,
         output: TextIO | None = None,
         label: str = "",
         executor: Callable[[Path], dict[str, Any]] | None = None,
     ) -> None:
         """
+        :param server_sampling: Reads which sampling parameters the server
+            applied, from its pod, container and a start time; ``None`` reads
+            :func:`_server_sampling`.
         :param output: Where the agent phases write, and where this
             lifecycle's messages are copied to; ``None`` leaves the phases on
             this process's console.
@@ -572,6 +675,10 @@ class AgentLifecycle:
         self._server_base_url = server_base_url
         #: ``None`` reads :func:`_model_server_facts`, looked up at each call.
         self._server_facts = server_facts
+        #: ``None`` reads :func:`_server_sampling`, looked up at each call.
+        self._server_sampling = server_sampling
+        #: When the recorded start answered: the stop counts the requests from then on.
+        self._server_answered_at: str | None = None
         #: The investigation the ``model_server`` events go to. The first start
         #: precedes the design phase that creates it, so events wait in
         #: :attr:`_pending_server_events` until it is known.
@@ -796,21 +903,40 @@ class AgentLifecycle:
         except Exception as error:  # noqa: BLE001 -- the record must not stop the run
             return {"facts_error": f"{type(error).__name__}: {error}"}
 
+    def _read_sampling(self, facts: dict[str, Any]) -> dict[str, Any] | None:
+        """Read the sampling parameters the server applied since the recorded start.
+
+        :param facts: The server's facts, naming its pod and container.
+        :return: See :func:`_server_sampling`; ``None`` when no pod or start time
+            is known. A failure is recorded, never raised.
+        """
+        if not facts.get("pod") or not facts.get("container") or not self._server_answered_at:
+            return None
+        try:
+            return (self._server_sampling or _server_sampling)(
+                facts["pod"], facts["container"], self._server_answered_at)
+        except Exception as error:  # noqa: BLE001 -- the record must not stop the run
+            return {"error": f"{type(error).__name__}: {error}"}
+
     def _stop_server(self) -> None:
         """Stop the model server and record how long it was online.
 
-        The facts are read before the stop, while the pod still exists. A
-        shared server is left running for other lifecycles; its event says so.
-        Only a recorded start gets a stop event, so the stop in the final
-        cleanup after an earlier stop records nothing.
+        The facts, and the sampling parameters from the server's request log,
+        are read before the stop, while the pod still exists. A shared server
+        is left running for other lifecycles; its event says so. Only a
+        recorded start gets a stop event, so the stop in the final cleanup
+        after an earlier stop records nothing.
         """
         record = self.server.bundled and self._server_up
         requested_at = _now()
         facts = self._read_server_facts(None) if record else {}
+        sampling = self._read_sampling(facts) if record else None
         self.server.switch("down")
         if not record:
             return
         self._server_up = False
+        if sampling is not None:
+            facts["sampling"] = sampling
         if self.server.shared:
             self._record_server_event("down", requested_at=requested_at, stopped=False,
                                       **facts)
@@ -837,6 +963,7 @@ class AgentLifecycle:
                 if self.server.bundled and not self._server_up:
                     self._server_up = True
                     answered_at = _now()
+                    self._server_answered_at = answered_at
                     self._record_server_event(
                         "up", requested_at=requested_at, answered_at=answered_at,
                         startup_seconds=_seconds_between(requested_at, answered_at),

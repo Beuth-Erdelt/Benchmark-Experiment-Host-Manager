@@ -294,6 +294,9 @@ manifest sets none, so the checkpoint's own `generation_config.json` decides.
 `--temperature T` on `agent/lifecycle.py` or the phase agent overrides it for
 every request of the run, and `--temperature 0` decodes greedily. top_p and
 top_k always come from the checkpoint, since the harness never sends them.
+`default_temperature` is what the server was configured with. What requests
+actually got is recorded at each stop as `sampling` (see
+[Where the model ran](#where-the-model-ran)), read from vLLM's request log.
 
 The sections below give each manifest's reasons and caveats. Select one with
 `MODEL_SERVER_MANIFEST=<path>` or `agent/lifecycle.py --model-server-manifest <path>`.
@@ -941,9 +944,21 @@ created the investigation, so it is written once the design phase has.
   `stopped: true` adds `stopped_at` and `online_seconds`, the time from
   `pod_ready_at` to the stop. A shared server is left to its idle watchdog
   (`stopped: false`).
-- The facts: `pod`, `node`, `pod_scheduled_at`, `pod_ready_at`,
-  `gpus_requested`, `image` and `image_id` of the server container,
-  `idle_shutdown_seconds` (the watchdog window it was started with), `gpu`
+- `sampling` (on `down`): the sampling parameters the server applied, read
+  from its request log before the stop (the manifests start vLLM with
+  `--enable-log-requests`, which logs each request's resolved
+  `SamplingParams`). `since` is when the start answered, `requests` how many
+  requests the log holds from then on, and `settings` one entry per distinct
+  combination of `temperature`, `top_p`, `top_k`, `min_p`,
+  `repetition_penalty`, `presence_penalty`, `frequency_penalty` and `seed`,
+  with its `requests`. A server shared by a cohort counts every replica's
+  requests. A count below the phase's model calls means the log was cut
+  (kubelet rotates large logs). `sampling: {error: ...}` says why the log
+  could not be read; no `sampling` means no pod was found.
+- The facts: `pod`, `container` (the server's), `node`, `pod_scheduled_at`,
+  `pod_ready_at`, `gpus_requested`, `image` and `image_id` of the server
+  container, `idle_shutdown_seconds` (the watchdog window it was started
+  with), `gpu`
   from the node's GPU feature discovery labels (`product`, `memory_mib`,
   `family`, `count_on_node`, `driver`, `cuda`), and `vllm_version` from the
   server's `GET /version` (on `up` only). `pod: null` means no server pod was

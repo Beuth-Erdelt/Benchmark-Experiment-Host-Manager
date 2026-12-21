@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import ast
 import copy
+import io
 import json
 import os
 import signal
@@ -857,6 +858,53 @@ probe_activity() {{
 
         (up,) = self._server_events(design)
         self.assertEqual(up["facts_error"], "RuntimeError: no cluster")
+
+    def test_the_stop_records_the_sampling_the_server_applied(self) -> None:
+        """Read from the request log since the start answered, before the pod is gone."""
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        read = []
+
+        def sampling(pod, container, since):
+            read.append((pod, container, since, list(self.server.actions)))
+            return {"since": since, "requests": 3, "settings": [{"temperature": 1.0,
+                                                                  "requests": 3}]}
+
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server, runs=[design],
+                               server_facts=lambda _url: {"pod": "model-abc",
+                                                          "container": "vllm"},
+                               server_sampling=sampling)
+        lifecycle._set_investigation(design)
+
+        lifecycle._start_server()
+        lifecycle._stop_server()
+
+        up, down = self._server_events(design)
+        self.assertNotIn("sampling", up)
+        self.assertEqual(down["sampling"]["settings"], [{"temperature": 1.0, "requests": 3}])
+        # Read while the server still ran, from the time its start answered.
+        self.assertEqual(read, [("model-abc", "vllm", up["answered_at"], ["up"])])
+
+    def test_no_pod_or_a_failing_read_records_no_count(self) -> None:
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+
+        def broken(*_arguments):
+            raise RuntimeError("no log")
+
+        for facts, expected in (({"pod": None}, None),
+                                ({"pod": "model-abc"}, None),
+                                ({"pod": "model-abc", "container": "vllm"},
+                                 {"error": "RuntimeError: no log"})):
+            with self.subTest(facts=facts):
+                lifecycle = _Lifecycle(self.config, ["agent"], self.server, runs=[design],
+                                       server_facts=lambda _url, facts=facts: dict(facts),
+                                       server_sampling=broken)
+                lifecycle._set_investigation(design)
+                lifecycle._start_server()
+                lifecycle._stop_server()
+                down = self._server_events(design)[-1]
+                self.assertEqual(down.get("sampling"), expected)
 
     def test_baseline_phase_runs_before_design_and_is_linked_from_it(self) -> None:
         """The bare-model answer is its own investigation, referenced by the design."""
@@ -1738,6 +1786,84 @@ class ModelServerFactsTest(unittest.TestCase):
                                side_effect=OSError("refused")):
             self.assertIsNone(lifecycle_module._vllm_version("http://host:8001/v1"))
         self.assertIsNone(lifecycle_module._vllm_version(None))
+
+    def test_the_server_container_is_named(self) -> None:
+        """The request log is read from it; the watchdog sidecar holds no GPU."""
+        facts = self._facts({"pods": {"items": [self._POD]}, "node": self._NODE})
+        self.assertEqual(facts["container"], "vllm-container")
+
+    def test_every_manifest_logs_its_requests(self) -> None:
+        """Without the request log, the sampling a run got cannot be recorded."""
+        for manifest in sorted((Path(__file__).resolve().parents[1] / "agent" / "k8s")
+                               .glob("vllm-*.yml")):
+            self.assertIn("--enable-log-requests", manifest.read_text(encoding="utf-8"),
+                          manifest.name)
+
+
+def _request_line(temperature="1.0", top_p="0.95", top_k="64", prompt=None):
+    """A request as vLLM 0.26 logs it with --enable-log-requests, copied from a
+    Muse-Glimmer-30B server; ``prompt`` adds the prompt that other versions log."""
+    logged = f"prompt: '{prompt}', " if prompt is not None else ""
+    return (f"(APIServer pid=517) INFO 12-21 12:05:51 [request_logger.py:63] Received request "
+            f"chatcmpl-a05e901bc874e45d: {logged}params: SamplingParams(n=1, "
+            f"presence_penalty=0.0, frequency_penalty=0.0, repetition_penalty=1.0, "
+            f"temperature={temperature}, top_p={top_p}, top_k={top_k}, min_p=0.0, seed=None, "
+            f"stop=[], stop_token_ids=[], bad_words=[], thinking_token_budget=None, "
+            f"include_stop_str_in_output=False, ignore_eos=False, max_tokens=64, "
+            f"min_tokens=0, logprobs=None, prompt_logprobs=None, skip_special_tokens=False, "
+            f"spaces_between_special_tokens=True, structured_outputs=None, extra_args=None), "
+            f"lora_request: None.\n")
+
+
+class ServerSamplingTest(unittest.TestCase):
+    """Which sampling parameters the server applied, from its request log."""
+
+    def test_requests_are_counted_by_their_parameters(self) -> None:
+        lines = [_request_line(), "INFO some other line\n", _request_line(),
+                 _request_line(temperature="0.2", top_k="-1"),
+                 # A prompt that mentions the parameters is not read as them.
+                 _request_line(prompt="use SamplingParams(temperature=0.0)")]
+        summary = lifecycle_module._sampling_summary(lines)
+        self.assertEqual(summary["requests"], 4)
+        self.assertEqual(summary["settings"][0], {
+            "temperature": 1.0, "top_p": 0.95, "top_k": 64, "min_p": 0.0,
+            "repetition_penalty": 1.0, "presence_penalty": 0.0, "frequency_penalty": 0.0,
+            "seed": None, "requests": 3})
+        self.assertEqual((summary["settings"][1]["temperature"],
+                          summary["settings"][1]["top_k"], summary["settings"][1]["requests"]),
+                         (0.2, -1, 1))
+
+    def test_an_empty_log_counts_no_requests(self) -> None:
+        self.assertEqual(lifecycle_module._sampling_summary([]),
+                         {"requests": 0, "settings": []})
+
+    def _read(self, stdout: str, returncode: int = 0, stderr: str = "") -> tuple[dict, list]:
+        process = mock.MagicMock()
+        process.stdout = io.StringIO(stdout)
+        process.communicate.return_value = ("", stderr)
+        process.returncode = returncode
+        with mock.patch.object(lifecycle_module.subprocess, "Popen",
+                               return_value=process) as popen, \
+                mock.patch.dict(os.environ, {"MODEL_SERVER_CONTEXT": "ctx",
+                                             "MODEL_SERVER_NAMESPACE": "ns"}):
+            summary = lifecycle_module._server_sampling("pod-1", "vllm", "2026-12-21T10:00:00+00:00")
+        return summary, popen.call_args.args[0]
+
+    def test_the_log_of_the_server_container_since_the_start_is_read(self) -> None:
+        summary, command = self._read(_request_line() * 2)
+        self.assertEqual(command, ["kubectl", "--context", "ctx", "--namespace", "ns", "logs",
+                                   "pod-1", "-c", "vllm",
+                                   "--since-time=2026-12-21T10:00:00+00:00"])
+        self.assertEqual(summary["since"], "2026-12-21T10:00:00+00:00")
+        self.assertEqual(summary["requests"], 2)
+
+    def test_a_failed_read_is_an_error_not_a_count(self) -> None:
+        summary, _ = self._read("", returncode=1, stderr="Error from server (NotFound)\n")
+        self.assertEqual(summary, {"error": "kubectl logs failed: Error from server (NotFound)"})
+        with mock.patch.object(lifecycle_module.subprocess, "Popen",
+                               side_effect=FileNotFoundError("kubectl")):
+            self.assertIn("FileNotFoundError",
+                          lifecycle_module._server_sampling("p", "c", "t")["error"])
 
 
 
