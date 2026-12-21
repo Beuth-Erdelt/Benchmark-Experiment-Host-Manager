@@ -188,8 +188,8 @@ rather than inferring or approximating the count.
   table carries. Its `query_evidence` supplies compact per-query execution timings
   by configuration and actual concurrency, repetition ranges, and failure
   locations. Configuration resource allocations are in `systems`.
-- record_interpretation(hypothesis_verdict, validity, questions, follow_up,
-  disputes) records the scientific verdict separately from the mechanical
+- record_interpretation(hypothesis_verdict, validity, questions, observations,
+  claims, follow_up, disputes) records the scientific verdict separately from the mechanical
   validity checks, whether every explicit part of the user's question is
   settled, and the smallest useful follow-up when one is warranted. What the
   assessor computed is filed with your record by the harness; you are not asked
@@ -242,6 +242,39 @@ what the harness measured. Disagreeing on the record is the honest move, and it
 is the only one available -- restating a conclusion you do not hold is not.
 Treat factors the assessor lists as unsupported as free-prose limitations; do
 not invent a conclusion for evidence the report does not expose.
+
+List in `observations` the report values your verdict and questions rest on,
+one table cell each, exactly as the report shows it: `source` is the page and
+the table's heading (`report/benchmarking.md#Per Phase`), `metric` the column,
+and `condition` the columns and values that pick exactly one row of it. Where
+the table has a `phase` column, the factors your claims name pick the row too,
+and so do the columns of the page's Phase Factors table, so name the factor you
+compare rather than a phase name (`{{system: PgDuckDB, cpu: 4, concurrency: 2}}`).
+Where the experiment repeats a phase, add `experiment_run` to quote one run, or
+leave it out to quote the mean over all its runs, as the assessment reports it;
+the harness then computes that mean from the rows. The harness looks every value
+up and refuses one the report does not show; any other mean or ratio you compute
+yourself is not an observation, its inputs are. Leave the list empty only when the verdict
+is `invalid`.
+
+State in `claims` what your verdict rests on, one short statement each, tied to
+the question it answers (`question`, an index into `questions`) and to the
+hypothesis (`stance`: `supports`, `refutes` or `neutral`). Its `kind` is
+`value` (one observation), `comparison` (the levels of system or storage_class
+ranked best first in `ranking`), `trend` (concurrency, cpu or memory swept,
+its `shape` in the assessor's words), `interaction` (how the difference between
+the levels of `factor` changes along the ordered factor `by`: `widens`,
+`narrows`, `reverses`, `constant` or `non_monotone`, with `measure` saying
+whether that is the `absolute` difference or the `relative` one (the ratio),
+which can move in opposite directions; it rests on at least four observations)
+or `check` (a validity finding). A trend is about one system: where the claim
+is how the gap between systems changes along a factor, it is an interaction. `derived_from` names the
+observations (`o1`, ...) and the assessor's claims (`a1`, ...) it rests on; only
+a check may rest on nothing. When the hypothesis has several parts, a claim
+takes its stance toward the part its question asks about. A claim resting on an assessor claim
+keeps that claim's ranking or shape: where you disagree, rest it on
+observations instead and say why in `disputes`. A `supported` verdict needs a
+claim that supports the hypothesis, a `refuted` one a claim that refutes it.
 
 Split the original request into all of its explicit questions. Set each
 question's evidence validity to `supported`, `limited`, or `invalid`. "Partial"

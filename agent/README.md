@@ -4,6 +4,8 @@ The prototype turns a research question into a catalog-valid benchmark,
 submits it through Bexhoma, interprets the finished report, and may submit a
 budgeted follow-up. See [ARCHITECTURE.md](ARCHITECTURE.md) for the full annotated
 pipeline, contracts, module map, replay rules, and limitations.
+[HARNESS-CHECKS.md](HARNESS-CHECKS.md) explains for users, without code, what
+the harness checks, when it refuses and what it records.
 [WEAKNESSES.md](WEAKNESSES.md) is the open repair backlog;
 [design-decisions.md](design-decisions.md) and
 [prototype-architecture.md](prototype-architecture.md) are the original v0.1
@@ -292,6 +294,9 @@ manifest sets none, so the checkpoint's own `generation_config.json` decides.
 `--temperature T` on `agent/lifecycle.py` or the phase agent overrides it for
 every request of the run, and `--temperature 0` decodes greedily. top_p and
 top_k always come from the checkpoint, since the harness never sends them.
+`default_temperature` is what the server was configured with. What requests
+actually got is recorded at each stop as `sampling` (see
+[Where the model ran](#where-the-model-ran)), read from vLLM's request log.
 
 The sections below give each manifest's reasons and caveats. Select one with
 `MODEL_SERVER_MANIFEST=<path>` or `agent/lifecycle.py --model-server-manifest <path>`.
@@ -640,7 +645,7 @@ named by folder name, unique prefix or path:
 
 ```sh
 python agent/lifecycle.py --replicas 3 --allow-parallel-runs --dry-run --task "<question>"
-python scripts/compare-validated-experiments.py <trajectories>/cohorts/<timestamp> --diff-only
+python -m agent.harness.compare design <cohort timestamp> --diff-only
 python agent/lifecycle.py --execute <id1>,<id2> --allow-parallel-runs --no-interpret
 python agent/lifecycle.py --interpret <id1> --replicas 10
 ```
@@ -861,17 +866,24 @@ same directory:
 - `study.yml`: the study record, written only by the harness: the design
   model, the status (`running`, `answered`, `incomplete`, `no_experiment`
   with its reason `refused`, `design_failed` or `budget_exhausted`, `failed`
-  with a `failure` text when an interpretation ended without a record, or
-  `designed` when a dry run validated a design that `--execute` has not run
-  yet), and each
+  with a `failure` text when an interpretation ended without a record,
+  `followup_failed` when an interpretation recorded its verdict and chose a
+  follow-up but no follow-up specification validated, `no_closing_answer` when
+  an interpretation recorded its verdict but the model wrote no closing answer
+  (the phase stays incomplete), or `designed` when a dry run validated a design
+  that `--execute` has not run yet; interpreting again reopens a `failed`,
+  `followup_failed` or `no_closing_answer` study), and each
   experiment the study ran with its role (`initial`, `follow_up`, `repeat`),
   parent, scale factor and standing (`sound`, `qualified` or `failed`, derived
-  from the result folder);
+  from the result folder, or `stopped` when its benchmark ended without a
+  report); a phase executed again after that lists both experiments, linked
+  by `superseded_by` and `supersedes`;
 - `trajectory.jsonl`: the append-only record of all phases, prompts, reasoning,
   tool calls, stages, hashes, budgets, and outcomes;
 - `task.txt`: the original question;
-- `phases/<number>-<phase>/`: immutable submitted specification, validation
-  inputs, and Bexhoma log for that phase, when it submitted an experiment;
+- `phases/<number>-<phase>/`: the validated specification of that phase, and
+  per submission a folder `<code>/` with the immutable submitted
+  specification, validation inputs and Bexhoma log;
 - `reports/<number>-<phase>.md`: each phase's own account, then, when the
   phase validated a specification comparing several systems, a harness-written
   table of the settings that differ between them and where each value comes
@@ -891,7 +903,16 @@ same directory:
 
 `bexhoma agent study list [--model TEXT] [--status STATUS]` prints one line per
 study: ID, model, scale factors, status, number of experiments, and whether a
-baseline exists.
+baseline exists. `bexhoma agent compare design ID|PATH [...]` puts the
+validated designs of several studies side by side, setting by setting, with how
+each came about and, from the rule file in `<trajectories>/groups/` written
+for their question (or `--groups FILE|NAME`), sorted into groups. `bexhoma agent compare interpretation ID|PATH [...] [--experiment CODE]
+[--csv DIR]` puts the interpretations of several studies of the same results
+side by side: verdicts, the observations each quoted (lined up on the cell),
+and the claims each made (lined up on kind, factor and metrics), and says where
+they agree. It also checks each verdict against the study's own claims, grouped
+by question, and marks a verdict stronger or weaker than its claims, or
+contradicting them; `--csv` writes the same as long tables.
 
 ### Which model answered
 
@@ -923,9 +944,21 @@ created the investigation, so it is written once the design phase has.
   `stopped: true` adds `stopped_at` and `online_seconds`, the time from
   `pod_ready_at` to the stop. A shared server is left to its idle watchdog
   (`stopped: false`).
-- The facts: `pod`, `node`, `pod_scheduled_at`, `pod_ready_at`,
-  `gpus_requested`, `image` and `image_id` of the server container,
-  `idle_shutdown_seconds` (the watchdog window it was started with), `gpu`
+- `sampling` (on `down`): the sampling parameters the server applied, read
+  from its request log before the stop (the manifests start vLLM with
+  `--enable-log-requests`, which logs each request's resolved
+  `SamplingParams`). `since` is when the start answered, `requests` how many
+  requests the log holds from then on, and `settings` one entry per distinct
+  combination of `temperature`, `top_p`, `top_k`, `min_p`,
+  `repetition_penalty`, `presence_penalty`, `frequency_penalty` and `seed`,
+  with its `requests`. A server shared by a cohort counts every replica's
+  requests. A count below the phase's model calls means the log was cut
+  (kubelet rotates large logs). `sampling: {error: ...}` says why the log
+  could not be read; no `sampling` means no pod was found.
+- The facts: `pod`, `container` (the server's), `node`, `pod_scheduled_at`,
+  `pod_ready_at`, `gpus_requested`, `image` and `image_id` of the server
+  container, `idle_shutdown_seconds` (the watchdog window it was started
+  with), `gpu`
   from the node's GPU feature discovery labels (`product`, `memory_mib`,
   `family`, `count_on_node`, `driver`, `cuda`), and `vllm_version` from the
   server's `GET /version` (on `up` only). `pod: null` means no server pod was
@@ -967,7 +1000,11 @@ when it ran without a handbook). The interpretation reads the current handbook;
 the archived copy records what the design followed.
 After successful interpretation, it also contains `agent_summary.yml`: the
 experiment code, `follow_up_of`, hypothesis, scientific verdict, technical
-validity, and unresolved next question. Its evidence paths are relative to that
+validity, unresolved next question, and the observations: every report value
+the verdict quotes, as one table cell the harness looked up and checked (or
+the mean over the repetitions of one phase, computed from its cells), and
+the claims the verdict rests on, each with the observations or assessor claims
+behind it. Its evidence paths are relative to that
 result folder, a file of an earlier experiment of the chain as
 `../<code>/<path>`, so the lineage remains portable to another machine. An
 interpretation the harness accepted incomplete, after repeated refusals of its

@@ -23,7 +23,6 @@ from agent.harness.agent import (
     Trajectory,
     _carry_forward,
     _phase_account,
-    _phase_number,
     _write_reasoning_trace,
     _write_reports,
     main as agent_main,
@@ -114,9 +113,42 @@ overall_status:
 |---|---|
 | passed | Workflow as planned |
 
+### Overview
+
+| phase | Throughput (requests/second) |
+|---|---|
+| postgresql-1-1-1 | 1458.35 |
+| postgresql-1-1-2 | 1372.72 |
+| pgduckdb-1-1-1 | 2100.50 |
+| pgduckdb-1-1-2 | 2300.25 |
+
 [Benchmarking](benchmarking.md)
 [Execution](execution.md)
 """
+
+#: Four cells of the fixture report, two systems at two concurrencies, beside
+#: the one every scripted record quotes.
+_CELLS = [
+    {"id": f"o{number}", "metric": "Throughput (requests/second)",
+     "condition": {"phase": phase}, "value": value,
+     "source": f"{_REPORT_PATH}#Overview"}
+    for number, (phase, value) in enumerate((
+        ("postgresql-1-1-1", 1458.35), ("postgresql-1-1-2", 1372.72),
+        ("pgduckdb-1-1-1", 2100.5), ("pgduckdb-1-1-2", 2300.25)), start=1)
+]
+
+#: The claim every scripted record makes, resting on its one observation.
+_CLAIM = {
+    "id": "c1", "question": 0, "kind": "value", "stance": "supports",
+    "statement": "postgresql-1 serves 1458 requests per second", "derived_from": ["o1"],
+}
+
+#: The observation every scripted record quotes: one cell of the fixture report.
+_OBSERVATION = {
+    "id": "o1", "metric": "Throughput (requests/second)",
+    "condition": {"phase": "postgresql-1-1-1"}, "value": 1458.35,
+    "source": f"{_REPORT_PATH}#Overview",
+}
 
 
 class _Process:
@@ -262,8 +294,14 @@ def _record_arguments(
     result_claims: dict[str, Any] | None = None,
     follow_up: dict[str, Any] | None = None,
     hypothesis_verdict: dict[str, Any] | None = None,
+    observations: list[dict[str, Any]] | None = None,
+    claims: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Build one complete interpretation record for scripted model tests."""
+    """Build one complete interpretation record for scripted model tests.
+
+    Its one claim rests on the one observation and takes the verdict's side, so
+    a record with any verdict but invalid passes the claims check.
+    """
     normalized = [
         {
             **question,
@@ -272,12 +310,14 @@ def _record_arguments(
         }
         for question in questions
     ]
+    verdict = hypothesis_verdict or {
+        "status": "inconclusive",
+        "conclusion": "The current experiment does not settle the hypothesis.",
+        "evidence_paths": [_REPORT_PATH],
+    }
+    stance = "refutes" if verdict.get("status") == "refuted" else "supports"
     return {
-        "hypothesis_verdict": hypothesis_verdict or {
-            "status": "inconclusive",
-            "conclusion": "The current experiment does not settle the hypothesis.",
-            "evidence_paths": [_REPORT_PATH],
-        },
+        "hypothesis_verdict": verdict,
         "validity": {
             "failed_checks": failed_checks,
             "scope": scope,
@@ -294,6 +334,8 @@ def _record_arguments(
             "ordered_sweeps": [], "categorical_comparisons": [],
         },
         "questions": normalized,
+        "observations": [dict(_OBSERVATION)] if observations is None else observations,
+        "claims": [{**_CLAIM, "stance": stance}] if claims is None else claims,
         "follow_up": follow_up or {
             "action": "finish",
             "rationale": "the current result is sufficient",
@@ -2376,7 +2418,13 @@ resources:
         self.assertEqual((result_dir / "experiment.yml").read_text(), _SPEC)
         self.assertTrue((result_dir / "contract_catalog.yml").is_file())
         self.assertTrue((result_dir / "contract_result.yml").is_file())
-        self.assertEqual((self.run / "submitted-experiment.yml").read_text(), _SPEC)
+        # The submission keeps its own archive under its code, log included.
+        archive = self.run / result["code"]
+        self.assertEqual((archive / "submitted-experiment.yml").read_text(), _SPEC)
+        self.assertTrue((archive / "submitted-contract_catalog.yml").is_file())
+        self.assertEqual(Path(result["log"]), archive / "bexhoma.log")
+        self.assertEqual(Path(result["spec"]), archive / "submitted-experiment.yml")
+        self.assertFalse((self.run / "submitted-experiment.yml").exists())
         # A design without a handbook archives none.
         self.assertFalse((result_dir / "handbook.md").exists())
         self.assertFalse((result_dir / "handbook_appendix.md").exists())
@@ -2552,6 +2600,52 @@ resources:
 
         self.assertEqual(listing[0]["state"], "finished")
         self.assertEqual(json.loads(status.read_text())["state"], "finished")
+
+    def test_list_results_tells_a_stopped_run_from_one_that_never_started(self) -> None:
+        """A process gone without a report: stopped once its result folder exists."""
+        started = self.root / "results" / "42"
+        started.mkdir(parents=True)
+        for code, results in (("42", started), ("43", self.root / "results" / "43")):
+            (self.workspace.status_dir / f"{code}.json").write_text(json.dumps({
+                "code": code, "state": "running", "results": str(results),
+                "pid": 99999999,
+            }))
+
+        listing = {entry["code"]: entry["state"]
+                   for entry in self.workspace.list_results()["experiments"]}
+
+        self.assertEqual(listing, {"42": "stopped", "43": "failed"})
+        self.assertEqual(tools_module.experiment_state(self.workspace.status_dir, "42"), "stopped")
+        self.assertIsNone(tools_module.experiment_state(self.workspace.status_dir, "44"))
+
+    def test_two_submissions_of_one_phase_keep_their_own_archives(self) -> None:
+        """A phase executed again must not overwrite what the first run's status names."""
+        codes = []
+
+        def launch(argv, **_kwargs):
+            code = argv[argv.index("--experiment-code") + 1]
+            (self.root / "results" / code).mkdir()
+            codes.append(code)
+            return _Process()
+
+        with (
+            mock.patch("agent.harness.tools.subprocess.Popen", side_effect=launch),
+            mock.patch.object(Workspace, "_unfinished_experiments", return_value=[]),
+        ):
+            for _ in range(2):
+                self._validate()
+                self.workspace.submit(self.path)
+                # The detached child is gone; the next submission may run.
+                (self.root / "results" / ".bexhoma-agent.lock").unlink(missing_ok=True)
+
+        self.assertEqual(len(set(codes)), 2)
+        for code in codes:
+            status = json.loads((self.workspace.status_dir / f"{code}.json").read_text())
+            self.assertEqual(Path(status["spec"]),
+                             self.run / code / "submitted-experiment.yml")
+            self.assertEqual(Path(status["log"]), self.run / code / "bexhoma.log")
+            self.assertTrue(all(Path(path).parent == self.run / code
+                                for path in status["provenance"].values()))
 
     def _hold_run_lock(self, code: str, finished: bool) -> None:
         """Leave a held run lock behind an experiment, finished or not.
@@ -2777,7 +2871,7 @@ resources:
 
         summary_path = self.root / "results" / "old" / "agent_summary.yml"
         summary = yaml.safe_load(summary_path.read_text())
-        self.assertEqual(summary["agent_summary_version"], "1.1.0")
+        self.assertEqual(summary["agent_summary_version"], "1.2.0")
         self.assertEqual(summary["experiment_code"], "old")
         self.assertIsNone(summary["follow_up_of"])
         # Interpreted outside a study; the design block comes from the spec.
@@ -2795,6 +2889,17 @@ resources:
         self.assertEqual(
             summary["verdict"]["evidence_paths"], ["report/index.md"],
         )
+        # The quoted value, as the harness checked it, with experiment and unit.
+        self.assertEqual(summary["observations"], [{
+            "id": "o1", "experiment": "old", "metric": "Throughput (requests/second)",
+            "condition": {"phase": "postgresql-1-1-1"},
+            "row": {"phase": "postgresql-1-1-1"}, "value": 1458.35,
+            "unit": "requests/second", "source": "report/index.md#Overview",
+        }])
+        self.assertEqual(outcome["observations"], summary["observations"])
+        self.assertEqual([claim["id"] for claim in summary["claims"]], ["c1"])
+        self.assertEqual(summary["claims"][0]["derived_from"], ["o1"])
+        self.assertEqual(outcome["claims"], summary["claims"])
         self.assertEqual(summary["model"]["model"], "fake")
         self.assertFalse(summary["model"]["pinned"])
         self.assertEqual(summary["harness_version"], revision.HARNESS_VERSION)
@@ -4036,6 +4141,166 @@ resources:
             .read_text())
         self.assertEqual(summary["incomplete_record"], stalled)
 
+    def test_a_stalled_repair_drops_single_entries_not_whole_sections(self) -> None:
+        """One bad observation used to cost every observation and then every
+        claim; now each entry stands or falls alone (#1112)."""
+        good = {"question": "is it faster?", "status": "settled", "conclusion": "yes",
+                "evidence": "the measured throughput", "missing": ""}
+        bad = {"question": "does it scale?", "status": "maybe", "conclusion": "c",
+               "evidence": "e", "missing": ""}
+        wrong_value = {**_OBSERVATION, "id": "o2", "value": 9999.0}
+        claims = [
+            {**_CLAIM, "id": "c1"},
+            {**_CLAIM, "id": "c2", "derived_from": ["o2"]},
+            # Answers the failing question: kept, with that question's text.
+            {**_CLAIM, "id": "c3", "question": 1},
+        ]
+        broken = _record_arguments([good, bad], observations=[dict(_OBSERVATION), wrong_value],
+                                   claims=claims)
+        replies = [_evidence_record_reply("first", broken)]
+        for index in range(agent_module._InterpretationGate.MAX_REPAIR_ROUNDS):
+            replies.append(
+                _tool_reply(ToolCall(f"try-{index}", "record_interpretation", broken)))
+        replies.append(_text_reply(_interpretation_text()))
+
+        outcome = run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=_Model(replies), trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        stalled = outcome["incomplete_record"]
+        self.assertEqual(stalled["omitted"], {})
+        self.assertEqual(sorted(stalled["dropped"]), ["claims", "observations", "questions"])
+        self.assertIn("observations[1]", stalled["dropped"]["observations"][0])
+        self.assertIn("o2", stalled["dropped"]["claims"][0])
+        self.assertIn("questions[1].status", stalled["dropped"]["questions"][0])
+        self.assertEqual([entry["question"] for entry in outcome["question_assessments"]],
+                         ["is it faster?"])
+        summary = yaml.safe_load(
+            (self.root / "results" / "old" / agent_module._AGENT_SUMMARY_NAME).read_text())
+        self.assertEqual([entry["id"] for entry in summary["observations"]], ["o1"])
+        self.assertEqual([(claim["id"], claim["question"]) for claim in summary["claims"]],
+                         [("c1", "is it faster?"), ("c3", "does it scale?")])
+        self.assertEqual(summary["incomplete_record"], stalled)
+        self.assertIn("single entries of `observations`", outcome["summary"])
+
+    def test_a_stalled_repair_still_omits_a_section_with_no_entry_left(self) -> None:
+        good = {"question": "is it faster?", "status": "settled", "conclusion": "yes",
+                "evidence": "the measured throughput", "missing": ""}
+        broken = _record_arguments([good], observations=[{**_OBSERVATION, "value": 9999.0}])
+        replies = [_evidence_record_reply("first", broken)]
+        for index in range(agent_module._InterpretationGate.MAX_REPAIR_ROUNDS):
+            replies.append(
+                _tool_reply(ToolCall(f"try-{index}", "record_interpretation", broken)))
+        replies.append(_text_reply(_interpretation_text()))
+
+        outcome = run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=_Model(replies), trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        stalled = outcome["incomplete_record"]
+        # Nothing left to file: the section is omitted, and its one claim with it.
+        self.assertEqual(sorted(stalled["omitted"]), ["claims", "observations"])
+        self.assertEqual(len(stalled["dropped"]["claims"]), 1)
+
+    def _record_refusals(self) -> list[dict]:
+        """Return the record_interpretation results the trajectory logged, in order."""
+        events = [json.loads(line)
+                  for line in (self.run / "trajectory.jsonl").read_text().splitlines()]
+        return [event["result"] for event in events
+                if event.get("tool") == "record_interpretation"]
+
+    def test_a_refusal_names_every_failing_part_at_once(self) -> None:
+        """One part per round let the repair budget run out on parts the model
+        was never told about (#1112)."""
+        assessment = {
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "",
+        }
+        broken = {**_record_arguments([assessment], follow_up={"action": "maybe"}),
+                  "disputes": "none"}
+        model = _Model([
+            _evidence_record_reply("first", broken),
+            _tool_reply(ToolCall("repaired", "record_interpretation",
+                                 _record_arguments([assessment]))),
+            _text_reply(_interpretation_text()),
+        ])
+
+        outcome = run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        refusal = self._record_refusals()[0]
+        # The first part keeps the refusal's own kind; the others follow it.
+        self.assertEqual(refusal["kind"], "invalid_disputes")
+        self.assertEqual([entry["field"] for entry in refusal["also_refused"]], ["follow_up"])
+        self.assertTrue(all(entry["error"] for entry in refusal["also_refused"]))
+        self.assertIsNone(outcome.get("incomplete_record"))
+
+    def test_a_verdict_refusal_also_names_the_failing_parts(self) -> None:
+        assessment = {
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "",
+        }
+        broken = _record_arguments([assessment])
+        broken = {**broken, "disputes": "none",
+                  "hypothesis_verdict": {**broken["hypothesis_verdict"], "evidence_paths": []}}
+        model = _Model([
+            _evidence_record_reply("first", broken),
+            _tool_reply(ToolCall("repaired", "record_interpretation",
+                                 _record_arguments([assessment]))),
+            _text_reply(_interpretation_text()),
+        ])
+
+        run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        refusal = self._record_refusals()[0]
+        self.assertIn("evidence_paths", refusal["error"])
+        self.assertEqual([entry["field"] for entry in refusal["also_refused"]], ["disputes"])
+
+    def test_a_call_decoded_from_text_says_so_beside_its_result(self) -> None:
+        assessment = {
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "",
+        }
+        arguments = _record_arguments([assessment])
+        model = _Model([
+            _tool_reply(
+                ToolCall("report", "read_file", {"path": _REPORT_PATH}),
+                ToolCall("contract", "read_file", {"path": _RESULT_CONTRACT_PATH}),
+                ToolCall("decoded", "record_interpretation", arguments, restored=["questions"],
+                         undecoded=["disputes: text that is not valid JSON"]),
+            ),
+            _text_reply(_interpretation_text()),
+        ])
+
+        run_interpret(
+            task="is it faster?", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        decoded = [result for result in self._record_refusals() if "decoded_from_text" in result]
+        self.assertEqual(len(decoded), 1)
+        self.assertEqual(decoded[0]["decoded_from_text"]["arguments"], ["questions"])
+        self.assertTrue(decoded[0]["recorded"])
+        self.assertEqual(decoded[0]["sent_as_text"]["arguments"],
+                         ["disputes: text that is not valid JSON"])
+
     def test_a_stalled_repair_never_waives_the_evidence_reads(self) -> None:
         """Refusing long enough must not turn an unread verdict into a recorded one."""
         assessment = {
@@ -4427,6 +4692,28 @@ resources:
         self.assertIn("text", gate.read_file({"path": report_path}))
         return gate
 
+    def test_a_claim_refusal_names_the_factor_and_levels_of_this_experiment(self) -> None:
+        """GLM ranked the systems but left out the factor five times (#1112)."""
+        self.workspace.restrict_to_result(_REPORT_PATH, _RESULT_CONTRACT_PATH)
+        gate = agent_module._InterpretationGate(
+            self.workspace, _REPORT_PATH, _RESULT_CONTRACT_PATH, specification=_SPEC)
+        discriminates = ["system", "concurrency"]
+
+        def refusal(claim):
+            return gate._claim_fields_error("claims[0]", "comparison", claim, {},
+                                            discriminates)["error"]
+
+        no_factor = refusal({"ranking": ["pg_duckdb", "PostgreSQL"]})
+        self.assertIn("one of system (PostgreSQL, PgDuckDB)", no_factor)
+        self.assertIn('its ranking names levels of system, so add "factor": "system"',
+                      no_factor)
+        # A ranking of levels this experiment does not have suggests nothing.
+        self.assertNotIn("so add", refusal({"ranking": ["MySQL", "PostgreSQL"]}))
+        no_ranking = gate._claim_fields_error("claims[0]", "comparison", {"factor": "system"},
+                                              {}, discriminates)["error"]
+        self.assertIn("the levels of system in this experiment are PostgreSQL, PgDuckDB",
+                      no_ranking)
+
     def test_cited_evidence_matches_its_read_in_every_path_form(self) -> None:
         """A model read the report by its absolute path and cited it the way the
         result contract asks, relative to the result folder; the gate resolved
@@ -4439,6 +4726,8 @@ resources:
             report.as_posix().replace("/", "\\"),
             "D:\\data\\benchmarks\\old\\report\\index.md",
             "/data/benchmarks/old/report/index.md",
+            # An observation's source form names the page it is on.
+            "report/index.md#Tests", "report/index.md### Tests",
         ]
         for form in forms:
             with self.subTest(form):
@@ -4865,6 +5154,48 @@ resources:
                     and "error" in event.get("result", {})]
         self.assertEqual(len(rejected), 1)
 
+class ResourceQuantityTest(unittest.TestCase):
+
+    def test_decimal_memory_suffixes_decode(self) -> None:
+        """A specification with memory: 64G left every factor unsupported."""
+        quantity = tools_module._numeric_quantity
+        self.assertEqual(quantity("64Gi", "memory"), 64)
+        self.assertAlmostEqual(quantity("64G", "memory"), 64e9 / 1024 ** 3)
+        self.assertAlmostEqual(quantity("512M", "memory"), 512e6 / 1024 ** 3)
+        self.assertAlmostEqual(quantity("1T", "memory"), 1e12 / 1024 ** 3)
+        self.assertEqual(quantity("500m", "cpu"), 0.5)
+        self.assertIsNone(quantity("4G", "cpu"))
+        cells = tools_module._resource_dimensions({"resources": {
+            "cpu": [{"limit": "4"}, {"limit": "16"}], "memory": {"limit": "64G"}}})
+        self.assertEqual([cell["cpu"] for cell in cells], [4.0, 16.0])
+
+
+class AssessorClaimIdTest(unittest.TestCase):
+
+    def test_assessor_claims_are_numbered_in_the_order_listed(self) -> None:
+        characterization = {
+            "ordered_sweeps": [{"factor": "cpu"}, {"factor": "concurrency"}],
+            "categorical_comparisons": [{"factor": "system"}],
+            "unsupported_factors": [],
+        }
+        agent_module._number_assessor_claims(characterization)
+        self.assertEqual(
+            [claim["id"] for key in ("ordered_sweeps", "categorical_comparisons")
+             for claim in characterization[key]], ["a1", "a2", "a3"])
+        # Their checkable projection keeps the id a claim refers to.
+        projected = agent_module._checkable_result_claims({
+            **characterization,
+            "ordered_sweeps": [{**claim, "context": {}, "metric": "m", "shape": "flat",
+                                "turning_level": None}
+                               for claim in characterization["ordered_sweeps"]],
+            "categorical_comparisons": [{**claim, "context": {}, "metric": "m",
+                                         "ranking": ["a", "b"]}
+                                        for claim in characterization["categorical_comparisons"]],
+        })
+        self.assertEqual(projected["categorical_comparisons"][0]["id"], "a3")
+        agent_module._number_assessor_claims(None)
+
+
 class RefusalKindTest(unittest.TestCase):
     """Every refusal names its kind, whichever gate refuses.
 
@@ -4896,6 +5227,272 @@ class RefusalKindTest(unittest.TestCase):
         ]
         self._assert_kinds(agent_module._InterpretationGate._follow_up_error, cases)
 
+    def test_observations(self) -> None:
+        """Every quoted value is a report cell the harness found (#1109)."""
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        record = _record_arguments([])
+
+        def with_observation(**change):
+            return {**record, "observations": [{**_OBSERVATION, **change}]}
+
+        cases = [
+            ("not a list", {**record, "observations": {}}, "invalid_observations"),
+            ("empty for an inconclusive verdict", {**record, "observations": []},
+             "invalid_observations"),
+            ("no id", with_observation(id=""), "invalid_observations"),
+            ("value as text", with_observation(value="1458.35"), "invalid_observations"),
+            ("nested condition", with_observation(condition={"phase": ["a"]}),
+             "invalid_observations"),
+            ("source without heading", with_observation(source=_REPORT_PATH),
+             "invalid_observations"),
+            ("unread page", with_observation(source="report/execution.md#Overview"),
+             "unread_evidence"),
+            ("wrong value", with_observation(value=1500), "value_mismatch"),
+            ("unknown column", with_observation(metric="Throughput"), "unknown_metric"),
+            ("no row", with_observation(condition={"phase": "mysql-1-1-1"}), "no_row"),
+        ]
+        self._assert_kinds(gate._observations_error, cases)
+        duplicate = {**record, "observations": [dict(_OBSERVATION), dict(_OBSERVATION)]}
+        self.assertEqual(gate._observations_error(duplicate)["kind"], "invalid_observations")
+        # An invalid verdict may rest on no value at all.
+        invalid = {**record, "observations": [],
+                   "hypothesis_verdict": {**record["hypothesis_verdict"], "status": "invalid"}}
+        self.assertIsNone(gate._observations_error(invalid))
+        # A passing record is kept in the form the summary files it.
+        self.assertIsNone(gate._observations_error(record))
+        self.assertEqual(gate.observations, [{
+            "id": "o1", "experiment": "old", "metric": "Throughput (requests/second)",
+            "condition": {"phase": "postgresql-1-1-1"},
+            "row": {"phase": "postgresql-1-1-1"}, "value": 1458.35,
+            "unit": "requests/second", "source": "report/index.md#Overview",
+        }])
+
+    _QUESTION = {"question": "Is it fast?", "status": "settled", "conclusion": "yes",
+                 "evidence": "the overview", "missing": ""}
+
+    def test_claims(self) -> None:
+        """Every claim names what it rests on, and the verdict has a claim behind it (#1109)."""
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        gate._specification = _SPEC
+        record = _record_arguments([self._QUESTION], observations=_CELLS)
+
+        def with_claim(**change):
+            return {**record, "claims": [{**_CLAIM, **change}]}
+
+        comparison = {"kind": "comparison", "factor": "system",
+                      "ranking": ["PgDuckDB", "PostgreSQL"], "derived_from": ["o1", "o3"]}
+        trend = {"kind": "trend", "factor": "concurrency", "shape": "falls_throughout",
+                 "derived_from": ["o1", "o2"]}
+        interaction = {"kind": "interaction", "factor": "system", "by": "concurrency",
+                       "change": "widens", "measure": "absolute",
+                       "derived_from": ["o1", "o2", "o3", "o4"]}
+        cases = [
+            ("not a list", {**record, "claims": {}}, "invalid_claims"),
+            ("empty for an inconclusive verdict", {**record, "claims": []}, "invalid_claims"),
+            ("no id", with_claim(id=""), "invalid_claims"),
+            ("question out of range", with_claim(question=1), "invalid_claims"),
+            ("question as text", with_claim(question="0"), "invalid_claims"),
+            ("unknown kind", with_claim(kind="ranking"), "invalid_claims"),
+            ("unknown stance", with_claim(stance="agrees"), "invalid_claims"),
+            ("no statement", with_claim(statement=" "), "invalid_claims"),
+            ("unknown reference", with_claim(derived_from=["o9"]), "unknown_reference"),
+            ("value resting on nothing", with_claim(derived_from=[]), "invalid_claims"),
+            ("value resting on two observations", with_claim(derived_from=["o1", "o2"]),
+             "invalid_claims"),
+            ("comparison on one observation", with_claim(**{**comparison,
+                                                            "derived_from": ["o1"]}),
+             "invalid_claims"),
+            ("comparison of an ordered factor", with_claim(**{**comparison,
+                                                             "factor": "concurrency"}),
+             "invalid_claims"),
+            ("trend of an unordered factor", with_claim(**{**trend, "factor": "system"}),
+             "invalid_claims"),
+            ("interaction on three observations", with_claim(**{
+                **interaction, "derived_from": ["o1", "o2", "o3"]}), "invalid_claims"),
+            ("interaction by its own factor", with_claim(**{**interaction,
+                                                           "factor": "concurrency"}),
+             "invalid_claims"),
+            ("interaction by an unordered factor", with_claim(**{**interaction,
+                                                                "by": "system"}),
+             "invalid_claims"),
+            ("interaction without change", with_claim(**{**interaction, "change": "grows"}),
+             "invalid_claims"),
+            ("interaction without measure", with_claim(**{**interaction, "measure": None}),
+             "invalid_claims"),
+            ("comparison without factor", with_claim(**{**comparison, "factor": ""}),
+             "invalid_claims"),
+            ("comparison of a factor not varied", with_claim(**{**comparison, "factor": "cpu"}),
+             "invalid_claims"),
+            ("comparison without ranking", with_claim(**{**comparison, "ranking": ["a"]}),
+             "invalid_claims"),
+            ("trend without shape", with_claim(**{**trend, "shape": None}),
+             "invalid_claims"),
+            ("supported verdict, no supporting claim", {
+                **with_claim(stance="neutral"),
+                "hypothesis_verdict": {**record["hypothesis_verdict"], "status": "supported"}},
+             "verdict_without_claim"),
+        ]
+        self._assert_kinds(gate._claims_error, cases)
+        duplicate = {**record, "claims": [dict(_CLAIM), dict(_CLAIM)]}
+        self.assertEqual(gate._claims_error(duplicate)["kind"], "invalid_claims")
+        # A check may rest on nothing; the others may rest on observations.
+        self.assertIsNone(gate._claims_error(with_claim(kind="check", derived_from=[])))
+        self.assertIsNone(gate._claims_error(with_claim(**comparison)))
+        # Levels are filed as experiment.yml names them, however they were spelled.
+        self.assertIsNone(gate._claims_error(with_claim(**{
+            **comparison, "ranking": ["pg_duckdb", "postgresql"]})))
+        self.assertEqual(gate.claims[0]["ranking"], ["PgDuckDB", "PostgreSQL"])
+        for ranking in (["MySQL", "PostgreSQL"], ["PgDuckDB", "pgduckdb"]):
+            with self.subTest(ranking=ranking):
+                self.assertEqual(gate._claims_error(with_claim(**{
+                    **comparison, "ranking": ranking}))["kind"], "invalid_claims")
+        self.assertIsNone(gate._claims_error(with_claim(**trend)))
+        self.assertIsNone(gate._claims_error(with_claim(**interaction)))
+        self.assertEqual(
+            {key: gate.claims[0][key] for key in ("factor", "by", "change", "measure")},
+            {"factor": "system", "by": "concurrency", "change": "widens",
+             "measure": "absolute"})
+        # Filed with the question's text and the metric of what it rests on.
+        self.assertIsNone(gate._claims_error(record))
+        self.assertEqual(gate.claims, [{
+            "id": "c1", "question": "Is it fast?", "kind": "value", "stance": "supports",
+            "statement": _CLAIM["statement"], "metrics": ["Throughput (requests/second)"],
+            "derived_from": ["o1"],
+        }])
+
+    def test_a_claim_resting_on_an_assessor_claim_keeps_its_finding(self) -> None:
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        gate._specification = _SPEC.replace("discriminates: [system, concurrency]",
+                                            "discriminates: [system, concurrency, cpu]")
+        gate.result_claims = {
+            "ordered_sweeps": [{
+                "id": "a1", "factor": "concurrency", "context": {"system": "PostgreSQL"},
+                "metric": "Throughput@Size", "shape": "rises_throughout",
+                "turning_level": None}],
+            "categorical_comparisons": [{
+                "id": "a2", "factor": "system", "context": {"concurrency": 4.0},
+                "metric": "Geo Times [s]", "ranking": ["PgDuckDB", "PostgreSQL"]}],
+        }
+        record = _record_arguments([self._QUESTION], observations=_CELLS)
+        trend = {"kind": "trend", "factor": "concurrency", "shape": "rises_throughout",
+                 "derived_from": ["a1"]}
+        comparison = {"kind": "comparison", "factor": "system",
+                      "ranking": ["pgduckdb", "postgresql"], "derived_from": ["a2", "o1"]}
+
+        def check(**claim):
+            return gate._claims_error({**record, "claims": [{**_CLAIM, **claim}]})
+
+        self.assertIsNone(check(**trend))
+        self.assertEqual(gate.claims[0]["assessor"], [{
+            "factor": "concurrency", "context": {"system": "PostgreSQL"},
+            "metric": "Throughput@Size", "shape": "rises_throughout"}])
+        self.assertEqual(gate.claims[0]["derived_from"], [])
+        self.assertIsNone(check(**comparison))
+        self.assertEqual(gate.claims[0]["metrics"],
+                         ["Geo Times [s]", "Throughput (requests/second)"])
+        contradictions = {
+            "another shape": {**trend, "shape": "saturates_at_level"},
+            "another ranking": {**comparison, "ranking": ["PostgreSQL", "PgDuckDB"]},
+            "another kind": {**trend, "derived_from": ["a2"]},
+            "another factor": {**trend, "factor": "cpu"},
+        }
+        for name, claim in contradictions.items():
+            with self.subTest(name):
+                refusal = check(**claim)
+                self.assertEqual(refusal["kind"], "contradicts_assessor")
+                self.assertIn("disputes", refusal["error"])
+        # The same finding resting on observations alone is the model's own.
+        self.assertIsNone(check(**{**comparison, "ranking": ["PostgreSQL", "PgDuckDB"],
+                                   "derived_from": ["o1", "o3"]}))
+
+    def test_a_claim_s_observations_have_the_shape_its_kind_needs(self) -> None:
+        """Each observation carries its phase's factor levels; claims are checked on them."""
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        gate._specification = _SPEC
+        (self.root / _REPORT_PATH).with_name("benchmarking.md").write_text(
+            "#### Per Phase\n\n| phase | pod_count |\n|---|---|\n"
+            "| postgresql-1-1-1 | 1 |\n| postgresql-1-1-2 | 2 |\n"
+            "| pgduckdb-1-1-1 | 1 |\n| pgduckdb-1-1-2 | 2 |\n")
+        record = _record_arguments([self._QUESTION], observations=_CELLS)
+        self.assertIsNone(gate._observations_error(record))
+        self.assertEqual([cell["setup"] for cell in gate.observations], [
+            {"system": "PostgreSQL", "concurrency": 1.0},
+            {"system": "PostgreSQL", "concurrency": 2.0},
+            {"system": "PgDuckDB", "concurrency": 1.0},
+            {"system": "PgDuckDB", "concurrency": 2.0}])
+
+        def check(**claim):
+            return gate._claims_error({**record, "claims": [{**_CLAIM, **claim}]})
+
+        trend = {"kind": "trend", "factor": "concurrency", "shape": "falls_throughout"}
+        comparison = {"kind": "comparison", "factor": "system",
+                      "ranking": ["PgDuckDB", "PostgreSQL"]}
+        interaction = {"kind": "interaction", "factor": "system", "by": "concurrency",
+                       "change": "widens", "measure": "absolute",
+                       "derived_from": ["o1", "o2", "o3", "o4"]}
+        self.assertIsNone(check(**trend, derived_from=["o1", "o2"]))
+        self.assertIsNone(check(**comparison, derived_from=["o1", "o3", "o2", "o4"]))
+        self.assertIsNone(check(**interaction))
+        cases = {
+            "trend across systems": check(**trend, derived_from=["o1", "o2", "o3", "o4"]),
+            "trend at one level": check(**trend, derived_from=["o1", "o3"]),
+            "comparison of one system": check(**comparison, derived_from=["o1", "o2"]),
+            "comparison with a stray cell": check(**comparison,
+                                                  derived_from=["o1", "o3", "o2"]),
+        }
+        for name, refusal in cases.items():
+            with self.subTest(name):
+                self.assertEqual(refusal["kind"], "claim_structure")
+        self.assertIn("interaction", cases["trend across systems"]["error"])
+
+    def test_observations_may_pick_rows_by_factor_names(self) -> None:
+        """The factors the claims name pick the same cell as its phase."""
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        gate._specification = _SPEC
+        (self.root / _REPORT_PATH).with_name("benchmarking.md").write_text(
+            "#### Per Phase\n\n| phase | pod_count |\n|---|---|\n"
+            "| postgresql-1-1-1 | 1 |\n| postgresql-1-1-2 | 2 |\n"
+            "| pgduckdb-1-1-1 | 1 |\n| pgduckdb-1-1-2 | 2 |\n")
+        by_factor = {**_CELLS[3], "condition": {"system": "pg_duckdb", "concurrency": 2}}
+        record = _record_arguments([self._QUESTION], observations=[by_factor])
+        self.assertIsNone(gate._observations_error(record))
+        self.assertEqual(gate.observations[0]["row"], {"phase": "pgduckdb-1-1-2"})
+        self.assertEqual(gate.observations[0]["condition"],
+                         {"system": "pg_duckdb", "concurrency": 2})
+        unknown = {**_CELLS[3], "condition": {"cores": 2}}
+        refusal = gate._observations_error(
+            _record_arguments([self._QUESTION], observations=[unknown]))
+        self.assertEqual(refusal["kind"], "unknown_condition")
+        self.assertEqual(refusal["factors"], ["concurrency", "system"])
+
+    def test_an_interaction_needs_two_levels_of_each_factor(self) -> None:
+        def cell(identifier, system, concurrency, metric="m"):
+            return {"id": identifier, "metric": metric,
+                    "setup": {"system": system, "concurrency": concurrency}}
+
+        claim = {"factor": "system", "by": "concurrency"}
+        complete = [cell("o1", "A", 1), cell("o2", "B", 1), cell("o3", "A", 2), cell("o4", "B", 2)]
+        structure = agent_module._structure_error
+        discriminates = ["system", "concurrency"]
+        self.assertIsNone(structure("c", "interaction", claim, complete, discriminates))
+        one_level = [cell("o1", "A", 1), cell("o2", "B", 1), cell("o3", "A", 1),
+                     cell("o4", "B", 1)]
+        two_metrics = [cell("o1", "A", 1), cell("o2", "B", 1), cell("o3", "A", 2, "n"),
+                       cell("o4", "B", 2, "n")]
+        for name, cells in (("one level of by", one_level), ("two metrics", two_metrics)):
+            with self.subTest(name):
+                self.assertEqual(
+                    structure("c", "interaction", claim, cells, discriminates)["kind"],
+                    "claim_structure")
+
+    def test_claims_are_left_out_with_the_observations_they_rest_on(self) -> None:
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        record = _record_arguments(
+            [self._QUESTION], observations=[{**_OBSERVATION, "value": 1500}])
+        errors = gate._section_errors(record)
+        self.assertEqual(errors["observations"]["kind"], "value_mismatch")
+        self.assertEqual(errors["claims"]["kind"], "invalid_claims")
+
     def test_follow_up_workload_scopes(self) -> None:
         """Only subset names queries, and full must widen something."""
         followup = {
@@ -4920,6 +5517,14 @@ class RefusalKindTest(unittest.TestCase):
             with self.subTest(scope):
                 self.assertIsNone(check({"follow_up": {
                     **followup, "workload_scope": scope, "target_queries": queries}}))
+        # Each refusal says what was sent and both ways out (#1112).
+        named = check({"follow_up": {**followup, "target_queries": [1, 13, 18]}})["error"]
+        self.assertIn("workload_scope is parent but target_queries names [1, 13, 18]", named)
+        empty = check({"follow_up": {**followup, "workload_scope": "subset"}})["error"]
+        self.assertIn("workload_scope is subset but target_queries is empty", empty)
+        finish = check({"follow_up": {**followup, "action": "finish",
+                                      "experiment_goal": ""}})["error"]
+        self.assertIn("set here: unresolved_question;", finish)
 
         full = {"follow_up": {**followup, "workload_scope": "full"}}
         gate = self._evidence_gate(self.workspace, _REPORT_PATH)
@@ -5733,21 +6338,6 @@ class PhaseTest(unittest.TestCase):
             self.assertIn("_(no reasoning recorded for this turn)_", text)
             self.assertEqual(trace, reports / "01-design-reasoning.md")
 
-    def test_phase_number_counts_all_phases_in_one_trajectory(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            investigation = Path(directory)
-            (investigation / "trajectory.jsonl").write_text(
-                "".join(json.dumps(event) + "\n" for event in (
-                    {"type": "meta", "phase": "design"},
-                    {"type": "outcome", "code": "41"},
-                    {"type": "meta", "phase": "interpret"},
-                    {"type": "outcome", "code": "42"},
-                )),
-                encoding="utf-8",
-            )
-
-            self.assertEqual(_phase_number(investigation), 3)
-
     def test_agents_started_on_the_same_clock_tick_get_their_own_directory(self) -> None:
         """A shared timestamp name would interleave two agents' trajectories."""
         with tempfile.TemporaryDirectory() as directory:
@@ -6479,6 +7069,34 @@ class ChatModelTest(unittest.TestCase):
         self.assertEqual(reply.message["tool_calls"][0]["function"]["arguments"],
                          '{"path": "a"}')
 
+    def test_structure_sent_as_text_is_decoded_and_replayed_decoded(self) -> None:
+        """A list wrapped in a leftover parameter tag reaches the tool as a list,
+        and the history shows the call as acted on (#1112)."""
+        model = self._model()
+        arguments = json.dumps({"rows": '<atem:parameter name="items">[1, 2]', "path": "a"})
+        call = mock.Mock(id="call_1")
+        call.function.name = "read_file"
+        call.function.arguments = arguments
+        message = model._client.chat.completions.create.return_value.choices[0].message
+        message.tool_calls = [call]
+        message.model_dump.return_value = {
+            "role": "assistant",
+            "tool_calls": [{"id": "call_1", "type": "function",
+                            "function": {"name": "read_file", "arguments": arguments}}],
+        }
+        schema = {"type": "object", "properties": {"rows": {"type": "array"},
+                                                   "path": {"type": "string"}}}
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            reply = model.reply([{"role": "user", "content": "question"}], tools=[
+                {"type": "function", "function": {"name": "read_file", "parameters": schema}}])
+
+        self.assertEqual(reply.tool_calls[0].arguments, {"rows": [1, 2], "path": "a"})
+        self.assertEqual(reply.tool_calls[0].restored, ["rows"])
+        self.assertEqual(json.loads(reply.message["tool_calls"][0]["function"]["arguments"]),
+                         {"rows": [1, 2], "path": "a"})
+        self.assertIn("decoded rows", stderr.getvalue())
+        self.assertNotIn("several argument objects", stderr.getvalue())
+
     def test_undecodable_arguments_are_replayed_as_an_empty_object(self) -> None:
         """The model is told its call failed, and the history it is replayed in
         stays valid JSON so the next request is not refused as a whole."""
@@ -6877,6 +7495,49 @@ class StreamedReplyTest(unittest.TestCase):
         self.assertFalse(ChatModel("m", "http://localhost:1/v1", stream=False)._stream)
 
 
+class HandlerRefusalTest(unittest.TestCase):
+    """A path a phase's own handler refuses reaches the model as a refusal."""
+
+    def setUp(self) -> None:
+        self.directory = tempfile.TemporaryDirectory()
+        self.run = Path(self.directory.name)
+
+    def tearDown(self) -> None:
+        self.directory.cleanup()
+
+    def test_a_tool_error_in_a_handler_does_not_end_the_phase(self) -> None:
+        """On 2026-12-17 a follow-up author validated a contract file; its
+        methodology check raised outside_write_scope and the phase crashed."""
+        model = _Model([
+            _tool_reply(ToolCall("bad", "validate", {"path": "contracts/draft.yml"})),
+            _tool_reply(ToolCall("good", "validate", {"path": "inbox/followup.yml"})),
+            _text_reply("Validated."),
+        ])
+
+        def handler(name, arguments):
+            if not arguments["path"].startswith("inbox/"):
+                raise tools_module.ToolError(
+                    f"path {arguments['path']!r} is outside the write scope",
+                    "outside_write_scope")
+            return {"valid": True}
+
+        summary, _, events = agent_module._converse(
+            [{"role": "user", "content": "question"}], model, mock.Mock(),
+            Trajectory(self.run),
+            [{"type": "function", "function": {"name": "validate", "parameters": {}}}],
+            max_turns=5, tool_handler=handler, limited_tool="validate", limit=3,
+            done_when=lambda name, result: result.get("valid") is True)
+
+        self.assertEqual(summary, "Validated.")
+        self.assertEqual([result for _, _, result in events], [
+            {"kind": "outside_write_scope",
+             "error": "path 'contracts/draft.yml' is outside the write scope"},
+            {"valid": True},
+        ])
+        refusal = json.loads(model.messages[1][-1]["content"])
+        self.assertEqual(refusal["kind"], "outside_write_scope")
+
+
 class RepetitionNudgeTest(unittest.TestCase):
     """A turn cut off for repeating itself is nudged with its own notice."""
 
@@ -7113,6 +7774,10 @@ class LineageTest(unittest.TestCase):
             "question": "Does throughput rise?", "status": "settled",
             "validity": "supported", "conclusion": "yes", "evidence": "the reports",
             "missing": "", "evidence_paths": ["report/index.md"]}]
+        arguments["observations"] = [
+            {**_OBSERVATION, "source": "report/index.md#Overview"},
+            {**_OBSERVATION, "id": "o2", "source": "../101/report/index.md#Overview"},
+        ]
         model = _Model([
             _tool_reply(
                 ToolCall("report", "read_file", {"path": self._report("102")}),
@@ -7140,6 +7805,11 @@ class LineageTest(unittest.TestCase):
             (self.results / "102" / "agent_summary.yml").read_text(encoding="utf-8"))
         self.assertEqual(summary["verdict"]["evidence_paths"],
                          ["report/index.md", "../101/report/index.md"])
+        # Each observation names the experiment its page belongs to, and the
+        # page relative to that experiment's folder.
+        self.assertEqual(
+            [(entry["experiment"], entry["source"]) for entry in summary["observations"]],
+            [("102", "report/index.md#Overview"), ("101", "report/index.md#Overview")])
         meta = [json.loads(line) for line in
                 (self.run / "trajectory.jsonl").read_text().splitlines()]
         self.assertEqual(

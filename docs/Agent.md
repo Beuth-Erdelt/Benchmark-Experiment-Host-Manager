@@ -72,6 +72,9 @@ without submitting again:
 
 Everything else the harness enforces on its own is listed in
 [Agent Harness](AgentHarness.md), section *Rules the harness adds*.
+[What the harness checks](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/agent/HARNESS-CHECKS.md) explains the same without code: what is
+checked, when the harness refuses, what it records, and what that means for
+the quality of a result.
 
 ## Doing it by hand
 
@@ -104,3 +107,5 @@ AgentReport
 - [Catalog Contract](AgentCatalogContract.md): what an `experiment.yml` may contain.
 - [Result Contract](AgentResultContract.md): what a result folder contains, and how to answer.
 - [Agent Report](AgentReport.md): the tiered report the interpretation reads.
+- [What the harness checks](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/agent/HARNESS-CHECKS.md): for readers of the
+  agent's answers, without code.

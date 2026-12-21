@@ -102,6 +102,38 @@ class QueryEvidenceTest(unittest.TestCase):
         self.assertEqual(evidence["latency_by_context"], [])
         self.assertEqual(evidence["queries"], [])
 
+    def test_each_context_carries_the_setup_of_its_phases(self) -> None:
+        """A context says what its configuration was, so cores are never decoded
+        from the phase name (#1105); pods is the concurrency beside it."""
+        rows = []
+        for configuration, cores in (("pg-duck-1", 4), ("pg-duck-2", 16),
+                                     ("postgres-1", 4), ("postgres-2", 16)):
+            for repetition in (1, 2):
+                for client, concurrency in ((1, 1), (3, 2)):
+                    threads = cores if configuration.startswith("pg-duck") else ""
+                    rows.append(f"| {configuration}-{repetition}-{client} | {configuration.title()} "
+                                f"| {repetition} | {client} | {concurrency} | {cores} | {threads} |")
+        factors = "\n".join([
+            "#### Phase Factors", "",
+            "| phase | configuration | experiment_run | client | pods | host_limits_cpu "
+            "| arg_duckdb.threads |",
+            "|---|---|---|---|---|---|---|", *rows, "",
+        ])
+        evidence = _assess_comparison_quality(factors + _report())["query_evidence"]
+        contexts = {
+            (row["configuration"], row["concurrency"]): row.get("factors")
+            for row in evidence["latency_by_context"]
+        }
+        self.assertEqual(contexts[("pg-duck-2", 2)],
+                         {"host_limits_cpu": "16", "arg_duckdb.threads": "16"})
+        # an unset value is no factor of that context
+        self.assertEqual(contexts[("postgres-1", 1)], {"host_limits_cpu": "4"})
+
+    def test_a_report_without_phase_factors_has_contexts_without_factors(self) -> None:
+        evidence = _assess_comparison_quality(_report())["query_evidence"]
+        self.assertTrue(evidence["latency_by_context"])
+        self.assertTrue(all("factors" not in row for row in evidence["latency_by_context"]))
+
 
 if __name__ == "__main__":
     unittest.main()

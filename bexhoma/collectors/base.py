@@ -1,7 +1,7 @@
 """
 Base collector class for aggregating results from multiple bexhoma experiments.
 
-Provides :func:`get_non_constant` and :class:`CollectorBase`, which handles reading
+Provides :func:`get_non_constant`, :func:`get_phase_factors` and :class:`CollectorBase`, which handles reading
 workload and connection configurations, collecting performance metrics per
 client and per phase, and aggregating monitoring time-series data across
 experiment codes — including multi-tenant variants. Subclasses override
@@ -16,10 +16,11 @@ import pandas as pd
 
 
 from bexhoma import evaluators
+from bexhoma.evaluators.base import natural_sort
 from bexhoma.literal_files import read_config_file, read_literal_file
 from bexhoma.monitoring_math import counter_total, read_connections, scoped_job_connections
 
-__all__ = ["CollectorBase", "get_non_constant", "metric_is_active"]
+__all__ = ["CollectorBase", "get_non_constant", "get_phase_factors", "metric_is_active"]
 
 
 def metric_is_active(metric):
@@ -47,6 +48,85 @@ def get_non_constant(df):
     def is_not_constant(s):
         return s.nunique(dropna=False) > 1
     return df.loc[:, df.apply(is_not_constant)]
+
+
+#: Connection columns that describe how a phase was set up, as opposed to what
+#: it measured (``time_*``, ``benchmark_*``) or which pod ran it (``host_pod_uid``,
+#: disk usage). Exact names first, then prefixes.
+_FACTOR_COLUMNS = ('configuration', 'experiment_run', 'client', 'pods', 'dockerimage',
+                   'threads', 'num_worker', 'loading_pods', 'host_node',
+                   'type_tenants', 'num_tenants', 'vol_tenants')
+_FACTOR_PREFIXES = ('host_requests_', 'host_limits_', 'arg_', 'sut_parameters_', 'sut_storage_',
+                    'loading_parameters_', 'benchmarking_parameters_')
+#: Shown first, in this order, when they vary; ``configuration`` always.
+_PHASE_IDENTITY = ('configuration', 'experiment_run', 'client')
+
+
+def get_phase_factors(df_connections):
+    """
+    Returns one row per phase with the setup factors that differ between phases.
+
+    A phase is named by position (``<configuration>-<experiment_run>-<client>``);
+    what it was - its cores, its number of benchmarker pods, its DBMS settings -
+    is spread over the connection metadata. This table puts it on the phase's
+    row, for every benchmark, from :meth:`get_connections_of_experiment` (or
+    :meth:`CollectorBase.get_connections` for several experiments):
+
+    1. Only setup columns are considered (:data:`_FACTOR_COLUMNS`,
+       :data:`_FACTOR_PREFIXES`), never measurements or per-pod identifiers.
+    2. ``None``, NaN and empty strings count as "not set", as in ``connections.md``.
+    3. Rows collapse to one per phase; a column with more than one value within
+       a phase (e.g. parameters of parallel benchmarks of a mixed workload) is
+       not a property of the phase and is left out.
+    4. Of the rest, only columns that differ between phases are kept
+       (:func:`get_non_constant`); ``configuration`` is always kept.
+    5. Generated names that contain the experiment code, a column that only
+       repeats the configuration name, and tenant columns of an experiment
+       without tenants are no factors and are left out.
+
+    :param df_connections: Connection metadata, one row per pod/client, with
+        ``phase``, ``configuration`` and ``code`` columns.
+    :type df_connections: pandas.DataFrame
+    :return: Index ``phase`` (natural order), columns ``configuration`` then the
+        factors; empty when the input is.
+    :rtype: pandas.DataFrame
+    """
+    if df_connections is None or df_connections.empty or 'phase' not in df_connections:
+        return pd.DataFrame()
+    df = df_connections.copy()
+    columns = [c for c in df.columns
+               if c in _FACTOR_COLUMNS or str(c).startswith(_FACTOR_PREFIXES)]
+    # Without tenants the tenant parameters are inert: a DBMS with multi-tenancy
+    # records them as "" / 0, one without does not record them at all.
+    if 'num_tenants' in df and pd.to_numeric(df['num_tenants'], errors='coerce').fillna(0).eq(0).all():
+        columns = [c for c in columns if 'tenant' not in str(c).lower()]
+    codes = df['code'].astype(str) if 'code' in df else pd.Series('', index=df.index)
+    factors = df[columns].map(
+        lambda value: str(value) if isinstance(value, (list, dict, tuple, set)) else value)
+    factors = factors.map(lambda value: pd.NA if value is None or (
+        isinstance(value, str) and value.strip() in ('', 'None')) else value)
+    factors = factors.mask(factors.isna(), pd.NA)
+
+    def generated(column):
+        # plain strings: pandas 3 keeps a missing value as NaN under astype(str)
+        return any(code and code in str(value) for code, value in zip(codes, factors[column]))
+
+    factors = factors[[c for c in factors.columns if c == 'configuration' or not generated(c)]]
+    per_phase = factors.groupby(df['phase'].astype(str), sort=False)
+    within = per_phase.nunique(dropna=False)
+    single = [c for c in factors.columns if c == 'configuration' or within[c].max() <= 1]
+    # first() skips missing values, so a phase that set a column takes its value
+    table = per_phase[single].first()
+    varying = get_non_constant(table.drop(columns=['configuration'], errors='ignore'))
+    if 'configuration' in table:
+        configuration = [str(value).lower() for value in table['configuration']]
+        varying = varying[[c for c in varying.columns
+                           if [str(value).lower() for value in varying[c]] != configuration]]
+        varying.insert(0, 'configuration', table['configuration'])
+    first = [c for c in _PHASE_IDENTITY if c in varying]
+    varying = varying[first + [c for c in varying.columns if c not in first]]
+    varying = varying.reindex(index=natural_sort(varying.index))
+    return varying.rename_axis(index='phase')
 
 
 class CollectorBase:
@@ -467,6 +547,20 @@ class CollectorBase:
                 df['phase'] = code_str + '-' + df['phase'].astype(str)
                 df['job'] = code_str + '-' + df['job'].astype(str)
             return df
+
+    def get_phase_factors(self):
+        """
+        Returns one row per phase of all experiments with the setup that differs
+        between them (:func:`get_phase_factors` over :meth:`get_connections`).
+
+        The index is the code-prefixed phase identifier
+        (``<code>-<configuration>-<experiment_run>-<client>``), so it joins with
+        :meth:`get_performance_aggregated_per_phase`.
+
+        :return: DataFrame of phase factors, or an empty one without connections.
+        :rtype: pandas.DataFrame
+        """
+        return get_phase_factors(self.get_connections())
 
     def show_summary_monitoring_table(self, evaluation, type='benchmarking'):  # noqa: A002 - public keyword type=, callers and notebooks pass it by name (kept, #960)
         """

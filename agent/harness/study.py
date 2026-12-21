@@ -14,6 +14,8 @@ Nothing here reaches the model.
 
     python -m agent.harness.study list [--model TEXT] [--status STATUS]
 
+Several studies are compared by :mod:`agent.harness.compare`.
+
 Authors: Leonhard Liu
 Copyright (C) 2026 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
@@ -32,9 +34,9 @@ import yaml
 from agent.harness import validation
 
 __all__ = [
-    "STUDY_FILE", "STUDY_VERSION", "SUMMARIES_DIRECTORY", "add_experiment", "create",
-    "derive_standing", "finish", "load", "render_answer", "reopen", "save",
-    "set_standing", "study_id", "summary_file",
+    "STANDINGS", "STUDY_FILE", "STUDY_VERSION", "SUMMARIES_DIRECTORY", "add_experiment",
+    "create", "default_trajectories", "derive_standing", "finish", "load", "render_answer", "reopen", "save",
+    "set_interpreted_by", "set_standing", "study_id", "summary_file", "supersede", "unreported_standing",
 ]
 
 STUDY_FILE = "study.yml"
@@ -44,11 +46,20 @@ STUDY_VERSION = 1
 ROLES = ("initial", "follow_up", "repeat")
 #: How a study stands: still running, answered, answered on an incomplete record,
 #: ended before any experiment ran, failed when an interpretation ended without
-#: any record, so the study can neither answer nor follow up, or designed when a
-#: dry run validated a design and submitted nothing; executing it reopens it.
-STATUSES = ("running", "answered", "incomplete", "no_experiment", "failed", "designed")
+#: any record, so the study can neither answer nor follow up, followup_failed
+#: when an interpretation recorded its verdict and chose a follow-up but never
+#: validated one, no_closing_answer when an interpretation recorded its verdict
+#: but the model wrote no closing answer, or designed when a dry run validated a
+#: design and submitted nothing. Executing a design, or rerunning an
+#: interpretation, reopens it.
+STATUSES = ("running", "answered", "incomplete", "no_experiment", "failed",
+            "followup_failed", "no_closing_answer", "designed")
 #: Why a study ended without an experiment.
 NO_EXPERIMENT_REASONS = ("refused", "design_failed", "budget_exhausted")
+#: How an experiment of the study stands: ``sound``, ``qualified`` and
+#: ``failed`` as :func:`derive_standing` derives them; ``stopped`` when its
+#: benchmark started but its process ended without a report.
+STANDINGS = ("sound", "qualified", "failed", "stopped")
 
 #: Written by the agent harness beside a result's report after interpreting it.
 _AGENT_SUMMARY_NAME = "agent_summary.yml"
@@ -179,9 +190,12 @@ def set_standing(
 
     :param record: The study record.
     :param code: A code listed in the record.
-    :param standing: ``sound``, ``qualified`` or ``failed``.
-    :param failure: Why it failed; only with ``failed``.
+    :param standing: One of :data:`STANDINGS`.
+    :param failure: Why it failed or stopped.
+    :raises ValueError: For an unknown standing.
     """
+    if standing not in STANDINGS:
+        raise ValueError(f"unknown standing {standing!r}")
     entry = _experiment(record, code)
     if entry is None:
         return
@@ -190,6 +204,58 @@ def set_standing(
         entry["failure"] = failure
     else:
         entry.pop("failure", None)
+
+
+def set_interpreted_by(record: dict[str, Any], code: str, model: str) -> None:
+    """Record which served model interpreted an experiment of the study.
+
+    The study's ``model`` is the design phase's; an interpretation may run on
+    another, e.g. in a copy made by ``--interpret ID --replicas N``.
+
+    :param record: The study record.
+    :param code: A code listed in the record.
+    :param model: The served model id of the interpretation.
+    """
+    entry = _experiment(record, code)
+    if entry is not None:
+        entry["interpreted_by"] = model
+
+
+def _models(record: dict[str, Any]) -> list[str]:
+    """Return every model of a study: the design phase's, then each interpretation's."""
+    return [str(record.get("model")), *(str(entry["interpreted_by"])
+                                        for entry in record.get("experiments") or []
+                                        if entry.get("interpreted_by"))]
+
+
+def unreported_standing(state: str | None) -> tuple[str, str]:
+    """Return the standing of an experiment whose benchmark ended without a report.
+
+    :param state: Its status-file state: ``stopped`` when its process ended
+        after it had created its result folder, ``failed`` when before.
+    :return: The standing and why.
+    :rtype: tuple[str, str]
+    """
+    if state == "stopped":
+        return "stopped", ("no report: its bexhoma process ended before the "
+                           "benchmark finished")
+    return "failed", "no report: bexhoma ended before it created the result folder"
+
+
+def supersede(record: dict[str, Any], earlier: str, later: str) -> None:
+    """Record that a phase was executed again: ``later`` replaces ``earlier``.
+
+    Both stay in the study; the earlier one keeps its own standing.
+
+    :param record: The study record.
+    :param earlier: The code of the earlier submission of the phase.
+    :param later: The code of the submission that replaces it.
+    """
+    old, new = _experiment(record, earlier), _experiment(record, later)
+    if old is None or new is None or earlier == later:
+        return
+    old["superseded_by"] = later
+    new["supersedes"] = earlier
 
 
 def finish(
@@ -291,6 +357,51 @@ def _bullet(label: str, value: Any) -> str:
     return f"- {label}: {value}"
 
 
+def _cell(value: Any) -> str:
+    """Return a value as one Markdown table cell."""
+    return str(value).replace("|", "\\|").replace("\n", " ")
+
+
+def _rests_on(claim: dict[str, Any], observations: dict[str, dict[str, Any]]) -> str:
+    """Name what a claim rests on: each observation with its value and row."""
+    parts = []
+    for identifier in claim.get("derived_from") or []:
+        observation = observations.get(identifier)
+        if observation is None:
+            parts.append(identifier)
+            continue
+        unit = f" {observation['unit']}" if observation.get("unit") else ""
+        row = ", ".join(str(value) for value in (observation.get("row") or {}).values())
+        if observation.get("aggregate"):
+            row += f", {observation['aggregate']} of {observation.get('repetitions')} repetitions"
+        parts.append(f"{identifier}: {observation.get('metric')} = "
+                     f"{observation.get('value')}{unit}" + (f" ({row})" if row else ""))
+    for link in claim.get("assessor") or []:
+        finding = link.get("shape") or " > ".join(str(level) for level in link.get("ranking") or [])
+        parts.append(f"assessor: {link.get('factor')}, {link.get('metric')}: {finding}")
+    return "; ".join(parts)
+
+
+def _claims_table(summary: dict[str, Any]) -> list[str]:
+    """Render a summary's claims, each with the checked values it rests on.
+
+    :param summary: An ``agent_summary.yml``; one before version 1.2.0 has no
+        claims and renders nothing.
+    :return: Markdown lines, empty when there are no claims.
+    """
+    claims = summary.get("claims") or []
+    if not claims:
+        return []
+    observations = {entry.get("id"): entry for entry in summary.get("observations") or []}
+    lines = ["", "Claims (each value checked against the report by the harness):", "",
+             "| claim | kind | stance | statement | rests on |", "|---|---|---|---|---|"]
+    for claim in claims:
+        lines.append("| " + " | ".join(_cell(value) for value in (
+            claim.get("id"), claim.get("kind"), claim.get("stance"),
+            claim.get("statement"), _rests_on(claim, observations))) + " |")
+    return lines
+
+
 def _experiment_section(
     index: int, entry: dict[str, Any], results_root: Path | None,
     directory: Path | None = None,
@@ -304,9 +415,20 @@ def _experiment_section(
     if entry.get("failure"):
         standing += f" ({entry['failure']})"
     lines.append(_bullet("Standing", standing))
+    if entry.get("interpreted_by"):
+        lines.append(_bullet("Interpreted by", entry["interpreted_by"]))
+    if entry.get("supersedes"):
+        lines.append(_bullet("Supersedes", f"{entry['supersedes']}, an earlier "
+                             "submission of the same phase"))
+    if entry.get("superseded_by"):
+        lines.append(_bullet("Superseded by", f"{entry['superseded_by']}, which "
+                             "executed the same phase again"))
     result_directory = results_root / str(code) if results_root else None
     summary = _summary(summary_file(directory, results_root, str(code)))
-    if summary is None:
+    if summary is None and entry.get("standing") == "stopped":
+        lines.append("- Stopped before it finished: there is no report, so it "
+                     "was not interpreted.")
+    elif summary is None:
         lines.append("- No `agent_summary.yml`: this experiment was not interpreted.")
     else:
         verdict = summary["verdict"]
@@ -324,12 +446,20 @@ def _experiment_section(
                 for factor, values in design["levels"].items())
             lines.append(_bullet("Levels", levels))
         if summary.get("incomplete_record"):
-            lines.append(_bullet("Incomplete record", ", ".join(
-                summary["incomplete_record"].get("omitted", {}))))
+            incomplete = summary["incomplete_record"]
+            parts = list(incomplete.get("omitted") or {})
+            parts += [f"{len(reasons)} dropped from {field}"
+                      for field, reasons in (incomplete.get("dropped") or {}).items()]
+            lines.append(_bullet("Incomplete record", ", ".join(parts)))
         if summary.get("measurement_restriction"):
             lines.append(_bullet("Measurement restriction", summary["measurement_restriction"]))
+        lines += _claims_table(summary)
     if result_directory is not None:
-        lines.append(_bullet("Report", (result_directory / "report" / "index.md").as_posix()))
+        report = result_directory / "report" / "index.md"
+        if entry.get("standing") == "stopped" and not report.is_file():
+            lines.append(_bullet("Result folder", f"{result_directory.as_posix()} (no report)"))
+        else:
+            lines.append(_bullet("Report", report.as_posix()))
         table = validation.describe_tuning_differences(
             str(result_directory / "experiment.yml"), str(result_directory / "contract_catalog.yml"))
         if table is not None:
@@ -395,6 +525,28 @@ def render_answer(
     ]
     for index, entry in enumerate(experiments, 1):
         lines += [""] + _experiment_section(index, entry, results_root, directory)
+    if record.get("status") == "followup_failed":
+        lines += [
+            "",
+            "## Follow-up not validated",
+            "",
+            "The interpretation recorded its verdict and chose a follow-up, but no "
+            "follow-up specification passed validation, so none can run. The "
+            "verdict below stands on the experiments above; the question the "
+            "follow-up was meant to settle stays open. Interpreting the last "
+            "result again reopens the study.",
+        ]
+    if record.get("status") == "no_closing_answer":
+        lines += [
+            "",
+            "## No closing answer",
+            "",
+            "The interpretation recorded its verdict, but the model wrote no closing "
+            "answer: it spent its last turn thinking and returned no text. The "
+            "interpretation is incomplete. The verdict stands in the experiment's "
+            "`agent_summary.yml`, summarised above; it has no account in the "
+            "model's own words. Interpreting the last result again reopens the study.",
+        ]
     lines += ["", "## Answer", "", model_answer.strip()]
     return "\n".join(lines) + "\n"
 
@@ -421,8 +573,12 @@ def _list_line(directory: Path, record: dict[str, Any]) -> str:
     ])
 
 
-def _default_trajectories() -> Path | None:
-    """Return ``<result folder>/agent`` from ``cluster.config``, when it names one."""
+def default_trajectories() -> Path | None:
+    """Return ``<result folder>/agent`` from ``cluster.config``, when it names one.
+
+    :return: The folder holding the study directories, or ``None``.
+    :rtype: Path | None
+    """
     from agent.harness import tools
 
     results = tools.default_result_root(Path.cwd())
@@ -441,15 +597,15 @@ def main(argv: list[str] | None = None) -> int:
     listing.add_argument("--trajectories", type=Path, default=None,
                          help="folder holding the study directories "
                               "(default: <result folder>/agent from cluster.config)")
-    listing.add_argument("--model", default=None, help="only studies whose model contains this")
+    listing.add_argument("--model", default=None, help="only studies whose design or interpreting model contains this")
     listing.add_argument("--status", choices=STATUSES, default=None)
     args = parser.parse_args(argv)
-    trajectories = args.trajectories or _default_trajectories()
+    trajectories = args.trajectories or default_trajectories()
     if trajectories is None or not trajectories.is_dir():
         print("error: no trajectories folder; pass --trajectories", file=sys.stderr)
         return 2
     for directory, record in _studies(trajectories):
-        if args.model and args.model not in str(record.get("model")):
+        if args.model and not any(args.model in model for model in _models(record)):
             continue
         if args.status and record.get("status") != args.status:
             continue

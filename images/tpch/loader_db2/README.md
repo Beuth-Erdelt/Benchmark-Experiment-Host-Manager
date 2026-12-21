@@ -1,7 +1,7 @@
 # Loader for TPC-H data into IBM Db2
 
 Loads pre-generated TPC-H `.tbl` files into IBM Db2 (Community Edition) as remote external tables.
-It is the [PostgreSQL loader](../loader_postgresql/README.md) with [`load.py`](load.py) instead of `psql \COPY`; the execution flow, the synchronisation and the multi-tenant remapping are the same.
+It is the [PostgreSQL loader](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch/loader_postgresql/README.md) with [`load.py`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch/loader_db2/load.py) instead of `psql \COPY`; the execution flow, the synchronisation and the multi-tenant remapping are the same.
 
 See [images/tpch/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch/README.md) for the shared TPC-H pipeline design.
 
@@ -23,7 +23,7 @@ python3 /tmp/load.py <table> <file>
 
 ## Environment variables
 
-As the [PostgreSQL loader](../loader_postgresql/README.md#environment-variables), with these defaults:
+As the [PostgreSQL loader](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch/loader_postgresql/README.md#environment-variables), with these defaults:
 
 * `BEXHOMA_PORT`: `50000`
 * `BEXHOMA_USER`: `db2inst1`
@@ -37,6 +37,6 @@ As the [PostgreSQL loader](../loader_postgresql/README.md#environment-variables)
 ## Image
 
 Base `python:3.12-slim` and `redis-tools` for `redis-cli`; the image contains no IBM software.
-[`install-driver.sh`](install-driver.sh), sourced at the start of `loader.sh`, installs `ibm_db` (`IBM_DB_VERSION`, default 3.2.6, with IBM's Data Server Driver for ODBC and CLI) from PyPI into `DB2_DRIVER_CACHE` (default `/bexhoma-data/drivers` on the data volume, once per version; `/tmp/drivers` if that is not writable) and sets `PYTHONPATH`.
+[`install-driver.sh`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch/loader_db2/install-driver.sh), sourced at the start of `loader.sh`, installs `ibm_db` (`IBM_DB_VERSION`, default 3.2.6, with IBM's Data Server Driver for ODBC and CLI) from PyPI into `DB2_DRIVER_CACHE` (default `/bexhoma-data/drivers` on the data volume, once per version; `/tmp/drivers` if that is not writable) and sets `PYTHONPATH`.
 Several pods starting at the same time install into their own folders, the first one is kept. A pod that cannot install the driver exits with 1.
 IBM allows passing on the driver only together with an end-user license that protects IBM as much as IBM's own, which the public images cannot give.

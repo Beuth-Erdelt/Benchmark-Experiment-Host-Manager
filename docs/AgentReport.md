@@ -51,7 +51,9 @@ In order:
 
 - `workflow.md`: planned against actual jobs and pods per phase.
 - `loading.md`: loading times and throughput per run.
-- `benchmarking.md`: Per Connection and Per Phase results, plus for TPC-H:
+- `benchmarking.md`: Phase Factors (one row per phase with the setup that
+  differs between phases: CPU and memory, benchmarker pods, DBMS settings),
+  Per Connection and Per Phase results, plus for TPC-H:
   - a note under every pooled table saying which queries it leaves out. The
     pooled totals count only queries that succeeded in every connection of
     the experiment, so one failure anywhere removes a query from every row;

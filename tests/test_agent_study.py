@@ -143,6 +143,39 @@ class StudyTest(unittest.TestCase):
         self.assertIn("No `agent_summary.yml`", answer[second:])
         self.assertTrue(answer.endswith("## Answer\n\nMODEL ANSWER\n"))
 
+    def test_the_answer_lists_each_claim_with_the_values_it_rests_on(self) -> None:
+        """Claims render as a table; a summary before 1.2.0 renders none (#1109)."""
+        observation = {
+            "id": "o1", "experiment": "101", "metric": "Geo Times [s]",
+            "condition": {"host_limits_cpu": "4"}, "row": {"phase": "pgduckdb-1-1-4"},
+            "value": 27.16, "unit": "s", "source": "report/benchmarking.md#Per Phase",
+        }
+        claims = [
+            {"id": "c1", "question": "q", "kind": "value", "stance": "supports",
+             "statement": "PgDuckDB | fast", "metrics": ["Geo Times [s]"],
+             "derived_from": ["o1"]},
+            {"id": "c2", "question": "q", "kind": "trend", "stance": "neutral",
+             "statement": "scales", "factor": "cpu", "shape": "rises_throughout",
+             "metrics": ["Throughput@Size"], "derived_from": [],
+             "assessor": [{"factor": "cpu", "context": {}, "metric": "Throughput@Size",
+                           "shape": "rises_throughout"}]},
+        ]
+        self._result("101", _summary("101", version="1.2.0", observations=[observation],
+                                     claims=claims))
+        self._result("102", _summary("102"))
+        record = study.create(self.directory, "m")
+        study.add_experiment(record, "101", "initial", None, 10)
+        study.add_experiment(record, "102", "follow_up", "101", 10)
+
+        answer = study.render_answer(self.directory, record, self.results, "A")
+
+        self.assertIn("| claim | kind | stance | statement | rests on |", answer)
+        self.assertIn("| c1 | value | supports | PgDuckDB \\| fast | "
+                      "o1: Geo Times [s] = 27.16 s (pgduckdb-1-1-4) |", answer)
+        self.assertIn("| c2 | trend | neutral | scales | "
+                      "assessor: cpu, Throughput@Size: rises_throughout |", answer)
+        self.assertEqual(answer.count("| claim | kind |"), 1)
+
     def test_the_answer_lists_each_experiment_s_differing_settings(self) -> None:
         directory = self._result("101", _summary("101"))
         (directory / "experiment.yml").write_text(
@@ -206,6 +239,20 @@ class StudyTest(unittest.TestCase):
         self.assertEqual(exit_code, 0)
         self.assertEqual(output.getvalue().splitlines(), [
             "20261211T101500123456\tqwen@1\tsf 10\trunning\t1 experiment(s)\tbaseline no"])
+
+    def test_list_finds_a_study_by_the_model_that_interpreted_it(self) -> None:
+        record = study.create(self.directory, "qwen@1")
+        study.add_experiment(record, "101", "initial", None, 10)
+        study.set_interpreted_by(record, "101", "glm@7")
+        study.set_interpreted_by(record, "999", "never@0")  # not listed: ignored
+        study.save(self.directory, record)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            study.main(["list", "--trajectories", str(self.root / "agent"), "--model", "glm"])
+        self.assertEqual(len(output.getvalue().splitlines()), 1)
+        self.assertEqual(len(record["experiments"]), 1)
+        answer = study.render_answer(self.directory, record, self.results, "A\n")
+        self.assertIn("- Interpreted by: glm@7", answer)
 
 
 class DesignOutcomeTest(unittest.TestCase):
@@ -324,24 +371,125 @@ class RecordInterpretationTest(unittest.TestCase):
                 agent_module._record_interpretation(
                     record, self.directory, self.result, _CPU_SWEEP,
                     {"code": "102", "submitted_spec": str(self.spec),
-                     "followup_decision": {"independent_repeat": repeat}})
-                self.assertEqual(study.load(self.directory)["experiments"], [
+                     "followup_decision": {"independent_repeat": repeat}}, "other@2")
+                saved = study.load(self.directory)
+                # The study keeps its design model; the interpretation's is per experiment.
+                self.assertEqual(saved["model"], "m")
+                self.assertEqual(saved["experiments"], [
                     {"code": "101", "role": "initial", "follow_up_of": None,
-                     "scaling_factor": 10, "standing": "sound"},
+                     "scaling_factor": 10, "interpreted_by": "other@2", "standing": "sound"},
                     {"code": "102", "role": role, "follow_up_of": "101", "scaling_factor": 30},
                 ])
 
     def test_a_rerun_after_a_failed_interpretation_resumes_the_study(self) -> None:
-        record = study.create(self.directory, "m")
+        for status, failure in (("failed", "interpretation of 101: no record"),
+                                ("followup_failed", None), ("no_closing_answer", None)):
+            with self.subTest(status):
+                record = study.create(self.directory, "m")
+                study.add_experiment(record, "101", "initial", None, 10)
+                study.finish(record, status, failure=failure)
+                agent_module._record_interpretation(
+                    record, self.directory, self.result, _CPU_SWEEP,
+                    {"code": "102", "submitted_spec": str(self.spec),
+                     "followup_decision": {}}, "m")
+                saved = study.load(self.directory)
+                self.assertEqual(saved["status"], "running")
+                self.assertNotIn("failure", saved)
+                self.assertNotIn("finished", saved)
+
+    def test_a_followup_that_never_validated_closes_the_study(self) -> None:
+        """The verdict is recorded and nothing is left to run; nine dry-run
+        copies on 2026-12-17 were left "running" without an answer.md."""
+        investigation = self.root / "investigations" / "20261214T084801587205"
+        investigation.mkdir(parents=True)
+        (investigation / "trajectory.jsonl").write_text("")
+        record = study.create(investigation, "m")
         study.add_experiment(record, "101", "initial", None, 10)
-        study.finish(record, "failed", failure="interpretation of 101: no record")
-        agent_module._record_interpretation(
-            record, self.directory, self.result, _CPU_SWEEP,
-            {"code": "102", "submitted_spec": str(self.spec), "followup_decision": {}})
-        saved = study.load(self.directory)
-        self.assertEqual(saved["status"], "running")
-        self.assertNotIn("failure", saved)
-        self.assertNotIn("finished", saved)
+        study.save(investigation, record)
+        report = self.result / "report" / "index.md"
+        outcome = {
+            "summary": "pg_duckdb is faster.\n\nA follow-up was selected but was not "
+                       "submitted: sweep more cores.",
+            "turns": 40, "code": None, "validated_path": None, "phase_complete": False,
+            "hypothesis_verdict": {"status": "refuted", "conclusion": "faster"},
+            "followup_decision": {"action": "followup", "rationale": "sweep more cores"},
+        }
+        argv = ["agent", "--model", "fake", "--root", str(self.root),
+                "--results", str(self.root / "results"), "--phase", "interpret",
+                "--run", str(investigation), "--environment", "", "--method", "",
+                "--dry-run"]
+        with (
+            mock.patch("sys.argv", argv),
+            mock.patch("agent.harness.agent.model_client.ChatModel"),
+            mock.patch("agent.harness.agent._interpret_inputs",
+                       return_value=("question", _CPU_SWEEP, report, 2)),
+            mock.patch("agent.harness.agent.run_interpret", return_value=outcome),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            agent_main()
+
+        saved = study.load(investigation)
+        self.assertEqual(saved["status"], "followup_failed")
+        self.assertEqual(saved["answer"], "answer.md")
+        answer = (investigation / "answer.md").read_text(encoding="utf-8")
+        self.assertIn("## Follow-up not validated", answer)
+        self.assertIn("A follow-up was selected but was not submitted", answer)
+
+    def test_a_verdict_without_a_closing_answer_closes_the_study(self) -> None:
+        """The phase stays incomplete (exit code 1), but nothing is left to run;
+        four dry-run copies on 2026-12-17 were left "running" this way."""
+        investigation = self.root / "investigations" / "20261214T084801587206"
+        investigation.mkdir(parents=True)
+        (investigation / "trajectory.jsonl").write_text("")
+        record = study.create(investigation, "m")
+        study.add_experiment(record, "101", "initial", None, 10)
+        study.save(investigation, record)
+        report = self.result / "report" / "index.md"
+        outcome = {
+            "summary": "", "turns": 14, "code": None, "validated_path": None,
+            "phase_complete": False, "closing_answer_missing": True,
+            "hypothesis_verdict": {"status": "supported", "conclusion": "faster"},
+            "followup_decision": {"action": "finish", "rationale": "answered"},
+        }
+        argv = ["agent", "--model", "fake", "--root", str(self.root),
+                "--results", str(self.root / "results"), "--phase", "interpret",
+                "--run", str(investigation), "--environment", "", "--method", "",
+                "--dry-run"]
+        with (
+            mock.patch("sys.argv", argv),
+            mock.patch("agent.harness.agent.model_client.ChatModel"),
+            mock.patch("agent.harness.agent._interpret_inputs",
+                       return_value=("question", _CPU_SWEEP, report, 2)),
+            mock.patch("agent.harness.agent.run_interpret", return_value=outcome),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            self.assertEqual(agent_main(), 1)
+
+        saved = study.load(investigation)
+        self.assertEqual(saved["status"], "no_closing_answer")
+        self.assertEqual(saved["answer"], "answer.md")
+        answer = (investigation / "answer.md").read_text(encoding="utf-8")
+        self.assertIn("## No closing answer", answer)
+        self.assertIn("Verdict: supported", answer)
+
+    def test_a_submitted_followup_without_a_closing_answer_keeps_the_study_running(self) -> None:
+        """The follow-up is running, and its interpretation continues the study."""
+        outcome = {"closing_answer_missing": True, "phase_complete": False,
+                   "hypothesis_verdict": {"status": "refuted"}}
+        self.assertTrue(agent_module._closing_answer_missing(outcome))
+        self.assertFalse(agent_module._closing_answer_missing({**outcome, "code": "102"}))
+        self.assertFalse(agent_module._closing_answer_missing(
+            {**outcome, "closing_answer_missing": False}))
+
+    def test_a_validated_followup_the_cluster_refused_keeps_the_study_running(self) -> None:
+        """Submitting it again can still succeed, so the lifecycle retries it."""
+        self.assertFalse(agent_module._followup_not_validated({
+            "phase_complete": False, "validated_path": "inbox/next.yml", "code": None,
+            "hypothesis_verdict": {"status": "refuted"},
+            "followup_decision": {"action": "followup"},
+        }))
 
     def test_an_interpretation_without_a_record_fails_the_study(self) -> None:
         """Without a record there is no answer and no follow-up; "running" would
@@ -450,6 +598,19 @@ class StudySummaryCopyTest(unittest.TestCase):
             yaml.safe_dump(_summary("101", failed=2)))
         self.assertEqual(study.derive_standing(self.results / "101", own),
                          ("sound", None))
+
+    def test_a_finish_without_unresolved_question_writes_it_empty(self) -> None:
+        path, summary = agent_module._write_agent_summary(
+            report_path=str(self.results / "101" / "report" / "index.md"),
+            specification=None,
+            hypothesis_verdict={"status": "supported", "conclusion": "faster",
+                                "evidence_paths": []},
+            validity={"failed_checks": 0, "scope": ""},
+            follow_up={"action": "finish", "rationale": "answered"},
+            root=self.root, study_directory=self.study, beside_result=False)
+
+        self.assertEqual(summary["unresolved_question"], "")
+        self.assertEqual(yaml.safe_load(path.read_text())["unresolved_question"], "")
 
     def test_without_its_own_copy_the_summary_beside_the_result_is_read(self) -> None:
         self.assertEqual(study.summary_file(self.study, self.results, "101"),

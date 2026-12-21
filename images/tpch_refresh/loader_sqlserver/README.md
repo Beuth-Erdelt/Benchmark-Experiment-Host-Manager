@@ -9,7 +9,7 @@ See [images/tpch_refresh/README.md](https://github.com/Beuth-Erdelt/Benchmark-Ex
 
 ## Environment variables
 
-As the [PostgreSQL refresh loader](../loader_postgresql/README.md#environment-variables), with these defaults:
+As the [PostgreSQL refresh loader](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch_refresh/loader_postgresql/README.md#environment-variables), with these defaults:
 
 | Variable | Default | Description |
 |---|---|---|
@@ -23,11 +23,11 @@ As the [PostgreSQL refresh loader](../loader_postgresql/README.md#environment-va
 | `MSSQL_TOOLS_CACHE` | `/bexhoma-data/drivers` | Cache of the downloaded packages on the data volume (`/tmp/drivers` if not writable) |
 
 The image contains no Microsoft software: the licence terms of `msodbcsql18` and `mssql-tools18` do not allow publishing them in an image.
-[`install-tools.sh`](install-tools.sh) (a copy of `images/tpch/loader_sqlserver/install-tools.sh`), sourced at the start of `loader.sh`, downloads both packages from `packages.microsoft.com` into the cache, once per version, and installs them with `ACCEPT_EULA=Y`.
+[`install-tools.sh`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch_refresh/loader_sqlserver/install-tools.sh) (a copy of `images/tpch/loader_sqlserver/install-tools.sh`), sourced at the start of `loader.sh`, downloads both packages from `packages.microsoft.com` into the cache, once per version, and installs them with `ACCEPT_EULA=Y`.
 
 ## Execution flow
 
-Steps 1-4 (set range, data folder, job and round counters) are those of the [PostgreSQL refresh loader](../loader_postgresql/README.md#execution-flow).
+Steps 1-4 (set range, data folder, job and round counters) are those of the [PostgreSQL refresh loader](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch_refresh/loader_postgresql/README.md#execution-flow).
 For each set K:
 
 * **RF1**: `bcp <schema>.orders|lineitem in <file>.tbl.u<K> -u -c -t '|' -r 0x0a -m 1`, one transaction per file; the reported `<n> rows copied` must equal the lines of the file.

@@ -47,7 +47,7 @@ EXPERIMENT_MODES = ['stop', 'status', 'dashboard', 'messagequeue', 'localdashboa
 #: ``bexhoma agent <name>`` -> the module run as ``python -m <module>`` and the
 #: arguments prepended before the caller's own. ``design``/``interpret``/
 #: ``baseline`` are the three phases of the same agent CLI; ``validate``,
-#: ``lifecycle`` and ``study`` are its standalone tools.
+#: ``lifecycle``, ``study`` and ``compare`` are its standalone tools.
 AGENT_SUBCOMMANDS = {
     'design':    ('agent.harness.agent', ['--phase', 'design']),
     'interpret': ('agent.harness.agent', ['--phase', 'interpret']),
@@ -55,6 +55,7 @@ AGENT_SUBCOMMANDS = {
     'validate':  ('agent.harness.validate', []),
     'lifecycle': ('agent.lifecycle', []),
     'study':     ('agent.harness.study', []),
+    'compare':   ('agent.harness.compare', []),
 }
 
 
@@ -96,6 +97,7 @@ def _run_agent(args):
         print("Subcommands: " + ", ".join(AGENT_SUBCOMMANDS))
         print('Example: bexhoma agent design --task "is PgDuckDB faster on joins?"')
         print('Example: bexhoma agent lifecycle --task "..." --followups 1')
+        print('Example: bexhoma agent compare interpretation <cohort timestamp>')
         sys.exit(0)
 
     subcommand, forwarded = args[0], args[1:]

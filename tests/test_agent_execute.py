@@ -15,11 +15,16 @@ _SPEC = "mode: run\nworkload:\n  name: tpch\n  params: {scaling_factor: 10}\n"
 class _Workspace:
     """Records what :func:`execute.execute` asks of the real workspace."""
 
-    def __init__(self, inbox: Path, valid: bool = True, refuse: bool = False) -> None:
+    def __init__(self, inbox: Path, valid: bool = True, refuse: bool = False,
+                 status_dir: Path | None = None, code: str = "1797000001",
+                 results: Path | None = None) -> None:
         self.inbox = inbox
         self.run_directory: Path | None = None
         self.valid = valid
         self.refuse = refuse
+        self.status_dir = status_dir
+        self.code = code
+        self.results = results
         self.calls: list[tuple[str, str]] = []
 
     def write_file(self, path: str, text: str) -> dict[str, Any]:
@@ -38,10 +43,24 @@ class _Workspace:
         if self.refuse:
             raise tools.ToolError("submit refused: another experiment is running",
                                   "experiment_running")
-        spec = self.run_directory / "submitted-experiment.yml"
+        # Like the real submit: the archive goes to <phase>/<code>/, and the
+        # status file names the run's process and result folder.
+        archive = self.run_directory / self.code
+        archive.mkdir()
+        spec = archive / "submitted-experiment.yml"
         spec.write_text(_SPEC, encoding="utf-8")
-        return {"code": "1797000001", "state": "running", "log": "bexhoma.log",
+        if self.status_dir is not None:
+            _status(self.status_dir, self.code, "running", self.results)
+        return {"code": self.code, "state": "running", "log": str(archive / "bexhoma.log"),
                 "spec": str(spec)}
+
+
+def _status(status_dir: Path, code: str, state: str, results: Path | None,
+            pid: int = 0) -> None:
+    status_dir.mkdir(parents=True, exist_ok=True)
+    (status_dir / f"{code}.json").write_text(json.dumps({
+        "code": code, "state": state, "pid": pid,
+        "results": str(results / code) if results else None}), encoding="utf-8")
 
 
 def _events(investigation: Path) -> list[dict[str, Any]]:
@@ -97,6 +116,9 @@ class ExecuteTest(unittest.TestCase):
             execute.resolve_investigation(self.trajectories, "20261216T00302762")
         with self.assertRaisesRegex(execute.ExecuteError, "no investigation"):
             execute.resolve_investigation(self.trajectories, "2025")
+        # A path that is no investigation is not tried as a prefix.
+        with self.assertRaisesRegex(execute.ExecuteError, "no investigation"):
+            execute.resolve_investigation(self.trajectories, str(first) + "-gone")
 
     def test_a_dry_run_design_is_submitted_and_the_study_goes_on(self) -> None:
         investigation = self._dry_run_design()
@@ -163,6 +185,98 @@ class ExecuteTest(unittest.TestCase):
                                        (nothing, "has no phases")):
             with self.assertRaisesRegex(execute.ExecuteError, message):
                 execute.execute(investigation, _Workspace(self.inbox))
+
+    def test_a_phase_stopped_without_a_report_runs_again_and_is_superseded(self) -> None:
+        investigation = self._dry_run_design()
+        status_dir = self.trajectories / "status"
+        results = Path(self.temporary.name) / "results"
+        phase = investigation / "phases" / "01-design"
+
+        execute.execute(investigation, _Workspace(
+            self.inbox, status_dir=status_dir, code="1797000001", results=results))
+        # Still running: a second execution is refused.
+        with self.assertRaisesRegex(execute.ExecuteError, "1797000001 \\(running\\)"):
+            execute.execute(investigation, _Workspace(self.inbox, status_dir=status_dir))
+        # The benchmark started its result folder, then its process ended
+        # without a report: stopped.
+        (results / "1797000001").mkdir(parents=True)
+        _status(status_dir, "1797000001", "stopped", results)
+
+        workspace = _Workspace(self.inbox, status_dir=status_dir, code="1797000002",
+                               results=results)
+        execute.execute(investigation, workspace)
+
+        # Each submission keeps its own archive.
+        self.assertEqual(execute.phase_submissions(phase), ["1797000001", "1797000002"])
+        # The rerun is written under the name the design phase validated it as.
+        self.assertEqual(workspace.calls[0][1], "inbox/aggregation_01.yml")
+        experiments = study.load(investigation)["experiments"]
+        self.assertEqual([entry["code"] for entry in experiments],
+                         ["1797000001", "1797000002"])
+        self.assertEqual(experiments[0]["standing"], "stopped")
+        self.assertEqual(experiments[0]["superseded_by"], "1797000002")
+        self.assertEqual(experiments[1]["supersedes"], "1797000001")
+        self.assertNotIn("standing", experiments[1])
+        self.assertEqual(execute.latest_result_code(investigation), "1797000002")
+
+        record = study.load(investigation)
+        answer = study.render_answer(investigation, record, results, "answer")
+        self.assertIn("Stopped before it finished", answer)
+        # A stopped run names its result folder, never a report it does not have.
+        self.assertIn(f"- Result folder: {(results / '1797000001').as_posix()} (no report)",
+                      answer)
+        self.assertNotIn("1797000001/report/index.md", answer)
+        self.assertIn(f"- Report: {(results / '1797000002').as_posix()}/report/index.md",
+                      answer)
+        self.assertIn("Superseded by: 1797000002", answer)
+        self.assertIn("Supersedes: 1797000001", answer)
+
+    def test_a_finished_submission_is_never_run_again(self) -> None:
+        investigation = self._dry_run_design()
+        status_dir = self.trajectories / "status"
+        results = Path(self.temporary.name) / "results"
+        execute.execute(investigation, _Workspace(
+            self.inbox, status_dir=status_dir, results=results))
+        (results / "1797000001" / "report").mkdir(parents=True)
+        (results / "1797000001" / "report" / "index.md").write_text("# report\n")
+
+        with self.assertRaisesRegex(execute.ExecuteError, "1797000001 \\(finished\\)"):
+            execute.execute(investigation, _Workspace(self.inbox, status_dir=status_dir))
+        # Without the status files nothing can be judged, so nothing runs again.
+        with self.assertRaisesRegex(execute.ExecuteError, "state unknown"):
+            execute.latest_validated_phase(investigation)
+
+    def test_a_follow_up_run_again_keeps_its_parent_and_its_budget(self) -> None:
+        investigation = self._investigation("20261216T003028548618", [
+            {"type": "meta", "phase": "design"},
+            {"type": "outcome", "code": "1797000000", "followups_remaining": 2},
+            {"type": "meta", "phase": "interpret",
+             "report": "/results/1797000000/report/index.md"},
+            {"type": "outcome", "validated_path": "inbox/follow.yml", "code": None,
+             "followups_remaining": 2, "phase_complete": True,
+             "followup_decision": {"action": "followup", "independent_repeat": False}},
+        ], {"01-design": {"validated-experiment.yml": _SPEC},
+            "02-interpret": {"validated-experiment.yml": _SPEC}})
+        study.save(investigation, {"study_id": investigation.name, "status": "answered",
+                                   "experiments": [{"code": "1797000000",
+                                                    "role": "initial"}]})
+        status_dir = self.trajectories / "status"
+        results = Path(self.temporary.name) / "results"
+        execute.execute(investigation, _Workspace(
+            self.inbox, status_dir=status_dir, code="1797000001", results=results))
+        (results / "1797000001").mkdir(parents=True)
+        _status(status_dir, "1797000001", "stopped", results)
+
+        workspace = _Workspace(self.inbox, status_dir=status_dir, code="1797000002",
+                               results=results)
+        execute.execute(investigation, workspace)
+
+        self.assertEqual(workspace.calls[0][1], "inbox/follow.yml")
+        # The follow-up was spent once, by its first submission's design.
+        self.assertEqual(_events(investigation)[-1]["followups_remaining"], 1)
+        experiments = study.load(investigation)["experiments"]
+        self.assertEqual(experiments[-1]["follow_up_of"], "1797000000")
+        self.assertEqual(experiments[-1]["supersedes"], "1797000001")
 
     def test_a_design_that_no_longer_validates_is_not_submitted(self) -> None:
         investigation = self._dry_run_design()

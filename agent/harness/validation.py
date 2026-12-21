@@ -30,6 +30,7 @@ __all__ = [
     "active_queries",
     "count_runs",
     "describe_tuning_differences",
+    "knob_number",
     "resolved_configurations",
     "tuning_differences",
     "validate_spec",
@@ -1297,7 +1298,7 @@ def _evaluate_budget(formula: str, names: dict[str, float]) -> float:
     return _budget_value(tree.body, names)
 
 
-def _knob_number(value: Any, knob_type: str | None, memory_units: list[str]) -> float | None:
+def knob_number(value: Any, knob_type: str | None, memory_units: list[str]) -> float | None:
     """Turn a knob value into a number: bytes for a memory knob, else the value.
 
     :return: The number, or ``None`` when the value is not numeric.
@@ -1376,7 +1377,7 @@ def _memory_budgets(
                 for knob, meta in (definition.get("knobs") or {}).items():
                     meta = meta if isinstance(meta, dict) else {}
                     value = resolved.knobs[knob].value if knob in resolved.knobs else meta.get("default")
-                    if (number := _knob_number(value, meta.get("type"), units)) is not None:
+                    if (number := knob_number(value, meta.get("type"), units)) is not None:
                         names[knob] = number
                 for term, formula in (budget.get("terms") or {}).items():
                     names[term] = _evaluate_budget(str(formula), names)

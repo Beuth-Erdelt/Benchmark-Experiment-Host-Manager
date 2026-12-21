@@ -1,7 +1,7 @@
 # Loader for TPC-H data into Oracle Database
 
 Loads pre-generated TPC-H `.tbl` files into Oracle Database (Free) using SQL*Loader (`sqlldr` of the Oracle Instant Client tools).
-It is the [PostgreSQL loader](../loader_postgresql/README.md) with `sqlldr` instead of `psql \COPY`; the execution flow, the synchronisation and the multi-tenant remapping are the same.
+It is the [PostgreSQL loader](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch/loader_postgresql/README.md) with `sqlldr` instead of `psql \COPY`; the execution flow, the synchronisation and the multi-tenant remapping are the same.
 
 See [images/tpch/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch/README.md) for the shared TPC-H pipeline design.
 
@@ -11,7 +11,7 @@ See [images/tpch/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment
 sqlldr parfile=/tmp/sqlldr.par control=/tmp/<table>.ctl data=<file> errors=0 rows=50000 bindsize=20000000 readsize=20000000
 ```
 
-* one control file per table in [`ctl/`](ctl/), `BEXHOMA_TABLE` is replaced by `<schema>.<table>`; dates are read with `DATE "YYYY-MM-DD"`
+* one control file per table in [`ctl/`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/images/tpch/loader_oracle/ctl), `BEXHOMA_TABLE` is replaced by `<schema>.<table>`; dates are read with `DATE "YYYY-MM-DD"`
 * conventional path: several loader pods load into the same table at the same time (a direct path load locks the table), and the primary keys of `initschema-tpch.sql` are maintained row by row; one commit per 50000 rows
 * `errors=0`: the load stops at the first bad row
 * the generator strips the trailing `|` (`TRANSFORM_RAW_DATA=1`)
@@ -21,7 +21,7 @@ sqlldr parfile=/tmp/sqlldr.par control=/tmp/<table>.ctl data=<file> errors=0 row
 
 ## Environment variables
 
-As the [PostgreSQL loader](../loader_postgresql/README.md#environment-variables), with these defaults:
+As the [PostgreSQL loader](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch/loader_postgresql/README.md#environment-variables), with these defaults:
 
 * `BEXHOMA_PORT`: `1521`
 * `BEXHOMA_USER`: `bexhoma`

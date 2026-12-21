@@ -35,7 +35,8 @@ from agent.harness import validation
 from agent.harness import _runlock
 
 __all__ = [
-    "ToolError", "Workspace", "default_result_root", "without_submit",
+    "ToolError", "Workspace", "default_result_root", "derive_state",
+    "experiment_state", "without_submit", "TERMINAL_STATES",
     "DESIGN_TOOLS", "INTERPRET_TOOLS", "FOLLOWUP_AUTHOR_TOOLS",
     "NO_COMPARISON_TABLES",
 ]
@@ -76,6 +77,10 @@ _CODE_WAIT_SECONDS = 120
 _RUN_LOCK = ".bexhoma-agent.lock"
 #: Status-file states of an experiment that has not reached a terminal one.
 _UNFINISHED_STATES = ("reserved", "starting", "running")
+#: Terminal states: ``finished`` has a report; ``stopped`` started its result
+#: folder but its process ended without a report, whether stopped or crashed;
+#: ``failed`` ended before it created a result folder.
+TERMINAL_STATES = ("finished", "stopped", "failed")
 _SUBMITTED_SPEC = "submitted-experiment.yml"
 #: Archived beside the phase's own trajectory whenever validation fully
 #: passes, so a dry run still leaves the design behind even though it is
@@ -173,6 +178,9 @@ _PER_PHASE = "#### Per Phase"
 _PER_PHASE_COMPLETE = "#### Per Phase (Complete Phases Only)"
 _QUERY_COMPLETION = "#### Query Completion per Phase"
 _LATENCY_COMPLETE = "### Latency of Timer Execution [ms] (Complete Phases Only)"
+_PHASE_FACTORS = "#### Phase Factors"
+#: Columns of Phase Factors that name a phase's place, not its setup.
+_PHASE_PLACE = ("configuration", "experiment_run", "client")
 #: Complete repetitions every level of a sweep, and every system of a ranking,
 #: needs before the assessor builds a claim from complete phases only. Policy,
 #: chosen conservative: one surviving repetition cannot show its level's
@@ -250,6 +258,45 @@ def default_result_root(
     # two sides would otherwise disagree on a Windows-authored configuration.
     folder = Path(configured.replace("\\", "/").replace("C:", ""))
     return folder if folder.is_absolute() else (root / folder)
+
+
+def derive_state(entry: dict[str, Any]) -> str | None:
+    """Derive an experiment's state from its status entry and its result folder.
+
+    A report makes it ``finished``. A process that is gone without a report
+    makes it ``stopped`` once it had created its result folder, else
+    ``failed``. Otherwise the recorded state stands.
+
+    :param entry: A status file's content, with ``results`` and ``pid``.
+    :return: The state.
+    :rtype: str | None
+    """
+    state = entry.get("state")
+    results = entry.get("results")
+    result_directory = Path(str(results)) if results else None
+    if result_directory is not None and (result_directory / "report" / "index.md").is_file():
+        return "finished"
+    if state in TERMINAL_STATES:
+        return state
+    pid = entry.get("pid")
+    if isinstance(pid, int) and pid > 0 and not _runlock.pid_alive(pid):
+        return "stopped" if result_directory is not None and result_directory.is_dir() else "failed"
+    return state
+
+
+def experiment_state(status_dir: Path, code: str) -> str | None:
+    """Return the derived state of one submitted experiment.
+
+    :param status_dir: The folder of the status files.
+    :param code: The experiment code.
+    :return: The state, or ``None`` when the experiment has no status file.
+    :rtype: str | None
+    """
+    try:
+        entry = json.loads((Path(status_dir) / f"{code}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return derive_state(entry) if isinstance(entry, dict) else None
 
 
 class Workspace:
@@ -918,10 +965,18 @@ class Workspace:
             raise ToolError(f"submit refused: {error}", "submit_refused") from error
 
         try:
-            submitted = (self.run_directory or self.inbox) / _SUBMITTED_SPEC
+            # Each submission of a phase keeps its own archive under its code:
+            # a phase executed again after a stopped run must not overwrite the
+            # specification, inputs and log the stopped run's status points to.
+            if self.run_directory is not None:
+                archive = self.run_directory / code
+                archive.mkdir(parents=True, exist_ok=True)
+            else:
+                archive = self.inbox
+            submitted = archive / _SUBMITTED_SPEC
             submitted.write_bytes(contents)
             provenance = self._stage_provenance(submitted)
-            log_path = (self.run_directory or self.root) / "bexhoma.log"
+            log_path = (archive if self.run_directory is not None else self.root) / "bexhoma.log"
             with log_path.open("w", encoding="utf-8") as log:
                 process = subprocess.Popen(
                     [sys.executable, "-m", "agent.harness.submit", str(submitted),
@@ -1060,8 +1115,9 @@ class Workspace:
         return "timeout"
 
     def _stage_provenance(self, submitted: Path) -> dict[str, str]:
-        """Snapshot the exact inputs before the detached process starts."""
-        staging_directory = self.run_directory or self.inbox
+        """Snapshot the exact inputs, beside the submitted specification, before
+        the detached process starts."""
+        staging_directory = submitted.parent
         sources = {
             "experiment.yml": submitted,
             "contract_catalog.yml": Path(self.catalog_path),
@@ -1148,10 +1204,7 @@ class Workspace:
             if result_directory.is_dir() and isinstance(provenance, dict):
                 self._archive_provenance(str(entry["code"]), provenance)
             report = result_directory / "report" / "index.md"
-            if report.is_file():
-                entry["state"] = "finished"
-            elif entry.get("pid") and not _runlock.pid_alive(entry["pid"]):
-                entry["state"] = "failed"
+            entry["state"] = derive_state(entry)
             if entry.get("state") != stored_state:
                 # Persist the derived terminal state. The harness does not need
                 # a separate watcher, and status files stop misleading humans
@@ -1659,8 +1712,14 @@ def _query_evidence(text: str) -> dict[str, Any]:
                 "min_ms": round(min(means), 2), "max_ms": round(max(means), 2),
                 "repetitions": len(means),
             }
+    # What a configuration was (its resources, its settings) comes with its
+    # numbers, so it is never decoded from the phase name.
+    setup = _context_factors(_phase_factors(text), phases)
     evidence["latency_by_context"] = [
-        {"configuration": configuration, "concurrency": concurrency, "queries": queries}
+        {"configuration": configuration, "concurrency": concurrency,
+         **({"factors": setup[(configuration, concurrency)]}
+            if setup.get((configuration, concurrency)) else {}),
+         "queries": queries}
         for (configuration, concurrency), queries in sorted(contexts.items())
     ]
     evidence["reason"] = (
@@ -1671,6 +1730,52 @@ def _query_evidence(text: str) -> dict[str, Any]:
     if complete_only:
         _scope_to_complete_phases(evidence, phases, matrix)
     return evidence
+
+
+def _phase_factors(text: str) -> dict[str, dict[str, str]]:
+    """Read each phase's setup from the report's Phase Factors table.
+
+    :param text: The report's ``benchmarking.md`` page.
+    :return: Phase to the factors set for it, without the columns that only
+        place it (configuration, repetition, round); empty for a report
+        without the table.
+    :rtype: dict[str, dict[str, str]]
+    """
+    table = _markdown_table(text, _PHASE_FACTORS)
+    if table is None or not table[0] or table[0][0] != "phase":
+        return {}
+    headers, rows = table
+    return {
+        _plain_markdown_cell(row[0]): {
+            header: cell for header, cell in zip(headers[1:], row[1:])
+            if header not in _PHASE_PLACE and cell
+        }
+        for row in rows
+    }
+
+
+def _context_factors(
+    factors: dict[str, dict[str, str]], phases: dict[str, tuple[str, int]],
+) -> dict[tuple[str, int], dict[str, str]]:
+    """Return the factors every phase of a configuration and concurrency shares.
+
+    :param factors: Output of :func:`_phase_factors`.
+    :param phases: Phase to ``(configuration, pods)``.
+    :return: ``(configuration, pods)`` to the factors with one value across its phases.
+    :rtype: dict[tuple[str, int], dict[str, str]]
+    """
+    grouped: dict[tuple[str, int], list[dict[str, str]]] = {}
+    for phase, context in phases.items():
+        if phase in factors:
+            grouped.setdefault(context, []).append(factors[phase])
+    shared = {}
+    for context, members in grouped.items():
+        # pods is the context's concurrency, already named beside it
+        shared[context] = {
+            column: value for column, value in members[0].items()
+            if column != "pods" and all(member.get(column) == value for member in members[1:])
+        }
+    return shared
 
 
 def _phase_pods(text: str, heading: str) -> dict[str, tuple[str, int]] | None:
@@ -1754,6 +1859,11 @@ def _numeric_quantity(value: Any, factor: str) -> float | None:
     if match is None:
         return None
     number = float(match.group(1))
+    # Kubernetes' decimal suffixes are case-sensitive (M is mega, m milli), so
+    # they are matched before the binary ones are compared ignoring case.
+    decimal = {"k": 1e3, "M": 1e6, "G": 1e9, "T": 1e12}.get(match.group(2))
+    if factor == "memory" and decimal is not None:
+        return number * decimal / (1024 ** 3)
     suffix = match.group(2).casefold()
     if factor == "cpu":
         return number / 1000 if suffix == "m" else number if not suffix else None
@@ -2944,6 +3054,115 @@ _RECORD_INTERPRETATION = {
                     },
                     "minItems": 1,
                 },
+                "observations": {
+                    "type": "array",
+                    "description": (
+                        "The report values your verdict and questions rest on, one "
+                        "cell each, as the report shows it: source is <file>#<heading> "
+                        "of the table, metric its column, condition the columns and "
+                        "values that pick exactly one row. A table with a phase column "
+                        "also takes the factors the claims name and the Phase Factors "
+                        "columns of its page, so pick rows by the factor varied, e.g. "
+                        "{system: PgDuckDB, cpu: 4, concurrency: 2}. Where a phase "
+                        "is repeated, add experiment_run for one run, or leave it out "
+                        "and quote the mean over all runs. The harness "
+                        "checks every value against the report. Empty only when the "
+                        "verdict is invalid; at most 24."
+                    ),
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string", "description": "o1, o2, ..."},
+                            "metric": {"type": "string"},
+                            "condition": {
+                                "type": "object",
+                                "description": "column or factor name to one value",
+                            },
+                            "value": {"type": "number"},
+                            "source": {
+                                "type": "string",
+                                "description": "e.g. report/benchmarking.md#Per Phase",
+                            },
+                        },
+                        "required": ["id", "metric", "condition", "value", "source"],
+                    },
+                    "maxItems": 24,
+                },
+                "claims": {
+                    "type": "array",
+                    "description": (
+                        "The claims your verdict rests on, each a short statement "
+                        "about one question: kind value (one observation), comparison "
+                        "(levels of system or storage_class ranked), trend (concurrency, "
+                        "cpu or memory swept), interaction (how the difference between "
+                        "the levels of one factor changes along another) or check (a "
+                        "validity finding); stance toward the hypothesis; "
+                        "derived_from the observation ids (o1, ...) and assessor "
+                        "claim ids (a1, ...) it rests on. A claim resting on an "
+                        "assessor claim keeps its ranking or shape; to disagree, "
+                        "rest it on observations and file a dispute. Empty only "
+                        "when the verdict is invalid; at most 12."
+                    ),
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string", "description": "c1, c2, ..."},
+                            "question": {
+                                "type": "integer", "minimum": 0,
+                                "description": "index into questions",
+                            },
+                            "kind": {
+                                "type": "string",
+                                "enum": ["value", "comparison", "trend", "interaction",
+                                         "check"],
+                            },
+                            "stance": {
+                                "type": "string",
+                                "enum": ["supports", "refutes", "neutral"],
+                            },
+                            "statement": {"type": "string"},
+                            "derived_from": {"type": "array", "items": {"type": "string"}},
+                            "factor": {
+                                "type": "string",
+                                "description": "comparison, trend and interaction: the "
+                                               "factor, one of discriminates",
+                            },
+                            "by": {
+                                "type": "string",
+                                "description": "interaction: the ordered factor along "
+                                               "which the difference changes",
+                            },
+                            "change": {
+                                "type": "string",
+                                "enum": ["widens", "narrows", "reverses", "constant",
+                                         "non_monotone"],
+                                "description": "interaction: how the difference "
+                                               "between the factor's levels moves along by",
+                            },
+                            "measure": {
+                                "type": "string",
+                                "enum": ["absolute", "relative"],
+                                "description": "interaction: whether change is about "
+                                               "the difference (absolute) or the ratio "
+                                               "(relative) between the levels",
+                            },
+                            "ranking": {
+                                "type": "array", "items": {"type": "string"},
+                                "description": "comparison: the levels, best first",
+                            },
+                            "shape": {
+                                "type": "string",
+                                "enum": sorted(_SHAPE_VALUES),
+                                "description": "trend: the shape of the sweep",
+                            },
+                        },
+                        "required": [
+                            "id", "question", "kind", "stance", "statement",
+                            "derived_from",
+                        ],
+                    },
+                    "maxItems": 12,
+                },
                 "validity": {
                     "type": "object",
                     "properties": {
@@ -3015,7 +3234,8 @@ _RECORD_INTERPRETATION = {
                 },
             },
             "required": [
-                "hypothesis_verdict", "validity", "questions", "follow_up",
+                "hypothesis_verdict", "validity", "questions", "observations",
+                "claims", "follow_up",
             ],
         },
     },

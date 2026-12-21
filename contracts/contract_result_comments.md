@@ -92,6 +92,83 @@ between releases.
 Minor bump: the answer shape and the optional summary fields change; the result
 folder gains only the two optional handbook files.
 
+## `structure.phase_factors`: what a phase was, on its row (2026-12-17, 1.20.0)
+
+A phase is named by position (`<configuration>-<experiment_run>-<client>`). What
+it was - its cores, its number of benchmarker pods, its DBMS settings - was
+spread over `connections.md`: the configuration's section held the resources,
+each connection's entry held `pods`. Interpreting three investigations 40 times
+each with four models showed that reading the phase name was where many wrong
+conclusions came from; one copy read `pgduckdb-1-2-4` (4 cores, repetition 2) as
+16 cores and invented a reversal.
+
+`benchmarking.md` now starts with Phase Factors: one row per phase with only the
+setup that differs between phases (issue #1105). It is built generically from
+the connection metadata (`bexhoma.collectors.base.get_phase_factors()`), so it
+covers every benchmark and every factor a run varies, not a fixed list.
+
+Minor bump: a new section; nothing is removed or renamed.
+
+## `agent_summary_contract.observations` and `.claims`: quoted values as checked cells, and what rests on them (2026-12-17, 1.20.0, summary 1.2.0)
+
+Several interpretations of one result folder (other models, other prompts,
+replicas of a study) could be compared by their verdicts, but not by the values
+behind them: those were in prose, and `evidence_paths` named whole pages
+(issue #1109).
+
+An observation is one table cell, named as a reader would find it: page and
+heading (`source`), column (`metric`), row (`condition`). The harness looks the
+cell up and refuses a value the report does not show, so every observation in a
+summary is one a reader finds in the report, and a hallucinated number costs a
+refused record instead of reaching the answer. Where a table has a `phase`
+column, the Phase Factors columns of its page and the factors themselves
+(`cpu`, `system`, the names the claims use) can pick the row, so a row is named
+by the factor varied, not by a phase name to decode. Factor names came in after
+the first two-model run: one model named every row that way and lost all its
+observations to the refusal. A computed mean is
+not an observation; its inputs are. The model names neither the experiment nor
+the unit: the harness reads them off the folder and the column name.
+
+Two interpretations may pick the same row by different columns (a test run
+with two copies did: one by configuration and Phase Factors, one by the `DBMS`
+column). The harness therefore names the row it matched itself, `row`: `phase`
+where the table has it, else the first column that tells the rows apart.
+`(experiment, source, row, metric)` is the key on which observations of
+several interpretations line up. Judgements built on them (claims) follow separately.
+
+Claims are the statements the verdict rests on: a value (one observation), a
+comparison (the levels of an unordered factor ranked), a trend (an ordered
+factor's sweep and its shape), an interaction (how the difference between the
+levels of one factor changes along an ordered second one) or a check, each with
+its stance toward the hypothesis and what it rests on (`derived_from`): observations, or claims of
+the harness's comparison assessment, which the harness now numbers `a1`, `a2`,
+... for the purpose. A claim resting on an assessor claim must keep its ranking
+or shape; a model that disagrees rests its claim on observations and files a
+dispute, so a disagreement is visible instead of a silent restatement. A
+`supported` or `refuted` verdict needs a claim of that stance. A first test run
+used the kinds loosely (a comparison over cores, a value resting on six
+observations) and had no kind for the interaction its hypothesis was about, so
+the kinds follow the assessor's split of factors into unordered and ordered,
+a value is one observation, and interaction is a kind of its own.
+A second test run showed three gaps, now closed. An interaction says whether
+it means the difference or the ratio (`measure`): two copies read "PgDuckDB's
+lead narrows" (ratio) and "widens" (difference) off the same cells, both
+right. Every observation of this result carries the factor levels of its phase
+(`setup`), decoded as the assessor decodes them, and a claim whose
+observations do not have the shape its kind needs is refused, e.g. a trend
+over cores resting on both systems, which is an interaction. A table with one
+column per connection (the latency table) holds one metric, its heading; the
+connection becomes part of the row, so the quoted column no longer poses as a
+metric. A comparison's ranking is filed with the level names of `experiment.yml`, so
+`pg_duckdb` and `PgDuckDB` rank the same system. `bexhoma agent compare interpretation`
+puts several studies' summaries side by side on these keys and writes them as
+CSV. Interpretations line up on `(kind, factor, by, metrics)`, and their stance, ranking and shape show
+where they differ. `answer.md` lists each experiment's claims with the checked
+values they rest on.
+
+The summary goes to 1.2.0: two optional fields. The result folder is unchanged,
+so the result contract keeps its version.
+
 ## See also
 
 - `docs/Agent.md` — the end-to-end agent loop this file is the

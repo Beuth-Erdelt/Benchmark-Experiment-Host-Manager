@@ -3,6 +3,8 @@
 Options, model servers, deployment, and internals of the agent in `agent/`.
 For a first run, start at [Agent](Agent.md). The design rationale is in
 `agent/ARCHITECTURE.md`.
+What the harness checks, when it refuses and what it records is explained
+without code in [What the harness checks](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/agent/HARNESS-CHECKS.md).
 
 ## Commands
 
@@ -13,10 +15,14 @@ For a first run, start at [Agent](Agent.md). The design rationale is in
 | `bexhoma agent interpret` | one interpretation phase |
 | `bexhoma agent baseline` | the bare model's answer, without catalog, handbook or tools |
 | `bexhoma agent validate` | validate a hand-written `experiment.yml`; no model, no cluster |
+| `bexhoma agent study list` | one line per study |
+| `bexhoma agent compare design` | the designs of several studies side by side, setting by setting |
+| `bexhoma agent compare interpretation` | several interpretations of the same results side by side |
 
 `bexhoma agent <x>` forwards its arguments unchanged to `python -m
 agent.lifecycle` (lifecycle) or `python -m agent.harness.agent --phase <x>`
-(design, interpret, baseline) or `python -m agent.harness.validate`.
+(design, interpret, baseline) or `python -m agent.harness.<x>` (validate, study,
+compare).
 
 ## Configuration
 
@@ -98,6 +104,127 @@ bexhoma agent study list [--trajectories DIR] [--model TEXT] [--status STATUS]
 
 One line per study under `<resultfolder>/agent/`: ID, model, scale factors,
 status, number of experiments, and whether a baseline exists.
+
+### `agent.harness.compare`
+
+```sh
+bexhoma agent compare design         ID|PATH [...] [options]
+bexhoma agent compare interpretation ID|PATH [...] [--trajectories DIR] [--experiment CODE] [--csv DIR]
+```
+
+Both name studies the way `lifecycle --execute` does: by path, by folder name
+under `--trajectories` (default `<resultfolder>/agent` from `cluster.config`),
+or by a prefix of that name no other study has. A cohort names all of its
+studies: its folder `<trajectories>/cohorts/<timestamp>`, the path to it, or
+the timestamp alone; the cohort's logs say which investigation each lifecycle
+ran. A cohort is looked for before a prefix, as the timestamp of a cohort of
+replicas is also a prefix of their names. Wildcards are expanded by the command
+and match studies only. Each study is compared once, in the order named. Exit
+code 0 when something was compared, 1 when there was nothing to compare, 2 when
+a name matches no study, or a rule file or the catalog cannot be read.
+
+#### `compare design`
+
+```sh
+bexhoma agent compare design ID|PATH [...] [--trajectories DIR]
+    [--phase initial|latest|all] [--keep-copies] [-d|--diff-only] [-w|--width N]
+    [--raw] [--catalog FILE] [--no-stats] [--outlier-share F]
+    [--groups FILE|NAME | --no-groups] [-o|--output FILE] [--csv DIR]
+```
+
+Puts the validated designs side by side, one row per setting (a flattened YAML
+key path) and one column per design; it also takes experiment YAML files.
+`--phase` picks the designs of each study: `initial` (default) the first
+phase's, `latest` the last phase that validated one (a follow-up when an
+interpretation authored one), `all` every one, labelled `<study>/<NN-phase>`
+after the first. Of studies copied from one another (`copy_of` in `study.yml`,
+as `lifecycle --interpret --replicas N` makes them) only the first named is
+compared; `--keep-copies` compares all. When the studies ask different
+questions (`task.txt`), the output says which column asks which.
+
+The output has a **Runs** table (per design the model, the turns of its phase,
+the `validate` calls and the checks that refused them, read from the
+trajectory), the **Settings** matrix and the **Statistics** (per setting the
+majority value, the other values, the outliers that at most `--outlier-share`
+of the designs have, and how often each list item occurs; per model too when
+there are several). Whether a row differs is decided on the values as the
+catalog reads them (`--raw` compares them as written): an unset field counts as
+its default, quantities by amount, lists of fixed values as sets. Each system's
+knobs appear as Bexhoma resolves them (profile, `derive:`, `override:`) with
+their source, and a setting every system has alike is shown once as
+`systems[*]`.
+
+A **Groups** section sorts each design into the first group of a rule file
+whose conditions it meets and says what outcome to expect from it, e.g.
+"PostgreSQL without ANALYZE: confounded baseline". What a design means depends
+on the question, so rules belong to one question: a rule file may name it
+(`question:`, the text of the `task.txt` it was written for; whitespace does
+not count). Rule files live in `<trajectories>/groups/`, and the one written
+for the question every design asks is used without being named; none means
+no groups, several are refused. `--groups NAME` picks
+`<trajectories>/groups/NAME.yml` and `--groups FILE` any file; rules written
+for another question are used with a warning naming the designs that ask
+something else. `--no-groups` leaves the section out.
+`dev/agent/groups-pgduckdb-aggregation.yml` is an example. A condition names a `setting` as the matrix does (`systems[*]`
+matches every system) and one operator: `is`, `is_not`, `in`, `not_in`,
+`has_all`, `has_any`, `lacks_any`, `min_ge`, `min_lt`, `max_ge`, `max_lt`,
+`items_lt`, `items_ge` or `written_contains`. A group lists its conditions
+under `any:` or `all:`; one without conditions takes the rest.
+
+A **Medoid** section (with the statistics, from three designs on) names the
+most typical design: the one with the fewest differences to all the others,
+followed by the next ones. It is a design an agent wrote, not one assembled
+from the most common values, and it does not depend on how ties between common
+values are broken. A difference is a setting whose values differ, each
+counting 1, as the catalog reads them. Title and hypothesis are left out. A
+knob both designs get from `derive:` follows from their resources and is not
+counted again, while an `override:` counts. A resource's request and limit
+count as one setting. When several designs tie, all are named, with the
+settings they differ in. With more than one model, each model's own medoid is
+shown too. `--no-stats` leaves the section out.
+
+`--text FIELD` shows a field of every design in full, e.g. `--text hypothesis`,
+one section per field; the option can be repeated, and a field is a dotted
+path (`workload.name`). Within a section the most typical design comes first,
+by the same differences as the medoid; with several models the designs are
+grouped by model, and medoids are marked.
+
+`--csv` writes `designs.csv` (per design its study, phase, file, run, group,
+`distance_sum`, the sum of its differences to all other designs, and its title
+and hypothesis in full),
+`settings.csv` (the matrix, untruncated), `statistics.csv` (per setting and
+value its count, share, unset count, models and designs) and `distances.csv`
+(the differences between every pair of designs).
+
+#### `compare interpretation`
+
+Compares the interpretations of several studies, e.g. other models or the
+copies of `lifecycle --interpret --replicas N`, from each study's own
+`summaries/<code>.yml` (never the summary beside the result, which is whichever
+interpretation wrote last). Per experiment it prints the verdicts, the
+observations lined up on `(source, row, metric)` with the value each study
+quoted, and the claims lined up on `(kind, factor, by, metrics)` with each
+study's stance and finding (ranking, shape, or change and measure); a last
+column says whether the studies that have an entry agree.
+
+Each verdict is also checked against the study's own claims. The claims are
+grouped by the question they answer, and each question takes one stance:
+`supports`, `refutes`, `mixed` (both) or `open` (only neutral). `check` claims
+are about validity and take no part. Read as a conjunction of the questions,
+one refuting question implies `refuted`, all supporting imply `supported`,
+anything else `inconclusive`. The column *against claims* says how the
+recorded verdict relates to that: `follows`, `stronger than claims` (supported
+or refuted where the claims leave it open), `weaker than claims` (inconclusive
+where the claims settle it), `contradicts`, or `no claims` (none recorded, for
+instance because the harness left them out after failed repairs). Each
+experiment lists the verdicts that do not follow, with every question's stance
+and claims. The questions come from the request, not from the hypothesis, so a
+mismatch is a reason to read the record, not proof of a wrong verdict.
+
+`--csv` also writes
+`verdicts.csv` (with the implied verdict and each question's stance),
+`observations.csv` (with each cell's factor levels) and
+`claims.csv`, one row per entry, for analysis elsewhere.
 
 ### `agent.harness.validate`
 
@@ -236,7 +363,7 @@ separated by commas and run in step on one model server, like replicas.
 bexhoma agent lifecycle --replicas 3 --allow-parallel-runs --dry-run --task "<question>"
 
 # compare the designs
-python scripts/compare-validated-experiments.py <trajectories>/cohorts/<timestamp> --diff-only
+bexhoma agent compare design <cohort timestamp> --diff-only
 
 # 2. run the benchmarks of some of them, without interpreting
 bexhoma agent lifecycle --execute <id1>,<id2> --allow-parallel-runs --no-interpret
@@ -248,9 +375,14 @@ bexhoma agent lifecycle --interpret <id1> --replicas 10
 `--execute` submits the validated design of each investigation's latest phase:
 its design, or the follow-up an interpretation authored. The design is validated
 again against the current catalog and `environment.yml` first, and an
-investigation whose latest phase already submitted, or validated nothing, is
-refused before anything starts. The benchmark's `bexhoma.log` and the archived
-specification and contracts go into that phase folder. Without
+investigation whose latest phase validated nothing, or whose design already ran
+or may still run, is refused before anything starts. The benchmark's
+`bexhoma.log` and the archived specification and contracts go into
+`phases/<n>-<phase>/<code>/`. A design whose earlier submissions all ended
+without a report (`stopped` or `failed` in `status/<code>.json`) is submitted
+again. `study.yml` keeps both experiments: the earlier one gets its standing
+`stopped` and `superseded_by: <code>`, the new one `supersedes: <code>`, and
+`answer.md` lists both. Without
 `--no-interpret`, the lifecycle then continues like `--resume`: it interprets
 the result and runs follow-ups within `--followups`. With `--no-interpret`, it
 stops once the report exists, and the model server is never started. Several
@@ -304,6 +436,8 @@ and `--enable-thinking` as before. Otherwise the defaults from `.env` apply.
 These are enforced by the harness itself. The contracts say what is legal and
 claimable; the handbook says what is sound; the rules below say what the
 harness lets the model do with them.
+For the same rules in plain terms, with what they mean for the quality of a
+result, see [What the harness checks](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/agent/HARNESS-CHECKS.md).
 
 **Design**
 
@@ -353,7 +487,8 @@ harness lets the model do with them.
 
 - Runs in a fresh context that must reread catalog, environment and handbook.
 - Receives the interpretation, the decision, and ancestors' `agent_summary.yml`
-  only, never their reports.
+  in its prompt, and may read the reports of the `follow_up_of` chain, the
+  just-interpreted result included; never trajectories.
 - `follow_up_of` must equal the parent's experiment code.
 - At least one execution-relevant field must change (everything except title,
   hypothesis, discriminates, follow_up_of). An approved independent repeat
@@ -417,7 +552,32 @@ harness lets the model do with them.
 - It writes `agent_summary.yml` into the result folder: code, parent,
   hypothesis, verdict, technical validity, unresolved question, any
   qualification, the study, the design (workload, scale factor, systems,
-  levels per factor), and the harness version.
+  levels per factor), the observations, and the harness version.
+- Observations are the report values the verdict quotes, one table cell each:
+  `source` (`<file>#<heading>`), `metric` (column) and `condition` (columns
+  that pick one row; a table with a `phase` column also takes the factors the
+  claims name, such as `cpu` and `system`, and the Phase Factors columns). The harness looks each one up and refuses a record whose
+  value the report does not show; it adds the experiment code, the unit from
+  the column name, the matched `row` (its `phase` where the table has one),
+  the same however the condition picked it, and the phase's factor levels
+  (`setup`). In a table with one column per connection the metric is the
+  table's heading and the connection part of the row, and a quote may name
+  the cell that way (`condition.connection`). A claim whose
+  observations do not fit its kind is refused, e.g. a trend resting on two
+  systems.
+- Claims are what the verdict rests on: kind `value` (one observation),
+  `comparison` (system or storage_class ranked), `trend` (concurrency, cpu or
+  memory swept, with its shape), `interaction` (how the difference between the
+  levels of `factor` changes along the ordered factor `by`: widens, narrows,
+  reverses, constant or non_monotone, of the `absolute` difference or the
+  `relative` one; at least four observations) or `check`, a stance toward the
+  hypothesis,
+  and `derived_from`, the observations (`o1`, ...) and claims of the
+  comparison assessment (`a1`, ..., numbered by the harness) it rests on. A
+  claim resting on an assessor claim keeps its ranking or shape; disagreement
+  rests on observations and goes into `disputes`. A `supported` or `refuted`
+  verdict needs a claim of that stance. `answer.md` lists each experiment's
+  claims with the checked values behind them. They are empty only for an `invalid` verdict.
 - When the study ends, `answer.md` lists the study's experiments from their
   summaries, each with a table of the settings that differ between its
   systems, then the model's answer unchanged.
@@ -433,28 +593,33 @@ harness lets the model do with them.
 ```
 <resultfolder>/agent/
   <timestamp>/                         one study, named by its start time
-    study.yml                          model, status, experiments with role, parent, standing
+    study.yml                          model, status, experiments with role, parent, standing, interpreting model
     task.txt                           the question
     trajectory.jsonl                   every prompt, reply, tool call, budget and outcome
-    phases/<n>-<phase>/                submitted specification, validation inputs, bexhoma.log
+    phases/<n>-<phase>/                validated-experiment.yml
+    phases/<n>-<phase>/<code>/         one submission: specification, validation inputs, bexhoma.log
     phases/<n>-interpret/lineage.yml   deployment differences to the follow_up_of chain
     reports/<n>-<phase>.md             each phase's account
     reports/<n>-<phase>-reasoning.md   the model's reasoning, verbatim
     reports/<n>-<phase>-answer.md      the answer.md that phase wrote, kept when execute removes it
     answer.md                          the study's experiments, then the final answer
   inbox/                               drafts
-  status/<code>.json                   running | finished | failed, for resume
+  status/<code>.json                   running | finished | stopped | failed, for resume
 <resultfolder>/<code>/agent_summary.yml
 ```
 
-A benchmark the lifecycle gave up on stays `running`, since its process may
-still use the cluster.
+A benchmark whose process ended without a report is `stopped` once it had
+created its result folder, else `failed`. A benchmark the lifecycle gave up on
+stays `running`, since its process may still use the cluster.
 
 Each start and stop of a model server the lifecycle owns adds a
 `model_server` event to `trajectory.jsonl`: the node and GPU it ran on (from
 the node's GPU feature discovery labels), the image, the vLLM version, and
 when it was asked for, became ready and was stopped (`startup_seconds`,
-`online_seconds`). `agent/README.md` lists the fields.
+`online_seconds`). Each stop also records `sampling`: the sampling parameters
+(temperature, top_p, top_k, …) the server applied to the requests since it
+started, read from vLLM's request log, so what a run got is measured, not only
+configured. `agent/README.md` lists the fields.
 
 ### Which harness drove it
 
