@@ -82,11 +82,16 @@ integration takes only one licence:
 - A list in either file fails the metadata load ("Extra metadata load failed." / "Citation metadata load
   failed."), and the release is not archived. So both files keep `AGPL-3.0-or-later` only.
 
-After each archived release, add CC-BY-4.0 and CC-BY-NC-SA-4.0 to the record: by hand in the record's editor
-(metadata can be edited any time without a new version; a record holds several licences), or by a step in the
-release workflow through the Zenodo REST API (needs an API token as a GitHub secret). Decide which when the
-integration is set up. Published records cannot be deleted by the owner, only their metadata edited; the files
-of the archive are correct either way (`LICENSE`, `LICENSES/`, SPDX headers).
+After each archived release, add CC-BY-4.0 and CC-BY-NC-SA-4.0 to the record (metadata can be edited any time
+without a new version; a record holds several licences). **Decided 2026-12-21:** every release is archived (version
+DOIs for patch releases too), and the licences are added through the REST API: workflow `zenodo-licences.yml`
+runs `scripts/zenodo-licences.py` on `release: published`. It waits until the latest version of the concept
+record is the tag (`GET /api/records/{concept}/versions/latest`, checked on DBMS-Benchmarker's record), opens an
+edit draft (`POST /api/records/{id}/draft`), extends `metadata.rights` (ids `agpl-3.0-or-later`, `cc-by-4.0`,
+`cc-by-nc-sa-4.0` from zenodo-rdm's `licenses.csv`), `PUT`s it and publishes it; on failure it discards the draft.
+Needs the secret `ZENODO_TOKEN` (deposit:write, deposit:actions) and the variable `ZENODO_CONCEPT_RECID`; without
+the variable the job is skipped, so for the first archived release it is run by hand with the record id.
+Published records cannot be deleted by the owner, only their metadata edited; the files of the archive are correct either way (`LICENSE`, `LICENSES/`, SPDX headers).
 
 ### Step 18: separate specifications (deferred)
 
