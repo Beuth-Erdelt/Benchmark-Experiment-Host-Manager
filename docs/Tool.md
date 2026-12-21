@@ -70,7 +70,8 @@ The real table also includes `loaded`, `timeLoading`, `storage_class_name`, `sto
 
 `bexhoma dashboard` forwards the in-cluster dashboard to `http://localhost:8050` and a
 Jupyter notebook to `http://localhost:8888` (password `admin`) — use it to inspect
-results stored in the cluster.
+results stored in the cluster. The Jupyter server opens the collector notebooks of
+`notebooks/` (see [Collectors](Collectors.md)), which read the results in `/results`.
 
 `bexhoma dashboard start` deploys the dashboard component if it isn't already running,
 without forwarding any ports. `bexhoma dashboard shutdown` removes it.
@@ -79,7 +80,8 @@ without forwarding any ports. `bexhoma dashboard shutdown` removes it.
 results from the orchestrator's local disk instead.
 
 `bexhoma jupyter` starts a local Jupyter notebook (`http://localhost:8888`, password
-`admin`) over the same local-disk results.
+`admin`) on the same collector notebooks in `notebooks/`; set `path` in a notebook to the
+local result folder.
 
 ## messagequeue
 

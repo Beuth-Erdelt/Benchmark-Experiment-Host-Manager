@@ -51,3 +51,6 @@ agent/analysis/
 .coverage
 .coverage.*
 coverage.txt
+# staged by images/evaluator_dbmsbenchmarker/create_Dockerfiles.py
+images/evaluator_dbmsbenchmarker/notebooks/
+images/evaluator_dbmsbenchmarker/wheels/
