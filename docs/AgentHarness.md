@@ -183,8 +183,15 @@ count as one setting. When several designs tie, all are named, with the
 settings they differ in. With more than one model, each model's own medoid is
 shown too. `--no-stats` leaves the section out.
 
-`--csv` writes `designs.csv` (per design its study, phase, file, run, group
-and `distance_sum`, the sum of its differences to all other designs),
+`--text FIELD` shows a field of every design in full, e.g. `--text hypothesis`,
+one section per field; the option can be repeated, and a field is a dotted
+path (`workload.name`). Within a section the most typical design comes first,
+by the same differences as the medoid; with several models the designs are
+grouped by model, and medoids are marked.
+
+`--csv` writes `designs.csv` (per design its study, phase, file, run, group,
+`distance_sum`, the sum of its differences to all other designs, and its title
+and hypothesis in full),
 `settings.csv` (the matrix, untruncated), `statistics.csv` (per setting and
 value its count, share, unset count, models and designs) and `distances.csv`
 (the differences between every pair of designs).

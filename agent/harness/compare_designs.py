@@ -19,7 +19,8 @@ Of the studies that share an origin only the first named is compared, unless
 copies are asked for. When the studies ask different questions (``task.txt``),
 the output says which column asks which.
 
-The output has five parts, and a sixth with grouping rules:
+The output has five parts, a sixth with grouping rules and one per field to
+show in full:
 
 - **Runs**: per design from a study, the model, the turns of its phase and the
   ``validate`` calls, how many were refused and by which check, read from the
@@ -59,6 +60,10 @@ The output has five parts, and a sixth with grouping rules:
   ``override:`` counts), and a resource's request and limit are one setting.
   Several designs may tie; the section then says what they differ in. With
   more than one model, each model's own medoid is shown too.
+- **Texts** (``--text FIELD``, repeatable): a field such as the hypothesis in
+  full, one section per field, the most typical design first by the same
+  differences as the medoid, grouped by model when there are several, medoids
+  marked. ``designs.csv`` always carries the title and hypothesis.
 
 Cells show the values as written. Whether a row differs is decided on the
 values as the catalog reads them, unless no catalog is given:
@@ -98,6 +103,7 @@ In the Markdown table ``null`` shows as ``–``, like an unset field.
 Nothing here reaches the model.
 
     bexhoma agent compare design ID|PATH [...] [--phase initial|latest|all] [--groups FILE|NAME]
+                                 [--text FIELD ...]
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -121,10 +127,10 @@ import yaml
 from agent.harness import study as study_record, trajectory, validation
 from bexhoma import spec, spec_argv
 
-__all__ = ["FREE_TEXT", "GROUPS_DIRECTORY", "PHASES", "Design", "Group", "Row", "Rules", "Run",
-           "assign_groups", "build_matrix", "differing", "distance_matrix", "find_rules",
-           "load", "load_rules", "medoids", "other_questions", "read_run", "render",
-           "write_csv"]
+__all__ = ["CSV_TEXTS", "FREE_TEXT", "GROUPS_DIRECTORY", "PHASES", "Design", "Group", "Row",
+           "Rules", "Run", "assign_groups", "build_matrix", "differing", "distance_matrix",
+           "field_text", "find_rules", "load", "load_rules", "medoids", "other_questions",
+           "read_run", "render", "texts_markdown", "write_csv"]
 
 VALIDATED_NAME = "validated-experiment.yml"
 #: Which designs of a study to compare (see the module docstring).
@@ -899,12 +905,14 @@ def medoids(matrix: list[list[int]], indices: Sequence[int] | None = None
 
 
 def medoid_markdown(labels: list[str], runs: list[Run | None], keys: list[str],
-                    rows: dict[str, Row], width: int, raw: bool) -> list[str]:
+                    rows: dict[str, Row], width: int, raw: bool,
+                    matrix: list[list[int]] | None = None) -> list[str]:
     """The medoid: the most typical design, the next ones, and how tied medoids differ."""
     total = len(labels)
     if total < 3:
         return []
-    matrix = distance_matrix(keys, rows, total)
+    if matrix is None:
+        matrix = distance_matrix(keys, rows, total)
     found, sums = medoids(matrix)
     models = [run.short_model if run else MISSING for run in runs]
     counted = len(differing(keys, rows, range(total)))
@@ -946,6 +954,76 @@ def medoid_markdown(labels: list[str], runs: list[Run | None], keys: list[str],
             lines.append(f"| {model} | {len(members)} | {', '.join(labels[i] for i in best)}"
                          f" | {own[best[0]]} | {own[best[0]] / others:.2f} |")
     return lines + [""]
+
+
+# ── Texts ─────────────────────────────────────────────────────────────────────
+
+#: Fields every row of ``designs.csv`` carries in full.
+CSV_TEXTS = ("title", "hypothesis")
+
+
+def field_text(document: dict[str, Any], path: str) -> str | None:
+    """Return a field of a design as one line of text, or ``None`` when it is not set.
+
+    :param document: The design.
+    :param path: A dotted path (``hypothesis``, ``workload.name``).
+    :return: The text, whitespace normalised; a list or mapping in YAML flow style.
+    :rtype: str | None
+    """
+    node: Any = document
+    for part in path.split("."):
+        if not isinstance(node, dict) or part not in node:
+            return None
+        node = node[part]
+    if node is None:
+        return None
+    if isinstance(node, (dict, list)):
+        return yaml.safe_dump(node, default_flow_style=True, sort_keys=False).strip()
+    return _scalar(node)
+
+
+def _medoid_marks(labels: list[str], models: list[str], matrix: list[list[int]]
+                  ) -> dict[int, list[str]]:
+    """Which designs are a medoid: of all designs, and of their model's."""
+    marks: dict[int, list[str]] = {}
+    if len(labels) >= 3:
+        for index in medoids(matrix)[0]:
+            marks.setdefault(index, []).append("medoid")
+    if len(set(models)) > 1:
+        for model in dict.fromkeys(models):
+            members = [i for i, m in enumerate(models) if m == model]
+            if len(members) > 1:
+                for index in medoids(matrix, members)[0]:
+                    marks.setdefault(index, []).append(f"medoid of {model}")
+    return marks
+
+
+def texts_markdown(designs: Sequence[Design], fields: Sequence[str],
+                   matrix: list[list[int]]) -> list[str]:
+    """One section per field: its full text in every design, most typical design first.
+
+    With several models, grouped by model in order of first appearance.
+    """
+    labels = [design.label for design in designs]
+    models = [design.run.short_model if design.run else MISSING for design in designs]
+    sums = [sum(distances) for distances in matrix]
+    marks = _medoid_marks(labels, models, matrix)
+    groups = list(dict.fromkeys(models)) if len(set(models)) > 1 else [None]
+    lines: list[str] = []
+    for path in fields:
+        lines += [f"## {path}", "",
+                  f"The {path} of each design in full, the most typical design first: by"
+                  " its differences to all designs, counted as for the medoid.", ""]
+        for model in groups:
+            members = [i for i, m in enumerate(models) if model is None or m == model]
+            if model is not None:
+                lines += [f"### {model}", ""]
+            for index in sorted(members, key=lambda i: (sums[i], labels[i])):
+                mark = f" ({', '.join(marks[index])})" if index in marks else ""
+                text = field_text(designs[index].document, path)
+                lines += [f"**{labels[index]}**: {sums[index]} differences{mark}", "",
+                          text if text is not None else MISSING, ""]
+    return lines
 
 
 # ── Groups ────────────────────────────────────────────────────────────────────
@@ -1213,7 +1291,7 @@ def _questions_markdown(designs: Sequence[Design], width: int) -> list[str]:
 def render(designs: Sequence[Design], keys: list[str], rows: dict[str, Row], *,
            diff_only: bool = False, width: int = 60, outlier_share: float | None = 0.1,
            rules: Rules | None = None, catalog: str | None = None,
-           phase: str = "initial") -> str:
+           phase: str = "initial", texts: Sequence[str] = ()) -> str:
     """Return the comparison as Markdown.
 
     :param designs: From :func:`load`.
@@ -1226,6 +1304,7 @@ def render(designs: Sequence[Design], keys: list[str], rows: dict[str, Row], *,
     :param catalog: The catalog the values were read with, for the heading;
         ``None`` when they were compared as written.
     :param phase: Which designs of each study were picked, for the heading.
+    :param texts: Fields to show in full, one section each (see :func:`texts_markdown`).
     :return: The Markdown text.
     :rtype: str
     """
@@ -1265,10 +1344,14 @@ def render(designs: Sequence[Design], keys: list[str], rows: dict[str, Row], *,
         "|---|---|",
     ]
     lines += [f"| {design.label} | {design.path} |" for design in designs]
+    matrix = distance_matrix(keys, rows, len(designs)) if outlier_share is not None or texts else []
     if outlier_share is not None:
         lines += [""] + statistics_markdown(labels, runs, keys, rows, diff_only, width,
                                             outlier_share)
-        lines += medoid_markdown(labels, runs, keys, rows, width, raw=catalog is None)
+        lines += medoid_markdown(labels, runs, keys, rows, width, raw=catalog is None,
+                                 matrix=matrix)
+    if texts:
+        lines += [""] + texts_markdown(designs, texts, matrix)
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
@@ -1302,7 +1385,8 @@ def write_csv(designs: Sequence[Design], keys: list[str], rows: dict[str, Row],
             run.turns if run and run.turns is not None else "",
             run.validations if run else "", run.refused if run else "",
             "; ".join(f"{k} ×{n}" for k, n in run.refusals.most_common()) if run else "",
-            group.name if group else "", "; ".join(reasons), sum(distances)])
+            group.name if group else "", "; ".join(reasons), sum(distances),
+            *[field_text(design.document, path) or "" for path in CSV_TEXTS]])
     statistics_rows = []
     for key in shown:
         dist = Distribution.of(rows[key])
@@ -1315,7 +1399,8 @@ def write_csv(designs: Sequence[Design], keys: list[str], rows: dict[str, Row],
                 "; ".join(labels[i] for i in indices)])
     tables = {
         "designs.csv": (["label", "study", "phase", "file", "model", "turns", "validations",
-                         "refused", "refused_by", "group", "because", "distance_sum"],
+                         "refused", "refused_by", "group", "because", "distance_sum",
+                         *CSV_TEXTS],
                         design_rows),
         "settings.csv": (["setting", "differs", "note", *labels],
                          [[key, rows[key].differs, rows[key].note, *rows[key].written]

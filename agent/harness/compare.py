@@ -214,7 +214,7 @@ def _design(args: argparse.Namespace, paths: list[Path], trajectories: Path | No
     markdown = compare_designs.render(
         designs, keys, rows, diff_only=args.diff_only, width=args.width,
         outlier_share=None if args.no_stats else args.outlier_share, rules=rules,
-        catalog=None if args.raw else args.catalog, phase=args.phase)
+        catalog=None if args.raw else args.catalog, phase=args.phase, texts=args.text or ())
     if args.output:
         Path(args.output).write_text(markdown, encoding="utf-8")
     else:
@@ -284,6 +284,10 @@ def _parser() -> argparse.ArgumentParser:
              "dev/agent/groups-*.yml)")
     grouping.add_argument("--no-groups", action="store_true",
                           help="no groups, even when a rule file was written for the question")
+    design.add_argument("--text", action="append", default=None, metavar="FIELD",
+                        help="show this field of every design in full, e.g. hypothesis or "
+                             "title (a dotted path), the most typical design first; "
+                             "repeatable")
     design.add_argument("-o", "--output", default=None, metavar="FILE",
                         help="write the Markdown to this file instead of the console")
     design.add_argument("--csv", type=Path, default=None, metavar="DIR",

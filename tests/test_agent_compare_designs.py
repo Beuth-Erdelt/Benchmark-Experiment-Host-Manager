@@ -419,6 +419,15 @@ class CommandTest(unittest.TestCase):
         self.assertIn("values as written", written)
         self.assertNotIn("## Statistics", written)
 
+    def test_text_shows_fields_in_full(self) -> None:
+        code, text = self._main(str(self.a), str(self.b), "--no-stats",
+                                "--text", "hypothesis", "--text", "workload.rounds")
+        self.assertEqual(code, 0)
+        self.assertNotIn("## Medoid", text)
+        self.assertIn("## hypothesis", text)
+        self.assertIn("## workload.rounds", text)
+        self.assertIn("**b**: 1 differences\n\n[1]\n", text)
+
     def test_exit_codes(self) -> None:
         rules = self.root / "rules.yml"
         rules.write_text("groups: []\n", encoding="utf-8")
@@ -579,6 +588,67 @@ class MedoidTest(unittest.TestCase):
         self.assertEqual(sums, {"a": "3", "typical": "2", "b": "3"})
         self.assertEqual(distances, [["label", "a", "typical", "b"], ["a", "0", "1", "2"],
                                      ["typical", "1", "0", "1"], ["b", "2", "1", "0"]])
+
+
+def _hypothesis(text):
+    def change(document):
+        document["hypothesis"] = text
+    return change
+
+
+class TextsTest(unittest.TestCase):
+    """Free text in full, most typical design first (#1121)."""
+
+    def test_field_text(self) -> None:
+        document = {"hypothesis": "PgDuckDB\n  is   faster.", "workload": {"name": "tpch"},
+                    "discriminates": ["system", "cpu"], "unset": None}
+        self.assertEqual(designs_module.field_text(document, "hypothesis"), "PgDuckDB is faster.")
+        self.assertEqual(designs_module.field_text(document, "workload.name"), "tpch")
+        self.assertEqual(designs_module.field_text(document, "discriminates"), "[system, cpu]")
+        for path in ("unset", "missing", "workload.name.deeper", "hypothesis.x"):
+            self.assertIsNone(designs_module.field_text(document, path))
+
+    def test_most_typical_first_grouped_by_model_with_medoids_marked(self) -> None:
+        long = "A mechanism, a criterion and rival explanations. " * 5
+        designs = [_design("a1", [_rounds([1, 4]), _post_load("indexes", True)]),
+                   _design("a2", [_hypothesis(long)]),
+                   _design("a3", [_rounds([1, 4])]),
+                   _design("b1", [_rounds([1])])]
+        designs[3].document.pop("hypothesis")
+        for design, model in zip(designs, ["org/A@1", "org/A@1", "org/A@1", "org/B@1"]):
+            design.run = designs_module.Run(model=model)
+        keys, rows = _matrix(*designs)
+        markdown = designs_module.render(designs, keys, rows, outlier_share=None,
+                                         texts=["hypothesis"])
+        section = markdown[markdown.index("## hypothesis"):]
+        # Within model A: a3 (3 differences) and a2 (4), then a1 (5); a3 is the medoid of all
+        # four and of A.
+        order = [section.index(f"**{label}**") for label in ("a3", "a2", "a1")]
+        self.assertEqual(order, sorted(order))
+        self.assertLess(section.index("### A"), section.index("### B"))
+        self.assertIn("**a3**: 3 differences (medoid, medoid of A)", section)
+        self.assertIn(" ".join(long.split()), section)  # never cut
+        self.assertIn("**b1**: 4 differences\n\n–\n", section)  # no hypothesis, one design of B
+
+    def test_one_model_is_not_grouped(self) -> None:
+        designs = [_design("a"), _design("b", [_rounds([1])])]
+        keys, rows = _matrix(*designs)
+        markdown = designs_module.render(designs, keys, rows, texts=["title"])
+        section = markdown[markdown.index("## title"):]
+        self.assertNotIn("###", section)
+        self.assertNotIn("(medoid", section)  # fewer than three designs
+        self.assertIn("**a**: 1 differences\n\nPgDuckDB vs PostgreSQL\n", section)
+
+    def test_csv_has_title_and_hypothesis(self) -> None:
+        designs = [_design("a", [_hypothesis("One\n  line.")]), _design("b")]
+        designs[1].document.pop("title")
+        keys, rows = _matrix(*designs)
+        with tempfile.TemporaryDirectory() as directory:
+            written = designs_module.write_csv(designs, keys, rows, Path(directory))
+            with written[0].open(encoding="utf-8") as handle:
+                found = [(row["title"], row["hypothesis"]) for row in csv.DictReader(handle)]
+        self.assertEqual(found, [("PgDuckDB vs PostgreSQL", "One line."),
+                                 ("", "PgDuckDB is faster.")])
 
 
 if __name__ == "__main__":
