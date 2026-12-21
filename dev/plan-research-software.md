@@ -40,7 +40,7 @@ third-party licences documented, written authorship rules.
 |---|---|---|
 | 1 | `CITATION.cff` (ORCID, preferred citation TPCTC 2021) | done |
 | 2 | Zenodo: `.zenodo.json`, GitHub integration, concept DOI badge in README | **issue #973** |
-| 2a | `.gitattributes`: `export-ignore` for `dev/` and `TPCTC23/` (release zip 182 MB -> 43 MB; `notebooks/` stays, the collector notebooks are for users; images/ and logs_tests/ stay); check on the first archived release that Zenodo's zip honours it | **issue #972** |
+| 2a | `.gitattributes`: `export-ignore` for `dev/`, `TPCTC23/`, `notebooks/` (release zip 182 MB -> 24 MB; images/ and logs_tests/ stay; `notebooks/` may come back once #1080 has checked them); check on the first archived release that Zenodo's zip honours it | **issue #972** |
 | 2b | `dev/validations/` -> `tests/validations/` (before 2a, else the archive loses the test inputs) | done |
 | 3 | `codemeta.json`, SPDX `AGPL-3.0-or-later` and docs URL in `pyproject.toml` | done |
 | 4 | release notes instead of a CHANGELOG (decision above) | done |
