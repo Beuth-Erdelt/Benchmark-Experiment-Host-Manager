@@ -1,4 +1,4 @@
-﻿bexhoma.scripts package
+bexhoma.scripts package
 =======================
 
 Submodules
@@ -7,6 +7,7 @@ Submodules
 .. toctree::
    :maxdepth: 4
 
+   bexhoma.scripts.cli
    bexhoma.scripts.experimentsmanager
    bexhoma.scripts.rerun
 

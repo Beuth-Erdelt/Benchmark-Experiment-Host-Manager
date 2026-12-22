@@ -4590,6 +4590,3 @@ order by substr(w_warehouse_name,1,20), sm_type, cc_name
 ```
 
 </details>
-
----
-

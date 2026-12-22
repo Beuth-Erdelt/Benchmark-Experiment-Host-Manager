@@ -10,6 +10,7 @@ Submodules
    bexhoma.export.base
    bexhoma.export.cleanup
    bexhoma.export.report
+   bexhoma.export.rocrate
    bexhoma.export.sections
    bexhoma.export.summary
    bexhoma.export.text
