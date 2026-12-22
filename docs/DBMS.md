@@ -228,8 +228,8 @@ Every DBMS needs a Kubernetes manifest template at `k8s/deploymenttemplate-<Key>
 The key must match the `dockers` key in `cluster.config` exactly.
 See [Deployment Template Conventions](#deployment-template-conventions) for the full authoring rules.
 
-Resource requests, limits, and node selectors can be overridden at runtime via CLI parameters (`-rnn`, `-rnl`, `-rnb`) or programmatically via `experiment.set_resources(...)`.
-See [Deployments](Deployments.md) for details.
+The template sets the defaults. At runtime, the CLI parameters override the resources of the SUT and worker pods (`-rc`, `-rr`, `-lc`, `-lr`, `-rg`, `-rgt`) and the nodes of the components (`-rnn`, `-rnl`, `-rnb`); a script sets them with `experiment.set_resources(requests=..., limits=..., nodeSelector=...)`, which a configuration can override.
+Most templates name the image pull secret `dockerhub` (`imagePullSecrets`); change or remove it to match your cluster.
 
 ---
 
