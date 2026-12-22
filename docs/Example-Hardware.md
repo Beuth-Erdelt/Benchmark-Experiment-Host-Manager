@@ -6040,8 +6040,15 @@ contending on one socket.
     'logfile': '',
     'datadir': '/database',
     'priceperhourdollar': 0.0,
+    'ssh': {'secret': True},
 },
 ```
+
+`ssh` makes bexhoma create an ed25519 key pair per SUT as a Kubernetes Secret
+(`bexhoma/ssh.py`), mounted at `/etc/bexhoma-ssh` in the SUT and in its
+benchmarker pods. The SUT authorizes the public key for the user `bench`, the
+benchmarker installs the private key as `BEXHOMA_SUT_KEY`; no key is built into
+the images. The Secret is deleted together with the SUT.
 
 `template.auth` is required for every non-JDBC `dockers` entry — it's used to
 populate `BEXHOMA_USER`/`BEXHOMA_PASSWORD` env vars injected into every job
