@@ -4,7 +4,7 @@ Status: **done; the rest are issues.** Planned 2026-11-12, consolidated 2026-11-
 DBMS-Benchmarker is complete (v0.16.0, Zenodo 10.5281/zenodo.24354090). Bexhoma: steps 1, 3-17, 19 done (released
 in v0.12.0 and v0.12.1). Since 2026-11-28 the open points are issues in milestone "Research software: Zenodo and
 FAIR4RS" (label `research-software`), and the issues are the current state: #972 (2a), #973 (2), #974 (20),
-#975 (R3 Python versions), #976 (I1 result formats). **18** stays deferred: everything touching the contract is
+#975 (R3 Python versions, done in #999), #976 (I1 result formats, done in #1081). **18** stays deferred: everything touching the contract is
 for later. The self-assessment with its open points is [docs/FAIR4RS.md](../docs/FAIR4RS.md).
 
 Goal: the "Research software" section of the DFG proposal is true for Bexhoma and DBMS-Benchmarker: CI and
@@ -40,7 +40,7 @@ third-party licences documented, written authorship rules.
 |---|---|---|
 | 1 | `CITATION.cff` (ORCID, preferred citation TPCTC 2021) | done |
 | 2 | Zenodo: `.zenodo.json`, GitHub integration, concept DOI badge in README | **issue #973** |
-| 2a | `.gitattributes`: `export-ignore` for `dev/`, `TPCTC23/`, `notebooks/` (release zip ~175 MB -> ~70 MB; images/ and logs_tests/ stay); check on the first archived release that Zenodo's zip honours it | **issue #972** |
+| 2a | `.gitattributes`: `export-ignore` for `dev/`, `TPCTC23/`, `notebooks/` (release zip 182 MB -> 24 MB; images/ and logs_tests/ stay; `notebooks/` may come back once #1080 has checked them); check on the first archived release that Zenodo's zip honours it | **issue #972** |
 | 2b | `dev/validations/` -> `tests/validations/` (before 2a, else the archive loses the test inputs) | done |
 | 3 | `codemeta.json`, SPDX `AGPL-3.0-or-later` and docs URL in `pyproject.toml` | done |
 | 4 | release notes instead of a CHANGELOG (decision above) | done |
@@ -112,6 +112,4 @@ Decisions needed:
 
 ### FAIR4RS points without a step
 
-- R3: CI tests Python 3.10 and 3.12; add more versions.
-- I1: the result folder's formats (pickle files, configuration as Python literals) come from DBMS-Benchmarker;
-  see its FAIR4RS page.
+None left: R3 (CI on Python 3.10 to 3.14, #999) and I1 (no pickle in the result folder, #1081) are done.
