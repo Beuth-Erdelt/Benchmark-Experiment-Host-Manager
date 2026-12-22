@@ -450,6 +450,8 @@ collect.add_metadata(df)
 
 The runs of [Example: Testing Collectors](Example-Collectors.md) (Benchbase, TPC-H, YCSB and HammerDB on PostgreSQL, single tenant and multi-tenant) are the experiments these collectors evaluate.
 The page shows the summary of each run.
+The notebooks `notebooks/Collector-*.ipynb`, one per collector, evaluate these runs; their result folders are in `tests/validations/`, one zip per code.
+The dashboard image ships the same notebooks (`bexhoma dashboard`, `bexhoma jupyter`).
 
 ---
 

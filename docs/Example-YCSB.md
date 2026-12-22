@@ -339,7 +339,7 @@ To see the summary again you can simply call `bexhoma summary -e 1708411664` wit
 
 Results are transformed into pandas DataFrames and can be inspected in detail.
 See for example
-* [Jupyter Notebooks](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/images/evaluator_dbmsbenchmarker/notebooks/)
+* [Jupyter Notebooks](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/notebooks/)
 
 You can connect to an evaluation server in the cluster by `bexhoma dashboard`.
 This forwards ports, so you have

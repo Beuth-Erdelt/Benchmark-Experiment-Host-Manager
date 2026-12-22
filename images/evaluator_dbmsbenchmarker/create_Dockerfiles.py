@@ -1,3 +1,6 @@
+import glob
+import os
+import shutil
 import subprocess
 import argparse
 import sys
@@ -8,6 +11,28 @@ import sys
 
 description = """Create Dockerfiles for DBMSBenchmarker images in bexhoma - evaluator"""
 
+#: The repository this folder belongs to: its notebooks and its bexhoma go into the image.
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+
+
+def stage_build_context():
+	"""Copy the collector notebooks and a bexhoma wheel of this repository into the build context.
+
+	The build context is this folder, which holds neither; both are taken from the
+	working tree, so the image gets the notebooks and the code of the version built.
+	./notebooks and ./wheels are git-ignored and replaced on every build.
+	"""
+	for folder in ('notebooks', 'wheels'):
+		shutil.rmtree(folder, ignore_errors=True)
+		os.makedirs(folder)
+	notebooks = os.path.join(REPO, 'notebooks')
+	for filename in glob.glob(os.path.join(notebooks, '*.ipynb')) + [os.path.join(notebooks, 'notebookutils.py')]:
+		shutil.copy(filename, 'notebooks')
+	returncode = subprocess.call([sys.executable, '-m', 'pip', 'wheel', '--no-deps', '--wheel-dir', 'wheels', REPO])
+	if returncode != 0:
+		sys.exit(returncode)
+
+
 parser = argparse.ArgumentParser(description=description)
 parser.add_argument('-v', '--version', help='which version of DBMSBenchmarker to use', default='v0.14.16')
 parser.add_argument('-i', '--image-tag', help='tag of the image to be created', default='v0.14.16')
@@ -15,6 +40,8 @@ args = parser.parse_args()
 
 versions = [args.version]
 image_versions = [args.image_tag]
+
+stage_build_context()
 
 with open('Dockerfile_template', 'r') as file:
 	dockerfile = file.read()
