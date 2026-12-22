@@ -426,6 +426,9 @@ class BenchbaseEvaluator(LogEvaluator):
             for file in matching_files:
                 num_logs = num_logs + 1
                 parsed_results = self.parse_log_file(file)
+                if not parsed_results:
+                    # no status lines: Benchbase ran without --interval-monitor (-xli 0)
+                    continue
                 df = pd.DataFrame(parsed_results)
                 df = df.set_index('second')
                 df = df.groupby(df.index).last()  # collapse duplicate timestamps
@@ -445,7 +448,7 @@ class BenchbaseEvaluator(LogEvaluator):
                             df_total[column] = df_total[column].combine(df[column], lambda x, y: x if (x < y and pd.notna(x) and pd.notna(y)) or (pd.notna(x) and not pd.notna(y)) else y)
                         else:
                             df_total = df_total.add(df, fill_value=0)
-        if aggregate:
+        if aggregate and not df_total.empty:
             df_total['avg'] = int(df_total[column].mean())
         return df_total
     def get_benchmark_logs_timeseries_df_aggregated(self, metric="throughput", configuration="", client='1', experiment_run='1'):

@@ -316,7 +316,9 @@ class HammerdbEvaluator(LogEvaluator):
                     'tenant_id': 'min',
                 }
             else:
+                # without time profile (no latencies): the same identity columns
                 aggregate = {
+                    'connection':'max',
                     'code':'max',
                     'job':'max',
                     'client':'max',

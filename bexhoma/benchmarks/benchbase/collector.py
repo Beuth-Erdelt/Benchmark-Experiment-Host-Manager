@@ -146,5 +146,8 @@ class BenchbaseCollector(CollectorBase):
                 df_meta['benchmark_run'] = df_meta['benchmark_run'].astype(str)
                 df_code = df_code.merge(df_meta, on=join_keys, how='left')
                 df_timeseries = pd.concat([df_timeseries, df_code])
+        if df_timeseries.empty:
+            # no status lines in any log (-xli 0)
+            return df_timeseries
         df_timeseries = df_timeseries.sort_values(["second", "configuration", "experiment_run", "client", "benchmark_run"])
         return df_timeseries

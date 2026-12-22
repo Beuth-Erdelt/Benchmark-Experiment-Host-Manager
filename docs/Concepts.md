@@ -254,7 +254,7 @@ Results can be inspected via:
 - The `bexhoma` CLI tool (status, summary, local result list)
 - The in-cluster dashboard (`bexhoma dashboard`)
 - A local dashboard (`bexhoma localdashboard`)
-- Jupyter notebooks (in `images/evaluator_dbmsbenchmarker/notebooks/`)
+- Jupyter notebooks with the collectors (in `notebooks/`, also in the dashboard image)
 
 ---
 
