@@ -2,26 +2,6 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import re
 import numpy as np
-import os
-import zipfile
-
-def zip_all_results(path, codes):
-    # Set the base directory containing the folders
-    base_dir = path # "/path/to/your/folders"  # CHANGE THIS to your actual directory
-    # List all folder names in the directory
-    folder_names = codes
-    # Create a zip for each folder
-    for folder in folder_names:
-        folder_path = os.path.join(base_dir, folder)
-        zip_path = os.path.join(base_dir, f"{folder}.zip")
-        print(f"Zipping {folder_path} to {zip_path}...")
-        with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
-            for root, _, files in os.walk(folder_path):
-                for file in files:
-                    abs_path = os.path.join(root, file)
-                    rel_path = os.path.relpath(abs_path, folder_path)
-                    zipf.write(abs_path, arcname=os.path.join(folder, rel_path))
-    print("✅ Done zipping all folders.")
 
 def sanitize_filename(title, max_length=100):
     # Replace non-alphanumeric characters with underscores

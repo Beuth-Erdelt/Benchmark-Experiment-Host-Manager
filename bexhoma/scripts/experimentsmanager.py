@@ -338,9 +338,9 @@ def _data(args) -> None:
 
 
 def _jupyter(args) -> None:
-    """Start a Jupyter notebook server on the evaluation notebooks."""
+    """Start a Jupyter notebook server on the collector notebooks in notebooks/."""
     import subprocess
-    cmd = ["jupyter", "notebook", "--notebook-dir", "images/evaluator_dbmsbenchmarker/notebooks", "--NotebookApp.ip", "0.0.0.0", "--no-browser", "--NotebookApp.allow_origin", "*"]
+    cmd = ["jupyter", "notebook", "--notebook-dir", "notebooks", "--NotebookApp.ip", "0.0.0.0", "--no-browser", "--NotebookApp.allow_origin", "*"]
     subprocess.Popen(cmd)
 
 
