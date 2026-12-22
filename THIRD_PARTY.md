@@ -13,6 +13,7 @@ Licences were checked on 2026-11-19 from the projects' repositories and package 
 | SSB query texts | `experiments/ssb/` | Star Schema Benchmark by O'Neil et al., derived from TPC-H | See the note on TPC below |
 | ClickBench queries and table definitions | `experiments/clickbench/queries_upstream.py`, `experiments/clickbench/queries-clickbench.config`, `experiments/clickbench/<DBMS>/initschema-clickbench.sql` | [ClickBench](https://github.com/ClickHouse/ClickBench) by the ClickHouse team and contributors, commit `44da44eb`, adapted (numbering, dialects) | CC BY-NC-SA 4.0 ([LICENSES/CC-BY-NC-SA-4.0.txt](LICENSES/CC-BY-NC-SA-4.0.txt)), see [experiments/clickbench/README.md](experiments/clickbench/README.md) |
 | YCSB workload files | `images/ycsb/*/workloads/` | [YCSB](https://github.com/brianfrankcooper/YCSB) | Apache-2.0 (`LICENSE.txt` next to them) |
+| Benchbase config templates | `images/benchbase/config/` | Sample configs of [Benchbase](https://github.com/cmu-db/benchbase), adapted (placeholders for connection and workload parameters; a `db2` profile added) | Apache-2.0 (`LICENSE.txt` next to them) |
 | Logo and icons | `docs/logo/` | Original work by Patrick K. Erdelt | CC BY 4.0, see [docs/logo/README.md](docs/logo/README.md) |
 
 The TPC data generators themselves (`dbgen`, `dsdgen` and their data files) are not in the repository.

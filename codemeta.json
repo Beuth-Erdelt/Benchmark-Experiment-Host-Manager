@@ -7,7 +7,8 @@
   "license": [
     "https://spdx.org/licenses/AGPL-3.0-or-later",
     "https://spdx.org/licenses/CC-BY-4.0",
-    "https://spdx.org/licenses/CC-BY-NC-SA-4.0"
+    "https://spdx.org/licenses/CC-BY-NC-SA-4.0",
+    "https://spdx.org/licenses/Apache-2.0"
   ],
   "codeRepository": "https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager",
   "issueTracker": "https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/issues",

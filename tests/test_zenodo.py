@@ -123,7 +123,7 @@ class LicenceScriptTest(unittest.TestCase):
         # a licence added by hand is kept
         merged = zenodo_licences.merged_rights([{'id': 'mit'}])
         self.assertEqual([r['id'] for r in merged], ['mit'] + zenodo_licences.LICENCES)
-        self.assertEqual(len(zenodo_licences.merged_rights(None)), 3)
+        self.assertEqual(len(zenodo_licences.merged_rights(None)), len(zenodo_licences.LICENCES))
 
     def test_draft_body_drops_read_only_parts(self):
         body = zenodo_licences.draft_body({'id': '1', 'links': {}, 'metadata': {}, 'pids': {}, 'files': {}})
