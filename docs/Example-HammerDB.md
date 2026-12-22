@@ -66,7 +66,7 @@ This
   * using 16 (`-nlt`) threads
 * runs streams of TPC-C queries (per DBMS)
     * running for 5 (`-xsd`) minutes
-    * each stream (pod) having 16 threads to simulate 16 users (`-nbt`)
+    * 16 threads in total to simulate 16 users (`-nbt`)
     * `-nbp`: first stream 1 pod, second stream 2 pods (8 threads each)
 * with a maximum of 1 DBMS per time (`-ms`)
 * shows a summary

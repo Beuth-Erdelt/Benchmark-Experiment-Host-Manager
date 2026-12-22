@@ -992,7 +992,7 @@ where
 Before ingestion, a script creates and distributes the tables, after ingestion a script checks the distribution and vacuums and analyzes the tables.
 DDL scripts per benchmark:
 - [YCSB](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/ycsb/Citus)
-- [TPC-C](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/tpcc/Citus)
+- [TPC-C](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/hammerdb/Citus)
 - [TPC-H](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/tpch/Citus)
 - [TPC-DS](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/tpcds/Citus)
 
@@ -1035,10 +1035,10 @@ See [Reset scripts](DBMS.md#reset-scripts--ar) for the reset contract and [Test:
 
 ## Benchbase's TPC-C
 
-Before ingestion, a script creates and distributes the tables: https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/experiments/benchbase/Citus/initschema-benchbase.sql
+Before ingestion, a script creates and distributes the tables: https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/experiments/benchbase/tpcc/Citus/initschema-benchbase.sql
 
 After ingestion, a script checks the distributions.
-The script also vacuums and analyzes the tables: https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/experiments/benchbase/Citus/checkschema-benchbase.sql
+The script also vacuums and analyzes the tables: https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/experiments/benchbase/tpcc/Citus/checkschema-benchbase.sql
 
 ### Benchbase Simple Example
 
@@ -2673,7 +2673,7 @@ HammerDB provides an option to benchmark PostgreSQL with citus compatibility act
 This generates the tables and functions in an empty database and additionally distributes tables and functions: https://github.com/TPC-Council/HammerDB/blob/master/src/postgresql/pgoltp.tcl
 
 After ingestion, a script checks the distributions.
-The script also vacuums and analyzes the tables: https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/experiments/tpcc/Citus/checkschema-tpcc.sql
+The script also vacuums and analyzes the tables: https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/experiments/hammerdb/Citus/checkschema-hammerdb.sql
 
 ### HammerDB Simple Example
 

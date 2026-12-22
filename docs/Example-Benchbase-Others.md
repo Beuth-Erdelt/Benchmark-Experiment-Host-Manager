@@ -69,7 +69,7 @@ This
     * running for 5 (`-xsd`) minutes
     * each stream (pod) having 16 threads to simulate 16 users (`-nbt`)
     * `-nbp`: first stream 1 pod
-    * target is 16x(`-ltf`) 1024 (`-xtb`) ops
+    * target is 16x (`-xnbf`) 1024 (`-xtb`) ops
 * with a maximum of 1 DBMS per time (`-ms`)
 * shows a summary
 
@@ -516,9 +516,9 @@ This
   * using all threads of driver machine (benchbase setting)
 * runs streams of twitter queries (per DBMS)
     * running for 5 (`-xsd`) minutes
-    * each stream (pod) having 16 threads to simulate 16 users (`-nbt`)
+    * each stream (pod) having 100 threads to simulate 100 users (`-nbt`)
     * `-nbp`: first stream 1 pod
-    * target is 16x(`-ltf`) 1024 (`-xtb`) ops
+    * target is 16x (`-xnbf`) 1024 (`-xtb`) ops
 * with a maximum of 1 DBMS per time (`-ms`)
 * shows a summary
 
@@ -932,9 +932,9 @@ This
   * using all threads of driver machine (benchbase setting)
 * runs streams of ycsb (`--benchmark`) queries (per DBMS) workload c (`--workload`)
     * running for 5 (`-xsd`) minutes
-    * each stream (pod) having 32 threads to simulate 32 users (`-nbt`)
-    * `-nbp`: first stream 1 pod, second stream 2 pods
-    * target is 16x(`-ltf`) 1024 (`-xtb`) ops
+    * 32 threads in total to simulate 32 users (`-nbt`)
+    * `-nbp`: first stream 1 pod, second stream 2 pods (16 threads each)
+    * target is 16x (`-xnbf`) 1024 (`-xtb`) ops
 * with a maximum of 1 DBMS per time (`-ms`)
 * shows a summary
 

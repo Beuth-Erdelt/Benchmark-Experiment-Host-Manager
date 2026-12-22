@@ -55,9 +55,9 @@ This
   * using all threads of driver machine (benchbase setting)
 * runs streams of TPC-C queries (per DBMS)
     * running for 5 (`-xsd`) minutes
-    * each stream (pod) having 16 threads to simulate 16 users (`-nbt`)
-    * `-nbp`: first stream 1 pod, second stream 2 pods (8 threads each)
-    * target is 16x(`-ltf`) 1024 (`-xtb`) ops
+    * 160 threads in total to simulate 160 users (`-nbt`)
+    * `-nbp`: first stream 1 pod, second stream 2 pods (80 threads each)
+    * target is 16x (`-xnbf`) 1024 (`-xtb`) ops
 * with a maximum of 1 DBMS per time (`-ms`)
 * shows a summary
 
@@ -1387,9 +1387,9 @@ This
   * using all threads of driver machine (benchbase setting)
 * runs streams of TPC-C queries (per DBMS)
     * running for 5 (`-xsd`) minutes
-    * each stream (pod) having 16 threads to simulate 16 users (`-nbt`)
-    * `-nbp`: first stream 1 pod, second stream 2 pods (8 threads each)
-    * target is 16x(`-ltf`) 1024 (`-xtb`) ops
+    * 160 threads in total to simulate 160 users (`-nbt`)
+    * `-nbp`: first stream 1 pod, second stream 2 pods (80 threads each)
+    * target is 16x (`-xnbf`) 1024 (`-xtb`) ops
 * with a maximum of 1 DBMS per time (`-ms`)
 * shows a summary
 
