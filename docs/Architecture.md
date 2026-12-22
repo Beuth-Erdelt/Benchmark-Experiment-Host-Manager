@@ -33,15 +33,19 @@ The package has three layers: benchmark-specific code builds on generic orchestr
 | | `benchmarks/dbmsbenchmarker/` | what TPC-H, TPC-DS and SSB share (benchmark, evaluator, collector); not a benchmark of its own: no CLI, no experiment |
 | | `benchmarks/registry.py` | finds the benchmark folders; generic code asks it instead of naming a benchmark |
 | Generic orchestration | `benchmarks/base.py`, `benchmarks/refresh.py` | the abstract `Benchmark` and the `Section` tree its summary is built from; `RefreshStreamBenchmark` for stream jobs that run beside a benchmark in the same round |
-| | `experiments/base.py`, `experiments/mixed.py` | `ExperimentBase` and `MixedExperiment`: the experiment, its configurations, the main loop, evaluation, summary |
+| | `experiments/base.py`, `experiments/mixed.py` | `ExperimentBase` and `MixedExperiment`: the experiment, its configurations, evaluation, summary |
+| | `experiments/main_loop.py`, `experiments/results.py`, `experiments/fail_fast.py` | parts of the experiment: `MainLoop` (`experiment.main_loop`), the main loop; `ResultStore` (`experiment.results`), the result folder locally and in the dashboard pod, and the failed tests found while running; fail fast (`-ff`), which stops the experiment at the first failed test |
+| | `live_checks.py`, `loading_idle.py` | checks that can be judged while the experiment runs, the same as the tests of the summary; the idle check of a running load by CPU |
 | | `experiments/system_builder.py` | builds one configuration of a DBMS for a benchmark from the `dockers` entry of the cluster configuration |
 | | `configurations/` | `SutConfiguration`: one DBMS configuration and its helpers, see [Configuration](#configuration) |
 | | `evaluators/`, `collectors/` | generic base classes for the results of one experiment (evaluator) or of several (collector); `evaluators/logger.py` has `LogEvaluator`, which parses benchmarker logs and is the parent of every benchmark-specific evaluator |
 | | `monitoring_math.py` | reduces monitoring time series to one value per connection (counter metrics across pod restarts and leftover pods) |
-| | `export/report.py`, `failure_timeline.py`, `sut_restarts.py`, `loading_checks.py`, `missing_metrics.py`, `expected_metrics.py`, `test_status.py` | the Markdown report and the checks it shows; they read only the result folder |
+| | `export/report.py`, `export/rocrate.py`, `failure_timeline.py`, `sut_restarts.py`, `loading_checks.py`, `missing_metrics.py`, `expected_metrics.py`, `test_status.py` | the Markdown report, the RO-Crate metadata (`-ex rocrate`) and the checks the report shows; they read only the result folder |
 | | `spec.py`, `spec_argv.py`, `environment.py` | catalog contract: validate an `experiment.yml`, build the command line, describe the cluster in `environment.yml` |
 | | `system_descriptors.py`, `ddl_parameters.py`, `load_durability.py` | read DBMS-specific settings from the cluster configuration and the script folders |
-| Cluster access | `clusters.py` | `Kubernetes` (and `AWS`): pods, jobs, deployments, PVCs, `kubectl exec`/`cp`, the dashboard and message queue |
+| | `literal_files.py` | read and write the config files of a result folder (`connections.config`, `queries.config`) |
+| Cluster access | `clusters.py` | `Kubernetes` (and `AWS`): the cluster object, built from the components of `cluster/` |
+| | `cluster/` | components of the cluster object: `api` (Kubernetes API, kubectl as fallback), `exec` (kubectl, commands in pods, `cp`, port forwards), `process` (kubectl as a local process), `jobs` (jobs and their pods), `components` (dashboard, message queue, monitoring, stopping an experiment), `queue` (chunk queues and pod counters in Redis), `archive` (descriptions, logs and manifests in the result folder) |
 | | `cluster_calls.py`, `parallel_steps.py`, `metric_fetching.py` | counting and timing cluster calls, steps of the main loop that run side by side, parallel Prometheus fetches |
 | | `ceph_storage.py`, `tls.py` | Ceph facts behind a SUT's volumes (StorageClass, pool, RBD images) for monitoring placeholders, `environment.yml` and spec validation; the self-signed CA and server certificate Secret of a SUT |
 | Command line | `scripts/cli.py`, `scripts/experimentsmanager.py`, `cli_args.py` | the `bexhoma` command, the management tool (`status`, `summary`, ...) and the arguments all entry scripts share |

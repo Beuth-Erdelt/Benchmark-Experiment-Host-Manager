@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Add CC-BY-4.0 and CC-BY-NC-SA-4.0 to the record of the release
+      - name: Add CC-BY-4.0, CC-BY-NC-SA-4.0 and Apache-2.0 to the record of the release
         env:
           ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}

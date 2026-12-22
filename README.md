@@ -20,7 +20,7 @@
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?logo=prometheus&logoColor=white)
 
-![DB Workloads](https://img.shields.io/badge/DB%20Workloads-TPC--C%20%7C%20TPC--H%20%7C%20TPC--DS%20%7C%20SSB%20%7C%20YCSB-informational)
+![DB Workloads](https://img.shields.io/badge/DB%20Workloads-TPC--C%20%7C%20TPC--H%20%7C%20TPC--DS%20%7C%20SSB%20%7C%20ClickBench%20%7C%20YCSB-informational)
 ![Micro-Benchmarks](https://img.shields.io/badge/Micro--Benchmarks-fio%20%7C%20sysbench%20%7C%20netperf%20%7C%20sockperf-informational)
 
 # Benchmark Experiment Host Manager (Bexhoma)
@@ -34,9 +34,9 @@ It lets you configure hardware and software setups and repeat tests across varyi
     <img src="https://raw.githubusercontent.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/master/docs/workflow-sketch-simple.png" width="800">
 </p>
 
-**Benchmarks:** YCSB · TPC-H · TPC-DS · TPC-C (HammerDB and Benchbase) · SSB (star and flat)
+**Benchmarks:** YCSB · TPC-H · TPC-DS · TPC-C (HammerDB and Benchbase) · SSB (star and flat) · ClickBench
 
-**Tested DBMSs:** Aerospike, Apache Cassandra, CedarDB, Citus (Hyperscale), Clickhouse, CockroachDB, Dragonfly, Exasol, Garnet, IBM DB2, MariaDB, MariaDB Columnstore, MemSQL (SingleStore), MonetDB, MySQL, OmniSci (HEAVY.AI), Oracle DB, OrioleDB, PgDuckDB, PostgreSQL, Redis, SQL Server, SAP HANA, TiDB, TimescaleDB, Valkey, Vertica, YugabyteDB
+**Tested DBMSs:** Aerospike, Apache Cassandra, CedarDB, Citus, ClickHouse, CockroachDB, Dragonfly, Garnet, IBM Db2, MariaDB, MariaDB ColumnStore, MonetDB, MySQL, Oracle Database, OrioleDB, PgDuckDB, PostgreSQL, Redis, ScyllaDB, SQL Server, StarRocks, TiDB, Valkey, YugabyteDB
 
 **Tested cloud platforms:** Amazon Web Services · Google Cloud · Microsoft Azure · IBM Cloud · Oracle Cloud · Minikube
 
@@ -226,6 +226,7 @@ Some parts of the repository are licensed differently, marked by an `SPDX-Licens
 * The specifications of the catalog and result contracts (`contracts/`, and their documentation pages) and the experiment design handbook (`agent/handbook/`) are licensed under [CC BY 4.0](LICENSES/CC-BY-4.0.txt), so that other tools can adopt them; quotations of other works in the handbook remain under the rights of their authors.
 * The logo and other brand assets in [docs/logo](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/docs/logo) are licensed under [CC BY 4.0](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/docs/logo/README.md).
 * The ClickBench queries and table definitions in `experiments/clickbench/` are taken from [ClickBench](https://github.com/ClickHouse/ClickBench) and licensed, as upstream, under [CC BY-NC-SA 4.0](LICENSES/CC-BY-NC-SA-4.0.txt), for non-commercial use only; see [experiments/clickbench/README.md](experiments/clickbench/README.md). They are not part of the PyPI package.
+* The YCSB workload files (`images/ycsb/*/workloads/`) and the Benchbase config templates (`images/benchbase/config/`) are taken from [YCSB](https://github.com/brianfrankcooper/YCSB) and [Benchbase](https://github.com/cmu-db/benchbase) and licensed, as upstream, under the Apache License 2.0 (`LICENSE.txt` next to them).
 
 Bexhoma runs software of others that it does not distribute: the DBMS under test are pulled from the images of their vendors, and the Python dependencies are installed by pip.
 Each is subject to its own licence, and some DBMS licences restrict publishing benchmark results (see [docs/Publishing-Results.md](docs/Publishing-Results.md)).

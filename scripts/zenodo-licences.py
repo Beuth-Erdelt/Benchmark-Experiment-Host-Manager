@@ -3,7 +3,7 @@ Add Bexhoma's other licences to the Zenodo record of a release.
 
 Zenodo's GitHub integration archives every published release, but it reads only one licence from
 `.zenodo.json` (AGPL-3.0-or-later). This script waits until the record of the release exists, then adds
-CC-BY-4.0 and CC-BY-NC-SA-4.0 to it: it opens an edit draft of the published record, extends
+CC-BY-4.0, CC-BY-NC-SA-4.0 and Apache-2.0 to it: it opens an edit draft of the published record, extends
 `metadata.rights` and publishes the draft again. No new version is created, and the DOI stays.
 
 Usage:
@@ -27,7 +27,7 @@ import urllib.error
 import urllib.request
 
 # ids of Zenodo's licence vocabulary (lowercase SPDX), in the order they appear on the record
-LICENCES = ['agpl-3.0-or-later', 'cc-by-4.0', 'cc-by-nc-sa-4.0']
+LICENCES = ['agpl-3.0-or-later', 'cc-by-4.0', 'cc-by-nc-sa-4.0', 'apache-2.0']
 # the parts of a draft that are sent back when it is updated; the rest (links, ids, dates) is read-only
 DRAFT_KEYS = ('access', 'files', 'metadata', 'custom_fields', 'pids')
 USER_AGENT = 'bexhoma-release-workflow'

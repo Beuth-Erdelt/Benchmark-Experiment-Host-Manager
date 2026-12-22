@@ -50,7 +50,7 @@ same synchronized instant — the basis for co-located noisy-neighbor experiment
 
 * `BEXHOMA_HOST`: Hostname of the SUT container. Injected automatically by bexhoma's manifest builder (`configurations/manifest.py`) with the SUT's real Kubernetes service DNS name; not set via the Dockerfile. SSH connects on port 9091, not 22 — `bexhoma-service` maps the SUT's real SSH port (22) to service port 9091 (`port-dbms`), the same port every other DBMS's client connects through. sockperf connects directly to `BEXHOMA_HOST` on one of its own dedicated ports instead (see below) — no SSH involved.
 * `BEXHOMA_SUT_USER`: SSH user on the SUT (default `bench`). Not used by sockperf.
-* `BEXHOMA_SUT_KEY`: Path to the SSH private key inside the benchmarker image (default `/root/.ssh/id_ed25519`). Not used by sockperf.
+* `BEXHOMA_SUT_KEY`: Path the SSH private key is installed to (default `/root/.ssh/id_ed25519`). No key is built into the image: bexhoma creates a key pair per SUT (`bexhoma/ssh.py`) and mounts it at `/etc/bexhoma-ssh`; `benchmarker.sh` copies the private key from there with mode 600. Not used by sockperf and netperf.
 
 ### Hardware benchmark parameters
 

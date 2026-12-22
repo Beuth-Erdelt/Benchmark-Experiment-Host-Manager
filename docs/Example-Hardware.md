@@ -6040,8 +6040,15 @@ contending on one socket.
     'logfile': '',
     'datadir': '/database',
     'priceperhourdollar': 0.0,
+    'ssh': {'secret': True},
 },
 ```
+
+`ssh` makes bexhoma create an ed25519 key pair per SUT as a Kubernetes Secret
+(`bexhoma/ssh.py`), mounted at `/etc/bexhoma-ssh` in the SUT and in its
+benchmarker pods. The SUT authorizes the public key for the user `bench`, the
+benchmarker installs the private key as `BEXHOMA_SUT_KEY`; no key is built into
+the images. The Secret is deleted together with the SUT.
 
 `template.auth` is required for every non-JDBC `dockers` entry — it's used to
 populate `BEXHOMA_USER`/`BEXHOMA_PASSWORD` env vars injected into every job
@@ -6086,7 +6093,7 @@ usage: hardware.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                    [-xld {durable,relaxed,unsafe}] [-ar] [-cx CONTEXT]
                    [-e EXPERIMENT] [-m] [-ma] [-mc] [-mm MONITORING_METRICS]
                    [-ms MAX_SUT] [-mse MAX_SUT_EXPERIMENT]
-                   [-et EXPERIMENT_TIMEOUT] [-ff] [-lt LOADING_TIMEOUT]
+                   [-et EXPERIMENT_TIMEOUT] [-ff] [-nff] [-lt LOADING_TIMEOUT]
                    [-lit LOADING_IDLE_TIMEOUT] [-nc NUM_CONFIG]
                    [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
                    [-nwr NUM_WORKER_REPLICAS] [-nws NUM_WORKER_SHARDS]

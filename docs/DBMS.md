@@ -71,6 +71,7 @@ Every entry in the `dockers` section of `cluster.config` may contain the followi
 | `abbreviation` | no | Short name of the DBMS in the names of volumes and worker stateful sets (`pg`, `chc`, `df`, ...): a storage name that starts with the DBMS name gets it instead (`postgresql-schema-16` → `pg-schema-16`), since Kubernetes and some DBMS limit the length of these names |
 | `publish_results` | no | `False`: the results of the DBMS are kept internal, and `bexhoma publish` refuses its result folders; see [Publishing Results](Publishing-Results.md) (default: `True`) |
 | `tls` | no | `{'secret': True}`: a CA and server certificate Secret is created per SUT, for the server and the benchmark client (MySQL with HammerDB, see [MySQL](Example-MySQL.md)) |
+| `ssh` | no | `{'secret': True}`: an ed25519 key pair Secret is created per SUT and mounted at `/etc/bexhoma-ssh` in the SUT and its benchmarking jobs, for benchmarkers that drive the SUT over SSH ([Hardware](#hardware)) |
 | `base_system` | no | DBMS whose script folder `experiments/<benchmark>/<base_system>` this DBMS uses, if it is not its own (PgDuckDB, OrioleDB and PGBouncer use `PostgreSQL`) |
 | `workers` | no | `True` if the SUT takes `-nw` workers (shards) next to its coordinator |
 | `sut_attributes` | no | How the SUT is set up (placeholder pod, no monitoring, Helm-managed stateful sets, ...); see [Benchmarks of a DBMS](#how-the-sut-is-set-up-sut_attributes) |
@@ -188,7 +189,7 @@ For example, DatabaseService runs outside of Kubernetes: `{'sut_role': 'placehol
 | `{serverip}` | Cluster-internal DNS name of the SUT service |
 | `{database}` | Database name (from `template.JDBC.database`, overridden by tenant settings) |
 | `{schema}` | Schema name (from `template.JDBC.schema`, overridden by tenant settings) |
-| `{dbname}` | Alias for `{database}` (legacy; prefer `{database}`) |
+| `{dbname}` | Alias for `{database}`; prefer `{database}` |
 | `{timeout_ms}` | Query timeout in milliseconds |
 | `{namespace}` | Kubernetes namespace from the cluster config |
 
@@ -229,8 +230,8 @@ Every DBMS needs a Kubernetes manifest template at `k8s/deploymenttemplate-<Key>
 The key must match the `dockers` key in `cluster.config` exactly.
 See [Deployment Template Conventions](#deployment-template-conventions) for the full authoring rules.
 
-Resource requests, limits, and node selectors can be overridden at runtime via CLI parameters (`-rnn`, `-rnl`, `-rnb`) or programmatically via `experiment.set_resources(...)`.
-See [Deployments](Deployments.md) for details.
+The template sets the defaults. At runtime, the CLI parameters override the resources of the SUT and worker pods (`-rc`, `-rr`, `-lc`, `-lr`, `-rg`, `-rgt`) and the nodes of the components (`-rnn`, `-rnl`, `-rnb`); a script sets them with `experiment.set_resources(requests=..., limits=..., nodeSelector=...)`, which a configuration can override.
+Most templates name the image pull secret `dockerhub` (`imagePullSecrets`); change or remove it to match your cluster.
 
 ---
 

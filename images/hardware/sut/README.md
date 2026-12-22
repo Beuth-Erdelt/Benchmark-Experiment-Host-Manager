@@ -51,12 +51,13 @@ so an OS-assigned ephemeral data port would be unreachable through it.
 
 ## SSH access
 
-The image expects `bench_key.pub` (the benchmarker's public key) to be present
-in the build context. It is installed as `/home/bench/.ssh/authorized_keys` for
-the `bench` user.
-
-The matching private key `bench_key` must be placed in the benchmarker image
-build context (`images/hardware/benchmarker/bench_key`).
+No key is built into the image. Bexhoma creates an ed25519 key pair for every
+SUT, as a Kubernetes Secret (`bexhoma/ssh.py`, enabled by `'ssh': {'secret': True}`
+in the `Hardware` entry of `cluster.config`), and mounts it at `/etc/bexhoma-ssh`
+in the SUT and in its benchmarker pods. At start, `entrypoint.sh` installs the
+public key as `/home/bench/.ssh/authorized_keys` of the `bench` user; the
+benchmarker installs the private key as `BEXHOMA_SUT_KEY`. Password login is
+disabled. The Secret is deleted together with the SUT.
 
 ## Storage
 

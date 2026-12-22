@@ -3,11 +3,11 @@
 `bexhoma` is the CLI for managing running experiments in a Kubernetes cluster: stopping
 components, checking status, inspecting results, and connecting to dashboards or a
 running DBMS.
-It also dispatches to root-level benchmark scripts, e.g. `bexhoma tpch run`.
+It also dispatches to root-level benchmark scripts, e.g. `bexhoma tpch run`, and to `bexhoma experiment` ([Agent](Agent.md)), `bexhoma environment` ([Environment](Environment.md)) and `bexhoma agent` ([Agent Harness](AgentHarness.md)).
 
 ```
-usage: bexhoma [-h] [-db] [-fe] [-e EXPERIMENT] [-c CONNECTION] [-v] [-cx CONTEXT]
-               [-o OUTPUT] [-rd REDACT] [-ow]
+usage: bexhoma [-h] [-db] [-fe] [-rp] [-ex EXPORT] [-e EXPERIMENT]
+               [-c CONNECTION] [-v] [-cx CONTEXT] [-o OUTPUT] [-rd REDACT] [-ow]
                {stop,status,dashboard,messagequeue,localdashboard,localresults,jupyter,master,data,summary,run,publish}
                [{start,shutdown}]
 
@@ -15,6 +15,8 @@ options:
   -h, --help            show this help message and exit
   -db, --debug          dump debug information
   -fe, --force-evaluate force a re-evaluation of the results (used with summary)
+  -rp, --report         write the Markdown report to the result folder; short form of -ex report
+  -ex, --export         also write the summary in these formats, comma-separated: report, rocrate
   -e, --experiment      code of experiment
   -c, --connection      name of DBMS
   -v, --verbose         show more details about Kubernetes objects (used with status)
@@ -144,9 +146,10 @@ the result folder are cleaned up (this cannot be undone):
   Process Run Crate profile 0.5: every file with size, format and SHA-256; the run with
   Bexhoma and its version, `bexhoma-call.json` and the YAML copies as its input, the other
   files as its result, start and end, a status from the tests, and the container images of
-  the manifests. The result data is under CC BY 4.0. With `-ex report,rocrate` the crate
-  lists the report too. The folder still names namespace, nodes and IPs of the cluster, so
-  the crate is not ready for publication as it is.
+  the manifests. With `-ex report,rocrate` the crate lists the report too. It is an internal
+  description of the folder, e.g. to check an archived copy against its checksums: the folder
+  still names namespace, nodes and IPs of the cluster, so the crate names no open licence for
+  the data. For a copy to publish use [publish](#publish), which writes a crate of its own.
 
 Options that the result folder records only in the call of the run (`bexhoma-call.json`,
 see [run](#run)) are taken from there: a run without `-m` or `-mc` shows no monitoring in
@@ -244,12 +247,17 @@ no cluster connection, only `cluster.config` and the result folder.
   longer words), private keys, private addresses and passwords. A find aborts the call, and
   nothing is written. Other numbers that look like public addresses are listed under
   "Checked by hand" in `PUBLISHING.md` and printed; they may also be version numbers.
+- **Described:** the copy gets its own `ro-crate-metadata.json`, built like the crate of
+  [`-ex rocrate`](#summary) but from the cleaned files: sizes, hashes and names are those of
+  the copy, `PUBLISHING.md` is listed, and the result data is under CC BY 4.0. It states no
+  status of the run, since `publish` builds no summary. A crate the result folder already has
+  is not copied, as it describes the folder before cleaning.
 
 The output folder (`-o`, default `publish` in the working directory, git-ignored) then holds
 
 | File | Content |
 |---|---|
-| `12345678/` | The cleaned copy, with `PUBLISHING.md`: what was left out and replaced, and how often |
+| `12345678/` | The cleaned copy, with `PUBLISHING.md` (what was left out and replaced, and how often) and `ro-crate-metadata.json` |
 | `12345678.zip` | The cleaned copy as a zip, to upload |
 | `12345678.mapping.json` | Pseudonym → real name, for the author: keep it private, do not publish it |
 

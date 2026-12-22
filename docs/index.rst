@@ -1,10 +1,10 @@
-================
+========================
  Bexhoma Python Package
-================
+========================
 
-----------
+-----------------------------------------------------------------------------------------------
  Benchmark Experiment Host Manager for Orchestration of DBMS Benchmarking Experiments in Clouds
-----------
+-----------------------------------------------------------------------------------------------
 
 .. toctree::
     :maxdepth: 4
@@ -60,6 +60,7 @@
     ./Example-custom.md
     ./Example-Multi-Tenant.md
     ./Example-Metrics.md
+    ./Example-Collectors.md
     ./Example-Clients.md
     ./Tool.md
     ./TestCases.md

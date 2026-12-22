@@ -9,6 +9,9 @@ This folder contains two Dockerfiles for Benchbase experiments within Bexhoma:
 
 Both images bundle the XML config templates from `config/` and substitute environment
 variable values into the selected template at container startup via `sed`.
+The templates are adapted from the sample configs of [Benchbase](https://github.com/cmu-db/benchbase)
+(placeholders for connection and workload parameters) and are under the Apache License 2.0,
+see `config/LICENSE.txt` and [THIRD_PARTY.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/THIRD_PARTY.md).
 
 Supported benchmarks: `tpcc`, `twitter`, `chbenchmark`, `ycsb`, `auctionmark`, `epinions`, `hyadapt`, `noop`, `otmetrics`, `resourcestresser`, `seats`, `sibench`, `smallbank`, `tatp`, `voter`, `wikipedia`.
 `tpch` and `tpcds` are not supported (no timed workload, `tpcds` has no config).

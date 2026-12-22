@@ -41,7 +41,8 @@ Before the first result of a new DBMS is committed or published:
 
 Result folders and logs contain more than results. Before a result folder or a log leaves the cluster (in a paper's artifact, on Zenodo, in an issue):
 
-* Publish a copy written by `bexhoma publish -e <code>` (see [Bexhoma Tool](Tool.md#publish)), not the result folder itself. It refuses the DBMS of the table above, leaves out the pod describes, replaces credentials, node names, namespaces, addresses and local paths, and checks the copy before writing it.
+* Publish a copy written by `bexhoma publish -e <code>` (see [Bexhoma Tool](Tool.md#publish)), not the result folder itself. It refuses the DBMS of the table above, leaves out the pod describes (`*.describe.log`, which name every node with its address), replaces credentials, node names, namespaces, addresses and local paths, checks the copy before writing it, and describes it by an RO-Crate (`ro-crate-metadata.json`).
 * Read its `PUBLISHING.md` and look through the copy; name further terms to replace with `-rd` (e.g. names of the infrastructure from `cluster.config`, storage classes).
 * Do not publish the mapping of the pseudonyms (`<code>.mapping.json`), which is written next to the copy.
+* Do not publish the RO-Crate written by `-ex rocrate` into the result folder itself: it describes the folder before cleaning.
 * Keep the experiment specification with the results, so that they can be repeated, and name the versions of Bexhoma and DBMS-Benchmarker (both are recorded in the result folder).
