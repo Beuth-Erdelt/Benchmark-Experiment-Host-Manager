@@ -138,11 +138,12 @@ COPY --from=netperf-builder /src/COPYING /licenses/netperf-COPYING
 COPY ./NOTICE /licenses/NOTICE
 
 ######################################################################################
-# Install SSH private key for SUT access
+# SSH private key for SUT access
 ######################################################################################
+# No key is built into the image: bexhoma creates an ed25519 key pair per SUT
+# (bexhoma/ssh.py) and mounts it at /etc/bexhoma-ssh; benchmarker.sh copies the
+# private key to BEXHOMA_SUT_KEY at start.
 RUN mkdir -p /root/.ssh && chmod 700 /root/.ssh
-COPY bench_key /root/.ssh/id_ed25519
-RUN chmod 600 /root/.ssh/id_ed25519
 
 ######################################################################################
 # Copy benchmark scripts and entrypoint
