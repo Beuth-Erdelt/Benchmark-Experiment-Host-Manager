@@ -124,8 +124,8 @@ Limits:
   makes c) better.
 - The crate describes the local result folder. It is **not** ready for publication: it still contains
   namespace, node names, IPs and possibly internal DBMS. Redaction and the refusal of internal DBMS stay
-  in the publication bundle. The bundle could use RO-Crate instead of its own `MANIFEST.yml` and reuse
-  `rocrate.py` for it (decision D4).
+  in the publication bundle, which writes a crate of the cleaned copy with `rocrate.py` (decision D4,
+  `bexhoma publish`, #1131). The crate of the folder therefore names no open licence.
 
 ## Steps
 
@@ -135,7 +135,7 @@ Limits:
 | E2 | `Summary` and `build_summary()`; tests recorded from the `Summary`; one summary per experiment for both multi-benchmark paths | refactoring; the tests and the exit code stay the same |
 | E3 | `Exporter`, `TextExporter`, `ReportExporter` (move of `report_writer.py`), `clean_result_folder()`, `summarize()`; `-ex`; `-rp` per D5 | report byte-identical for the same run |
 | E4a | The result folder records the call of the run (`bexhoma-call.json`, `experiments/call.py`); `bexhoma summary` restores `-m`/`-mc`/`-ma` from it; `bexhoma run -e <code>` runs the experiment again from it (`scripts/rerun.py`) | done; tested offline (unit tests, `bexhoma summary` on copies of local folders), not yet in a cluster run |
-| E4 | `RoCrateExporter`, with `bexhoma-call.json` as the input of the run | done: RO-Crate 1.1 + Process Run Crate 0.5, CC BY 4.0, container images of the manifests as `containerImage`; `tests/test_rocrate.py` (files and hashes; ro-crate-py and roc-validator in CI, required checks pass); `agent`/`author`/`publisher` (recommended) left out, the folder names no person or organisation |
+| E4 | `RoCrateExporter`, with `bexhoma-call.json` as the input of the run | done: RO-Crate 1.1 + Process Run Crate 0.5, CC BY 4.0 (since #1131 only in the crate of `bexhoma publish`; the folder's crate says internal use), container images of the manifests as `containerImage`; `tests/test_rocrate.py` (files and hashes; ro-crate-py and roc-validator in CI, required checks pass); `agent`/`author`/`publisher` (recommended) left out, the folder names no person or organisation |
 | E5 | Docs: `docs/AgentReport.md`, a section about `-ex` and the crate; `docs/FAIR4RS.md` (I1, R1) | done; the result contract does not describe the crate: agents are not meant to read it yet |
 
 E1 and E2 are #1015 step 3 for the summary; do them as part of it, not twice. E4 can come before #976,
@@ -151,5 +151,5 @@ Verification: unit tests with the fake objects of the report tests; summaries of
 | D1 | Clean in place (as now) or into a separate export folder? In place, the complete folder is gone, so a) can't be rebuilt after b) or c) | in place, as `-rp` does |
 | D2 | Plain RO-Crate or Process Run Crate profile? | Process Run Crate |
 | D3 | JSON by hand or `ro-crate-py` as a dependency? | by hand; `ro-crate-py` and the RO-Crate validator only in a test |
-| D4 | Should the publication bundle use RO-Crate instead of `MANIFEST.yml`? | yes, decide when the bundle is implemented |
+| D4 | Should the publication bundle use RO-Crate instead of `MANIFEST.yml`? | decided 2026-12-22 (#1131, PR #1132): yes. `bexhoma publish` writes `ro-crate-metadata.json` of the cleaned copy (`build_crate(..., published=True)`: CC BY 4.0, no status of the run) next to `PUBLISHING.md`, and does not copy a crate of the folder. The crate of `-ex rocrate` stays as an internal description (checksums for an archive) and names no open licence (`#internal-use`) |
 | D5 | Drop `-rp` or keep it as a short form of `-ex report`? | keep as short form; it is used in 19 docs pages, `scripts/result_baseline.py` and `scripts/test-reference-experiments.sh` |
