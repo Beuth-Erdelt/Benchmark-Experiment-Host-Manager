@@ -11,6 +11,8 @@
 # NOTE: This is a template processed by create_Dockerfiles.py.
 #       The placeholder {version} is replaced with the DBMSBenchmarker version tag.
 #       Use: python create_Dockerfiles.py -v <version> -i <image-tag>
+#       create_Dockerfiles.py also stages the build context: ./notebooks (the collector
+#       notebooks of the repository) and ./wheels (a bexhoma wheel of the working tree).
 #
 # Author: Patrick K. Erdelt
 # Email: patrick.erdelt@bht-berlin.de
@@ -18,7 +20,8 @@
 # Version: 1.0
 # Description: Serves the DBMSBenchmarker dashboard (port 8050) and a Jupyter
 #   Notebook server (port 8888, password = admin) for experiment evaluation.
-#   The build stage installs DBMSBenchmarker and Jupyter into one venv and clones the
+#   The build stage installs DBMSBenchmarker, Bexhoma (for the collector notebooks)
+#   and Jupyter into one venv and clones the
 #   repository; the final stage copies both and adds git (bexhoma runs git pull in the
 #   repository) and curl (bexhoma queries Prometheus from the dashboard container).
 #   No Java runtime: the evaluator reads result folders and never opens a JDBC
@@ -30,12 +33,17 @@
 ######################################################################################
 FROM python:3.12.8 AS build
 
+# Bexhoma wheel of the working tree, staged by create_Dockerfiles.py
+COPY ./wheels /build/wheels
+
 # DBMSBenchmarker Python package (v0.21.3) with the extras dashboard and notebooks
-# (matplotlib, for the plots in the notebooks), and Jupyter Notebook, in one venv;
-# without pip and wheel (nothing installs at run time) and without the test suites
-# of the packages
+# (matplotlib, for the plots in the notebooks), Bexhoma (the collectors and evaluators
+# the notebooks use; its requirement on dbmsbenchmarker is met by the version installed
+# first) and Jupyter Notebook, in one venv; without pip and wheel (nothing installs at
+# run time) and without the test suites of the packages
 RUN python -m venv /opt/venv && \
     /opt/venv/bin/pip install --no-cache-dir "dbmsbenchmarker[dashboard,notebooks] @ git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@v0.21.3" && \
+    /opt/venv/bin/pip install --no-cache-dir /build/wheels/bexhoma-*.whl && \
     /opt/venv/bin/pip install --no-cache-dir jupyter jupyter_contrib_nbextensions && \
     for p in pandas numpy matplotlib pyarrow; do \
         find /opt/venv/lib/python3.12/site-packages/$p -depth -type d -name tests -exec rm -rf {} + ; \
@@ -76,7 +84,8 @@ COPY ./NOTICE /licenses/NOTICE
 RUN cp LICENSE /licenses/DBMS-Benchmarker-LICENSE
 
 ######################################################################################
-# Copy evaluation notebooks
+# Copy the collector notebooks (notebooks/ of the repository, staged by
+# create_Dockerfiles.py); they read /results when it exists
 ######################################################################################
 COPY ./notebooks /usr/src/app/DBMS-Benchmarker/notebooks
 
