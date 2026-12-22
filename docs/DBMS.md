@@ -187,7 +187,7 @@ For example, DatabaseService runs outside of Kubernetes: `{'sut_role': 'placehol
 | `{serverip}` | Cluster-internal DNS name of the SUT service |
 | `{database}` | Database name (from `template.JDBC.database`, overridden by tenant settings) |
 | `{schema}` | Schema name (from `template.JDBC.schema`, overridden by tenant settings) |
-| `{dbname}` | Alias for `{database}` (legacy; prefer `{database}`) |
+| `{dbname}` | Alias for `{database}`; prefer `{database}` |
 | `{timeout_ms}` | Query timeout in milliseconds |
 | `{namespace}` | Kubernetes namespace from the cluster config |
 

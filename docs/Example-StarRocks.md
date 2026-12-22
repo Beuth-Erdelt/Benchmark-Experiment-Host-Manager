@@ -5,7 +5,7 @@ This example shows how to benchmark StarRocks with TPC-H, TPC-DS and SSB on a si
 <img src="https://raw.githubusercontent.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/master/docs/workflow-sketch-simple.png"/>
 
 [StarRocks](https://docs.starrocks.io/) is a vectorized MPP column store for analytical workloads, a Linux Foundation project under the Apache License 2.0, which allows publishing benchmark results.
-Bexhoma runs it shared-nothing, as a single node (`StarRocks`: the all-in-one image `starrocks/allin1-ubuntu` (4.1.8) runs one frontend (FE: SQL, catalog, planning) and one backend (BE: storage, execution)) or as a cluster (`StarRocksCluster`: one frontend and `-nw` backends in pods of their own, see [Cluster](#cluster)).
+Bexhoma runs it shared-nothing, as a single node (`StarRocks`: the all-in-one image `starrocks/allin1-ubuntu` runs one frontend (FE: SQL, catalog, planning) and one backend (BE: storage, execution)) or as a cluster (`StarRocksCluster`: one frontend and `-nw` backends in pods of their own, see [Cluster](#cluster)).
 Queries run over JDBC (MySQL protocol of the frontend), loaders send Stream Load (HTTP) per file.
 
 **The results are not official benchmark results.
@@ -1091,7 +1091,7 @@ In `cluster.config` there is a section:
 
 ### Deployment
 
-* [deploymenttemplate-StarRocks.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-StarRocks.yml), image `starrocks/allin1-ubuntu:4.1.8`, no privileges and no operator.
+* [deploymenttemplate-StarRocks.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-StarRocks.yml), image `starrocks/allin1-ubuntu`, no privileges and no operator.
 * The image's entrypoint starts FE and BE under supervisord and registers the backend; the image sets `default_replication_num = 1`, as one backend needs.
 * Service ports: `port-dbms` 9091 → 9030 (MySQL protocol, JDBC), `port-sut-be-http` 8040 (Stream Load of the loaders), `port-sut-fe-http` 8030 (schema API of the frontend, used by the TPC-DS loader).
 * The loaders send Stream Load straight to the backend: a frontend would answer with a redirect to the backend's registered address, which in this image is `127.0.0.1`.
@@ -3445,7 +3445,7 @@ Test successful!
 
 ### Deployment of the Cluster
 
-* [deploymenttemplate-StarRocksCluster.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-StarRocksCluster.yml), images `starrocks/fe-ubuntu:4.1.8` and `starrocks/be-ubuntu:4.1.8`, no privileges and no operator.
+* [deploymenttemplate-StarRocksCluster.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-StarRocksCluster.yml), images `starrocks/fe-ubuntu` and `starrocks/be-ubuntu`, no privileges and no operator.
 * Frontend: a StatefulSet of one pod with a volume for the catalog (`fe/meta`); it keeps the resources of its template (4 CPUs, 16 GiB RAM, Java heap 8 GiB). The experiment's resources and volume size go to the backends.
 * Backends: the worker StatefulSet, one volume per backend for its tablets (`be/storage`).
 * Frontend and backends run in FQDN mode: the catalog keeps their DNS names (`<pod>.<service>`), not their IPs. With `-rst`, bexhoma names the StatefulSets and their volumes after the storage, so a later experiment finds the same names, and new pods on the loaded volumes find the catalog and the tablets.

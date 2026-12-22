@@ -10,7 +10,7 @@ Bexhoma runs it in two installations:
 * **ClickHouse**: one server (the SUT).
 * **ClickHouseCluster**: one coordinator (the SUT) and `-nw` shards (a stateful set of workers, one replica per shard).
 
-Both use the official image `clickhouse/clickhouse-server` (26.8, LTS).
+Both use the official image `clickhouse/clickhouse-server`, an LTS release.
 Queries run over JDBC (HTTP interface), loaders and init scripts use `clickhouse-client` (native protocol).
 
 **The results are not official benchmark results.
