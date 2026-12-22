@@ -120,12 +120,14 @@ for tools rather than agents:
   from the tests, and the container images of the manifests;
 - what a rerun needs but the folder does not contain: `cluster.config`, the
   images themselves (named by tag, not digest), generated data;
-- CC BY 4.0 for the result data.
+- no open licence: its licence entity says internal use.
 
 With `-ex report,rocrate` the crate lists the report too. The folder still names
 namespace, nodes and IPs of the cluster, so neither the report nor the crate is
-ready for publication as it is. A crate names no person or organisation as
-author, publisher or agent of the run, since the folder records none.
+ready for publication as it is. `bexhoma publish` ([Bexhoma Tool](Tool.md#publish))
+writes a cleaned copy with a crate of its own, under CC BY 4.0, without a status
+of the run. A crate names no person or organisation as author, publisher or
+agent of the run, since the folder records none.
 
 ## How it is built
 

@@ -11,8 +11,9 @@ paths of the local user and caches. :func:`publish_result_folder` never changes 
    name by pseudonyms: every node keeps its own (``node-1``, ``node-2``, ...), so results stay comparable,
 4. scans the copy for every identifier, private keys and addresses (:func:`verify_folder`); a find aborts, and
    nothing is written,
-5. writes ``PUBLISHING.md`` into the copy, the copy and a zip of it, and, outside the copy, the mapping from
-   pseudonyms to the real names for the author.
+5. writes ``PUBLISHING.md`` and the RO-Crate of the copy (``ro-crate-metadata.json``, CC BY 4.0) into the copy,
+   the copy and a zip of it, and, outside the copy, the mapping from pseudonyms to the real names for the author.
+   A crate of the original folder (``-ex rocrate``) is not copied.
 
 Hardware facts (CPU, cores, memory, kernel), images and versions stay: they are results.
 
@@ -32,10 +33,12 @@ import shutil
 import tempfile
 import zipfile
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Iterable, Optional
 
 import yaml
 
+from .export import rocrate
 from .literal_files import read_config_file
 
 __all__ = [
@@ -394,14 +397,8 @@ def _leftover_passwords(text: str) -> list:
     return found
 
 
-def verify_folder(folder: str, ids: Identifiers) -> tuple:
-    """
-    Scan a cleaned copy: every identifier, passwords, private keys and private addresses.
-
-    :return: (problems, warnings): a problem aborts the publication; a warning names an address outside the
-             private ranges that may also be a version number, to be checked by hand.
-    """
-    problems, warnings = [], []
+def _checks(ids: Identifiers) -> list:
+    """(label, compiled pattern) of every identifier, for :func:`verify_folder`."""
     checks = []
     if ids.terms:
         checks.append(('term', re.compile(_alternation(ids.terms), re.IGNORECASE)))
@@ -418,30 +415,75 @@ def verify_folder(folder: str, ids: Identifiers) -> tuple:
                                             + _WHOLE_END)))
     if ids.addresses:
         checks.append(('address', re.compile(_ADDRESS_START + r'(?:' + _alternation(ids.addresses) + r')(?![\w.]*\d)')))
+    return checks
+
+
+def _verify_file(folder: str, relpath: str, checks: list, problems: list, warnings: list) -> None:
+    """Scan one file of a cleaned copy; appends to ``problems`` and ``warnings``."""
+    path = os.path.join(folder, relpath)
+    if _dropped(relpath):
+        problems.append(f'{relpath}: should have been left out')
+    text = _read_text(path)
+    if text is None:
+        with open(path, 'rb') as f:
+            text = f.read().decode('latin-1')
+    for label, pattern in checks:
+        match = pattern.search(text) or pattern.search(relpath)
+        if match:
+            problems.append(f'{relpath}: {label} {match.group(0)!r}')
+    if _PRIVATE_KEY.search(text):
+        problems.append(f'{relpath}: private key')
+    for address in _IPV4.findall(text):
+        if address in _KEEP_ADDRESSES:
+            continue
+        if _is_private(address):
+            problems.append(f'{relpath}: private address {address}')
+        elif relpath.endswith(('.log', '.yml', '.yaml', '.json', '.config')):
+            warnings.append(f'{relpath}: {address}')
+    if _leftover_passwords(text):
+        problems.append(f'{relpath}: password')
+
+
+def verify_folder(folder: str, ids: Identifiers) -> tuple:
+    """
+    Scan a cleaned copy: every identifier, passwords, private keys and private addresses.
+
+    :return: (problems, warnings): a problem aborts the publication; a warning names an address outside the
+             private ranges that may also be a version number, to be checked by hand.
+    """
+    problems: list = []
+    warnings: list = []
+    checks = _checks(ids)
     for relpath in _files(folder):
-        path = os.path.join(folder, relpath)
-        if _dropped(relpath):
-            problems.append(f'{relpath}: should have been left out')
-        text = _read_text(path)
-        if text is None:
-            with open(path, 'rb') as f:
-                text = f.read().decode('latin-1')
-        for label, pattern in checks:
-            match = pattern.search(text) or pattern.search(relpath)
-            if match:
-                problems.append(f'{relpath}: {label} {match.group(0)!r}')
-        if _PRIVATE_KEY.search(text):
-            problems.append(f'{relpath}: private key')
-        for address in _IPV4.findall(text):
-            if address in _KEEP_ADDRESSES:
-                continue
-            if _is_private(address):
-                problems.append(f'{relpath}: private address {address}')
-            elif relpath.endswith(('.log', '.yml', '.yaml', '.json', '.config')):
-                warnings.append(f'{relpath}: {address}')
-        if _leftover_passwords(text):
-            problems.append(f'{relpath}: password')
+        _verify_file(folder, relpath, checks, problems, warnings)
     return problems, sorted(set(warnings))
+
+
+def _workload(folder: str) -> dict:
+    """The workload of the experiment (``queries.config``) for the crate; empty if there is none."""
+    path = os.path.join(folder, 'queries.config')
+    if not os.path.isfile(path):
+        return {}
+    try:
+        workload = read_config_file(path)
+    except (OSError, ValueError, SyntaxError):
+        return {}
+    return workload if isinstance(workload, dict) else {}
+
+
+def _write_crate(staging: str, code: str, ids: Identifiers) -> None:
+    """
+    Write the RO-Crate of the cleaned copy (D4 of ``dev/plan-summary-export.md``), after ``PUBLISHING.md``, so
+    that it lists it. Built from the cleaned files, so sizes, hashes and names are those of the copy; checked like
+    the other files. No status of the run: ``bexhoma publish`` builds no summary.
+    """
+    crate = rocrate.build_crate(Path(staging), code, _workload(staging), None, published=True)
+    rocrate.write_crate(Path(staging), crate)
+    problems: list = []
+    _verify_file(staging, rocrate.METADATA_FILE, _checks(ids), problems, [])
+    if problems:
+        raise PublishError('the RO-Crate of the cleaned copy still contains identifiers:\n  '
+                           + '\n  '.join(problems[:50]))
 
 
 def _publishing_md(code: str, version: str, dropped: dict, replaced: dict, warnings: list) -> str:
@@ -479,6 +521,12 @@ def _publishing_md(code: str, version: str, dropped: dict, replaced: dict, warni
     lines += [
         '',
         'Hardware facts (CPU, cores, memory, kernel), images and versions are kept: they are results.',
+        '',
+        '## RO-Crate',
+        '',
+        f'`{rocrate.METADATA_FILE}` describes this copy: every file with size, format and SHA-256, and the run with',
+        'its software, inputs, results and container images. The result data is under CC BY 4.0. A crate of the',
+        'original folder (`-ex rocrate`) is not copied: it describes the folder before cleaning.',
     ]
     if warnings:
         lines += ['', '## Checked by hand', '',
@@ -518,6 +566,9 @@ def publish_result_folder(folder: str, output: str, dockers: dict, ids: Identifi
     staging = tempfile.mkdtemp(prefix=f'.{code}-', dir=output)
     try:
         for relpath in _files(folder):
+            if relpath == rocrate.METADATA_FILE:
+                # the crate of -ex rocrate describes the folder before cleaning; the copy gets its own
+                continue
             if _dropped(relpath):
                 suffix = next(s for s in DROPPED_SUFFIXES if relpath.endswith(s))
                 dropped[suffix] = dropped.get(suffix, 0) + 1
@@ -536,6 +587,7 @@ def publish_result_folder(folder: str, output: str, dockers: dict, ids: Identifi
             raise PublishError('the cleaned copy still contains identifiers:\n  ' + '\n  '.join(problems[:50]))
         with open(os.path.join(staging, PUBLISHING_FILE), 'w', encoding='utf-8') as f:
             f.write(_publishing_md(code, version, dropped, replaced, warnings))
+        _write_crate(staging, code, ids)
         if os.path.exists(target):
             shutil.rmtree(target)
         os.replace(staging, target)

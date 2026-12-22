@@ -128,7 +128,11 @@ class BuildCrateTest(unittest.TestCase):
         graph = _graph(crate)
         root = graph["./"]
         self.assertEqual(root["identifier"], CODE)
-        self.assertEqual(root["license"], {"@id": "https://creativecommons.org/licenses/by/4.0/"})
+        # the crate of a result folder is for internal use: no open licence
+        self.assertEqual(root["license"], {"@id": "#internal-use"})
+        self.assertIn("not licensed", graph["#internal-use"]["name"])
+        self.assertNotIn("https://creativecommons.org/licenses/by/4.0/", graph)
+        self.assertIn("internal use", root["description"])
         self.assertEqual(root["conformsTo"], {"@id": "https://w3id.org/ro/wfrun/process/0.5"})
         action = graph[root["mentions"]["@id"]]
         self.assertEqual(action["@type"], "CreateAction")
@@ -158,6 +162,17 @@ class BuildCrateTest(unittest.TestCase):
         action = _graph(self._crate([(True, "a"), (False, "b"), (None, "c")]))["#run-" + CODE]
         self.assertEqual(action["actionStatus"], "http://schema.org/FailedActionStatus")
         self.assertEqual(action["error"], "Tests failed: 1 of 3")
+
+    def test_published_copy(self) -> None:
+        # the crate bexhoma publish writes: CC BY 4.0, and no status without a summary
+        graph = _graph(rocrate.build_crate(self.folder, CODE, WORKLOAD, None, published=True))
+        root = graph["./"]
+        self.assertEqual(root["license"], {"@id": "https://creativecommons.org/licenses/by/4.0/"})
+        self.assertNotIn("#internal-use", graph)
+        self.assertIn("bexhoma publish", root["description"])
+        action = graph["#run-" + CODE]
+        self.assertNotIn("actionStatus", action)
+        self.assertNotIn("error", action)
 
     def test_without_call(self) -> None:
         (self.folder / call.CALL_FILE).unlink()
@@ -203,6 +218,13 @@ class ValidCrateTest(unittest.TestCase):
         self.assertEqual(len([e for e in crate.get_entities() if e.type == "File"]), len(files))
 
     def test_validator_passes_the_required_checks(self) -> None:
+        self._validate()
+
+    def test_validator_passes_the_published_crate(self) -> None:
+        rocrate.write_crate(self.folder, rocrate.build_crate(self.folder, CODE, WORKLOAD, None, published=True))
+        self._validate()
+
+    def _validate(self) -> None:
         from rocrate_validator import models, services
         settings = services.ValidationSettings(rocrate_uri=str(self.folder),
                                                profile_identifier="process-run-crate-0.5",

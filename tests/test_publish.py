@@ -10,6 +10,7 @@ Copyright (C) 2026 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
+import hashlib
 import json
 import os
 import shutil
@@ -18,6 +19,7 @@ import unittest
 import zipfile
 
 from bexhoma import publish
+from bexhoma.export import rocrate
 
 CODE = '1234567890'
 
@@ -293,6 +295,61 @@ class TestPublish(PublishTestCase):
         self.assertIn('extra.log: 141.1.2.3', result.warnings)
         self.assertIn('bexhoma.log: 5.3.3.2', result.warnings)
         self.assertIn('141.1.2.3', self.read_copy(publish.PUBLISHING_FILE))
+
+
+class TestCrate(PublishTestCase):
+    """The copy carries its own RO-Crate (D4 of dev/plan-summary-export.md); a crate of -ex rocrate is not copied."""
+
+    def setUp(self):
+        super().setUp()
+        _write(os.path.join(self.folder, 'queries.config'),
+               json.dumps({'name': 'TPC-H', 'intro': 'Runs on cl-worker11.', 'info': '', 'duration': 60}))
+        # the crate of -ex rocrate: names a node and lists files of the uncleaned folder
+        _write(os.path.join(self.folder, rocrate.METADATA_FILE),
+               json.dumps({'@graph': [{'@id': 'sut-PostgreSQL-cl-worker11.yml', 'sha256': '0' * 64}]}))
+
+    def crate(self):
+        return {entity['@id']: entity for entity in json.loads(self.read_copy(rocrate.METADATA_FILE))['@graph']}
+
+    def test_crate_describes_the_copy(self):
+        self.publish()
+        graph = self.crate()
+        copy = os.path.join(self.output, CODE)
+        on_disk = sorted(os.path.relpath(os.path.join(root, name), copy).replace(os.sep, '/')
+                         for root, _dirs, files in os.walk(copy) for name in files
+                         if name != rocrate.METADATA_FILE)
+        parts = graph['./']['hasPart']
+        self.assertEqual(sorted(p['@id'] for p in (parts if isinstance(parts, list) else [parts])), on_disk)
+        self.assertIn(publish.PUBLISHING_FILE, on_disk)
+        self.assertIn('sut-PostgreSQL-node-5.yml', on_disk)
+        for relpath in on_disk:
+            with open(os.path.join(copy, relpath), 'rb') as f:
+                data = f.read()
+            self.assertEqual(graph[relpath]['sha256'], hashlib.sha256(data).hexdigest(), relpath)
+            self.assertEqual(graph[relpath]['contentSize'], str(len(data)), relpath)
+
+    def test_crate_is_published_under_cc_by(self):
+        self.publish()
+        graph = self.crate()
+        self.assertEqual(graph['./']['license'], {'@id': 'https://creativecommons.org/licenses/by/4.0/'})
+        self.assertIn('bexhoma publish', graph['./']['description'])
+        action = graph['./']['mentions']['@id']
+        # no summary, so no status of the run
+        self.assertNotIn('actionStatus', graph[action])
+        self.assertIn('TPC-H', graph[action]['name'])
+        self.assertIn('node-5', graph[action]['description'])
+
+    def test_old_crate_not_copied_and_no_identifier(self):
+        self.publish()
+        text = self.read_copy(rocrate.METADATA_FILE)
+        self.assertNotIn('cl-worker', text)
+        self.assertNotIn('0' * 64, text)
+        self.assertIn(rocrate.METADATA_FILE, self.read_copy(publish.PUBLISHING_FILE))
+
+    def test_crate_in_zip(self):
+        result = self.publish()
+        with zipfile.ZipFile(result.zip_file) as archive:
+            self.assertIn(f'{CODE}/{rocrate.METADATA_FILE}', archive.namelist())
 
 
 class TestCleanText(unittest.TestCase):
