@@ -7,7 +7,8 @@ It also dispatches to root-level benchmark scripts, e.g. `bexhoma tpch run`.
 
 ```
 usage: bexhoma [-h] [-db] [-fe] [-e EXPERIMENT] [-c CONNECTION] [-v] [-cx CONTEXT]
-               {stop,status,dashboard,messagequeue,localdashboard,localresults,jupyter,master,data,summary,run}
+               [-o OUTPUT] [-rd REDACT] [-ow]
+               {stop,status,dashboard,messagequeue,localdashboard,localresults,jupyter,master,data,summary,run,publish}
                [{start,shutdown}]
 
 options:
@@ -18,6 +19,9 @@ options:
   -c, --connection      name of DBMS
   -v, --verbose         show more details about Kubernetes objects (used with status)
   -cx, --context        Kubernetes context to use (default: current context)
+  -o, --output          folder of the cleaned copy (used with publish; default: publish)
+  -rd, --redact         a further term to replace by <redacted>, can be repeated (used with publish)
+  -ow, --overwrite      replace an existing cleaned copy (used with publish)
 ```
 
 | Command | Purpose |
@@ -36,6 +40,7 @@ options:
 | `master -e CODE -c DBMS` | Port-forward a running SUT so it's reachable locally. |
 | `summary -e CODE [-fe]` | Print an experiment's results summary; `-fe` forces re-evaluation first. |
 | `run -e CODE [-cx CONTEXT]` | Run an experiment again, as a new experiment, from the call recorded in its result folder. |
+| `publish -e CODE [-o FOLDER] [-rd TERM]` | Write a cleaned copy of a result folder, ready to be published: without credentials, node names, addresses and local paths. |
 
 ## stop
 
@@ -209,3 +214,44 @@ What to consider before a rerun, since the rerun repeats the call, not the clust
 - **Results:** a rerun is a new measurement. Compare it with the original as two experiments,
   e.g. with a collector; one rerun says little about variance, repetitions (`-nc`) say more.
   Restrictions on publishing the results of a DBMS apply to the rerun as well.
+
+## publish
+
+`bexhoma publish -e 12345678` writes a copy of the result folder of experiment `12345678`
+that can be published, e.g. on Zenodo. The result folder itself is not changed. It needs
+no cluster connection, only `cluster.config` and the result folder.
+
+- **Refused:** an experiment with a DBMS whose results are kept internal
+  (`'publish_results': False` in its entry of `dockers`, see
+  [Publishing Results](Publishing-Results.md)) is not copied; the call ends with exit code 1.
+- **Left out:** pod describes (`*.describe.log`: node addresses, labels and events),
+  pickles and `*.df.parquet` (caches the evaluation rebuilds from the logs).
+- **Replaced** in every text file and file name:
+
+  | What | Found in | Replaced by |
+  |---|---|---|
+  | Node names | `connections.config`, `environment.yml`, `Node:`/`nodeName:`/hostname labels in the logs, and other names of the same scheme (`cl-worker17` finds `cl-master1`) | `node-1`, `node-2`, ...: each node keeps its own pseudonym, so results of the same node stay comparable |
+  | Namespaces | contexts of `cluster.config`, `environment.yml`, service names (`<service>.<namespace>.svc`) | `namespace` (or `namespace-1`, ... if there are several) |
+  | Private addresses (10/8, 172.16/12, 192.168/16, 100.64/10) and addresses of pods and nodes | the logs and manifests | `ip-1`, `ip-2`, ... |
+  | Passwords | `auth` of the connections, `*PASSWORD*` variables, `password=` in URLs | `<password>` |
+  | Paths of the result folder and the home folder | everywhere | `<resultfolder>`, `<home>` |
+  | Names of contexts, clusters, users and API servers of the kubeconfig, and the terms of `-rd` | everywhere | `<redacted>` |
+
+  Names and addresses inside URL-encoded queries (`%22cl-worker17%22` in the metrics logs)
+  are replaced as well. Hardware facts (CPU, cores, memory, kernel), images and versions are
+  kept: they are results.
+- **Checked:** the copy is scanned for every identifier found (long names also inside
+  longer words), private keys, private addresses and passwords. A find aborts the call, and
+  nothing is written. Other numbers that look like public addresses are listed under
+  "Checked by hand" in `PUBLISHING.md` and printed; they may also be version numbers.
+
+The output folder (`-o`, default `publish` in the working directory, git-ignored) then holds
+
+| File | Content |
+|---|---|
+| `12345678/` | The cleaned copy, with `PUBLISHING.md`: what was left out and replaced, and how often |
+| `12345678.zip` | The cleaned copy as a zip, to upload |
+| `12345678.mapping.json` | Pseudonym → real name, for the author: keep it private, do not publish it |
+
+Read `PUBLISHING.md` and look through the copy before publishing it: the scan finds what
+Bexhoma knows, not names it was never told (use `-rd` for those, e.g. a project or host name).

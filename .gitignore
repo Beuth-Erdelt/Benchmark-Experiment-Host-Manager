@@ -54,3 +54,6 @@ coverage.txt
 # staged by images/evaluator_dbmsbenchmarker/create_Dockerfiles.py
 images/evaluator_dbmsbenchmarker/notebooks/
 images/evaluator_dbmsbenchmarker/wheels/
+
+# cleaned copies of result folders (bexhoma publish)
+publish/

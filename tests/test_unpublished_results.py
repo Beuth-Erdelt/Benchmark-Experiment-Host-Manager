@@ -16,7 +16,9 @@ holds no results:
 * every test script that runs the DBMS (``-dbms <name>``) writes its logs to
   ``logs_tests/local``, set after loading the test functions (which default
   to ``logs_tests``) and never changed afterwards,
-* ``logs_tests/local/*`` is git-ignored.
+* ``logs_tests/local/*`` is git-ignored,
+* exactly these DBMS carry ``'publish_results': False`` in ``k8s-cluster.config``, so that
+  ``bexhoma publish`` refuses their result folders.
 
 A test script that runs such a DBMS must not run published DBMS, since all
 its logs go to ``logs_tests/local``.
@@ -154,6 +156,12 @@ class TestUnpublishedResults(unittest.TestCase):
         with open(os.path.join(_REPO, '.gitignore'), encoding='utf-8') as f:
             ignored = [l.strip() for l in f]
         self.assertIn('logs_tests/local/*', ignored)
+
+    def test_publish_refused_in_config(self):
+        from bexhoma.literal_files import read_config_file
+        dockers = read_config_file(os.path.join(_REPO, 'k8s-cluster.config'))['dockers']
+        refused = {name for name, entry in dockers.items() if entry.get('publish_results', True) is False}
+        self.assertEqual(refused, set(UNPUBLISHED))
 
 
 if __name__ == '__main__':

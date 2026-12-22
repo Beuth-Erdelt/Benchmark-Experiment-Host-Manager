@@ -10,7 +10,8 @@ Copyright (C) 2021 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
-from bexhoma import clusters, evaluators, experiments
+from bexhoma import __version__, clusters, evaluators, experiments
+from bexhoma import publish
 from bexhoma.benchmarks import registry
 from bexhoma.cli_args import export_names
 from bexhoma.experiments import call as run_call
@@ -21,6 +22,7 @@ from dbmsbenchmarker import benchmarker, inspector
 import logging
 import urllib3
 import argparse
+import os
 import sys
 import pandas as pd
 from tabulate import tabulate
@@ -150,7 +152,7 @@ def _parse_args() -> argparse.Namespace:
     """
     print(description)
     parser = argparse.ArgumentParser(description=description)
-    parser.add_argument('mode', help='manage experiments: stop, get status, connect to dbms or connect to dashboard, summarize or run again (run -e)', choices=EXPERIMENT_MODES)
+    parser.add_argument('mode', help='manage experiments: stop, get status, connect to dbms or connect to dashboard, summarize, run again (run -e) or write a cleaned copy for publication (publish -e)', choices=EXPERIMENT_MODES)
     parser.add_argument('action', help='for mode dashboard/messagequeue: start or shut down the component; omit to port-forward the dashboard', nargs='?', choices=['start', 'shutdown'], default=None)
     parser.add_argument('-db', '--debug', help='dump debug informations', action='store_true')
     parser.add_argument('-fe', '--force-evaluate', help='force a re-evaluation of the results', action='store_true')
@@ -160,6 +162,9 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument('-c', '--connection', help='name of DBMS', default=None)
     parser.add_argument('-v', '--verbose', help='gives more details about Kubernetes objects', action='store_true')
     parser.add_argument('-cx', '--context', help='context of Kubernetes (for a multi cluster environment), default is current context', default=None)
+    parser.add_argument('-o', '--output', help='for mode publish: folder of the cleaned copy, its zip and the mapping of the pseudonyms', default='publish')
+    parser.add_argument('-rd', '--redact', help='for mode publish: a further term to replace by <redacted>, can be repeated', action='append', default=[])
+    parser.add_argument('-ow', '--overwrite', help='for mode publish: replace an existing cleaned copy', action='store_true')
     return parser.parse_args()
 
 
@@ -275,6 +280,43 @@ def _run(args) -> None:
         print(f"bexhoma run: {error}")
         sys.exit(1)
     sys.exit(returncode)
+
+
+def _publish(args) -> None:
+    """Write a cleaned copy of the result folder of ``-e`` for publication (#1131); exit 1 if refused or failed."""
+    if args.experiment is None:
+        print("bexhoma publish: name the experiment to publish with -e <code>")
+        sys.exit(1)
+    cluster = _cluster(args, connect=False)
+    folder = cluster.resultfolder+"/"+args.experiment
+    if not os.path.isdir(folder):
+        print(f"bexhoma publish: no result folder {folder}")
+        sys.exit(1)
+    contexts = cluster.config['credentials']['k8s'].get('context', {})
+    ids = publish.collect_identifiers(
+        folder,
+        namespaces=[c.get('namespace', '') for c in contexts.values() if isinstance(c, dict)],
+        contexts=list(contexts),
+        extra_terms=args.redact,
+        resultfolder=cluster.resultfolder,
+    )
+    try:
+        result = publish.publish_result_folder(folder, args.output, cluster.config.get('dockers', {}), ids,
+                                               version=__version__, overwrite=args.overwrite)
+    except publish.PublishError as error:
+        print(f"bexhoma publish: {error}")
+        sys.exit(1)
+    print(f"Cleaned copy: {result.folder}")
+    if result.zip_file:
+        print(f"Zip: {result.zip_file}")
+    print(f"Mapping of the pseudonyms (keep private, do not publish): {result.mapping_file}")
+    print("Left out: " + (", ".join(f"{n} *{s}" for s, n in sorted(result.dropped.items())) or "nothing"))
+    print("Replaced: " + (", ".join(f"{n} {k}" for k, n in sorted(result.replaced.items())) or "nothing"))
+    if result.warnings:
+        print(f"Check by hand ({len(result.warnings)} numbers that look like public addresses, listed in "
+              f"{publish.PUBLISHING_FILE}):")
+        for warning in result.warnings[:20]:
+            print(f"  {warning}")
 
 
 def _dashboard(args) -> None:
@@ -573,6 +615,7 @@ MODES = {
     'stop': _stop,
     'summary': _summary,
     'run': _run,
+    'publish': _publish,
     'dashboard': _dashboard,
     'messagequeue': _messagequeue,
     'localdashboard': _localdashboard,
