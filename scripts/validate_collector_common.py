@@ -116,12 +116,19 @@ def _zip_path(code: str) -> str:
     return os.path.join(VALIDATIONS_DIR, f"{code}.zip")
 
 
+#: Files of a result folder that stay out of the zips: the pod describes name the nodes with their addresses,
+#: which do not belong in the repository, and no validation reads them.
+ARCHIVE_EXCLUDE_SUFFIXES = (".describe.log",)
+
+
 def _archive(path: str, code: str) -> None:
-    """Zip the result folder <path>/<code>, paths relative to <path>."""
+    """Zip the result folder <path>/<code>, paths relative to <path>, without :data:`ARCHIVE_EXCLUDE_SUFFIXES`."""
     print(f"Archiving result {code} -> tests/validations/{code}.zip")
     with zipfile.ZipFile(_zip_path(code), "w", zipfile.ZIP_DEFLATED) as zf:
         for root, _dirs, files in os.walk(os.path.join(path, code)):
             for file in files:
+                if file.endswith(ARCHIVE_EXCLUDE_SUFFIXES):
+                    continue
                 file_path = os.path.join(root, file)
                 zf.write(file_path, os.path.relpath(file_path, path))
 
