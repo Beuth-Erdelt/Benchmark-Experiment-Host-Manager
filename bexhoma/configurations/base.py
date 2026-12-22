@@ -218,6 +218,7 @@ class SutConfiguration:
         self.service = ""                                                        #: Name of the Kubernetes Service currently exposing the SUT.
         self.worker_startup_args = []                                            #: Args set for the worker container in YAML at startup.
         self.tls_secret = ''                                                     #: Name of the SUT's TLS Secret (see bexhoma.tls); empty when the DBMS uses none.
+        self.ssh_secret = ''                                                     #: Name of the SUT's SSH key Secret (see bexhoma.ssh); empty when the DBMS uses none.
         self.script_target = 'sut'                                               #: Where shell init/reset scripts run: 'sut' (first SUT pod) or 'workers' (every worker pod).
         self.data_components = None                                              #: StatefulSet components that get the experiment's resources and volume size; None = all.
         self.sut_role = 'data'                                                   #: 'data' (SUT pod holds data) or 'placeholder' (entry point/client/helper; keeps template resources).
@@ -1449,6 +1450,16 @@ class SutConfiguration:
         """
         tls = (getattr(self, 'dockertemplate', None) or {}).get('tls') or {}
         return bool(tls.get('secret', False))
+
+    def uses_ssh_secret(self) -> bool:
+        """Return True iff the DBMS entry in the cluster config asks for an SSH key Secret.
+
+        Set by ``'ssh': {'secret': True}`` in the docker entry of ``cluster.config``.
+
+        :rtype: bool
+        """
+        ssh = (getattr(self, 'dockertemplate', None) or {}).get('ssh') or {}
+        return bool(ssh.get('secret', False))
 
     def use_storage(self) -> bool:
         """Return True iff persistent storage is configured for the SUT.

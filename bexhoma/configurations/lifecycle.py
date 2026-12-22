@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import yaml
 
 from ..__version__ import __version__
+from ..ssh import SSH_COMPONENT, apply_ssh_volume, build_ssh_secret
 from ..tls import TLS_COMPONENT, apply_tls_volume, build_tls_secret
 
 if TYPE_CHECKING:
@@ -813,6 +814,7 @@ scrape_configs:"""
         # create_object_from_file() submission is skipped when already running.
         already_deployed = len(deployments) > 0
         self._set_tls_secret(start, already_deployed)
+        self._set_ssh_secret(start, already_deployed)
         self._print_sut_names(start)
         self._sut_environment(start)
         with open(sut_manifest_file) as stream:
@@ -828,6 +830,7 @@ scrape_configs:"""
         for dep in result:
             if isinstance(dep, dict) and dep.get('kind') in ('Deployment', 'StatefulSet'):
                 apply_tls_volume(dep['spec']['template']['spec'], getattr(cfg, 'tls_secret', ''))
+                apply_ssh_volume(dep['spec']['template']['spec'], getattr(cfg, 'ssh_secret', ''))
         # what the whole SUT requests (SUT pod plus all StatefulSets), for the summary
         cfg.connection_parameter['resources_total'] = sum_requested_resources(result)
         # init containers and Jobs as deployed, so their logs get stored too
@@ -1012,6 +1015,30 @@ scrape_configs:"""
                 print(f"{configuration:30s}: TLS secret = {cfg.tls_secret}")
         else:
             cfg.tls_secret = ''
+
+    def _set_ssh_secret(self, start: SutStart, already_deployed: bool) -> None:
+        """Create the SSH key Secret of the SUT, if its DBMS uses one (``cfg.ssh_secret``, else ``''``).
+
+        One key pair per SUT, created before the SUT so its pods can mount it;
+        a running SUT keeps the Secret it was started with.
+
+        :param start: The values of this start.
+        :param already_deployed: The SUT runs already.
+        """
+        cfg = self._config
+        app, configuration = start.app, start.configuration
+        if getattr(cfg, 'uses_ssh_secret', lambda: False)():
+            cfg.ssh_secret = cfg.generate_component_name(
+                app=app, component=SSH_COMPONENT,
+                experiment=cfg.get_experiment_name(), configuration=configuration)
+            if not already_deployed:
+                labels = {'app': app, 'component': SSH_COMPONENT,
+                          'configuration': configuration, 'experiment': start.experiment}
+                secret = build_ssh_secret(name=cfg.ssh_secret, comment=start.name, labels=labels)
+                cfg.experiment.cluster.apply_secret(secret)
+                print(f"{configuration:30s}: SSH secret = {cfg.ssh_secret}")
+        else:
+            cfg.ssh_secret = ''
 
     def _print_sut_names(self, start: SutStart) -> None:
         """Print the names of the SUT's pods, service, PVC and workers.
@@ -1823,6 +1850,9 @@ scrape_configs:"""
             # not part of "delete all": Secrets must go explicitly
             cfg.experiment.cluster.delete_secret(cfg.tls_secret)
             cfg.tls_secret = ''
+        if component == 'sut' and getattr(cfg, 'ssh_secret', ''):
+            cfg.experiment.cluster.delete_secret(cfg.ssh_secret)
+            cfg.ssh_secret = ''
         if cfg.experiment.monitoring_active and component == 'sut':
             self.stop_monitoring()
         if component == 'sut':

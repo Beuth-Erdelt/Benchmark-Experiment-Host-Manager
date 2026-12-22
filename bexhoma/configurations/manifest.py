@@ -10,6 +10,7 @@ import hiyapyco
 import yaml
 
 from ..spec import SpecError, parse_memory_quantity
+from ..ssh import apply_ssh_volume
 from ..tls import TLS_ENV, TLS_VOLUME, apply_tls_volume
 
 if TYPE_CHECKING:
@@ -586,6 +587,8 @@ class ManifestBuilder:
                 for cont in pod_spec['containers']:
                     if any(m.get('name') == TLS_VOLUME for m in cont.get('volumeMounts') or []):
                         cont['env'] = ensure_env(cont.get('env'), TLS_ENV, 'true')
+            # the private key of the SUT's SSH Secret, for benchmarkers that drive the SUT over SSH
+            apply_ssh_volume(pod_spec, getattr(cfg, 'ssh_secret', ''))
             if len(nodegroup) and nodegroup in cfg.nodes:
                 if pod_spec.get('nodeSelector') is None:
                     pod_spec['nodeSelector'] = dict()

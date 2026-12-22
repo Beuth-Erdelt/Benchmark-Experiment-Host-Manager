@@ -42,5 +42,5 @@ Result folders and logs contain more than results. Before a result folder or a l
 
 * Check that the DBMS is not in the table above.
 * Remove or replace credentials: `connections.config` and the logs contain JDBC URLs, user names and passwords.
-* Remove or replace names of the infrastructure where needed: host and node names, IP addresses, storage classes, names from `cluster.config`.
+* Remove or replace names of the infrastructure where needed: host and node names, IP addresses, storage classes, names from `cluster.config`. The pod describes (`*.describe.log`) name every node with its address; the collector validations in `tests/validations/` leave them out for this reason.
 * Keep the experiment specification with the results, so that they can be repeated, and name the versions of Bexhoma and DBMS-Benchmarker (both are recorded in the result folder).

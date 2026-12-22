@@ -57,5 +57,10 @@ spec:
         #  privileged: true
         # results go to stdout + /results; no results PVC needed
         volumeMounts:
+        # SSH key pair of the SUT (bexhoma/ssh.py); benchmarker.sh installs the private key
+        - {mountPath: /etc/bexhoma-ssh, name: bexhoma-ssh, readOnly: true}
       restartPolicy: Never
       volumes:
+      - name: bexhoma-ssh
+        secret:
+          secretName: bexhoma-ssh

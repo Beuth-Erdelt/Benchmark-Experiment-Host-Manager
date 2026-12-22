@@ -27,6 +27,18 @@ echo "BEXHOMA_TENANT_BY:$BEXHOMA_TENANT_BY"
 echo "BEXHOMA_TENANT_NUM:$BEXHOMA_TENANT_NUM"
 echo "BEXHOMA_TENANT_ID:$BEXHOMA_TENANT_ID"
 
+######################## Install the SSH key of the SUT ########################
+# bexhoma mounts the SSH key pair of the SUT (bexhoma/ssh.py) at /etc/bexhoma-ssh;
+# ssh refuses a key file that others can read, so it is copied with mode 600.
+SSH_SECRET_DIR="${BEXHOMA_SSH_SECRET_DIR:-/etc/bexhoma-ssh}"
+if [ -s "$SSH_SECRET_DIR/id_ed25519" ]; then
+    mkdir -p "$(dirname "$BEXHOMA_SUT_KEY")"
+    install -m 600 "$SSH_SECRET_DIR/id_ed25519" "$BEXHOMA_SUT_KEY"
+    echo "installed the SSH key of the SUT from $SSH_SECRET_DIR"
+else
+    echo "no SSH key in $SSH_SECRET_DIR: fio and sysbench cannot reach the SUT"
+fi
+
 ######################## Wait for synched starting time ########################
 echo "benchmark started at $BEXHOMA_TIME_NOW"
 echo "benchmark should wait until $BEXHOMA_TIME_START"

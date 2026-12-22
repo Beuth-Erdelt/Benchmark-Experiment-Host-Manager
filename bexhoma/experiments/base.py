@@ -39,6 +39,7 @@ from bexhoma import ddl_parameters
 from bexhoma.load_durability import DEFAULT_LEVEL as LOAD_DURABILITY_DEFAULT
 from bexhoma import live_checks, sut_restarts
 from bexhoma.experiments.fail_fast import STOPPED_EARLY
+from bexhoma.ssh import SSH_COMPONENT
 from bexhoma.tls import TLS_COMPONENT
 from bexhoma.metric_fetching import DEFAULT_MAX_PARALLEL_FETCHES, MetricFetchBatch
 from bexhoma.parallel_steps import DEFAULT_MAX_PARALLEL_STEPS
@@ -1581,8 +1582,9 @@ class ExperimentBase():
         self.stop_monitoring()
         self.stop_sut()
         self.cluster.exec.kubectl_checked('delete all -l experiment='+self.code, missing_ok=True)
-        # "all" does not include Secrets (TLS material of the SUTs, see bexhoma.tls)
+        # "all" does not include Secrets (TLS material and SSH keys of the SUTs, see bexhoma.tls, bexhoma.ssh)
         self.cluster.delete_secrets('experiment='+self.code+',component='+TLS_COMPONENT)
+        self.cluster.delete_secrets('experiment='+self.code+',component='+SSH_COMPONENT)
     def start_monitoring(self):
         """
         Start monitoring for all dbms configurations of this experiment.
