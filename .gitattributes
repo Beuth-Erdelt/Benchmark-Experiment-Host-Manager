@@ -5,8 +5,7 @@
 # Enforce LF (Unix) for shell scripts only
 *.sh text eol=lf
 
-# Leave out of release archives (GitHub zip/tarball, Zenodo): plans, the archive of old scripts and the
-# collector notebooks (not yet checked on current result folders, #1080).
+# Leave out of release archives (GitHub zip/tarball, Zenodo): plans and the archive of old scripts.
+# notebooks/ stays in: the collector notebooks are for users and checked on the validation runs (#1080).
 dev/ export-ignore
 TPCTC23/ export-ignore
-notebooks/ export-ignore
