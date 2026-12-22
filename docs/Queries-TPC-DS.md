@@ -135,12 +135,12 @@ categories:
 
 | Query | What bexhoma does | What the template specifies | Effect |
 |-------|-------------------|-----------------------------|--------|
-| **Q2** | `d_year = {YEAR}` and `d_year = {YEAR}+1` now substituted correctly (previously hardcoded 1998/1999) | Draws `[YEAR]` and `[YEAR]+1` from a uniform distribution (1998–2001) | **Fixed** — all year pairs now exercised |
-| **Q5** | Date window corrected to `interval '30' day` (previously `interval '14' day`) | `+ 30 days` | **Fixed** |
-| **Q13** | `d_year = {YEAR}` now substituted (previously hardcoded 2001); `YEAR` parameter added (1998–2002) | Draws `[YEAR]` from uniform distribution | **Fixed** |
-| **Q30** | `STATE` expanded to all 43 US state codes (previously only `["TN"]`) | Draws `[STATE]` from `fips_county` distribution (any US state) | **Fixed** |
-| **Q49** | `d_moy` filter removed from all three channel subqueries; `MONTH` parameter removed | No month filter; the template aggregates an entire year | **Fixed** |
-| **Q98** | Start date uses `{DAY}` parameter (integer 1–28) instead of hardcoded `01`; `DAY` parameter added | Start date drawn from a sales-weighted date distribution within Jan–Jul of `[YEAR]` | **Approximated** — uniform day distribution used; sales-weighted draw not expressible in dbmsbenchmarker |
+| **Q2** | `d_year = {YEAR}` and `d_year = {YEAR}+1` are substituted | Draws `[YEAR]` and `[YEAR]+1` from a uniform distribution (1998–2001) | **Fixed** — all year pairs are exercised |
+| **Q5** | Date window `interval '30' day` | `+ 30 days` | **Fixed** |
+| **Q13** | `d_year = {YEAR}` is substituted, `YEAR` drawn from 1998–2002 | Draws `[YEAR]` from uniform distribution | **Fixed** |
+| **Q30** | `STATE` drawn from all 43 US state codes | Draws `[STATE]` from `fips_county` distribution (any US state) | **Fixed** |
+| **Q49** | No `d_moy` filter in the three channel subqueries, no `MONTH` parameter | No month filter; the template aggregates an entire year | **Fixed** |
+| **Q98** | Start date uses the `{DAY}` parameter (integer 1–28) | Start date drawn from a sales-weighted date distribution within Jan–Jul of `[YEAR]` | **Approximated** — uniform day distribution used; sales-weighted draw not expressible in dbmsbenchmarker |
 | **Q27, Q36** | `'TN'` is always part of the `s_state` list; the other states are drawn at random | `[STATE]` drawn from `fips_county` | **Deviation** — all stores of the generated data are in TN, so any other draw returns an empty result |
 | **Q74** | `ORDER BY` is a `CASE` over the three key columns chosen by `{ORDERC1..3}`, each with an explicit NULL-first ordering | `order by {ORDERC1},{ORDERC2},{ORDERC3}` (column positions) | Same sort columns; NULL names are ordered identically on all systems |
 | **Q99** | The query is wrapped in a derived table and ordered by the aliased columns with an explicit NULL-first ordering (MonetDB keeps the plain `ORDER BY`) | `order by substr(w_warehouse_name,1,20), sm_type, cc_name` | Same rows and order apart from the NULL position; the wrapper is needed because MySQL rejects the expression in `ORDER BY` |
@@ -4590,6 +4590,3 @@ order by substr(w_warehouse_name,1,20), sm_type, cc_name
 ```
 
 </details>
-
----
-

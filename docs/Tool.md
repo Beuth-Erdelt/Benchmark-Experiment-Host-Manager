@@ -3,10 +3,11 @@
 `bexhoma` is the CLI for managing running experiments in a Kubernetes cluster: stopping
 components, checking status, inspecting results, and connecting to dashboards or a
 running DBMS.
-It also dispatches to root-level benchmark scripts, e.g. `bexhoma tpch run`.
+It also dispatches to root-level benchmark scripts, e.g. `bexhoma tpch run`, and to `bexhoma experiment` ([Agent](Agent.md)), `bexhoma environment` ([Environment](Environment.md)) and `bexhoma agent` ([Agent Harness](AgentHarness.md)).
 
 ```
-usage: bexhoma [-h] [-db] [-fe] [-e EXPERIMENT] [-c CONNECTION] [-v] [-cx CONTEXT]
+usage: bexhoma [-h] [-db] [-fe] [-rp] [-ex EXPORT] [-e EXPERIMENT]
+               [-c CONNECTION] [-v] [-cx CONTEXT]
                {stop,status,dashboard,messagequeue,localdashboard,localresults,jupyter,master,data,summary,run}
                [{start,shutdown}]
 
@@ -14,6 +15,8 @@ options:
   -h, --help            show this help message and exit
   -db, --debug          dump debug information
   -fe, --force-evaluate force a re-evaluation of the results (used with summary)
+  -rp, --report         write the Markdown report to the result folder; short form of -ex report
+  -ex, --export         also write the summary in these formats, comma-separated: report, rocrate
   -e, --experiment      code of experiment
   -c, --connection      name of DBMS
   -v, --verbose         show more details about Kubernetes objects (used with status)

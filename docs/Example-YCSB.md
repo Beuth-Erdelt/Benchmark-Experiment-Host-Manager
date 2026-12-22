@@ -351,7 +351,7 @@ This forwards ports, so you have
 
 ### Time Series of Metrics
 
-See an [example notebook](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/dev/Evaluation-YCSB-Timeseries-1739274625-Heatmaps-Compare.ipynb) about how to analyze results in detail.
+The collector notebook [Collector-YCSB.ipynb](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/notebooks/Collector-YCSB.ipynb) shows time series of the metrics and of the benchmarking log, see [Collectors](Collectors.md).
 
 ## Adjust Parameters
 
@@ -391,7 +391,7 @@ usage: ycsb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                [-xld {durable,relaxed,unsafe}] [-ar] [-cx CONTEXT]
                [-e EXPERIMENT] [-m] [-ma] [-mc] [-mm MONITORING_METRICS]
                [-ms MAX_SUT] [-mse MAX_SUT_EXPERIMENT]
-               [-et EXPERIMENT_TIMEOUT] [-ff] [-lt LOADING_TIMEOUT]
+               [-et EXPERIMENT_TIMEOUT] [-ff] [-nff] [-lt LOADING_TIMEOUT]
                [-lit LOADING_IDLE_TIMEOUT] [-nc NUM_CONFIG]
                [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
                [-nwr NUM_WORKER_REPLICAS] [-nws NUM_WORKER_SHARDS]
@@ -678,8 +678,8 @@ bexhoma ycsb \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_postgresql_benchmarking.log
 ```
-This loads a YCSB data set with 8 pods (`-lnp`) of 64 threads in total.
-Each of the drivers has 64 threads and a target of twice or three times (`-ltf`) the base, that is 16384.
+This loads a YCSB data set with 8 pods (`-nlp`) of 64 threads in total (`-nlt`), at a target of 4 times (`-xnlf`) the base of 16384 operations per second (`-xtb`).
+It then benchmarks with 64 threads in total (`-nbt`), first in 1 pod and then split into 8 pods (`-nbp`), at a target of twice and three times (`-xnbf`) the base.
 
 <details>
 <summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_ycsb_postgresql_benchmarking_summary.md" target="_blank" rel="noopener">docs_ycsb_postgresql_benchmarking.log</a></summary>

@@ -117,9 +117,9 @@ Benchbase `Throughput (requests/second)`.
 
 `agent_summary.yml` holds the agent's compact verdict for lineage: code,
 `follow_up_of`, hypothesis, verdict with evidence paths, failed-check count
-and scope, unresolved question, and since summary version 1.1.0 the study and
+and scope, unresolved question, the study and
 a design block (workload, scale factor, systems, `discriminates`, levels per
-factor), and since 1.2.0 the observations: each value the verdict quotes as one
+factor), and the observations: each value the verdict quotes as one
 report table cell (`source` page and heading, `metric` column, `condition`
 picking the row, `value`, `unit`, `experiment`), or the mean over every
 repetition of one phase (`aggregate: mean`, `repetitions`), looked up and

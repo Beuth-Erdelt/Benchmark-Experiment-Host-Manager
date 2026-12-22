@@ -66,7 +66,7 @@ This
   * using 16 (`-nlt`) threads
 * runs streams of TPC-C queries (per DBMS)
     * running for 5 (`-xsd`) minutes
-    * each stream (pod) having 16 threads to simulate 16 users (`-nbt`)
+    * 16 threads in total to simulate 16 users (`-nbt`)
     * `-nbp`: first stream 1 pod, second stream 2 pods (8 threads each)
 * with a maximum of 1 DBMS per time (`-ms`)
 * shows a summary
@@ -282,7 +282,7 @@ usage: hammerdb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                    [-xld {durable,relaxed,unsafe}] [-ar] [-cx CONTEXT]
                    [-e EXPERIMENT] [-m] [-ma] [-mc] [-mm MONITORING_METRICS]
                    [-ms MAX_SUT] [-mse MAX_SUT_EXPERIMENT]
-                   [-et EXPERIMENT_TIMEOUT] [-ff] [-lt LOADING_TIMEOUT]
+                   [-et EXPERIMENT_TIMEOUT] [-ff] [-nff] [-lt LOADING_TIMEOUT]
                    [-lit LOADING_IDLE_TIMEOUT] [-nc NUM_CONFIG]
                    [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
                    [-nwr NUM_WORKER_REPLICAS] [-nws NUM_WORKER_SHARDS]

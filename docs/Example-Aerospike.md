@@ -1007,7 +1007,7 @@ The data is in the file `/opt/aerospike/data/ycsb.dat` on the volume (`benchmark
 
 ### YCSB Binding
 
-The images build the `aerospike` binding of YCSB 0.17.0 against the Aerospike Java client 10.5.0, see [images/ycsb](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/ycsb/README.md).
+The images build the `aerospike` binding of YCSB against the Aerospike Java client, see [images/ycsb](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/ycsb/README.md).
 The binding of YCSB 0.17.0 ships the client 3.1.2, older than the oldest client that Aerospike supports for server 8 (6.0.0), and replaces a record by the updated field on update, so records lose their other fields and get smaller during a benchmark.
 The copy in the images sets the timeouts (`as.timeout`, default 10000 ms) as total and socket timeout, and updates with `UPDATE_ONLY`.
 Inserts use `CREATE_ONLY`: a record that exists already counts as a failed insert.
