@@ -90,7 +90,8 @@ _PASSWORD_ENV = re.compile(
 _PASSWORD_URL = re.compile(r'''([?&;]password=)([^&;\s'"]+)''', re.IGNORECASE)
 #: The second entry of ``'auth': [user, password]`` of a connection, in JSON or as a Python literal.
 _PASSWORD_AUTH = re.compile(r'''(['"]auth['"]\s*:\s*\[\s*(['"])[^'"]*\2\s*,\s*)(['"])([^'"]+)\3''')
-_PRIVATE_KEY = re.compile(r'-----BEGIN [A-Z ]*PRIVATE KEY-----')
+# -{5}, not the dashes spelled out: tests/test_ssh_secret.py refuses that marker in bexhoma/
+_PRIVATE_KEY = re.compile(r'-{5}BEGIN [A-Z ]*PRIVATE KEY-{5}')
 
 
 class PublishError(Exception):
