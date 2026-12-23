@@ -1,12 +1,18 @@
 name: Publish Python 🐍 distributions 📦 to PyPI and TestPyPI
 
-# Publishing a GitHub release uploads the package. GitHub ignores branch and tag
-# filters on release events, so the gate job checks the tag itself.
+# Pushing a tag vX.Y.Z releases the package:
+# tests and gate -> upload to TestPyPI and PyPI -> draft GitHub release.
+# Zenodo archives a release only when it is published, so it never sees a release
+# that failed the gate. Publishing the draft is done by hand, after editing its title.
+# A manual run (Actions tab) must be started on the tag; it repeats the steps that
+# are missing, e.g. after a failed upload.
 on:
-  release:
-    types: [published]
-  # manual rerun of a release: start it on the tag, not on a branch
+  push:
+    tags: ['v*']
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   tests:
@@ -16,6 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          # the whole history, to check that the tag is on master
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -30,6 +39,12 @@ jobs:
             exit 1
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Tagged commit is on master
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::the tag $GITHUB_REF_NAME is not on master; merge dev into master first"
+            exit 1
+          fi
       - name: Minor release X.Y.0 needs the reference experiments
         run: |
           if [[ "$VERSION" == *.0 ]]; then
@@ -39,8 +54,12 @@ jobs:
           fi
 
   release:
+    # Nothing is uploaded unless the tests and the gate pass.
     needs: [tests, gate]
     runs-on: ubuntu-latest
+    permissions:
+      # creates the draft GitHub release
+      contents: write
     steps:
     - uses: actions/checkout@v5
     - name: Set up Python 3.13
@@ -61,12 +80,26 @@ jobs:
         --wheel
         --outdir dist/
         .
+    # skip-existing: a manual rerun after a partial upload does not fail on the files already there
     - name: Publish distribution 📦 to Test PyPI
       uses: pypa/gh-action-pypi-publish@release/v1
       with:
         password: ${{ secrets.TEST_PYPI_API_TOKEN }}
-        repository_url: https://test.pypi.org/legacy/
+        repository-url: https://test.pypi.org/legacy/
+        skip-existing: true
     - name: Publish distribution 📦 to PyPI
       uses: pypa/gh-action-pypi-publish@release/v1
       with:
         password: ${{ secrets.PYPI_API_TOKEN }}
+        skip-existing: true
+    - name: Draft GitHub release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ github.ref_name }}
+      run: |
+        if gh release view "$TAG" > /dev/null 2>&1; then
+          echo "GitHub release $TAG exists already" >> "$GITHUB_STEP_SUMMARY"
+        else
+          gh release create "$TAG" --draft --verify-tag --generate-notes --title "$TAG"
+          echo "draft GitHub release $TAG created: set its title and publish it, then Zenodo archives it" >> "$GITHUB_STEP_SUMMARY"
+        fi
