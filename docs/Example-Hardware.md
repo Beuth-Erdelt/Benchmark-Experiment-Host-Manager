@@ -145,8 +145,8 @@ of 2 anyway (NVMe queues, io_uring, RAID controllers).
 ### Workload
 Hardware Benchmark (fio)
 * Type: hardware
-* Duration: 1747s 
-* Code: 1796625009
+* Duration: 2099s 
+* Code: 1798025533
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: fio.
@@ -159,7 +159,7 @@ Hardware Benchmark (fio)
   * Fdatasync interval(s) swept: [0].
   * Overwrite (prefilled test file) swept: ['0'].
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -169,17 +169,18 @@ Hardware Benchmark (fio)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009379
+  * disk:1402906
   * datadisk:1
   * volume_size:48.9G
   * volume_used:24.0K
@@ -189,14 +190,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-10-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-10-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009383
+  * disk:1403049
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -206,14 +207,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-11-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-11-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009581
+  * disk:1403050
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -223,14 +224,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-12-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-12-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009384
+  * disk:1403248
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -240,14 +241,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-13-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-13-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009384
+  * disk:1403037
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -257,14 +258,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-14-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-14-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009384
+  * disk:1403038
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -274,14 +275,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-15-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-15-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009385
+  * disk:1403039
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -291,14 +292,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-16-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-16-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009385
+  * disk:1403040
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -308,14 +309,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009379
+  * disk:1402907
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -325,14 +326,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009380
+  * disk:1403062
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -342,14 +343,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009380
+  * disk:1403018
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -359,14 +360,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009381
+  * disk:1403046
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -376,14 +377,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009382
+  * disk:1403046
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -393,14 +394,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-7-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-7-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009382
+  * disk:1403047
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -410,14 +411,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-8-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-8-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009382
+  * disk:1403048
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -427,14 +428,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
-* hardware-1-1-9-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798025533
+* hardware-1-1-9-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009383
+  * disk:1403048
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -444,10 +445,10 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796625009
+    * code:1798025533
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796625009-7d69c74fd-xv4qm: 0
+* bexhoma-sut-hardware-1-1798025533-79df559ff-wbxlr: 0
 
 ### Workflow
 
@@ -491,47 +492,70 @@ Hardware Benchmark (fio)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase           | configuration   |   client | benchmarking_parameters_HARDWARE_FIO_RW   |   benchmarking_parameters_HARDWARE_FIO_IODEPTH |
+|:----------------|:----------------|---------:|:------------------------------------------|-----------------------------------------------:|
+| hardware-1-1-1  | Hardware-1      |        1 | randread                                  |                                              1 |
+| hardware-1-1-2  | Hardware-1      |        2 | randread                                  |                                              2 |
+| hardware-1-1-3  | Hardware-1      |        3 | randread                                  |                                              4 |
+| hardware-1-1-4  | Hardware-1      |        4 | randread                                  |                                              8 |
+| hardware-1-1-5  | Hardware-1      |        5 | randread                                  |                                             16 |
+| hardware-1-1-6  | Hardware-1      |        6 | randread                                  |                                             32 |
+| hardware-1-1-7  | Hardware-1      |        7 | randread                                  |                                             64 |
+| hardware-1-1-8  | Hardware-1      |        8 | randread                                  |                                            128 |
+| hardware-1-1-9  | Hardware-1      |        9 | randwrite                                 |                                              1 |
+| hardware-1-1-10 | Hardware-1      |       10 | randwrite                                 |                                              2 |
+| hardware-1-1-11 | Hardware-1      |       11 | randwrite                                 |                                              4 |
+| hardware-1-1-12 | Hardware-1      |       12 | randwrite                                 |                                              8 |
+| hardware-1-1-13 | Hardware-1      |       13 | randwrite                                 |                                             16 |
+| hardware-1-1-14 | Hardware-1      |       14 | randwrite                                 |                                             32 |
+| hardware-1-1-15 | Hardware-1      |       15 | randwrite                                 |                                             64 |
+| hardware-1-1-16 | Hardware-1      |       16 | randwrite                                 |                                            128 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection          | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_numjobs |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors |
 |:--------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-----------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|
-| hardware-1-1-1-1-1  | hardware-1-1-1  | hardware-1-1-1-1  |                1 |        1 |               1 |       1 |         67 | randread          | 4k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  1794.50 |                      0.00 |                           0.74 |                            0.00 |                           0.95 |                            0.00 |         1 |        0 |
-| hardware-1-1-2-1-1  | hardware-1-1-2  | hardware-1-1-2-1  |                1 |        2 |               1 |       1 |         67 | randread          | 4k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  3591.09 |                      0.00 |                           0.76 |                            0.00 |                           0.95 |                            0.00 |         1 |        0 |
-| hardware-1-1-3-1-1  | hardware-1-1-3  | hardware-1-1-3-1  |                1 |        3 |               1 |       1 |         68 | randread          | 4k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  7314.44 |                      0.00 |                           0.79 |                            0.00 |                           0.96 |                            0.00 |         1 |        0 |
-| hardware-1-1-4-1-1  | hardware-1-1-4  | hardware-1-1-4-1  |                1 |        4 |               1 |       1 |         67 | randread          | 4k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 15201.13 |                      0.00 |                           0.81 |                            0.00 |                           1.07 |                            0.00 |         1 |        0 |
-| hardware-1-1-5-1-1  | hardware-1-1-5  | hardware-1-1-5-1  |                1 |        5 |               1 |       1 |         67 | randread          | 4k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 31864.87 |                      0.00 |                           0.81 |                            0.00 |                           0.95 |                            0.00 |         1 |        0 |
-| hardware-1-1-6-1-1  | hardware-1-1-6  | hardware-1-1-6-1  |                1 |        6 |               1 |       1 |         67 | randread          | 4k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 54358.49 |                      0.00 |                           0.91 |                            0.00 |                           1.06 |                            0.00 |         1 |        0 |
-| hardware-1-1-7-1-1  | hardware-1-1-7  | hardware-1-1-7-1  |                1 |        7 |               1 |       1 |         67 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 85740.09 |                      0.00 |                           1.12 |                            0.00 |                           1.29 |                            0.00 |         1 |        0 |
-| hardware-1-1-8-1-1  | hardware-1-1-8  | hardware-1-1-8-1  |                1 |        8 |               1 |       1 |         67 | randread          | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                124943.73 |                      0.00 |                           1.50 |                            0.00 |                           1.76 |                            0.00 |         1 |        0 |
-| hardware-1-1-9-1-1  | hardware-1-1-9  | hardware-1-1-9-1  |                1 |        9 |               1 |       1 |         63 | randwrite         | 4k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                    997.50 |                           0.00 |                            1.19 |                           0.00 |                            2.18 |         1 |        0 |
-| hardware-1-1-10-1-1 | hardware-1-1-10 | hardware-1-1-10-1 |                1 |       10 |               1 |       1 |         64 | randwrite         | 4k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                   2116.93 |                           0.00 |                            1.16 |                           0.00 |                            1.99 |         1 |        0 |
-| hardware-1-1-11-1-1 | hardware-1-1-11 | hardware-1-1-11-1 |                1 |       11 |               1 |       1 |         64 | randwrite         | 4k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                   5311.71 |                           0.00 |                            1.09 |                           0.00 |                            1.66 |         1 |        0 |
-| hardware-1-1-12-1-1 | hardware-1-1-12 | hardware-1-1-12-1 |                1 |       12 |               1 |       1 |         64 | randwrite         | 4k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  11329.63 |                           0.00 |                            0.99 |                           0.00 |                            1.58 |         1 |        0 |
-| hardware-1-1-13-1-1 | hardware-1-1-13 | hardware-1-1-13-1 |                1 |       13 |               1 |       1 |         64 | randwrite         | 4k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  20942.52 |                           0.00 |                            1.06 |                           0.00 |                            1.66 |         1 |        0 |
-| hardware-1-1-14-1-1 | hardware-1-1-14 | hardware-1-1-14-1 |                1 |       14 |               1 |       1 |         63 | randwrite         | 4k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  35648.58 |                           0.00 |                            1.30 |                           0.00 |                            1.96 |         1 |        0 |
-| hardware-1-1-15-1-1 | hardware-1-1-15 | hardware-1-1-15-1 |                1 |       15 |               1 |       1 |         64 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  56135.00 |                           0.00 |                            1.73 |                           0.00 |                            2.28 |         1 |        0 |
-| hardware-1-1-16-1-1 | hardware-1-1-16 | hardware-1-1-16-1 |                1 |       16 |               1 |       1 |         63 | randwrite         | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  76331.96 |                           0.00 |                            2.77 |                           0.00 |                            3.52 |         1 |        0 |
+| hardware-1-1-1-1-1  | hardware-1-1-1  | hardware-1-1-1-1  |                1 |        1 |               1 |       1 |         68 | randread          | 4k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  1604.22 |                      0.00 |                           0.78 |                            0.00 |                           0.86 |                            0.00 |         1 |        0 |
+| hardware-1-1-2-1-1  | hardware-1-1-2  | hardware-1-1-2-1  |                1 |        2 |               1 |       1 |         68 | randread          | 4k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  4122.41 |                      0.00 |                           0.76 |                            0.00 |                           1.45 |                            0.00 |         1 |        0 |
+| hardware-1-1-3-1-1  | hardware-1-1-3  | hardware-1-1-3-1  |                1 |        3 |               1 |       1 |         68 | randread          | 4k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  7415.74 |                      0.00 |                           0.79 |                            0.00 |                           0.91 |                            0.00 |         1 |        0 |
+| hardware-1-1-4-1-1  | hardware-1-1-4  | hardware-1-1-4-1  |                1 |        4 |               1 |       1 |         67 | randread          | 4k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 15798.04 |                      0.00 |                           0.78 |                            0.00 |                           0.91 |                            0.00 |         1 |        0 |
+| hardware-1-1-5-1-1  | hardware-1-1-5  | hardware-1-1-5-1  |                1 |        5 |               1 |       1 |         66 | randread          | 4k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 31283.96 |                      0.00 |                           0.82 |                            0.00 |                           0.97 |                            0.00 |         1 |        0 |
+| hardware-1-1-6-1-1  | hardware-1-1-6  | hardware-1-1-6-1  |                1 |        6 |               1 |       1 |         67 | randread          | 4k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 54750.39 |                      0.00 |                           0.90 |                            0.00 |                           1.09 |                            0.00 |         1 |        0 |
+| hardware-1-1-7-1-1  | hardware-1-1-7  | hardware-1-1-7-1  |                1 |        7 |               1 |       1 |         67 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 87056.50 |                      0.00 |                           1.11 |                            0.00 |                           1.34 |                            0.00 |         1 |        0 |
+| hardware-1-1-8-1-1  | hardware-1-1-8  | hardware-1-1-8-1  |                1 |        8 |               1 |       1 |         67 | randread          | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                123411.36 |                      0.00 |                           1.56 |                            0.00 |                           2.04 |                            0.00 |         1 |        0 |
+| hardware-1-1-9-1-1  | hardware-1-1-9  | hardware-1-1-9-1  |                1 |        9 |               1 |       1 |         64 | randwrite         | 4k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                   1089.05 |                           0.00 |                            1.16 |                           0.00 |                            2.31 |         1 |        0 |
+| hardware-1-1-10-1-1 | hardware-1-1-10 | hardware-1-1-10-1 |                1 |       10 |               1 |       1 |         64 | randwrite         | 4k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                   2304.29 |                           0.00 |                            1.12 |                           0.00 |                            1.99 |         1 |        0 |
+| hardware-1-1-11-1-1 | hardware-1-1-11 | hardware-1-1-11-1 |                1 |       11 |               1 |       1 |         63 | randwrite         | 4k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                   5290.35 |                           0.00 |                            1.06 |                           0.00 |                            1.96 |         1 |        0 |
+| hardware-1-1-12-1-1 | hardware-1-1-12 | hardware-1-1-12-1 |                1 |       12 |               1 |       1 |         63 | randwrite         | 4k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  11344.02 |                           0.00 |                            0.97 |                           0.00 |                            1.73 |         1 |        0 |
+| hardware-1-1-13-1-1 | hardware-1-1-13 | hardware-1-1-13-1 |                1 |       13 |               1 |       1 |         64 | randwrite         | 4k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  21770.90 |                           0.00 |                            1.03 |                           0.00 |                            1.73 |         1 |        0 |
+| hardware-1-1-14-1-1 | hardware-1-1-14 | hardware-1-1-14-1 |                1 |       14 |               1 |       1 |         64 | randwrite         | 4k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  34997.90 |                           0.00 |                            1.32 |                           0.00 |                            2.28 |         1 |        0 |
+| hardware-1-1-15-1-1 | hardware-1-1-15 | hardware-1-1-15-1 |                1 |       15 |               1 |       1 |         63 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  50933.38 |                           0.00 |                            2.11 |                           0.00 |                            3.26 |         1 |        0 |
+| hardware-1-1-16-1-1 | hardware-1-1-16 | hardware-1-1-16-1 |                1 |       16 |               1 |       1 |         64 | randwrite         | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  69660.93 |                           0.00 |                            3.26 |                           0.00 |                            4.88 |         1 |        0 |
 
 #### Per Phase
 
 | DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors | hardware_type   |
 |:----------------|:----------------|-----------------:|---------:|----------------:|------------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|:----------------|
-| hardware-1-1-1  | hardware-1-1-1  |                1 |        1 |               1 |           1 |         67 | randread          | 4k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                  1794.50 |                      0.00 |                           0.74 |                            0.00 |                           0.95 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-2  | hardware-1-1-2  |                1 |        2 |               1 |           1 |         67 | randread          | 4k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                  3591.09 |                      0.00 |                           0.76 |                            0.00 |                           0.95 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-3  | hardware-1-1-3  |                1 |        3 |               1 |           1 |         68 | randread          | 4k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                  7314.44 |                      0.00 |                           0.79 |                            0.00 |                           0.96 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-4  | hardware-1-1-4  |                1 |        4 |               1 |           1 |         67 | randread          | 4k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                 15201.13 |                      0.00 |                           0.81 |                            0.00 |                           1.07 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-5  | hardware-1-1-5  |                1 |        5 |               1 |           1 |         67 | randread          | 4k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                 31864.87 |                      0.00 |                           0.81 |                            0.00 |                           0.95 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-6  | hardware-1-1-6  |                1 |        6 |               1 |           1 |         67 | randread          | 4k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                 54358.49 |                      0.00 |                           0.91 |                            0.00 |                           1.06 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-7  | hardware-1-1-7  |                1 |        7 |               1 |           1 |         67 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 85740.09 |                      0.00 |                           1.12 |                            0.00 |                           1.29 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-8  | hardware-1-1-8  |                1 |        8 |               1 |           1 |         67 | randread          | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                124943.73 |                      0.00 |                           1.50 |                            0.00 |                           1.76 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-9  | hardware-1-1-9  |                1 |        9 |               1 |           1 |         63 | randwrite         | 4k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                    997.50 |                           0.00 |                            1.19 |                           0.00 |                            2.18 |         1 |        0 | fio             |
-| hardware-1-1-10 | hardware-1-1-10 |                1 |       10 |               1 |           1 |         64 | randwrite         | 4k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                   2116.93 |                           0.00 |                            1.16 |                           0.00 |                            1.99 |         1 |        0 | fio             |
-| hardware-1-1-11 | hardware-1-1-11 |                1 |       11 |               1 |           1 |         64 | randwrite         | 4k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                   5311.71 |                           0.00 |                            1.09 |                           0.00 |                            1.66 |         1 |        0 | fio             |
-| hardware-1-1-12 | hardware-1-1-12 |                1 |       12 |               1 |           1 |         64 | randwrite         | 4k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  11329.63 |                           0.00 |                            0.99 |                           0.00 |                            1.58 |         1 |        0 | fio             |
-| hardware-1-1-13 | hardware-1-1-13 |                1 |       13 |               1 |           1 |         64 | randwrite         | 4k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  20942.52 |                           0.00 |                            1.06 |                           0.00 |                            1.66 |         1 |        0 | fio             |
-| hardware-1-1-14 | hardware-1-1-14 |                1 |       14 |               1 |           1 |         63 | randwrite         | 4k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  35648.58 |                           0.00 |                            1.30 |                           0.00 |                            1.96 |         1 |        0 | fio             |
-| hardware-1-1-15 | hardware-1-1-15 |                1 |       15 |               1 |           1 |         64 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  56135.00 |                           0.00 |                            1.73 |                           0.00 |                            2.28 |         1 |        0 | fio             |
-| hardware-1-1-16 | hardware-1-1-16 |                1 |       16 |               1 |           1 |         63 | randwrite         | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  76331.96 |                           0.00 |                            2.77 |                           0.00 |                            3.52 |         1 |        0 | fio             |
+| hardware-1-1-1  | hardware-1-1-1  |                1 |        1 |               1 |           1 |         68 | randread          | 4k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                  1604.22 |                      0.00 |                           0.78 |                            0.00 |                           0.86 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-2  | hardware-1-1-2  |                1 |        2 |               1 |           1 |         68 | randread          | 4k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                  4122.41 |                      0.00 |                           0.76 |                            0.00 |                           1.45 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-3  | hardware-1-1-3  |                1 |        3 |               1 |           1 |         68 | randread          | 4k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                  7415.74 |                      0.00 |                           0.79 |                            0.00 |                           0.91 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-4  | hardware-1-1-4  |                1 |        4 |               1 |           1 |         67 | randread          | 4k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                 15798.04 |                      0.00 |                           0.78 |                            0.00 |                           0.91 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-5  | hardware-1-1-5  |                1 |        5 |               1 |           1 |         66 | randread          | 4k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                 31283.96 |                      0.00 |                           0.82 |                            0.00 |                           0.97 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-6  | hardware-1-1-6  |                1 |        6 |               1 |           1 |         67 | randread          | 4k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                 54750.39 |                      0.00 |                           0.90 |                            0.00 |                           1.09 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-7  | hardware-1-1-7  |                1 |        7 |               1 |           1 |         67 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 87056.50 |                      0.00 |                           1.11 |                            0.00 |                           1.34 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-8  | hardware-1-1-8  |                1 |        8 |               1 |           1 |         67 | randread          | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                123411.36 |                      0.00 |                           1.56 |                            0.00 |                           2.04 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-9  | hardware-1-1-9  |                1 |        9 |               1 |           1 |         64 | randwrite         | 4k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                   1089.05 |                           0.00 |                            1.16 |                           0.00 |                            2.31 |         1 |        0 | fio             |
+| hardware-1-1-10 | hardware-1-1-10 |                1 |       10 |               1 |           1 |         64 | randwrite         | 4k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                   2304.29 |                           0.00 |                            1.12 |                           0.00 |                            1.99 |         1 |        0 | fio             |
+| hardware-1-1-11 | hardware-1-1-11 |                1 |       11 |               1 |           1 |         63 | randwrite         | 4k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                   5290.35 |                           0.00 |                            1.06 |                           0.00 |                            1.96 |         1 |        0 | fio             |
+| hardware-1-1-12 | hardware-1-1-12 |                1 |       12 |               1 |           1 |         63 | randwrite         | 4k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  11344.02 |                           0.00 |                            0.97 |                           0.00 |                            1.73 |         1 |        0 | fio             |
+| hardware-1-1-13 | hardware-1-1-13 |                1 |       13 |               1 |           1 |         64 | randwrite         | 4k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  21770.90 |                           0.00 |                            1.03 |                           0.00 |                            1.73 |         1 |        0 | fio             |
+| hardware-1-1-14 | hardware-1-1-14 |                1 |       14 |               1 |           1 |         64 | randwrite         | 4k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  34997.90 |                           0.00 |                            1.32 |                           0.00 |                            2.28 |         1 |        0 | fio             |
+| hardware-1-1-15 | hardware-1-1-15 |                1 |       15 |               1 |           1 |         63 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  50933.38 |                           0.00 |                            2.11 |                           0.00 |                            3.26 |         1 |        0 | fio             |
+| hardware-1-1-16 | hardware-1-1-16 |                1 |       16 |               1 |           1 |         64 | randwrite         | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  69660.93 |                           0.00 |                            3.26 |                           0.00 |                            4.88 |         1 |        0 | fio             |
 
 ### Monitoring
 
@@ -539,22 +563,22 @@ Hardware Benchmark (fio)
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1  |        66.83 |      3.38 |           0.22 |                  0.22 |
-| hardware-1-1-2-1  |        67.60 |      2.06 |           0.22 |                  0.22 |
-| hardware-1-1-3-1  |        76.96 |      2.51 |           0.22 |                  0.22 |
-| hardware-1-1-4-1  |        78.99 |      1.85 |           0.22 |                  0.22 |
-| hardware-1-1-5-1  |        73.39 |      2.16 |           0.22 |                  0.22 |
-| hardware-1-1-6-1  |        76.16 |      2.40 |           0.22 |                  0.22 |
-| hardware-1-1-7-1  |        77.21 |      1.53 |           0.22 |                  0.22 |
-| hardware-1-1-8-1  |        82.95 |      2.29 |           0.22 |                  0.22 |
-| hardware-1-1-9-1  |        60.27 |      2.26 |           0.22 |                  0.22 |
-| hardware-1-1-10-1 |        60.03 |      2.10 |           0.22 |                  0.23 |
-| hardware-1-1-11-1 |        66.37 |      1.74 |           0.22 |                  0.23 |
-| hardware-1-1-12-1 |        69.64 |      2.15 |           0.22 |                  0.23 |
-| hardware-1-1-13-1 |        77.82 |      3.54 |           0.22 |                  0.24 |
-| hardware-1-1-14-1 |        78.65 |      2.74 |           0.22 |                  0.24 |
-| hardware-1-1-15-1 |        76.70 |      2.61 |           0.22 |                  0.25 |
-| hardware-1-1-16-1 |        85.67 |      1.56 |           0.23 |                  0.26 |
+| hardware-1-1-1-1  |        71.19 |      2.12 |           0.23 |                  0.23 |
+| hardware-1-1-2-1  |        46.31 |      1.37 |           0.23 |                  0.23 |
+| hardware-1-1-3-1  |        68.49 |      1.70 |           0.23 |                  0.23 |
+| hardware-1-1-4-1  |        70.12 |      2.55 |           0.23 |                  0.23 |
+| hardware-1-1-5-1  |        76.55 |      2.28 |           0.23 |                  0.23 |
+| hardware-1-1-6-1  |        73.53 |      1.67 |           0.24 |                  0.45 |
+| hardware-1-1-7-1  |        76.40 |      1.77 |           0.28 |                  1.93 |
+| hardware-1-1-8-1  |        79.20 |      2.35 |           0.23 |                  0.23 |
+| hardware-1-1-9-1  |        51.05 |      1.61 |           0.23 |                  0.23 |
+| hardware-1-1-10-1 |        63.97 |      2.10 |           0.23 |                  0.23 |
+| hardware-1-1-11-1 |        61.96 |      1.91 |           0.23 |                  0.24 |
+| hardware-1-1-12-1 |        66.54 |      1.99 |           0.23 |                  0.24 |
+| hardware-1-1-13-1 |        70.23 |      2.14 |           0.23 |                  0.24 |
+| hardware-1-1-14-1 |        62.31 |      2.04 |           0.24 |                  0.25 |
+| hardware-1-1-15-1 |        61.83 |      2.41 |           0.23 |                  0.25 |
+| hardware-1-1-16-1 |        68.36 |      2.02 |           0.23 |                  0.26 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -655,8 +679,8 @@ bexhoma hardware \
 ### Workload
 Hardware Benchmark (fio)
 * Type: hardware
-* Duration: 1532s 
-* Code: 1796626781
+* Duration: 1869s 
+* Code: 1798027755
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: fio.
@@ -669,7 +693,7 @@ Hardware Benchmark (fio)
   * Fdatasync interval(s) swept: [0].
   * Overwrite (prefilled test file) swept: ['0'].
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -679,17 +703,18 @@ Hardware Benchmark (fio)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009386
+  * disk:1403042
   * datadisk:1
   * volume_size:48.9G
   * volume_used:24.0K
@@ -699,14 +724,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796626781
-* hardware-1-1-10-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798027755
+* hardware-1-1-10-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009586
+  * disk:1403041
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -716,14 +741,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796626781
-* hardware-1-1-11-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798027755
+* hardware-1-1-11-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009389
+  * disk:1403042
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -733,14 +758,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796626781
-* hardware-1-1-12-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798027755
+* hardware-1-1-12-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009390
+  * disk:1403043
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -750,14 +775,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796626781
-* hardware-1-1-13-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798027755
+* hardware-1-1-13-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009431
+  * disk:1403044
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -767,14 +792,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796626781
-* hardware-1-1-14-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798027755
+* hardware-1-1-14-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009390
+  * disk:1403045
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -784,14 +809,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796626781
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798027755
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009386
+  * disk:1403043
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -801,14 +826,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796626781
-* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798027755
+* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009386
+  * disk:1403044
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -818,14 +843,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796626781
-* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798027755
+* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009387
+  * disk:1403045
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -835,14 +860,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796626781
-* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798027755
+* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009387
+  * disk:1403037
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -852,14 +877,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796626781
-* hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798027755
+* hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009387
+  * disk:1403038
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -869,14 +894,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796626781
-* hardware-1-1-7-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798027755
+* hardware-1-1-7-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009585
+  * disk:1403039
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -886,14 +911,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796626781
-* hardware-1-1-8-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798027755
+* hardware-1-1-8-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009388
+  * disk:1403040
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -903,14 +928,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796626781
-* hardware-1-1-9-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798027755
+* hardware-1-1-9-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009389
+  * disk:1403040
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -920,10 +945,10 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796626781
+    * code:1798027755
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796626781-7d9b565cd4-mr7gj: 0
+* bexhoma-sut-hardware-1-1798027755-65746b5bd9-pj9vh: 0
 
 ### Workflow
 
@@ -963,43 +988,64 @@ Hardware Benchmark (fio)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase           | configuration   |   client | benchmarking_parameters_HARDWARE_FIO_RW   | benchmarking_parameters_HARDWARE_FIO_BS   |
+|:----------------|:----------------|---------:|:------------------------------------------|:------------------------------------------|
+| hardware-1-1-1  | Hardware-1      |        1 | randread                                  | 4k                                        |
+| hardware-1-1-2  | Hardware-1      |        2 | randread                                  | 8k                                        |
+| hardware-1-1-3  | Hardware-1      |        3 | randread                                  | 16k                                       |
+| hardware-1-1-4  | Hardware-1      |        4 | randread                                  | 64k                                       |
+| hardware-1-1-5  | Hardware-1      |        5 | randread                                  | 128k                                      |
+| hardware-1-1-6  | Hardware-1      |        6 | randread                                  | 256k                                      |
+| hardware-1-1-7  | Hardware-1      |        7 | randread                                  | 1M                                        |
+| hardware-1-1-8  | Hardware-1      |        8 | randwrite                                 | 4k                                        |
+| hardware-1-1-9  | Hardware-1      |        9 | randwrite                                 | 8k                                        |
+| hardware-1-1-10 | Hardware-1      |       10 | randwrite                                 | 16k                                       |
+| hardware-1-1-11 | Hardware-1      |       11 | randwrite                                 | 64k                                       |
+| hardware-1-1-12 | Hardware-1      |       12 | randwrite                                 | 128k                                      |
+| hardware-1-1-13 | Hardware-1      |       13 | randwrite                                 | 256k                                      |
+| hardware-1-1-14 | Hardware-1      |       14 | randwrite                                 | 1M                                        |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection          | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_numjobs |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors |
 |:--------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-----------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|
-| hardware-1-1-1-1-1  | hardware-1-1-1  | hardware-1-1-1-1  |                1 |        1 |               1 |       1 |         67 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 87593.64 |                      0.00 |                           1.07 |                            0.00 |                           1.25 |                            0.00 |         1 |        0 |
-| hardware-1-1-2-1-1  | hardware-1-1-2  | hardware-1-1-2-1  |                1 |        2 |               1 |       1 |         67 | randread          | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 86345.34 |                      0.00 |                           1.09 |                            0.00 |                           1.27 |                            0.00 |         1 |        0 |
-| hardware-1-1-3-1-1  | hardware-1-1-3  | hardware-1-1-3-1  |                1 |        3 |               1 |       1 |         67 | randread          | 16k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 83948.35 |                      0.00 |                           1.12 |                            0.00 |                           1.30 |                            0.00 |         1 |        0 |
-| hardware-1-1-4-1-1  | hardware-1-1-4  | hardware-1-1-4-1  |                1 |        4 |               1 |       1 |         66 | randread          | 64k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 44064.78 |                      0.00 |                           3.23 |                            0.00 |                           3.78 |                            0.00 |         1 |        0 |
-| hardware-1-1-5-1-1  | hardware-1-1-5  | hardware-1-1-5-1  |                1 |        5 |               1 |       1 |         67 | randread          | 128k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 22330.41 |                      0.00 |                           9.76 |                            0.00 |                          11.08 |                            0.00 |         1 |        0 |
-| hardware-1-1-6-1-1  | hardware-1-1-6  | hardware-1-1-6-1  |                1 |        6 |               1 |       1 |         67 | randread          | 256k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 11183.29 |                      0.00 |                          23.20 |                            0.00 |                          25.56 |                            0.00 |         1 |        0 |
-| hardware-1-1-7-1-1  | hardware-1-1-7  | hardware-1-1-7-1  |                1 |        7 |               1 |       1 |         67 | randread          | 1M                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  2798.98 |                      0.00 |                          79.17 |                            0.00 |                          94.90 |                            0.00 |         1 |        0 |
-| hardware-1-1-8-1-1  | hardware-1-1-8  | hardware-1-1-8-1  |                1 |        8 |               1 |       1 |         64 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  56437.66 |                           0.00 |                            1.73 |                           0.00 |                            2.38 |         1 |        0 |
-| hardware-1-1-9-1-1  | hardware-1-1-9  | hardware-1-1-9-1  |                1 |        9 |               1 |       1 |         64 | randwrite         | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  56541.30 |                           0.00 |                            1.71 |                           0.00 |                            2.34 |         1 |        0 |
-| hardware-1-1-10-1-1 | hardware-1-1-10 | hardware-1-1-10-1 |                1 |       10 |               1 |       1 |         64 | randwrite         | 16k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  51612.23 |                           0.00 |                            1.89 |                           0.00 |                            2.61 |         1 |        0 |
-| hardware-1-1-11-1-1 | hardware-1-1-11 | hardware-1-1-11-1 |                1 |       11 |               1 |       1 |         64 | randwrite         | 64k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  34360.89 |                           0.00 |                            3.13 |                           0.00 |                            4.55 |         1 |        0 |
-| hardware-1-1-12-1-1 | hardware-1-1-12 | hardware-1-1-12-1 |                1 |       12 |               1 |       1 |         64 | randwrite         | 128k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  21288.02 |                           0.00 |                            4.62 |                           0.00 |                            7.05 |         1 |        0 |
-| hardware-1-1-13-1-1 | hardware-1-1-13 | hardware-1-1-13-1 |                1 |       13 |               1 |       1 |         64 | randwrite         | 256k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  10964.90 |                           0.00 |                            7.70 |                           0.00 |                           12.12 |         1 |        0 |
-| hardware-1-1-14-1-1 | hardware-1-1-14 | hardware-1-1-14-1 |                1 |       14 |               1 |       1 |         63 | randwrite         | 1M                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                   2727.78 |                           0.00 |                           87.56 |                           0.00 |                          101.19 |         1 |        0 |
+| hardware-1-1-1-1-1  | hardware-1-1-1  | hardware-1-1-1-1  |                1 |        1 |               1 |       1 |         67 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 86544.24 |                      0.00 |                           1.11 |                            0.00 |                           1.40 |                            0.00 |         1 |        0 |
+| hardware-1-1-2-1-1  | hardware-1-1-2  | hardware-1-1-2-1  |                1 |        2 |               1 |       1 |         67 | randread          | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 85369.80 |                      0.00 |                           1.11 |                            0.00 |                           1.37 |                            0.00 |         1 |        0 |
+| hardware-1-1-3-1-1  | hardware-1-1-3  | hardware-1-1-3-1  |                1 |        3 |               1 |       1 |         66 | randread          | 16k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 82787.05 |                      0.00 |                           1.14 |                            0.00 |                           1.38 |                            0.00 |         1 |        0 |
+| hardware-1-1-4-1-1  | hardware-1-1-4  | hardware-1-1-4-1  |                1 |        4 |               1 |       1 |         67 | randread          | 64k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 43909.24 |                      0.00 |                           3.88 |                            0.00 |                           4.62 |                            0.00 |         1 |        0 |
+| hardware-1-1-5-1-1  | hardware-1-1-5  | hardware-1-1-5-1  |                1 |        5 |               1 |       1 |         67 | randread          | 128k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 22246.62 |                      0.00 |                           9.90 |                            0.00 |                          11.34 |                            0.00 |         1 |        0 |
+| hardware-1-1-6-1-1  | hardware-1-1-6  | hardware-1-1-6-1  |                1 |        6 |               1 |       1 |         67 | randread          | 256k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 11140.03 |                      0.00 |                          27.13 |                            0.00 |                          30.80 |                            0.00 |         1 |        0 |
+| hardware-1-1-7-1-1  | hardware-1-1-7  | hardware-1-1-7-1  |                1 |        7 |               1 |       1 |         68 | randread          | 1M                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  2789.50 |                      0.00 |                         115.87 |                            0.00 |                         127.40 |                            0.00 |         1 |        0 |
+| hardware-1-1-8-1-1  | hardware-1-1-8  | hardware-1-1-8-1  |                1 |        8 |               1 |       1 |         63 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  56457.59 |                           0.00 |                            1.73 |                           0.00 |                            2.44 |         1 |        0 |
+| hardware-1-1-9-1-1  | hardware-1-1-9  | hardware-1-1-9-1  |                1 |        9 |               1 |       1 |         64 | randwrite         | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  55269.63 |                           0.00 |                            1.78 |                           0.00 |                            2.41 |         1 |        0 |
+| hardware-1-1-10-1-1 | hardware-1-1-10 | hardware-1-1-10-1 |                1 |       10 |               1 |       1 |         63 | randwrite         | 16k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  51370.69 |                           0.00 |                            1.93 |                           0.00 |                            2.61 |         1 |        0 |
+| hardware-1-1-11-1-1 | hardware-1-1-11 | hardware-1-1-11-1 |                1 |       11 |               1 |       1 |         64 | randwrite         | 64k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  32182.54 |                           0.00 |                            3.82 |                           0.00 |                            5.60 |         1 |        0 |
+| hardware-1-1-12-1-1 | hardware-1-1-12 | hardware-1-1-12-1 |                1 |       12 |               1 |       1 |         63 | randwrite         | 128k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  19450.78 |                           0.00 |                            6.06 |                           0.00 |                            9.90 |         1 |        0 |
+| hardware-1-1-13-1-1 | hardware-1-1-13 | hardware-1-1-13-1 |                1 |       13 |               1 |       1 |         63 | randwrite         | 256k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  10014.42 |                           0.00 |                           10.55 |                           0.00 |                           26.35 |         1 |        0 |
+| hardware-1-1-14-1-1 | hardware-1-1-14 | hardware-1-1-14-1 |                1 |       14 |               1 |       1 |         63 | randwrite         | 1M                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                   2714.48 |                           0.00 |                           88.60 |                           0.00 |                          105.38 |         1 |        0 |
 
 #### Per Phase
 
 | DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors | hardware_type   |
 |:----------------|:----------------|-----------------:|---------:|----------------:|------------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|:----------------|
-| hardware-1-1-1  | hardware-1-1-1  |                1 |        1 |               1 |           1 |         67 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 87593.64 |                      0.00 |                           1.07 |                            0.00 |                           1.25 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-2  | hardware-1-1-2  |                1 |        2 |               1 |           1 |         67 | randread          | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 86345.34 |                      0.00 |                           1.09 |                            0.00 |                           1.27 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-3  | hardware-1-1-3  |                1 |        3 |               1 |           1 |         67 | randread          | 16k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 83948.35 |                      0.00 |                           1.12 |                            0.00 |                           1.30 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-4  | hardware-1-1-4  |                1 |        4 |               1 |           1 |         66 | randread          | 64k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 44064.78 |                      0.00 |                           3.23 |                            0.00 |                           3.78 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-5  | hardware-1-1-5  |                1 |        5 |               1 |           1 |         67 | randread          | 128k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 22330.41 |                      0.00 |                           9.76 |                            0.00 |                          11.08 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-6  | hardware-1-1-6  |                1 |        6 |               1 |           1 |         67 | randread          | 256k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 11183.29 |                      0.00 |                          23.20 |                            0.00 |                          25.56 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-7  | hardware-1-1-7  |                1 |        7 |               1 |           1 |         67 | randread          | 1M                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                  2798.98 |                      0.00 |                          79.17 |                            0.00 |                          94.90 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-8  | hardware-1-1-8  |                1 |        8 |               1 |           1 |         64 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  56437.66 |                           0.00 |                            1.73 |                           0.00 |                            2.38 |         1 |        0 | fio             |
-| hardware-1-1-9  | hardware-1-1-9  |                1 |        9 |               1 |           1 |         64 | randwrite         | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  56541.30 |                           0.00 |                            1.71 |                           0.00 |                            2.34 |         1 |        0 | fio             |
-| hardware-1-1-10 | hardware-1-1-10 |                1 |       10 |               1 |           1 |         64 | randwrite         | 16k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  51612.23 |                           0.00 |                            1.89 |                           0.00 |                            2.61 |         1 |        0 | fio             |
-| hardware-1-1-11 | hardware-1-1-11 |                1 |       11 |               1 |           1 |         64 | randwrite         | 64k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  34360.89 |                           0.00 |                            3.13 |                           0.00 |                            4.55 |         1 |        0 | fio             |
-| hardware-1-1-12 | hardware-1-1-12 |                1 |       12 |               1 |           1 |         64 | randwrite         | 128k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  21288.02 |                           0.00 |                            4.62 |                           0.00 |                            7.05 |         1 |        0 | fio             |
-| hardware-1-1-13 | hardware-1-1-13 |                1 |       13 |               1 |           1 |         64 | randwrite         | 256k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  10964.90 |                           0.00 |                            7.70 |                           0.00 |                           12.12 |         1 |        0 | fio             |
-| hardware-1-1-14 | hardware-1-1-14 |                1 |       14 |               1 |           1 |         63 | randwrite         | 1M                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                   2727.78 |                           0.00 |                           87.56 |                           0.00 |                          101.19 |         1 |        0 | fio             |
+| hardware-1-1-1  | hardware-1-1-1  |                1 |        1 |               1 |           1 |         67 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 86544.24 |                      0.00 |                           1.11 |                            0.00 |                           1.40 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-2  | hardware-1-1-2  |                1 |        2 |               1 |           1 |         67 | randread          | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 85369.80 |                      0.00 |                           1.11 |                            0.00 |                           1.37 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-3  | hardware-1-1-3  |                1 |        3 |               1 |           1 |         66 | randread          | 16k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 82787.05 |                      0.00 |                           1.14 |                            0.00 |                           1.38 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-4  | hardware-1-1-4  |                1 |        4 |               1 |           1 |         67 | randread          | 64k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 43909.24 |                      0.00 |                           3.88 |                            0.00 |                           4.62 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-5  | hardware-1-1-5  |                1 |        5 |               1 |           1 |         67 | randread          | 128k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 22246.62 |                      0.00 |                           9.90 |                            0.00 |                          11.34 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-6  | hardware-1-1-6  |                1 |        6 |               1 |           1 |         67 | randread          | 256k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 11140.03 |                      0.00 |                          27.13 |                            0.00 |                          30.80 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-7  | hardware-1-1-7  |                1 |        7 |               1 |           1 |         68 | randread          | 1M                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                  2789.50 |                      0.00 |                         115.87 |                            0.00 |                         127.40 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-8  | hardware-1-1-8  |                1 |        8 |               1 |           1 |         63 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  56457.59 |                           0.00 |                            1.73 |                           0.00 |                            2.44 |         1 |        0 | fio             |
+| hardware-1-1-9  | hardware-1-1-9  |                1 |        9 |               1 |           1 |         64 | randwrite         | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  55269.63 |                           0.00 |                            1.78 |                           0.00 |                            2.41 |         1 |        0 | fio             |
+| hardware-1-1-10 | hardware-1-1-10 |                1 |       10 |               1 |           1 |         63 | randwrite         | 16k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  51370.69 |                           0.00 |                            1.93 |                           0.00 |                            2.61 |         1 |        0 | fio             |
+| hardware-1-1-11 | hardware-1-1-11 |                1 |       11 |               1 |           1 |         64 | randwrite         | 64k               |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  32182.54 |                           0.00 |                            3.82 |                           0.00 |                            5.60 |         1 |        0 | fio             |
+| hardware-1-1-12 | hardware-1-1-12 |                1 |       12 |               1 |           1 |         63 | randwrite         | 128k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  19450.78 |                           0.00 |                            6.06 |                           0.00 |                            9.90 |         1 |        0 | fio             |
+| hardware-1-1-13 | hardware-1-1-13 |                1 |       13 |               1 |           1 |         63 | randwrite         | 256k              |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  10014.42 |                           0.00 |                           10.55 |                           0.00 |                           26.35 |         1 |        0 | fio             |
+| hardware-1-1-14 | hardware-1-1-14 |                1 |       14 |               1 |           1 |         63 | randwrite         | 1M                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                   2714.48 |                           0.00 |                           88.60 |                           0.00 |                          105.38 |         1 |        0 | fio             |
 
 ### Monitoring
 
@@ -1007,20 +1053,20 @@ Hardware Benchmark (fio)
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1  |        71.85 |      2.35 |           0.22 |                  0.22 |
-| hardware-1-1-2-1  |        79.96 |      2.37 |           0.22 |                  0.22 |
-| hardware-1-1-3-1  |        85.54 |      3.56 |           0.22 |                  0.22 |
-| hardware-1-1-4-1  |        89.69 |      1.91 |           0.22 |                  0.22 |
-| hardware-1-1-5-1  |        81.64 |      2.22 |           0.23 |                  0.23 |
-| hardware-1-1-6-1  |        73.26 |      2.03 |           0.24 |                  0.24 |
-| hardware-1-1-7-1  |        78.47 |      2.25 |           0.28 |                  0.28 |
-| hardware-1-1-8-1  |        75.23 |      2.40 |           0.23 |                  0.24 |
-| hardware-1-1-9-1  |        76.21 |      2.64 |           0.22 |                  0.23 |
-| hardware-1-1-10-1 |        83.20 |      2.56 |           0.23 |                  0.24 |
-| hardware-1-1-11-1 |        76.43 |      1.92 |           0.22 |                  0.24 |
-| hardware-1-1-12-1 |        81.91 |      2.53 |           0.23 |                  0.24 |
-| hardware-1-1-13-1 |        80.40 |      2.16 |           0.24 |                  0.25 |
-| hardware-1-1-14-1 |        70.24 |      1.79 |           0.28 |                  0.30 |
+| hardware-1-1-1-1  |        68.41 |      1.21 |           0.23 |                  0.23 |
+| hardware-1-1-2-1  |        69.45 |      3.24 |           0.23 |                  0.23 |
+| hardware-1-1-3-1  |        83.35 |      2.22 |           0.23 |                  0.23 |
+| hardware-1-1-4-1  |        82.33 |      2.40 |           0.23 |                  0.23 |
+| hardware-1-1-5-1  |        78.30 |      2.74 |           0.25 |                  0.87 |
+| hardware-1-1-6-1  |        81.62 |      2.02 |           0.24 |                  0.24 |
+| hardware-1-1-7-1  |        65.78 |      2.42 |           0.29 |                  0.29 |
+| hardware-1-1-8-1  |        74.53 |      2.16 |           0.23 |                  0.24 |
+| hardware-1-1-9-1  |        75.22 |      2.86 |           0.23 |                  0.24 |
+| hardware-1-1-10-1 |        69.71 |      2.14 |           0.23 |                  0.24 |
+| hardware-1-1-11-1 |        74.04 |      1.90 |           0.23 |                  0.24 |
+| hardware-1-1-12-1 |        69.00 |      1.81 |           0.24 |                  0.25 |
+| hardware-1-1-13-1 |        71.77 |      2.72 |           0.24 |                  0.26 |
+| hardware-1-1-14-1 |        76.55 |      2.04 |           0.29 |                  0.30 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -1117,8 +1163,8 @@ bexhoma hardware \
 ### Workload
 Hardware Benchmark (fio)
 * Type: hardware
-* Duration: 264s 
-* Code: 1796628343
+* Duration: 378s 
+* Code: 1798029688
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: fio.
@@ -1131,7 +1177,7 @@ Hardware Benchmark (fio)
   * Fdatasync interval(s) swept: [0].
   * Overwrite (prefilled test file) swept: ['0'].
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -1141,17 +1187,18 @@ Hardware Benchmark (fio)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009391
+  * disk:1403033
   * datadisk:1
   * volume_size:48.9G
   * volume_used:24.0K
@@ -1161,14 +1208,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796628343
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798029688
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009391
+  * disk:1403738
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -1178,10 +1225,10 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796628343
+    * code:1798029688
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796628343-64f5569fff-dfk97: 0
+* bexhoma-sut-hardware-1-1798029688-544d59c8cf-ljmr4: 0
 
 ### Workflow
 
@@ -1197,19 +1244,28 @@ Hardware Benchmark (fio)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |   client | benchmarking_parameters_HARDWARE_FIO_RW   |
+|:---------------|:----------------|---------:|:------------------------------------------|
+| hardware-1-1-1 | Hardware-1      |        1 | read                                      |
+| hardware-1-1-2 | Hardware-1      |        2 | randread                                  |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_numjobs |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-----------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         68 | read              | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  8423.59 |                      0.00 |                          10.16 |                            0.00 |                          11.60 |                            0.00 |         1 |        0 |
-| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         67 | randread          | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 84011.48 |                      0.00 |                           1.14 |                            0.00 |                           1.40 |                            0.00 |         1 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         68 | read              | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  8417.12 |                      0.00 |                          10.16 |                            0.00 |                          11.34 |                            0.00 |         1 |        0 |
+| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         67 | randread          | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 80705.35 |                      0.00 |                           1.17 |                            0.00 |                           1.52 |                            0.00 |         1 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         68 | read              | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                  8423.59 |                      0.00 |                          10.16 |                            0.00 |                          11.60 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         67 | randread          | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 84011.48 |                      0.00 |                           1.14 |                            0.00 |                           1.40 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         68 | read              | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                  8417.12 |                      0.00 |                          10.16 |                            0.00 |                          11.34 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         67 | randread          | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 80705.35 |                      0.00 |                           1.17 |                            0.00 |                           1.52 |                            0.00 |         1 |        0 | fio             |
 
 ### Monitoring
 
@@ -1217,8 +1273,8 @@ Hardware Benchmark (fio)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        78.10 |      1.94 |           0.22 |                  0.22 |
-| hardware-1-1-2-1 |        72.69 |      2.05 |           0.22 |                  0.22 |
+| hardware-1-1-1-1 |        53.84 |      1.70 |           0.33 |                  4.33 |
+| hardware-1-1-2-1 |        80.40 |      2.04 |           0.26 |                  0.26 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -1293,8 +1349,8 @@ bexhoma hardware \
 ### Workload
 Hardware Benchmark (fio)
 * Type: hardware
-* Duration: 158s 
-* Code: 1796628628
+* Duration: 207s 
+* Code: 1798030120
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: fio.
@@ -1307,7 +1363,7 @@ Hardware Benchmark (fio)
   * Fdatasync interval(s) swept: [0].
   * Overwrite (prefilled test file) swept: ['1'].
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -1317,17 +1373,18 @@ Hardware Benchmark (fio)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009383
+  * disk:1408092
   * datadisk:1
   * volume_size:48.9G
   * volume_used:24.0K
@@ -1337,10 +1394,10 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796628628
+    * code:1798030120
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796628628-559b9b7bd6-bzpzt: 0
+* bexhoma-sut-hardware-1-1798030120-f647d586f-tb745: 0
 
 ### Workflow
 
@@ -1354,17 +1411,25 @@ Hardware Benchmark (fio)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |
+|:---------------|:----------------|
+| hardware-1-1-1 | Hardware-1      |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_numjobs |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-----------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         67 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    398.24 |                           0.00 |                            1.06 |                           0.00 |                            1.79 |         1 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         67 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    378.74 |                           0.00 |                            1.12 |                           0.00 |                            2.04 |         1 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         67 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    398.24 |                           0.00 |                            1.06 |                           0.00 |                            1.79 |         1 |        0 | fio             |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         67 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    378.74 |                           0.00 |                            1.12 |                           0.00 |                            2.04 |         1 |        0 | fio             |
 
 ### Monitoring
 
@@ -1372,7 +1437,7 @@ Hardware Benchmark (fio)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        71.21 |      1.64 |           0.22 |                  0.22 |
+| hardware-1-1-1-1 |        62.26 |      1.42 |           0.23 |                  0.23 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -1445,8 +1510,8 @@ bexhoma hardware \
 ### Workload
 Hardware Benchmark (fio)
 * Type: hardware
-* Duration: 1110s 
-* Code: 1796628806
+* Duration: 1321s 
+* Code: 1798030392
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: fio.
@@ -1459,7 +1524,7 @@ Hardware Benchmark (fio)
   * Fdatasync interval(s) swept: [0].
   * Overwrite (prefilled test file) swept: ['0'].
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -1469,17 +1534,18 @@ Hardware Benchmark (fio)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009383
+  * disk:1412109
   * datadisk:1
   * volume_size:48.9G
   * volume_used:24.0K
@@ -1489,14 +1555,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796628806
-* hardware-1-1-10-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798030392
+* hardware-1-1-10-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009535
+  * disk:1412128
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -1506,14 +1572,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796628806
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798030392
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009382
+  * disk:1412098
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -1523,14 +1589,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796628806
-* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798030392
+* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009424
+  * disk:1412118
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -1540,14 +1606,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796628806
-* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798030392
+* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009383
+  * disk:1412123
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -1557,14 +1623,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796628806
-* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798030392
+* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009384
+  * disk:1412124
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -1574,14 +1640,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796628806
-* hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798030392
+* hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009502
+  * disk:1412124
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -1591,14 +1657,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796628806
-* hardware-1-1-7-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798030392
+* hardware-1-1-7-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009534
+  * disk:1412125
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -1608,14 +1674,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796628806
-* hardware-1-1-8-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798030392
+* hardware-1-1-8-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009507
+  * disk:1412127
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -1625,14 +1691,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796628806
-* hardware-1-1-9-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798030392
+* hardware-1-1-9-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009534
+  * disk:1412128
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -1642,10 +1708,10 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796628806
+    * code:1798030392
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796628806-5449d9d888-wjz6n: 0
+* bexhoma-sut-hardware-1-1798030392-dc94f454b-pfk92: 0
 
 ### Workflow
 
@@ -1677,35 +1743,52 @@ Hardware Benchmark (fio)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase           | configuration   |   client | benchmarking_parameters_HARDWARE_FIO_RW   |   benchmarking_parameters_HARDWARE_FIO_IODEPTH |
+|:----------------|:----------------|---------:|:------------------------------------------|-----------------------------------------------:|
+| hardware-1-1-1  | Hardware-1      |        1 | randread                                  |                                             64 |
+| hardware-1-1-2  | Hardware-1      |        2 | randread                                  |                                             80 |
+| hardware-1-1-3  | Hardware-1      |        3 | randread                                  |                                             96 |
+| hardware-1-1-4  | Hardware-1      |        4 | randread                                  |                                            112 |
+| hardware-1-1-5  | Hardware-1      |        5 | randread                                  |                                            128 |
+| hardware-1-1-6  | Hardware-1      |        6 | randwrite                                 |                                             64 |
+| hardware-1-1-7  | Hardware-1      |        7 | randwrite                                 |                                             80 |
+| hardware-1-1-8  | Hardware-1      |        8 | randwrite                                 |                                             96 |
+| hardware-1-1-9  | Hardware-1      |        9 | randwrite                                 |                                            112 |
+| hardware-1-1-10 | Hardware-1      |       10 | randwrite                                 |                                            128 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection          | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_numjobs |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors |
 |:--------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-----------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|
-| hardware-1-1-1-1-1  | hardware-1-1-1  | hardware-1-1-1-1  |                1 |        1 |               1 |       1 |         67 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 84803.42 |                      0.00 |                           1.11 |                            0.00 |                           1.37 |                            0.00 |         1 |        0 |
-| hardware-1-1-2-1-1  | hardware-1-1-2  | hardware-1-1-2-1  |                1 |        2 |               1 |       1 |         67 | randread          | 4k                |                     80 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 98970.92 |                      0.00 |                           1.19 |                            0.00 |                           1.42 |                            0.00 |         1 |        0 |
-| hardware-1-1-3-1-1  | hardware-1-1-3  | hardware-1-1-3-1  |                1 |        3 |               1 |       1 |         67 | randread          | 4k                |                     96 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                111067.35 |                      0.00 |                           1.27 |                            0.00 |                           1.48 |                            0.00 |         1 |        0 |
-| hardware-1-1-4-1-1  | hardware-1-1-4  | hardware-1-1-4-1  |                1 |        4 |               1 |       1 |         67 | randread          | 4k                |                    112 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                119410.96 |                      0.00 |                           1.38 |                            0.00 |                           1.61 |                            0.00 |         1 |        0 |
-| hardware-1-1-5-1-1  | hardware-1-1-5  | hardware-1-1-5-1  |                1 |        5 |               1 |       1 |         67 | randread          | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                125377.87 |                      0.00 |                           1.52 |                            0.00 |                           1.83 |                            0.00 |         1 |        0 |
-| hardware-1-1-6-1-1  | hardware-1-1-6  | hardware-1-1-6-1  |                1 |        6 |               1 |       1 |         64 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  54686.23 |                           0.00 |                            1.79 |                           0.00 |                            2.47 |         1 |        0 |
-| hardware-1-1-7-1-1  | hardware-1-1-7  | hardware-1-1-7-1  |                1 |        7 |               1 |       1 |         63 | randwrite         | 4k                |                     80 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  63293.26 |                           0.00 |                            1.99 |                           0.00 |                            2.61 |         1 |        0 |
-| hardware-1-1-8-1-1  | hardware-1-1-8  | hardware-1-1-8-1  |                1 |        8 |               1 |       1 |         64 | randwrite         | 4k                |                     96 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  69043.70 |                           0.00 |                            2.18 |                           0.00 |                            2.80 |         1 |        0 |
-| hardware-1-1-9-1-1  | hardware-1-1-9  | hardware-1-1-9-1  |                1 |        9 |               1 |       1 |         63 | randwrite         | 4k                |                    112 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  71770.84 |                           0.00 |                            2.51 |                           0.00 |                            3.29 |         1 |        0 |
-| hardware-1-1-10-1-1 | hardware-1-1-10 | hardware-1-1-10-1 |                1 |       10 |               1 |       1 |         63 | randwrite         | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  77103.00 |                           0.00 |                            2.67 |                           0.00 |                            3.42 |         1 |        0 |
+| hardware-1-1-1-1-1  | hardware-1-1-1  | hardware-1-1-1-1  |                1 |        1 |               1 |       1 |         68 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 86548.34 |                      0.00 |                           1.11 |                            0.00 |                           1.34 |                            0.00 |         1 |        0 |
+| hardware-1-1-2-1-1  | hardware-1-1-2  | hardware-1-1-2-1  |                1 |        2 |               1 |       1 |         67 | randread          | 4k                |                     80 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 98413.96 |                      0.00 |                           1.22 |                            0.00 |                           1.56 |                            0.00 |         1 |        0 |
+| hardware-1-1-3-1-1  | hardware-1-1-3  | hardware-1-1-3-1  |                1 |        3 |               1 |       1 |         68 | randread          | 4k                |                     96 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                109761.90 |                      0.00 |                           1.30 |                            0.00 |                           1.76 |                            0.00 |         1 |        0 |
+| hardware-1-1-4-1-1  | hardware-1-1-4  | hardware-1-1-4-1  |                1 |        4 |               1 |       1 |         67 | randread          | 4k                |                    112 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                115231.75 |                      0.00 |                           1.45 |                            0.00 |                           2.06 |                            0.00 |         1 |        0 |
+| hardware-1-1-5-1-1  | hardware-1-1-5  | hardware-1-1-5-1  |                1 |        5 |               1 |       1 |         67 | randread          | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                123519.44 |                      0.00 |                           1.56 |                            0.00 |                           2.11 |                            0.00 |         1 |        0 |
+| hardware-1-1-6-1-1  | hardware-1-1-6  | hardware-1-1-6-1  |                1 |        6 |               1 |       1 |         63 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  56039.00 |                           0.00 |                            1.76 |                           0.00 |                            2.44 |         1 |        0 |
+| hardware-1-1-7-1-1  | hardware-1-1-7  | hardware-1-1-7-1  |                1 |        7 |               1 |       1 |         63 | randwrite         | 4k                |                     80 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  63017.07 |                           0.00 |                            2.02 |                           0.00 |                            2.77 |         1 |        0 |
+| hardware-1-1-8-1-1  | hardware-1-1-8  | hardware-1-1-8-1  |                1 |        8 |               1 |       1 |         64 | randwrite         | 4k                |                     96 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  68043.57 |                           0.00 |                            2.28 |                           0.00 |                            3.03 |         1 |        0 |
+| hardware-1-1-9-1-1  | hardware-1-1-9  | hardware-1-1-9-1  |                1 |        9 |               1 |       1 |         63 | randwrite         | 4k                |                    112 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  73025.53 |                           0.00 |                            2.51 |                           0.00 |                            3.29 |         1 |        0 |
+| hardware-1-1-10-1-1 | hardware-1-1-10 | hardware-1-1-10-1 |                1 |       10 |               1 |       1 |         63 | randwrite         | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  72571.71 |                           0.00 |                            2.93 |                           0.00 |                            4.29 |         1 |        0 |
 
 #### Per Phase
 
 | DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors | hardware_type   |
 |:----------------|:----------------|-----------------:|---------:|----------------:|------------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|:----------------|
-| hardware-1-1-1  | hardware-1-1-1  |                1 |        1 |               1 |           1 |         67 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 84803.42 |                      0.00 |                           1.11 |                            0.00 |                           1.37 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-2  | hardware-1-1-2  |                1 |        2 |               1 |           1 |         67 | randread          | 4k                |                     80 | libaio                |                    0 |                        0 |                        0 |                       50 |                 98970.92 |                      0.00 |                           1.19 |                            0.00 |                           1.42 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-3  | hardware-1-1-3  |                1 |        3 |               1 |           1 |         67 | randread          | 4k                |                     96 | libaio                |                    0 |                        0 |                        0 |                       50 |                111067.35 |                      0.00 |                           1.27 |                            0.00 |                           1.48 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-4  | hardware-1-1-4  |                1 |        4 |               1 |           1 |         67 | randread          | 4k                |                    112 | libaio                |                    0 |                        0 |                        0 |                       50 |                119410.96 |                      0.00 |                           1.38 |                            0.00 |                           1.61 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-5  | hardware-1-1-5  |                1 |        5 |               1 |           1 |         67 | randread          | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                125377.87 |                      0.00 |                           1.52 |                            0.00 |                           1.83 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-6  | hardware-1-1-6  |                1 |        6 |               1 |           1 |         64 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  54686.23 |                           0.00 |                            1.79 |                           0.00 |                            2.47 |         1 |        0 | fio             |
-| hardware-1-1-7  | hardware-1-1-7  |                1 |        7 |               1 |           1 |         63 | randwrite         | 4k                |                     80 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  63293.26 |                           0.00 |                            1.99 |                           0.00 |                            2.61 |         1 |        0 | fio             |
-| hardware-1-1-8  | hardware-1-1-8  |                1 |        8 |               1 |           1 |         64 | randwrite         | 4k                |                     96 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  69043.70 |                           0.00 |                            2.18 |                           0.00 |                            2.80 |         1 |        0 | fio             |
-| hardware-1-1-9  | hardware-1-1-9  |                1 |        9 |               1 |           1 |         63 | randwrite         | 4k                |                    112 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  71770.84 |                           0.00 |                            2.51 |                           0.00 |                            3.29 |         1 |        0 | fio             |
-| hardware-1-1-10 | hardware-1-1-10 |                1 |       10 |               1 |           1 |         63 | randwrite         | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  77103.00 |                           0.00 |                            2.67 |                           0.00 |                            3.42 |         1 |        0 | fio             |
+| hardware-1-1-1  | hardware-1-1-1  |                1 |        1 |               1 |           1 |         68 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 86548.34 |                      0.00 |                           1.11 |                            0.00 |                           1.34 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-2  | hardware-1-1-2  |                1 |        2 |               1 |           1 |         67 | randread          | 4k                |                     80 | libaio                |                    0 |                        0 |                        0 |                       50 |                 98413.96 |                      0.00 |                           1.22 |                            0.00 |                           1.56 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-3  | hardware-1-1-3  |                1 |        3 |               1 |           1 |         68 | randread          | 4k                |                     96 | libaio                |                    0 |                        0 |                        0 |                       50 |                109761.90 |                      0.00 |                           1.30 |                            0.00 |                           1.76 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-4  | hardware-1-1-4  |                1 |        4 |               1 |           1 |         67 | randread          | 4k                |                    112 | libaio                |                    0 |                        0 |                        0 |                       50 |                115231.75 |                      0.00 |                           1.45 |                            0.00 |                           2.06 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-5  | hardware-1-1-5  |                1 |        5 |               1 |           1 |         67 | randread          | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                123519.44 |                      0.00 |                           1.56 |                            0.00 |                           2.11 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-6  | hardware-1-1-6  |                1 |        6 |               1 |           1 |         63 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  56039.00 |                           0.00 |                            1.76 |                           0.00 |                            2.44 |         1 |        0 | fio             |
+| hardware-1-1-7  | hardware-1-1-7  |                1 |        7 |               1 |           1 |         63 | randwrite         | 4k                |                     80 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  63017.07 |                           0.00 |                            2.02 |                           0.00 |                            2.77 |         1 |        0 | fio             |
+| hardware-1-1-8  | hardware-1-1-8  |                1 |        8 |               1 |           1 |         64 | randwrite         | 4k                |                     96 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  68043.57 |                           0.00 |                            2.28 |                           0.00 |                            3.03 |         1 |        0 | fio             |
+| hardware-1-1-9  | hardware-1-1-9  |                1 |        9 |               1 |           1 |         63 | randwrite         | 4k                |                    112 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  73025.53 |                           0.00 |                            2.51 |                           0.00 |                            3.29 |         1 |        0 | fio             |
+| hardware-1-1-10 | hardware-1-1-10 |                1 |       10 |               1 |           1 |         63 | randwrite         | 4k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  72571.71 |                           0.00 |                            2.93 |                           0.00 |                            4.29 |         1 |        0 | fio             |
 
 ### Monitoring
 
@@ -1713,16 +1796,16 @@ Hardware Benchmark (fio)
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1  |        78.31 |      1.70 |           0.22 |                  0.22 |
-| hardware-1-1-2-1  |        83.14 |      3.57 |           0.22 |                  0.22 |
-| hardware-1-1-3-1  |        86.17 |      2.10 |           0.22 |                  0.22 |
-| hardware-1-1-4-1  |        87.75 |      2.18 |           0.22 |                  0.22 |
-| hardware-1-1-5-1  |        79.86 |      1.56 |           0.22 |                  0.22 |
-| hardware-1-1-6-1  |        77.45 |      2.30 |           0.22 |                  0.23 |
-| hardware-1-1-7-1  |        77.46 |      2.52 |           0.22 |                  0.23 |
-| hardware-1-1-8-1  |        80.34 |      2.07 |           0.22 |                  0.23 |
-| hardware-1-1-9-1  |        87.74 |      2.04 |           0.22 |                  0.24 |
-| hardware-1-1-10-1 |        85.72 |      2.67 |           0.22 |                  0.24 |
+| hardware-1-1-1-1  |        84.19 |      1.69 |           0.23 |                  0.23 |
+| hardware-1-1-2-1  |        73.22 |      1.95 |           0.23 |                  0.23 |
+| hardware-1-1-3-1  |        83.26 |      2.03 |           0.35 |                  4.24 |
+| hardware-1-1-4-1  |        88.47 |      2.33 |           0.33 |                  3.71 |
+| hardware-1-1-5-1  |        90.47 |      2.50 |           0.23 |                  0.23 |
+| hardware-1-1-6-1  |        70.29 |      2.13 |           0.23 |                  0.24 |
+| hardware-1-1-7-1  |        71.75 |      2.34 |           0.23 |                  0.25 |
+| hardware-1-1-8-1  |        76.58 |      1.95 |           0.23 |                  0.25 |
+| hardware-1-1-9-1  |        57.37 |      1.50 |           0.23 |                  0.25 |
+| hardware-1-1-10-1 |        81.09 |      2.57 |           0.23 |                  0.25 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -1812,8 +1895,8 @@ bexhoma hardware \
 ### Workload
 Hardware Benchmark (fio)
 * Type: hardware
-* Duration: 1175s 
-* Code: 1796629937
+* Duration: 1378s 
+* Code: 1798031783
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: fio.
@@ -1826,7 +1909,7 @@ Hardware Benchmark (fio)
   * Fdatasync interval(s) swept: [0].
   * Overwrite (prefilled test file) swept: ['0'].
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -1836,17 +1919,18 @@ Hardware Benchmark (fio)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009535
+  * disk:1412130
   * datadisk:1
   * volume_size:78.2G
   * volume_used:24.0K
@@ -1856,14 +1940,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796629937
-* hardware-1-1-10-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798031783
+* hardware-1-1-10-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1010674
+  * disk:1412148
   * datadisk:1
   * volume_size:78.2G
   * volume_used:32.0K
@@ -1873,14 +1957,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796629937
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798031783
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009536
+  * disk:1412131
   * datadisk:1
   * volume_size:78.2G
   * volume_used:32.0K
@@ -1890,14 +1974,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796629937
-* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798031783
+* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009526
+  * disk:1412133
   * datadisk:1
   * volume_size:78.2G
   * volume_used:32.0K
@@ -1907,14 +1991,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796629937
-* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798031783
+* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009773
+  * disk:1412134
   * datadisk:1
   * volume_size:78.2G
   * volume_used:32.0K
@@ -1924,14 +2008,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796629937
-* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798031783
+* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1010668
+  * disk:1412144
   * datadisk:1
   * volume_size:78.2G
   * volume_used:32.0K
@@ -1941,14 +2025,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796629937
-* hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798031783
+* hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1010671
+  * disk:1412145
   * datadisk:1
   * volume_size:78.2G
   * volume_used:32.0K
@@ -1958,14 +2042,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796629937
-* hardware-1-1-7-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798031783
+* hardware-1-1-7-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1010672
+  * disk:1412146
   * datadisk:1
   * volume_size:78.2G
   * volume_used:32.0K
@@ -1975,14 +2059,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796629937
-* hardware-1-1-8-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798031783
+* hardware-1-1-8-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1009775
+  * disk:1412147
   * datadisk:1
   * volume_size:78.2G
   * volume_used:32.0K
@@ -1992,14 +2076,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796629937
-* hardware-1-1-9-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798031783
+* hardware-1-1-9-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1010360
+  * disk:1412148
   * datadisk:1
   * volume_size:78.2G
   * volume_used:32.0K
@@ -2009,10 +2093,10 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796629937
+    * code:1798031783
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796629937-67cbc5c8fb-xhjzp: 0
+* bexhoma-sut-hardware-1-1798031783-85b65b4f8c-f54vw: 0
 
 ### Workflow
 
@@ -2044,35 +2128,52 @@ Hardware Benchmark (fio)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase           | configuration   |   client | benchmarking_parameters_HARDWARE_FIO_RW   |   benchmarking_parameters_HARDWARE_FIO_NUMJOBS |   benchmarking_parameters_HARDWARE_THREADS |
+|:----------------|:----------------|---------:|:------------------------------------------|-----------------------------------------------:|-------------------------------------------:|
+| hardware-1-1-1  | Hardware-1      |        1 | randread                                  |                                              1 |                                          1 |
+| hardware-1-1-2  | Hardware-1      |        2 | randread                                  |                                              2 |                                          2 |
+| hardware-1-1-3  | Hardware-1      |        3 | randread                                  |                                              4 |                                          4 |
+| hardware-1-1-4  | Hardware-1      |        4 | randread                                  |                                              8 |                                          8 |
+| hardware-1-1-5  | Hardware-1      |        5 | randread                                  |                                             16 |                                         16 |
+| hardware-1-1-6  | Hardware-1      |        6 | randwrite                                 |                                              1 |                                          1 |
+| hardware-1-1-7  | Hardware-1      |        7 | randwrite                                 |                                              2 |                                          2 |
+| hardware-1-1-8  | Hardware-1      |        8 | randwrite                                 |                                              4 |                                          4 |
+| hardware-1-1-9  | Hardware-1      |        9 | randwrite                                 |                                              8 |                                          8 |
+| hardware-1-1-10 | Hardware-1      |       10 | randwrite                                 |                                             16 |                                         16 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection          | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_numjobs |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors |
 |:--------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-----------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|
-| hardware-1-1-1-1-1  | hardware-1-1-1  | hardware-1-1-1-1  |                1 |        1 |               1 |       1 |         67 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 90027.77 |                      0.00 |                           1.06 |                            0.00 |                           1.24 |                            0.00 |         1 |        0 |
-| hardware-1-1-2-1-1  | hardware-1-1-2  | hardware-1-1-2-1  |                1 |        2 |               1 |       1 |         70 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      2 |                148387.14 |                      0.00 |                           1.27 |                            0.00 |                           1.52 |                            0.00 |         2 |        0 |
-| hardware-1-1-3-1-1  | hardware-1-1-3  | hardware-1-1-3-1  |                1 |        3 |               1 |       1 |         78 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      4 |                203042.87 |                      0.00 |                           2.47 |                            0.00 |                           3.92 |                            0.00 |         4 |        0 |
-| hardware-1-1-4-1-1  | hardware-1-1-4  | hardware-1-1-4-1  |                1 |        4 |               1 |       1 |         95 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      8 |                211592.16 |                      0.00 |                           7.50 |                            0.00 |                          12.39 |                            0.00 |         8 |        0 |
-| hardware-1-1-5-1-1  | hardware-1-1-5  | hardware-1-1-5-1  |                1 |        5 |               1 |       1 |        122 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     16 |                240352.89 |                      0.00 |                          15.79 |                            0.00 |                          25.56 |                            0.00 |        16 |        0 |
-| hardware-1-1-6-1-1  | hardware-1-1-6  | hardware-1-1-6-1  |                1 |        6 |               1 |       1 |         63 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  56678.28 |                           0.00 |                            1.74 |                           0.00 |                            2.47 |         1 |        0 |
-| hardware-1-1-7-1-1  | hardware-1-1-7  | hardware-1-1-7-1  |                1 |        7 |               1 |       1 |         63 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      2 |                     0.00 |                  85774.34 |                           0.00 |                            2.51 |                           0.00 |                            3.92 |         2 |        0 |
-| hardware-1-1-8-1-1  | hardware-1-1-8  | hardware-1-1-8-1  |                1 |        8 |               1 |       1 |         63 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      4 |                     0.00 |                 110257.89 |                           0.00 |                            4.75 |                           0.00 |                            7.31 |         4 |        0 |
-| hardware-1-1-9-1-1  | hardware-1-1-9  | hardware-1-1-9-1  |                1 |        9 |               1 |       1 |         65 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      8 |                     0.00 |                 121567.28 |                           0.00 |                           10.68 |                           0.00 |                           16.91 |         8 |        0 |
-| hardware-1-1-10-1-1 | hardware-1-1-10 | hardware-1-1-10-1 |                1 |       10 |               1 |       1 |         70 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     16 |                     0.00 |                 122860.93 |                           0.00 |                           24.77 |                           0.00 |                           42.73 |        16 |        0 |
+| hardware-1-1-1-1-1  | hardware-1-1-1  | hardware-1-1-1-1  |                1 |        1 |               1 |       1 |         67 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 82791.74 |                      0.00 |                           1.17 |                            0.00 |                           1.42 |                            0.00 |         1 |        0 |
+| hardware-1-1-2-1-1  | hardware-1-1-2  | hardware-1-1-2-1  |                1 |        2 |               1 |       1 |         71 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      2 |                138558.76 |                      0.00 |                           1.38 |                            0.00 |                           1.73 |                            0.00 |         2 |        0 |
+| hardware-1-1-3-1-1  | hardware-1-1-3  | hardware-1-1-3-1  |                1 |        3 |               1 |       1 |         79 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      4 |                191340.57 |                      0.00 |                           2.77 |                            0.00 |                           4.36 |                            0.00 |         4 |        0 |
+| hardware-1-1-4-1-1  | hardware-1-1-4  | hardware-1-1-4-1  |                1 |        4 |               1 |       1 |         92 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      8 |                207813.59 |                      0.00 |                           8.45 |                            0.00 |                          12.52 |                            0.00 |         8 |        0 |
+| hardware-1-1-5-1-1  | hardware-1-1-5  | hardware-1-1-5-1  |                1 |        5 |               1 |       1 |        120 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     16 |                229007.88 |                      0.00 |                          15.53 |                            0.00 |                          24.77 |                            0.00 |        16 |        0 |
+| hardware-1-1-6-1-1  | hardware-1-1-6  | hardware-1-1-6-1  |                1 |        6 |               1 |       1 |         64 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  54757.56 |                           0.00 |                            1.78 |                           0.00 |                            2.44 |         1 |        0 |
+| hardware-1-1-7-1-1  | hardware-1-1-7  | hardware-1-1-7-1  |                1 |        7 |               1 |       1 |         63 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      2 |                     0.00 |                  85096.30 |                           0.00 |                            2.47 |                           0.00 |                            3.33 |         2 |        0 |
+| hardware-1-1-8-1-1  | hardware-1-1-8  | hardware-1-1-8-1  |                1 |        8 |               1 |       1 |         64 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      4 |                     0.00 |                 106118.11 |                           0.00 |                            4.82 |                           0.00 |                            7.11 |         4 |        0 |
+| hardware-1-1-9-1-1  | hardware-1-1-9  | hardware-1-1-9-1  |                1 |        9 |               1 |       1 |         65 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      8 |                     0.00 |                 117275.83 |                           0.00 |                           10.94 |                           0.00 |                           17.43 |         8 |        0 |
+| hardware-1-1-10-1-1 | hardware-1-1-10 | hardware-1-1-10-1 |                1 |       10 |               1 |       1 |         71 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     16 |                     0.00 |                 117089.00 |                           0.00 |                           27.66 |                           0.00 |                           45.35 |        16 |        0 |
 
 #### Per Phase
 
 | DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors | hardware_type   |
 |:----------------|:----------------|-----------------:|---------:|----------------:|------------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|:----------------|
-| hardware-1-1-1  | hardware-1-1-1  |                1 |        1 |               1 |           1 |         67 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 90027.77 |                      0.00 |                           1.06 |                            0.00 |                           1.24 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-2  | hardware-1-1-2  |                1 |        2 |               1 |           1 |         70 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                148387.14 |                      0.00 |                           1.27 |                            0.00 |                           1.52 |                            0.00 |         2 |        0 | fio             |
-| hardware-1-1-3  | hardware-1-1-3  |                1 |        3 |               1 |           1 |         78 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                203042.87 |                      0.00 |                           2.47 |                            0.00 |                           3.92 |                            0.00 |         4 |        0 | fio             |
-| hardware-1-1-4  | hardware-1-1-4  |                1 |        4 |               1 |           1 |         95 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                211592.16 |                      0.00 |                           7.50 |                            0.00 |                          12.39 |                            0.00 |         8 |        0 | fio             |
-| hardware-1-1-5  | hardware-1-1-5  |                1 |        5 |               1 |           1 |        122 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                240352.89 |                      0.00 |                          15.79 |                            0.00 |                          25.56 |                            0.00 |        16 |        0 | fio             |
-| hardware-1-1-6  | hardware-1-1-6  |                1 |        6 |               1 |           1 |         63 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  56678.28 |                           0.00 |                            1.74 |                           0.00 |                            2.47 |         1 |        0 | fio             |
-| hardware-1-1-7  | hardware-1-1-7  |                1 |        7 |               1 |           1 |         63 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  85774.34 |                           0.00 |                            2.51 |                           0.00 |                            3.92 |         2 |        0 | fio             |
-| hardware-1-1-8  | hardware-1-1-8  |                1 |        8 |               1 |           1 |         63 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                 110257.89 |                           0.00 |                            4.75 |                           0.00 |                            7.31 |         4 |        0 | fio             |
-| hardware-1-1-9  | hardware-1-1-9  |                1 |        9 |               1 |           1 |         65 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                 121567.28 |                           0.00 |                           10.68 |                           0.00 |                           16.91 |         8 |        0 | fio             |
-| hardware-1-1-10 | hardware-1-1-10 |                1 |       10 |               1 |           1 |         70 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                 122860.93 |                           0.00 |                           24.77 |                           0.00 |                           42.73 |        16 |        0 | fio             |
+| hardware-1-1-1  | hardware-1-1-1  |                1 |        1 |               1 |           1 |         67 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 82791.74 |                      0.00 |                           1.17 |                            0.00 |                           1.42 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-2  | hardware-1-1-2  |                1 |        2 |               1 |           1 |         71 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                138558.76 |                      0.00 |                           1.38 |                            0.00 |                           1.73 |                            0.00 |         2 |        0 | fio             |
+| hardware-1-1-3  | hardware-1-1-3  |                1 |        3 |               1 |           1 |         79 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                191340.57 |                      0.00 |                           2.77 |                            0.00 |                           4.36 |                            0.00 |         4 |        0 | fio             |
+| hardware-1-1-4  | hardware-1-1-4  |                1 |        4 |               1 |           1 |         92 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                207813.59 |                      0.00 |                           8.45 |                            0.00 |                          12.52 |                            0.00 |         8 |        0 | fio             |
+| hardware-1-1-5  | hardware-1-1-5  |                1 |        5 |               1 |           1 |        120 | randread          | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                229007.88 |                      0.00 |                          15.53 |                            0.00 |                          24.77 |                            0.00 |        16 |        0 | fio             |
+| hardware-1-1-6  | hardware-1-1-6  |                1 |        6 |               1 |           1 |         64 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  54757.56 |                           0.00 |                            1.78 |                           0.00 |                            2.44 |         1 |        0 | fio             |
+| hardware-1-1-7  | hardware-1-1-7  |                1 |        7 |               1 |           1 |         63 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  85096.30 |                           0.00 |                            2.47 |                           0.00 |                            3.33 |         2 |        0 | fio             |
+| hardware-1-1-8  | hardware-1-1-8  |                1 |        8 |               1 |           1 |         64 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                 106118.11 |                           0.00 |                            4.82 |                           0.00 |                            7.11 |         4 |        0 | fio             |
+| hardware-1-1-9  | hardware-1-1-9  |                1 |        9 |               1 |           1 |         65 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                 117275.83 |                           0.00 |                           10.94 |                           0.00 |                           17.43 |         8 |        0 | fio             |
+| hardware-1-1-10 | hardware-1-1-10 |                1 |       10 |               1 |           1 |         71 | randwrite         | 4k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                 117089.00 |                           0.00 |                           27.66 |                           0.00 |                           45.35 |        16 |        0 | fio             |
 
 ### Monitoring
 
@@ -2080,16 +2181,16 @@ Hardware Benchmark (fio)
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1  |        82.91 |      1.74 |           0.22 |                  0.22 |
-| hardware-1-1-2-1  |       100.17 |      1.84 |           0.31 |                  3.16 |
-| hardware-1-1-3-1  |       117.67 |      2.32 |           0.33 |                  4.12 |
-| hardware-1-1-4-1  |       174.24 |      2.05 |           0.34 |                  4.15 |
-| hardware-1-1-5-1  |       189.73 |      3.16 |           0.35 |                  4.28 |
-| hardware-1-1-6-1  |        93.38 |      2.56 |           0.23 |                  0.23 |
-| hardware-1-1-7-1  |        89.52 |      2.58 |           0.22 |                  0.24 |
-| hardware-1-1-8-1  |       120.04 |      3.53 |           0.23 |                  0.27 |
-| hardware-1-1-9-1  |       153.34 |      3.80 |           0.24 |                  0.34 |
-| hardware-1-1-10-1 |       175.82 |      2.98 |           0.26 |                  0.48 |
+| hardware-1-1-1-1  |        74.05 |      1.96 |           0.23 |                  0.23 |
+| hardware-1-1-2-1  |        89.64 |      2.61 |           0.23 |                  0.23 |
+| hardware-1-1-3-1  |       117.87 |      2.26 |           0.31 |                  3.02 |
+| hardware-1-1-4-1  |       141.93 |      2.55 |           0.30 |                  2.67 |
+| hardware-1-1-5-1  |       161.24 |      2.53 |           0.35 |                  4.35 |
+| hardware-1-1-6-1  |        73.22 |      1.80 |           0.23 |                  0.24 |
+| hardware-1-1-7-1  |        62.21 |      1.69 |           0.23 |                  0.25 |
+| hardware-1-1-8-1  |       108.60 |      3.05 |           0.25 |                  0.29 |
+| hardware-1-1-9-1  |       110.98 |      2.24 |           0.25 |                  0.35 |
+| hardware-1-1-10-1 |       138.66 |      3.69 |           0.27 |                  0.48 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -2179,8 +2280,8 @@ bexhoma hardware \
 ### Workload
 Hardware Benchmark (fio)
 * Type: hardware
-* Duration: 1742s 
-* Code: 1796631133
+* Duration: 2120s 
+* Code: 1798033220
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: fio.
@@ -2193,7 +2294,7 @@ Hardware Benchmark (fio)
   * Fdatasync interval(s) swept: [0].
   * Overwrite (prefilled test file) swept: ['0'].
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -2203,17 +2304,18 @@ Hardware Benchmark (fio)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1010675
+  * disk:1412150
   * datadisk:1
   * volume_size:48.9G
   * volume_used:24.0K
@@ -2223,14 +2325,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-10-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-10-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006545
+  * disk:1411792
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2240,14 +2342,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-11-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-11-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006548
+  * disk:1411793
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2257,14 +2359,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-12-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-12-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006551
+  * disk:1411821
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2274,14 +2376,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-13-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-13-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006551
+  * disk:1411822
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2291,14 +2393,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-14-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-14-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006552
+  * disk:1411823
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2308,14 +2410,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-15-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-15-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006553
+  * disk:1411824
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2325,14 +2427,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-16-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-16-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006553
+  * disk:1411825
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2342,14 +2444,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1010675
+  * disk:1412151
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2359,14 +2461,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1010873
+  * disk:1411844
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2376,14 +2478,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1010677
+  * disk:1411844
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2393,14 +2495,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1010677
+  * disk:1411845
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2410,14 +2512,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1010678
+  * disk:1411847
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2427,14 +2529,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-7-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-7-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1010687
+  * disk:1411848
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2444,14 +2546,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-8-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-8-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006532
+  * disk:1411848
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2461,14 +2563,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
-* hardware-1-1-9-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798033220
+* hardware-1-1-9-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006533
+  * disk:1411792
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -2478,10 +2580,10 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796631133
+    * code:1798033220
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796631133-65bb95d748-ntblt: 0
+* bexhoma-sut-hardware-1-1798033220-66b9656d4c-sxnpm: 0
 
 ### Workflow
 
@@ -2525,47 +2627,70 @@ Hardware Benchmark (fio)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase           | configuration   |   client | benchmarking_parameters_HARDWARE_FIO_RW   |   benchmarking_parameters_HARDWARE_FIO_IODEPTH |
+|:----------------|:----------------|---------:|:------------------------------------------|-----------------------------------------------:|
+| hardware-1-1-1  | Hardware-1      |        1 | randread                                  |                                              1 |
+| hardware-1-1-2  | Hardware-1      |        2 | randread                                  |                                              2 |
+| hardware-1-1-3  | Hardware-1      |        3 | randread                                  |                                              4 |
+| hardware-1-1-4  | Hardware-1      |        4 | randread                                  |                                              8 |
+| hardware-1-1-5  | Hardware-1      |        5 | randread                                  |                                             16 |
+| hardware-1-1-6  | Hardware-1      |        6 | randread                                  |                                             32 |
+| hardware-1-1-7  | Hardware-1      |        7 | randread                                  |                                             64 |
+| hardware-1-1-8  | Hardware-1      |        8 | randread                                  |                                            128 |
+| hardware-1-1-9  | Hardware-1      |        9 | randwrite                                 |                                              1 |
+| hardware-1-1-10 | Hardware-1      |       10 | randwrite                                 |                                              2 |
+| hardware-1-1-11 | Hardware-1      |       11 | randwrite                                 |                                              4 |
+| hardware-1-1-12 | Hardware-1      |       12 | randwrite                                 |                                              8 |
+| hardware-1-1-13 | Hardware-1      |       13 | randwrite                                 |                                             16 |
+| hardware-1-1-14 | Hardware-1      |       14 | randwrite                                 |                                             32 |
+| hardware-1-1-15 | Hardware-1      |       15 | randwrite                                 |                                             64 |
+| hardware-1-1-16 | Hardware-1      |       16 | randwrite                                 |                                            128 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection          | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_numjobs |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors |
 |:--------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-----------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|
-| hardware-1-1-1-1-1  | hardware-1-1-1  | hardware-1-1-1-1  |                1 |        1 |               1 |       1 |         67 | randread          | 8k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  1475.93 |                      0.00 |                           0.83 |                            0.00 |                           0.91 |                            0.00 |         1 |        0 |
-| hardware-1-1-2-1-1  | hardware-1-1-2  | hardware-1-1-2-1  |                1 |        2 |               1 |       1 |         67 | randread          | 8k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  3038.27 |                      0.00 |                           0.82 |                            0.00 |                           0.91 |                            0.00 |         1 |        0 |
-| hardware-1-1-3-1-1  | hardware-1-1-3  | hardware-1-1-3-1  |                1 |        3 |               1 |       1 |         67 | randread          | 8k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  6472.33 |                      0.00 |                           0.84 |                            0.00 |                           0.94 |                            0.00 |         1 |        0 |
-| hardware-1-1-4-1-1  | hardware-1-1-4  | hardware-1-1-4-1  |                1 |        4 |               1 |       1 |         67 | randread          | 8k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 16030.67 |                      0.00 |                           0.80 |                            0.00 |                           0.94 |                            0.00 |         1 |        0 |
-| hardware-1-1-5-1-1  | hardware-1-1-5  | hardware-1-1-5-1  |                1 |        5 |               1 |       1 |         67 | randread          | 8k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 32548.02 |                      0.00 |                           0.81 |                            0.00 |                           0.95 |                            0.00 |         1 |        0 |
-| hardware-1-1-6-1-1  | hardware-1-1-6  | hardware-1-1-6-1  |                1 |        6 |               1 |       1 |         66 | randread          | 8k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 54093.62 |                      0.00 |                           0.91 |                            0.00 |                           1.09 |                            0.00 |         1 |        0 |
-| hardware-1-1-7-1-1  | hardware-1-1-7  | hardware-1-1-7-1  |                1 |        7 |               1 |       1 |         67 | randread          | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 86309.28 |                      0.00 |                           1.11 |                            0.00 |                           1.27 |                            0.00 |         1 |        0 |
-| hardware-1-1-8-1-1  | hardware-1-1-8  | hardware-1-1-8-1  |                1 |        8 |               1 |       1 |         68 | randread          | 8k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                123328.34 |                      0.00 |                           1.53 |                            0.00 |                           1.79 |                            0.00 |         1 |        0 |
-| hardware-1-1-9-1-1  | hardware-1-1-9  | hardware-1-1-9-1  |                1 |        9 |               1 |       1 |         63 | randwrite         | 8k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                   1062.23 |                           0.00 |                            1.20 |                           0.00 |                            2.34 |         1 |        0 |
-| hardware-1-1-10-1-1 | hardware-1-1-10 | hardware-1-1-10-1 |                1 |       10 |               1 |       1 |         64 | randwrite         | 8k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                   2446.08 |                           0.00 |                            1.14 |                           0.00 |                            1.70 |         1 |        0 |
-| hardware-1-1-11-1-1 | hardware-1-1-11 | hardware-1-1-11-1 |                1 |       11 |               1 |       1 |         64 | randwrite         | 8k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                   5552.62 |                           0.00 |                            1.04 |                           0.00 |                            1.56 |         1 |        0 |
-| hardware-1-1-12-1-1 | hardware-1-1-12 | hardware-1-1-12-1 |                1 |       12 |               1 |       1 |         63 | randwrite         | 8k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  12598.47 |                           0.00 |                            0.94 |                           0.00 |                            1.70 |         1 |        0 |
-| hardware-1-1-13-1-1 | hardware-1-1-13 | hardware-1-1-13-1 |                1 |       13 |               1 |       1 |         64 | randwrite         | 8k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  23509.80 |                           0.00 |                            1.01 |                           0.00 |                            1.66 |         1 |        0 |
-| hardware-1-1-14-1-1 | hardware-1-1-14 | hardware-1-1-14-1 |                1 |       14 |               1 |       1 |         64 | randwrite         | 8k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  37066.20 |                           0.00 |                            1.32 |                           0.00 |                            1.97 |         1 |        0 |
-| hardware-1-1-15-1-1 | hardware-1-1-15 | hardware-1-1-15-1 |                1 |       15 |               1 |       1 |         63 | randwrite         | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  52702.39 |                           0.00 |                            2.01 |                           0.00 |                            3.06 |         1 |        0 |
-| hardware-1-1-16-1-1 | hardware-1-1-16 | hardware-1-1-16-1 |                1 |       16 |               1 |       1 |         64 | randwrite         | 8k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  74321.77 |                           0.00 |                            2.80 |                           0.00 |                            3.78 |         1 |        0 |
+| hardware-1-1-1-1-1  | hardware-1-1-1  | hardware-1-1-1-1  |                1 |        1 |               1 |       1 |         67 | randread          | 8k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  1623.92 |                      0.00 |                           0.78 |                            0.00 |                           0.86 |                            0.00 |         1 |        0 |
+| hardware-1-1-2-1-1  | hardware-1-1-2  | hardware-1-1-2-1  |                1 |        2 |               1 |       1 |         68 | randread          | 8k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  3742.47 |                      0.00 |                           0.78 |                            0.00 |                           1.22 |                            0.00 |         1 |        0 |
+| hardware-1-1-3-1-1  | hardware-1-1-3  | hardware-1-1-3-1  |                1 |        3 |               1 |       1 |         67 | randread          | 8k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                  7568.17 |                      0.00 |                           0.80 |                            0.00 |                           1.09 |                            0.00 |         1 |        0 |
+| hardware-1-1-4-1-1  | hardware-1-1-4  | hardware-1-1-4-1  |                1 |        4 |               1 |       1 |         67 | randread          | 8k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 17385.93 |                      0.00 |                           0.77 |                            0.00 |                           0.99 |                            0.00 |         1 |        0 |
+| hardware-1-1-5-1-1  | hardware-1-1-5  | hardware-1-1-5-1  |                1 |        5 |               1 |       1 |         67 | randread          | 8k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 31337.79 |                      0.00 |                           0.83 |                            0.00 |                           1.17 |                            0.00 |         1 |        0 |
+| hardware-1-1-6-1-1  | hardware-1-1-6  | hardware-1-1-6-1  |                1 |        6 |               1 |       1 |         67 | randread          | 8k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 54695.54 |                      0.00 |                           0.91 |                            0.00 |                           1.29 |                            0.00 |         1 |        0 |
+| hardware-1-1-7-1-1  | hardware-1-1-7  | hardware-1-1-7-1  |                1 |        7 |               1 |       1 |         67 | randread          | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                 83979.40 |                      0.00 |                           1.14 |                            0.00 |                           1.38 |                            0.00 |         1 |        0 |
+| hardware-1-1-8-1-1  | hardware-1-1-8  | hardware-1-1-8-1  |                1 |        8 |               1 |       1 |         67 | randread          | 8k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                119315.81 |                      0.00 |                           1.61 |                            0.00 |                           2.31 |                            0.00 |         1 |        0 |
+| hardware-1-1-9-1-1  | hardware-1-1-9  | hardware-1-1-9-1  |                1 |        9 |               1 |       1 |         64 | randwrite         | 8k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                    992.10 |                           0.00 |                            1.22 |                           0.00 |                            2.41 |         1 |        0 |
+| hardware-1-1-10-1-1 | hardware-1-1-10 | hardware-1-1-10-1 |                1 |       10 |               1 |       1 |         63 | randwrite         | 8k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                   2029.05 |                           0.00 |                            1.20 |                           0.00 |                            2.44 |         1 |        0 |
+| hardware-1-1-11-1-1 | hardware-1-1-11 | hardware-1-1-11-1 |                1 |       11 |               1 |       1 |         64 | randwrite         | 8k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                   4989.22 |                           0.00 |                            1.14 |                           0.00 |                            1.70 |         1 |        0 |
+| hardware-1-1-12-1-1 | hardware-1-1-12 | hardware-1-1-12-1 |                1 |       12 |               1 |       1 |         63 | randwrite         | 8k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  11364.59 |                           0.00 |                            0.99 |                           0.00 |                            1.65 |         1 |        0 |
+| hardware-1-1-13-1-1 | hardware-1-1-13 | hardware-1-1-13-1 |                1 |       13 |               1 |       1 |         63 | randwrite         | 8k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  21579.85 |                           0.00 |                            1.06 |                           0.00 |                            1.73 |         1 |        0 |
+| hardware-1-1-14-1-1 | hardware-1-1-14 | hardware-1-1-14-1 |                1 |       14 |               1 |       1 |         64 | randwrite         | 8k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  37080.32 |                           0.00 |                            1.27 |                           0.00 |                            1.86 |         1 |        0 |
+| hardware-1-1-15-1-1 | hardware-1-1-15 | hardware-1-1-15-1 |                1 |       15 |               1 |       1 |         63 | randwrite         | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  55120.03 |                           0.00 |                            1.78 |                           0.00 |                            2.54 |         1 |        0 |
+| hardware-1-1-16-1-1 | hardware-1-1-16 | hardware-1-1-16-1 |                1 |       16 |               1 |       1 |         64 | randwrite         | 8k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                      1 |                     0.00 |                  73705.94 |                           0.00 |                            2.83 |                           0.00 |                            3.78 |         1 |        0 |
 
 #### Per Phase
 
 | DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors | hardware_type   |
 |:----------------|:----------------|-----------------:|---------:|----------------:|------------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|:----------------|
-| hardware-1-1-1  | hardware-1-1-1  |                1 |        1 |               1 |           1 |         67 | randread          | 8k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                  1475.93 |                      0.00 |                           0.83 |                            0.00 |                           0.91 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-2  | hardware-1-1-2  |                1 |        2 |               1 |           1 |         67 | randread          | 8k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                  3038.27 |                      0.00 |                           0.82 |                            0.00 |                           0.91 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-3  | hardware-1-1-3  |                1 |        3 |               1 |           1 |         67 | randread          | 8k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                  6472.33 |                      0.00 |                           0.84 |                            0.00 |                           0.94 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-4  | hardware-1-1-4  |                1 |        4 |               1 |           1 |         67 | randread          | 8k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                 16030.67 |                      0.00 |                           0.80 |                            0.00 |                           0.94 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-5  | hardware-1-1-5  |                1 |        5 |               1 |           1 |         67 | randread          | 8k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                 32548.02 |                      0.00 |                           0.81 |                            0.00 |                           0.95 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-6  | hardware-1-1-6  |                1 |        6 |               1 |           1 |         66 | randread          | 8k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                 54093.62 |                      0.00 |                           0.91 |                            0.00 |                           1.09 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-7  | hardware-1-1-7  |                1 |        7 |               1 |           1 |         67 | randread          | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 86309.28 |                      0.00 |                           1.11 |                            0.00 |                           1.27 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-8  | hardware-1-1-8  |                1 |        8 |               1 |           1 |         68 | randread          | 8k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                123328.34 |                      0.00 |                           1.53 |                            0.00 |                           1.79 |                            0.00 |         1 |        0 | fio             |
-| hardware-1-1-9  | hardware-1-1-9  |                1 |        9 |               1 |           1 |         63 | randwrite         | 8k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                   1062.23 |                           0.00 |                            1.20 |                           0.00 |                            2.34 |         1 |        0 | fio             |
-| hardware-1-1-10 | hardware-1-1-10 |                1 |       10 |               1 |           1 |         64 | randwrite         | 8k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                   2446.08 |                           0.00 |                            1.14 |                           0.00 |                            1.70 |         1 |        0 | fio             |
-| hardware-1-1-11 | hardware-1-1-11 |                1 |       11 |               1 |           1 |         64 | randwrite         | 8k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                   5552.62 |                           0.00 |                            1.04 |                           0.00 |                            1.56 |         1 |        0 | fio             |
-| hardware-1-1-12 | hardware-1-1-12 |                1 |       12 |               1 |           1 |         63 | randwrite         | 8k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  12598.47 |                           0.00 |                            0.94 |                           0.00 |                            1.70 |         1 |        0 | fio             |
-| hardware-1-1-13 | hardware-1-1-13 |                1 |       13 |               1 |           1 |         64 | randwrite         | 8k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  23509.80 |                           0.00 |                            1.01 |                           0.00 |                            1.66 |         1 |        0 | fio             |
-| hardware-1-1-14 | hardware-1-1-14 |                1 |       14 |               1 |           1 |         64 | randwrite         | 8k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  37066.20 |                           0.00 |                            1.32 |                           0.00 |                            1.97 |         1 |        0 | fio             |
-| hardware-1-1-15 | hardware-1-1-15 |                1 |       15 |               1 |           1 |         63 | randwrite         | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  52702.39 |                           0.00 |                            2.01 |                           0.00 |                            3.06 |         1 |        0 | fio             |
-| hardware-1-1-16 | hardware-1-1-16 |                1 |       16 |               1 |           1 |         64 | randwrite         | 8k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  74321.77 |                           0.00 |                            2.80 |                           0.00 |                            3.78 |         1 |        0 | fio             |
+| hardware-1-1-1  | hardware-1-1-1  |                1 |        1 |               1 |           1 |         67 | randread          | 8k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                  1623.92 |                      0.00 |                           0.78 |                            0.00 |                           0.86 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-2  | hardware-1-1-2  |                1 |        2 |               1 |           1 |         68 | randread          | 8k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                  3742.47 |                      0.00 |                           0.78 |                            0.00 |                           1.22 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-3  | hardware-1-1-3  |                1 |        3 |               1 |           1 |         67 | randread          | 8k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                  7568.17 |                      0.00 |                           0.80 |                            0.00 |                           1.09 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-4  | hardware-1-1-4  |                1 |        4 |               1 |           1 |         67 | randread          | 8k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                 17385.93 |                      0.00 |                           0.77 |                            0.00 |                           0.99 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-5  | hardware-1-1-5  |                1 |        5 |               1 |           1 |         67 | randread          | 8k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                 31337.79 |                      0.00 |                           0.83 |                            0.00 |                           1.17 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-6  | hardware-1-1-6  |                1 |        6 |               1 |           1 |         67 | randread          | 8k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                 54695.54 |                      0.00 |                           0.91 |                            0.00 |                           1.29 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-7  | hardware-1-1-7  |                1 |        7 |               1 |           1 |         67 | randread          | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                 83979.40 |                      0.00 |                           1.14 |                            0.00 |                           1.38 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-8  | hardware-1-1-8  |                1 |        8 |               1 |           1 |         67 | randread          | 8k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                119315.81 |                      0.00 |                           1.61 |                            0.00 |                           2.31 |                            0.00 |         1 |        0 | fio             |
+| hardware-1-1-9  | hardware-1-1-9  |                1 |        9 |               1 |           1 |         64 | randwrite         | 8k                |                      1 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                    992.10 |                           0.00 |                            1.22 |                           0.00 |                            2.41 |         1 |        0 | fio             |
+| hardware-1-1-10 | hardware-1-1-10 |                1 |       10 |               1 |           1 |         63 | randwrite         | 8k                |                      2 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                   2029.05 |                           0.00 |                            1.20 |                           0.00 |                            2.44 |         1 |        0 | fio             |
+| hardware-1-1-11 | hardware-1-1-11 |                1 |       11 |               1 |           1 |         64 | randwrite         | 8k                |                      4 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                   4989.22 |                           0.00 |                            1.14 |                           0.00 |                            1.70 |         1 |        0 | fio             |
+| hardware-1-1-12 | hardware-1-1-12 |                1 |       12 |               1 |           1 |         63 | randwrite         | 8k                |                      8 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  11364.59 |                           0.00 |                            0.99 |                           0.00 |                            1.65 |         1 |        0 | fio             |
+| hardware-1-1-13 | hardware-1-1-13 |                1 |       13 |               1 |           1 |         63 | randwrite         | 8k                |                     16 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  21579.85 |                           0.00 |                            1.06 |                           0.00 |                            1.73 |         1 |        0 | fio             |
+| hardware-1-1-14 | hardware-1-1-14 |                1 |       14 |               1 |           1 |         64 | randwrite         | 8k                |                     32 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  37080.32 |                           0.00 |                            1.27 |                           0.00 |                            1.86 |         1 |        0 | fio             |
+| hardware-1-1-15 | hardware-1-1-15 |                1 |       15 |               1 |           1 |         63 | randwrite         | 8k                |                     64 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  55120.03 |                           0.00 |                            1.78 |                           0.00 |                            2.54 |         1 |        0 | fio             |
+| hardware-1-1-16 | hardware-1-1-16 |                1 |       16 |               1 |           1 |         64 | randwrite         | 8k                |                    128 | libaio                |                    0 |                        0 |                        0 |                       50 |                     0.00 |                  73705.94 |                           0.00 |                            2.83 |                           0.00 |                            3.78 |         1 |        0 | fio             |
 
 ### Monitoring
 
@@ -2573,22 +2698,22 @@ Hardware Benchmark (fio)
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1  |        63.39 |      2.18 |           0.22 |                  0.22 |
-| hardware-1-1-2-1  |        67.44 |      2.10 |           0.22 |                  0.22 |
-| hardware-1-1-3-1  |        69.17 |      1.97 |           0.22 |                  0.22 |
-| hardware-1-1-4-1  |        72.37 |      1.89 |           0.22 |                  0.22 |
-| hardware-1-1-5-1  |        70.93 |      3.74 |           0.22 |                  0.22 |
-| hardware-1-1-6-1  |        73.70 |      2.09 |           0.22 |                  0.22 |
-| hardware-1-1-7-1  |        71.05 |      1.78 |           0.22 |                  0.22 |
-| hardware-1-1-8-1  |        81.23 |      2.37 |           0.22 |                  0.22 |
-| hardware-1-1-9-1  |        66.36 |      1.84 |           0.22 |                  0.22 |
-| hardware-1-1-10-1 |        68.01 |      1.61 |           0.22 |                  0.23 |
-| hardware-1-1-11-1 |        68.04 |      2.33 |           0.22 |                  0.23 |
-| hardware-1-1-12-1 |        69.08 |      1.76 |           0.22 |                  0.23 |
-| hardware-1-1-13-1 |        74.25 |      1.82 |           0.22 |                  0.23 |
-| hardware-1-1-14-1 |        69.20 |      2.03 |           0.22 |                  0.24 |
-| hardware-1-1-15-1 |        77.41 |      1.73 |           0.22 |                  0.24 |
-| hardware-1-1-16-1 |        73.14 |      1.96 |           0.23 |                  0.25 |
+| hardware-1-1-1-1  |        63.54 |      2.16 |           0.33 |                  4.33 |
+| hardware-1-1-2-1  |        65.73 |      2.26 |           0.23 |                  0.23 |
+| hardware-1-1-3-1  |        69.20 |      1.84 |           0.23 |                  0.23 |
+| hardware-1-1-4-1  |        69.92 |      2.08 |           0.23 |                  0.23 |
+| hardware-1-1-5-1  |        53.65 |      1.19 |           0.23 |                  0.23 |
+| hardware-1-1-6-1  |        68.72 |      2.00 |           0.23 |                  0.23 |
+| hardware-1-1-7-1  |        74.56 |      3.43 |           0.23 |                  0.23 |
+| hardware-1-1-8-1  |        69.87 |      1.89 |           0.23 |                  0.23 |
+| hardware-1-1-9-1  |        62.88 |      2.23 |           0.23 |                  0.23 |
+| hardware-1-1-10-1 |        57.47 |      1.75 |           0.23 |                  0.23 |
+| hardware-1-1-11-1 |        66.72 |      1.74 |           0.23 |                  0.24 |
+| hardware-1-1-12-1 |        56.12 |      1.81 |           0.23 |                  0.24 |
+| hardware-1-1-13-1 |        65.03 |      2.02 |           0.23 |                  0.24 |
+| hardware-1-1-14-1 |        72.26 |      2.64 |           0.23 |                  0.25 |
+| hardware-1-1-15-1 |        76.78 |      2.44 |           0.23 |                  0.25 |
+| hardware-1-1-16-1 |        61.30 |      1.74 |           0.23 |                  0.26 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -2690,8 +2815,8 @@ bexhoma hardware \
 ### Workload
 Hardware Benchmark (fio)
 * Type: hardware
-* Duration: 154s 
-* Code: 1797108635
+* Duration: 207s 
+* Code: 1798035408
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: fio.
@@ -2704,7 +2829,7 @@ Hardware Benchmark (fio)
   * Fdatasync interval(s) swept: [1].
   * Overwrite (prefilled test file) swept: ['1'].
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.14.0.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -2714,17 +2839,18 @@ Hardware Benchmark (fio)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.0
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:834378
+  * disk:1411817
   * datadisk:1
   * volume_size:48.9G
   * volume_used:24.0K
@@ -2734,10 +2860,10 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1797108635
+    * code:1798035408
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1797108635-bddb9d5cb-9p5mp: 0
+* bexhoma-sut-hardware-1-1798035408-6db54cb95c-smvwh: 0
 
 ### Workflow
 
@@ -2751,17 +2877,25 @@ Hardware Benchmark (fio)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |
+|:---------------|:----------------|
+| hardware-1-1-1 | Hardware-1      |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_numjobs |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-----------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         68 | write             | 8k                |                      1 | libaio                |                    0 |                        1 |                        1 |                       50 |                      1 |                     0.00 |                   1675.02 |                           0.00 |                            0.99 |                           0.00 |                            1.38 |         1 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         67 | write             | 8k                |                      1 | libaio                |                    0 |                        1 |                        1 |                       50 |                      1 |                     0.00 |                   1652.19 |                           0.00 |                            0.86 |                           0.00 |                            1.11 |         1 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         68 | write             | 8k                |                      1 | libaio                |                    0 |                        1 |                        1 |                       50 |                     0.00 |                   1675.02 |                           0.00 |                            0.99 |                           0.00 |                            1.38 |         1 |        0 | fio             |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         67 | write             | 8k                |                      1 | libaio                |                    0 |                        1 |                        1 |                       50 |                     0.00 |                   1652.19 |                           0.00 |                            0.86 |                           0.00 |                            1.11 |         1 |        0 | fio             |
 
 ### Monitoring
 
@@ -2769,7 +2903,7 @@ Hardware Benchmark (fio)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        58.60 |      1.75 |           0.22 |                  0.22 |
+| hardware-1-1-1-1 |        62.19 |      1.51 |           0.23 |                  0.23 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -2843,8 +2977,8 @@ bexhoma hardware \
 ### Workload
 Hardware Benchmark (fio)
 * Type: hardware
-* Duration: 846s 
-* Code: 1796633073
+* Duration: 1047s 
+* Code: 1798035674
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: fio.
@@ -2857,7 +2991,7 @@ Hardware Benchmark (fio)
   * Fdatasync interval(s) swept: [0].
   * Overwrite (prefilled test file) swept: ['1'].
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -2867,17 +3001,18 @@ Hardware Benchmark (fio)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006304
+  * disk:1411819
   * datadisk:1
   * volume_size:146.6G
   * volume_used:28.0K
@@ -2887,14 +3022,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796633073
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798035674
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006305
+  * disk:1411820
   * datadisk:1
   * volume_size:146.6G
   * volume_used:36.0K
@@ -2904,14 +3039,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796633073
-* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798035674
+* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006306
+  * disk:1411824
   * datadisk:1
   * volume_size:146.6G
   * volume_used:36.0K
@@ -2921,14 +3056,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796633073
-* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798035674
+* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006306
+  * disk:1411826
   * datadisk:1
   * volume_size:146.6G
   * volume_used:36.0K
@@ -2938,14 +3073,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796633073
-* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798035674
+* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006309
+  * disk:1411827
   * datadisk:1
   * volume_size:146.6G
   * volume_used:36.0K
@@ -2955,14 +3090,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796633073
-* hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798035674
+* hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006309
+  * disk:1411830
   * datadisk:1
   * volume_size:146.6G
   * volume_used:36.0K
@@ -2972,10 +3107,10 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796633073
+    * code:1798035674
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl: 0
+* bexhoma-sut-hardware-1-1798035674-54c64686c5-kb2p8: 0
 
 ### Workflow
 
@@ -2999,27 +3134,40 @@ Hardware Benchmark (fio)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |   client |   benchmarking_parameters_HARDWARE_FIO_NUMJOBS |   benchmarking_parameters_HARDWARE_THREADS |
+|:---------------|:----------------|---------:|-----------------------------------------------:|-------------------------------------------:|
+| hardware-1-1-1 | Hardware-1      |        1 |                                              1 |                                          1 |
+| hardware-1-1-2 | Hardware-1      |        2 |                                              2 |                                          2 |
+| hardware-1-1-3 | Hardware-1      |        3 |                                              4 |                                          4 |
+| hardware-1-1-4 | Hardware-1      |        4 |                                              8 |                                          8 |
+| hardware-1-1-5 | Hardware-1      |        5 |                                             16 |                                         16 |
+| hardware-1-1-6 | Hardware-1      |        6 |                                             32 |                                         32 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_numjobs |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-----------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         67 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    379.01 |                           0.00 |                            1.11 |                           0.00 |                            1.48 |         1 |        0 |
-| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         70 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      2 |                     0.00 |                    762.79 |                           0.00 |                            1.14 |                           0.00 |                            1.50 |         2 |        0 |
-| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         78 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      4 |                     0.00 |                   1663.79 |                           0.00 |                            1.16 |                           0.00 |                            1.79 |         4 |        0 |
-| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         91 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      8 |                     0.00 |                   3563.57 |                           0.00 |                            1.20 |                           0.00 |                            1.58 |         8 |        0 |
-| hardware-1-1-5-1-1 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |        118 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     16 |                     0.00 |                   7548.22 |                           0.00 |                            1.27 |                           0.00 |                            1.76 |        16 |        0 |
-| hardware-1-1-6-1-1 | hardware-1-1-6 | hardware-1-1-6-1 |                1 |        6 |               1 |       1 |        167 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     32 |                     0.00 |                  14576.65 |                           0.00 |                            1.38 |                           0.00 |                            1.83 |        32 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         68 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    480.46 |                           0.00 |                            1.01 |                           0.00 |                            1.89 |         1 |        0 |
+| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         71 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      2 |                     0.00 |                   1007.63 |                           0.00 |                            1.04 |                           0.00 |                            1.97 |         2 |        0 |
+| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         79 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      4 |                     0.00 |                   2046.53 |                           0.00 |                            1.09 |                           0.00 |                            1.76 |         4 |        0 |
+| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         92 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      8 |                     0.00 |                   4560.71 |                           0.00 |                            1.07 |                           0.00 |                            1.79 |         8 |        0 |
+| hardware-1-1-5-1-1 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |        118 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     16 |                     0.00 |                   7427.14 |                           0.00 |                            1.32 |                           0.00 |                            2.11 |        16 |        0 |
+| hardware-1-1-6-1-1 | hardware-1-1-6 | hardware-1-1-6-1 |                1 |        6 |               1 |       1 |        176 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     32 |                     0.00 |                  13476.18 |                           0.00 |                            1.55 |                           0.00 |                            2.18 |        32 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         67 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    379.01 |                           0.00 |                            1.11 |                           0.00 |                            1.48 |         1 |        0 | fio             |
-| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         70 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    762.79 |                           0.00 |                            1.14 |                           0.00 |                            1.50 |         2 |        0 | fio             |
-| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         78 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                   1663.79 |                           0.00 |                            1.16 |                           0.00 |                            1.79 |         4 |        0 | fio             |
-| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           1 |         91 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                   3563.57 |                           0.00 |                            1.20 |                           0.00 |                            1.58 |         8 |        0 | fio             |
-| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |           1 |        118 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                   7548.22 |                           0.00 |                            1.27 |                           0.00 |                            1.76 |        16 |        0 | fio             |
-| hardware-1-1-6 | hardware-1-1-6 |                1 |        6 |               1 |           1 |        167 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                  14576.65 |                           0.00 |                            1.38 |                           0.00 |                            1.83 |        32 |        0 | fio             |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         68 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    480.46 |                           0.00 |                            1.01 |                           0.00 |                            1.89 |         1 |        0 | fio             |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         71 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                   1007.63 |                           0.00 |                            1.04 |                           0.00 |                            1.97 |         2 |        0 | fio             |
+| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         79 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                   2046.53 |                           0.00 |                            1.09 |                           0.00 |                            1.76 |         4 |        0 | fio             |
+| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           1 |         92 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                   4560.71 |                           0.00 |                            1.07 |                           0.00 |                            1.79 |         8 |        0 | fio             |
+| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |           1 |        118 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                   7427.14 |                           0.00 |                            1.32 |                           0.00 |                            2.11 |        16 |        0 | fio             |
+| hardware-1-1-6 | hardware-1-1-6 |                1 |        6 |               1 |           1 |        176 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                  13476.18 |                           0.00 |                            1.55 |                           0.00 |                            2.18 |        32 |        0 | fio             |
 
 ### Monitoring
 
@@ -3027,12 +3175,12 @@ Hardware Benchmark (fio)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        70.83 |      2.58 |           0.22 |                  0.22 |
-| hardware-1-1-2-1 |        69.55 |      2.05 |           0.22 |                  0.22 |
-| hardware-1-1-3-1 |        80.24 |      1.96 |           0.31 |                  3.25 |
-| hardware-1-1-4-1 |        84.75 |      2.26 |           0.30 |                  2.68 |
-| hardware-1-1-5-1 |       125.35 |      4.17 |           0.33 |                  3.93 |
-| hardware-1-1-6-1 |       195.12 |      2.33 |           0.34 |                  4.34 |
+| hardware-1-1-1-1 |        50.44 |      1.33 |           0.23 |                  0.23 |
+| hardware-1-1-2-1 |        68.20 |      1.94 |           0.23 |                  0.23 |
+| hardware-1-1-3-1 |        70.57 |      3.55 |           0.27 |                  1.61 |
+| hardware-1-1-4-1 |        79.63 |      1.76 |           0.28 |                  0.28 |
+| hardware-1-1-5-1 |       126.11 |      2.71 |           0.28 |                  1.86 |
+| hardware-1-1-6-1 |       198.88 |      2.55 |           0.32 |                  3.29 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -3114,8 +3262,8 @@ bexhoma hardware \
 ### Workload
 Hardware Benchmark (fio)
 * Type: hardware
-* Duration: 580s 
-* Code: 1796633939
+* Duration: 655s 
+* Code: 1798036770
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: fio.
@@ -3128,7 +3276,7 @@ Hardware Benchmark (fio)
   * Fdatasync interval(s) swept: [0].
   * Overwrite (prefilled test file) swept: ['1'].
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -3138,17 +3286,18 @@ Hardware Benchmark (fio)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006450
+  * disk:1411830
   * datadisk:1
   * volume_size:48.9G
   * volume_used:24.0K
@@ -3158,14 +3307,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796633939
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798036770
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006487
+  * disk:1411831
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -3175,14 +3324,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796633939
-* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798036770
+* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006602
+  * disk:1411831
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -3192,14 +3341,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796633939
-* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798036770
+* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1006942
+  * disk:1411832
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -3209,14 +3358,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796633939
-* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798036770
+* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007053
+  * disk:1411833
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -3226,10 +3375,10 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796633939
+    * code:1798036770
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796633939-69cf76f886-64xz7: 0
+* bexhoma-sut-hardware-1-1798036770-5bdd49848d-mpwvr: 0
 
 ### Workflow
 
@@ -3251,25 +3400,37 @@ Hardware Benchmark (fio)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |   client | benchmarking_parameters_HARDWARE_FIO_BS   |
+|:---------------|:----------------|---------:|:------------------------------------------|
+| hardware-1-1-1 | Hardware-1      |        1 | 1k                                        |
+| hardware-1-1-2 | Hardware-1      |        2 | 8k                                        |
+| hardware-1-1-3 | Hardware-1      |        3 | 16k                                       |
+| hardware-1-1-4 | Hardware-1      |        4 | 32k                                       |
+| hardware-1-1-5 | Hardware-1      |        5 | 64k                                       |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_numjobs |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-----------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         68 | write             | 1k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    407.86 |                           0.00 |                            1.02 |                           0.00 |                            1.58 |         1 |        0 |
-| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         67 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    429.21 |                           0.00 |                            1.06 |                           0.00 |                            1.58 |         1 |        0 |
-| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         67 | write             | 16k               |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    480.11 |                           0.00 |                            1.07 |                           0.00 |                            1.70 |         1 |        0 |
-| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         67 | write             | 32k               |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    444.69 |                           0.00 |                            1.12 |                           0.00 |                            2.41 |         1 |        0 |
-| hardware-1-1-5-1-1 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |         67 | write             | 64k               |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    433.58 |                           0.00 |                            1.20 |                           0.00 |                            1.97 |         1 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         68 | write             | 1k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    367.66 |                           0.00 |                            1.06 |                           0.00 |                            1.88 |         1 |        0 |
+| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         67 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    350.13 |                           0.00 |                            1.12 |                           0.00 |                            2.02 |         1 |        0 |
+| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         67 | write             | 16k               |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    366.70 |                           0.00 |                            1.12 |                           0.00 |                            2.02 |         1 |        0 |
+| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         67 | write             | 32k               |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    358.86 |                           0.00 |                            1.20 |                           0.00 |                            2.51 |         1 |        0 |
+| hardware-1-1-5-1-1 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |         67 | write             | 64k               |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    362.29 |                           0.00 |                            1.25 |                           0.00 |                            2.47 |         1 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         68 | write             | 1k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    407.86 |                           0.00 |                            1.02 |                           0.00 |                            1.58 |         1 |        0 | fio             |
-| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         67 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    429.21 |                           0.00 |                            1.06 |                           0.00 |                            1.58 |         1 |        0 | fio             |
-| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         67 | write             | 16k               |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    480.11 |                           0.00 |                            1.07 |                           0.00 |                            1.70 |         1 |        0 | fio             |
-| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           1 |         67 | write             | 32k               |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    444.69 |                           0.00 |                            1.12 |                           0.00 |                            2.41 |         1 |        0 | fio             |
-| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |           1 |         67 | write             | 64k               |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    433.58 |                           0.00 |                            1.20 |                           0.00 |                            1.97 |         1 |        0 | fio             |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         68 | write             | 1k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    367.66 |                           0.00 |                            1.06 |                           0.00 |                            1.88 |         1 |        0 | fio             |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         67 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    350.13 |                           0.00 |                            1.12 |                           0.00 |                            2.02 |         1 |        0 | fio             |
+| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         67 | write             | 16k               |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    366.70 |                           0.00 |                            1.12 |                           0.00 |                            2.02 |         1 |        0 | fio             |
+| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           1 |         67 | write             | 32k               |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    358.86 |                           0.00 |                            1.20 |                           0.00 |                            2.51 |         1 |        0 | fio             |
+| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |           1 |         67 | write             | 64k               |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    362.29 |                           0.00 |                            1.25 |                           0.00 |                            2.47 |         1 |        0 | fio             |
 
 ### Monitoring
 
@@ -3277,11 +3438,11 @@ Hardware Benchmark (fio)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        66.82 |      1.90 |           0.22 |                  0.22 |
-| hardware-1-1-2-1 |        63.53 |      2.42 |           0.22 |                  0.22 |
-| hardware-1-1-3-1 |        51.27 |      1.25 |           0.22 |                  0.22 |
-| hardware-1-1-4-1 |        67.52 |      2.25 |           0.22 |                  0.22 |
-| hardware-1-1-5-1 |        67.84 |      2.93 |           0.22 |                  0.22 |
+| hardware-1-1-1-1 |        49.49 |      1.25 |           0.23 |                  0.23 |
+| hardware-1-1-2-1 |        52.71 |      1.47 |           0.23 |                  0.23 |
+| hardware-1-1-3-1 |        62.89 |      2.32 |           0.23 |                  0.23 |
+| hardware-1-1-4-1 |        52.05 |      1.60 |           0.23 |                  0.23 |
+| hardware-1-1-5-1 |        52.77 |      1.71 |           0.23 |                  0.23 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -3359,8 +3520,8 @@ bexhoma hardware \
 ### Workload
 Hardware Benchmark (fio)
 * Type: hardware
-* Duration: 690s 
-* Code: 1796634540
+* Duration: 823s 
+* Code: 1798037469
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: fio.
@@ -3373,7 +3534,7 @@ Hardware Benchmark (fio)
   * Fdatasync interval(s) swept: [0].
   * Overwrite (prefilled test file) swept: ['1'].
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -3383,17 +3544,18 @@ Hardware Benchmark (fio)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007055
+  * disk:1411837
   * datadisk:1
   * volume_size:48.9G
   * volume_used:24.0K
@@ -3403,14 +3565,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796634540
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798037469
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007119
+  * disk:1411838
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -3420,14 +3582,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796634540
-* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798037469
+* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007206
+  * disk:1411839
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -3437,14 +3599,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796634540
-* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798037469
+* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007205
+  * disk:1412037
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -3454,14 +3616,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796634540
-* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798037469
+* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007196
+  * disk:1411841
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -3471,14 +3633,14 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796634540
-* hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798037469
+* hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007196
+  * disk:1411842
   * datadisk:1
   * volume_size:48.9G
   * volume_used:32.0K
@@ -3488,10 +3650,10 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796634540
+    * code:1798037469
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796634540-7b5c79ff59-cj45s: 0
+* bexhoma-sut-hardware-1-1798037469-8567494749-2v9hl: 0
 
 ### Workflow
 
@@ -3515,27 +3677,40 @@ Hardware Benchmark (fio)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |   client | benchmarking_parameters_HARDWARE_FIO_BS   |   benchmarking_parameters_HARDWARE_FIO_IODEPTH |
+|:---------------|:----------------|---------:|:------------------------------------------|-----------------------------------------------:|
+| hardware-1-1-1 | Hardware-1      |        1 | 1M                                        |                                              4 |
+| hardware-1-1-2 | Hardware-1      |        2 | 1M                                        |                                             16 |
+| hardware-1-1-3 | Hardware-1      |        3 | 4M                                        |                                              4 |
+| hardware-1-1-4 | Hardware-1      |        4 | 4M                                        |                                             16 |
+| hardware-1-1-5 | Hardware-1      |        5 | 16M                                       |                                              4 |
+| hardware-1-1-6 | Hardware-1      |        6 | 16M                                       |                                             16 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_numjobs |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-----------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         67 | write             | 1M                |                      4 | libaio                |                    0 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                   1066.68 |                           0.00 |                            6.19 |                           0.00 |                            9.11 |         1 |        0 |
-| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         66 | write             | 1M                |                     16 | libaio                |                    0 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                   2601.90 |                           0.00 |                           10.68 |                           0.00 |                           16.06 |         1 |        0 |
-| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         67 | write             | 4M                |                      4 | libaio                |                    0 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    494.54 |                           0.00 |                           13.04 |                           0.00 |                           18.22 |         1 |        0 |
-| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         66 | write             | 4M                |                     16 | libaio                |                    0 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    698.59 |                           0.00 |                           56.36 |                           0.00 |                           71.83 |         1 |        0 |
-| hardware-1-1-5-1-1 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |         67 | write             | 16M               |                      4 | libaio                |                    0 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    166.26 |                           0.00 |                           31.59 |                           0.00 |                           41.68 |         1 |        0 |
-| hardware-1-1-6-1-1 | hardware-1-1-6 | hardware-1-1-6-1 |                1 |        6 |               1 |       1 |         67 | write             | 16M               |                     16 | libaio                |                    0 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    172.24 |                           0.00 |                          147.85 |                           0.00 |                          173.02 |         1 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         67 | write             | 1M                |                      4 | libaio                |                    0 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                   1055.70 |                           0.00 |                            6.06 |                           0.00 |                            8.36 |         1 |        0 |
+| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         67 | write             | 1M                |                     16 | libaio                |                    0 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                   2610.69 |                           0.00 |                           11.34 |                           0.00 |                           15.66 |         1 |        0 |
+| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         67 | write             | 4M                |                      4 | libaio                |                    0 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    494.88 |                           0.00 |                           13.30 |                           0.00 |                           17.96 |         1 |        0 |
+| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         69 | write             | 4M                |                     16 | libaio                |                    0 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    676.46 |                           0.00 |                           50.59 |                           0.00 |                           67.63 |         1 |        0 |
+| hardware-1-1-5-1-1 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |         68 | write             | 16M               |                      4 | libaio                |                    0 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    155.82 |                           0.00 |                           39.58 |                           0.00 |                           82.31 |         1 |        0 |
+| hardware-1-1-6-1-1 | hardware-1-1-6 | hardware-1-1-6-1 |                1 |        6 |               1 |       1 |         67 | write             | 16M               |                     16 | libaio                |                    0 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    171.47 |                           0.00 |                          154.14 |                           0.00 |                          181.40 |         1 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         67 | write             | 1M                |                      4 | libaio                |                    0 |                        0 |                        1 |                       50 |                     0.00 |                   1066.68 |                           0.00 |                            6.19 |                           0.00 |                            9.11 |         1 |        0 | fio             |
-| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         66 | write             | 1M                |                     16 | libaio                |                    0 |                        0 |                        1 |                       50 |                     0.00 |                   2601.90 |                           0.00 |                           10.68 |                           0.00 |                           16.06 |         1 |        0 | fio             |
-| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         67 | write             | 4M                |                      4 | libaio                |                    0 |                        0 |                        1 |                       50 |                     0.00 |                    494.54 |                           0.00 |                           13.04 |                           0.00 |                           18.22 |         1 |        0 | fio             |
-| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           1 |         66 | write             | 4M                |                     16 | libaio                |                    0 |                        0 |                        1 |                       50 |                     0.00 |                    698.59 |                           0.00 |                           56.36 |                           0.00 |                           71.83 |         1 |        0 | fio             |
-| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |           1 |         67 | write             | 16M               |                      4 | libaio                |                    0 |                        0 |                        1 |                       50 |                     0.00 |                    166.26 |                           0.00 |                           31.59 |                           0.00 |                           41.68 |         1 |        0 | fio             |
-| hardware-1-1-6 | hardware-1-1-6 |                1 |        6 |               1 |           1 |         67 | write             | 16M               |                     16 | libaio                |                    0 |                        0 |                        1 |                       50 |                     0.00 |                    172.24 |                           0.00 |                          147.85 |                           0.00 |                          173.02 |         1 |        0 | fio             |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         67 | write             | 1M                |                      4 | libaio                |                    0 |                        0 |                        1 |                       50 |                     0.00 |                   1055.70 |                           0.00 |                            6.06 |                           0.00 |                            8.36 |         1 |        0 | fio             |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         67 | write             | 1M                |                     16 | libaio                |                    0 |                        0 |                        1 |                       50 |                     0.00 |                   2610.69 |                           0.00 |                           11.34 |                           0.00 |                           15.66 |         1 |        0 | fio             |
+| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         67 | write             | 4M                |                      4 | libaio                |                    0 |                        0 |                        1 |                       50 |                     0.00 |                    494.88 |                           0.00 |                           13.30 |                           0.00 |                           17.96 |         1 |        0 | fio             |
+| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           1 |         69 | write             | 4M                |                     16 | libaio                |                    0 |                        0 |                        1 |                       50 |                     0.00 |                    676.46 |                           0.00 |                           50.59 |                           0.00 |                           67.63 |         1 |        0 | fio             |
+| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |           1 |         68 | write             | 16M               |                      4 | libaio                |                    0 |                        0 |                        1 |                       50 |                     0.00 |                    155.82 |                           0.00 |                           39.58 |                           0.00 |                           82.31 |         1 |        0 | fio             |
+| hardware-1-1-6 | hardware-1-1-6 |                1 |        6 |               1 |           1 |         67 | write             | 16M               |                     16 | libaio                |                    0 |                        0 |                        1 |                       50 |                     0.00 |                    171.47 |                           0.00 |                          154.14 |                           0.00 |                          181.40 |         1 |        0 | fio             |
 
 ### Monitoring
 
@@ -3543,12 +3718,12 @@ Hardware Benchmark (fio)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        59.61 |      1.87 |           0.22 |                  0.22 |
-| hardware-1-1-2-1 |        69.12 |      1.72 |           0.24 |                  0.24 |
-| hardware-1-1-3-1 |        73.47 |      1.62 |           0.23 |                  0.33 |
-| hardware-1-1-4-1 |        73.73 |      2.89 |           0.28 |                  0.28 |
-| hardware-1-1-5-1 |        81.65 |      1.46 |           0.28 |                  0.28 |
-| hardware-1-1-6-1 |        81.03 |      2.64 |           0.47 |                  0.47 |
+| hardware-1-1-1-1 |        62.86 |      1.65 |           0.23 |                  0.23 |
+| hardware-1-1-2-1 |        69.57 |      1.84 |           0.24 |                  0.24 |
+| hardware-1-1-3-1 |        72.79 |      1.79 |           0.24 |                  0.24 |
+| hardware-1-1-4-1 |        70.01 |      2.05 |           0.29 |                  0.29 |
+| hardware-1-1-5-1 |        67.33 |      3.53 |           0.29 |                  0.29 |
+| hardware-1-1-6-1 |        58.80 |      1.81 |           0.48 |                  0.48 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -3559,8 +3734,8 @@ Hardware Benchmark (fio)
 * CPU Throttled Time [s] for connection hardware-1-1-3-1 (bexhoma-metrics-hardware-1-1-3-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection hardware-1-1-4-1 (bexhoma-metrics-hardware-1-1-4-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection hardware-1-1-4-1 (bexhoma-metrics-hardware-1-1-4-1-benchmarking.log, expected: series exists only while non-zero)
-* CPU Throttling Rate [s/s] for connection hardware-1-1-5-1 (bexhoma-metrics-hardware-1-1-5-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection hardware-1-1-5-1 (bexhoma-metrics-hardware-1-1-5-1-benchmarking.log, expected: series exists only while non-zero)
+* CPU Throttling Rate [s/s] for connection hardware-1-1-5-1 (bexhoma-metrics-hardware-1-1-5-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection hardware-1-1-6-1 (bexhoma-metrics-hardware-1-1-6-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection hardware-1-1-6-1 (bexhoma-metrics-hardware-1-1-6-1-benchmarking.log, expected: series exists only while non-zero)
 
@@ -3634,8 +3809,8 @@ bexhoma hardware \
 ### Workload
 Hardware Benchmark (fio)
 * Type: hardware
-* Duration: 154s 
-* Code: 1796635250
+* Duration: 210s 
+* Code: 1798038346
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: fio.
@@ -3649,7 +3824,7 @@ Hardware Benchmark (fio)
   * Overwrite (prefilled test file) swept: ['1'].
   * Read mix percentage(s) swept: [70].
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -3659,17 +3834,18 @@ Hardware Benchmark (fio)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007198
+  * disk:1411843
   * datadisk:1
   * volume_size:48.9G
   * volume_used:24.0K
@@ -3679,10 +3855,10 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796635250
+    * code:1798038346
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796635250-55cbb9bf66-dncwk: 0
+* bexhoma-sut-hardware-1-1798038346-75668df979-xbmqq: 0
 
 ### Workflow
 
@@ -3696,17 +3872,25 @@ Hardware Benchmark (fio)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |
+|:---------------|:----------------|
+| hardware-1-1-1 | Hardware-1      |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_numjobs |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-----------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         67 | randrw            | 8k                |                     64 | libaio                |                    1 |                        0 |                        1 |                       70 |                      1 |                   771.37 |                    329.81 |                          79.17 |                           81.26 |                          88.60 |                           91.75 |         1 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         68 | randrw            | 8k                |                     64 | libaio                |                    1 |                        0 |                        1 |                       70 |                      1 |                  1058.48 |                    450.76 |                          64.23 |                           66.85 |                          77.07 |                           79.17 |         1 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         67 | randrw            | 8k                |                     64 | libaio                |                    1 |                        0 |                        1 |                       70 |                   771.37 |                    329.81 |                          79.17 |                           81.26 |                          88.60 |                           91.75 |         1 |        0 | fio             |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         68 | randrw            | 8k                |                     64 | libaio                |                    1 |                        0 |                        1 |                       70 |                  1058.48 |                    450.76 |                          64.23 |                           66.85 |                          77.07 |                           79.17 |         1 |        0 | fio             |
 
 ### Monitoring
 
@@ -3714,7 +3898,7 @@ Hardware Benchmark (fio)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        73.43 |      2.10 |           0.22 |                  0.22 |
+| hardware-1-1-1-1 |        52.72 |      1.72 |           0.23 |                  0.23 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -3822,8 +4006,8 @@ a fixed parameter in commands 14-16.
 ### Workload
 Hardware Benchmark (sysbench)
 * Type: hardware
-* Duration: 456s 
-* Code: 1796635424
+* Duration: 555s 
+* Code: 1798038624
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: sysbench.
@@ -3832,7 +4016,7 @@ Hardware Benchmark (sysbench)
   * CPU phase: sysbench cpu --cpu-max-prime=20000 (fixed).
   * Memory phase: sysbench memory --memory-block-size=1K --memory-total-size=10G (fixed; may finish before the duration cap if this transfers first).
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -3841,17 +4025,18 @@ Hardware Benchmark (sysbench)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 2 CPU and 16Gi RAM. CPU limit is 2.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007199
+  * disk:1411848
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -3860,14 +4045,14 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796635424
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798038624
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007200
+  * disk:1411848
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -3876,14 +4061,14 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796635424
-* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798038624
+* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007200
+  * disk:1412046
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -3892,14 +4077,14 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796635424
-* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798038624
+* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007201
+  * disk:1411849
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -3908,10 +4093,10 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796635424
+    * code:1798038624
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796635424-7c755c7999-k2qkx: 0
+* bexhoma-sut-hardware-1-1798038624-644fd46595-8dx5d: 0
 
 ### Workflow
 
@@ -3931,23 +4116,34 @@ Hardware Benchmark (sysbench)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |   client |   benchmarking_parameters_HARDWARE_FIO_NUMJOBS |   benchmarking_parameters_HARDWARE_THREADS |
+|:---------------|:----------------|---------:|-----------------------------------------------:|-------------------------------------------:|
+| hardware-1-1-1 | Hardware-1      |        1 |                                              1 |                                          1 |
+| hardware-1-1-2 | Hardware-1      |        2 |                                              2 |                                          2 |
+| hardware-1-1-3 | Hardware-1      |        3 |                                              4 |                                          4 |
+| hardware-1-1-4 | Hardware-1      |        4 |                                              8 |                                          8 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads |   hardware_sysbench_cpu_events_per_sec |   hardware_sysbench_cpu_total_time_s |   hardware_sysbench_cpu_lat_p95_ms |   hardware_sysbench_memory_ops_per_sec |   hardware_sysbench_memory_throughput_mibps |   hardware_sysbench_memory_lat_p95_ms |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|---------------------------------------:|-------------------------------------:|-----------------------------------:|---------------------------------------:|--------------------------------------------:|--------------------------------------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         63 |         1 |                                1216.50 |                                60.00 |                               0.83 |                             6257296.75 |                                     6110.64 |                                  0.00 |        0 |
-| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         63 |         2 |                                2424.76 |                                60.00 |                               0.83 |                             6213560.61 |                                     6067.93 |                                  0.00 |        0 |
-| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         68 |         4 |                                2427.11 |                                60.00 |                               0.89 |                             1517272.08 |                                     1481.71 |                                  0.00 |        0 |
-| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         70 |         8 |                                2421.47 |                                60.07 |                               1.06 |                             1121891.02 |                                     1095.60 |                                  0.00 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         63 |         1 |                                1207.06 |                                60.00 |                               0.87 |                             6924605.63 |                                     6762.31 |                                  0.00 |        0 |
+| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         63 |         2 |                                2419.64 |                                60.00 |                               0.83 |                             5854053.01 |                                     5716.85 |                                  0.00 |        0 |
+| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         67 |         4 |                                2414.19 |                                60.01 |                               1.01 |                             1634164.78 |                                     1595.86 |                                  0.00 |        0 |
+| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         71 |         8 |                                2328.96 |                                60.06 |                              32.53 |                             1033044.83 |                                     1008.83 |                                  0.00 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads |   hardware_sysbench_cpu_events_per_sec |   hardware_sysbench_cpu_total_time_s |   hardware_sysbench_cpu_lat_p95_ms |   hardware_sysbench_memory_ops_per_sec |   hardware_sysbench_memory_throughput_mibps |   hardware_sysbench_memory_lat_p95_ms |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|---------------------------------------:|-------------------------------------:|-----------------------------------:|---------------------------------------:|--------------------------------------------:|--------------------------------------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         63 |         1 |                                1216.50 |                                60.00 |                               0.83 |                             6257296.75 |                                     6110.64 |                                  0.00 |        0 | sysbench        |
-| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         63 |         2 |                                2424.76 |                                60.00 |                               0.83 |                             6213560.61 |                                     6067.93 |                                  0.00 |        0 | sysbench        |
-| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         68 |         4 |                                2427.11 |                                60.00 |                               0.89 |                             1517272.08 |                                     1481.71 |                                  0.00 |        0 | sysbench        |
-| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           1 |         70 |         8 |                                2421.47 |                                60.07 |                               1.06 |                             1121891.02 |                                     1095.60 |                                  0.00 |        0 | sysbench        |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         63 |         1 |                                1207.06 |                                60.00 |                               0.87 |                             6924605.63 |                                     6762.31 |                                  0.00 |        0 | sysbench        |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         63 |         2 |                                2419.64 |                                60.00 |                               0.83 |                             5854053.01 |                                     5716.85 |                                  0.00 |        0 | sysbench        |
+| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         67 |         4 |                                2414.19 |                                60.01 |                               1.01 |                             1634164.78 |                                     1595.86 |                                  0.00 |        0 | sysbench        |
+| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           1 |         71 |         8 |                                2328.96 |                                60.06 |                              32.53 |                             1033044.83 |                                     1008.83 |                                  0.00 |        0 | sysbench        |
 
 ### Monitoring
 
@@ -3955,10 +4151,10 @@ Hardware Benchmark (sysbench)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        21.37 |      1.00 |           0.21 |                  0.21 |
-| hardware-1-1-2-1 |       105.05 |      2.00 |           0.21 |                  0.21 |
-| hardware-1-1-3-1 |       125.60 |      1.97 |           0.21 |                  0.21 |
-| hardware-1-1-4-1 |        95.47 |      2.00 |           0.21 |                  0.21 |
+| hardware-1-1-1-1 |        57.66 |      1.00 |           0.21 |                  0.21 |
+| hardware-1-1-2-1 |        81.65 |      2.00 |           0.21 |                  0.21 |
+| hardware-1-1-3-1 |        58.80 |      1.84 |           0.21 |                  0.21 |
+| hardware-1-1-4-1 |        57.66 |      2.00 |           0.21 |                  0.21 |
 
 ### Tests
 * TEST skipped: Loading measured in this experiment (no loading phase in this experiment)
@@ -4023,8 +4219,8 @@ them (`pod_count`) changes.
 ### Workload
 Hardware Benchmark (sysbench)
 * Type: hardware
-* Duration: 358s 
-* Code: 1796635900
+* Duration: 417s 
+* Code: 1798039228
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: sysbench.
@@ -4033,7 +4229,7 @@ Hardware Benchmark (sysbench)
   * CPU phase: sysbench cpu --cpu-max-prime=20000 (fixed).
   * Memory phase: sysbench memory --memory-block-size=1K --memory-total-size=10G (fixed; may finish before the duration cap if this transfers first).
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -4042,17 +4238,18 @@ Hardware Benchmark (sysbench)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 2 CPU and 16Gi RAM. CPU limit is 2.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007202
+  * disk:1411851
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -4061,14 +4258,14 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796635900
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798039228
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007203
+  * disk:1411852
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -4077,14 +4274,14 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796635900
-* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798039228
+* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007204
+  * disk:1411853
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -4093,10 +4290,10 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796635900
+    * code:1798039228
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796635900-57d7876564-kmzkx: 0
+* bexhoma-sut-hardware-1-1798039228-74b64bdbb5-xcrwh: 0
 
 ### Workflow
 
@@ -4114,25 +4311,35 @@ Hardware Benchmark (sysbench)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |   client |   pods |   benchmarking_parameters_HARDWARE_FIO_NUMJOBS |   benchmarking_parameters_HARDWARE_THREADS |
+|:---------------|:----------------|---------:|-------:|-----------------------------------------------:|-------------------------------------------:|
+| hardware-1-1-1 | Hardware-1      |        1 |      1 |                                              4 |                                          4 |
+| hardware-1-1-2 | Hardware-1      |        2 |      2 |                                              2 |                                          2 |
+| hardware-1-1-3 | Hardware-1      |        3 |      4 |                                              1 |                                          1 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads |   hardware_sysbench_cpu_events_per_sec |   hardware_sysbench_cpu_total_time_s |   hardware_sysbench_cpu_lat_p95_ms |   hardware_sysbench_memory_ops_per_sec |   hardware_sysbench_memory_throughput_mibps |   hardware_sysbench_memory_lat_p95_ms |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|---------------------------------------:|-------------------------------------:|-----------------------------------:|---------------------------------------:|--------------------------------------------:|--------------------------------------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         65 |         4 |                                2391.57 |                                60.02 |                               1.10 |                             2368450.05 |                                     2312.94 |                                  0.00 |        0 |
-| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         67 |         2 |                                1222.90 |                                60.00 |                               1.04 |                             2014506.89 |                                     1967.29 |                                  0.00 |        0 |
-| hardware-1-1-2-1-2 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       2 |         65 |         2 |                                1219.76 |                                60.04 |                               1.03 |                             2788121.84 |                                     2722.78 |                                  0.00 |        0 |
-| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         68 |         1 |                                 611.87 |                                60.02 |                               0.97 |                             3446989.04 |                                     3366.20 |                                  0.00 |        0 |
-| hardware-1-1-3-1-2 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       2 |         67 |         1 |                                 599.46 |                                60.00 |                               1.12 |                             3565707.96 |                                     3482.14 |                                  0.00 |        0 |
-| hardware-1-1-3-1-3 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       3 |         66 |         1 |                                 609.15 |                                60.00 |                               0.99 |                             3442391.98 |                                     3361.71 |                                  0.00 |        0 |
-| hardware-1-1-3-1-4 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       4 |         66 |         1 |                                 609.60 |                                60.00 |                               1.06 |                             3297044.55 |                                     3219.77 |                                  0.00 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         69 |         4 |                                2413.05 |                                60.01 |                               1.06 |                             1351672.76 |                                     1319.99 |                                  0.00 |        0 |
+| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         65 |         2 |                                1212.22 |                                60.00 |                               1.14 |                             3423762.61 |                                     3343.52 |                                  0.00 |        0 |
+| hardware-1-1-2-1-2 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       2 |         65 |         2 |                                1208.67 |                                60.00 |                               1.12 |                             2738902.49 |                                     2674.71 |                                  0.00 |        0 |
+| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         67 |         1 |                                 593.88 |                                60.00 |                               1.30 |                             3783504.81 |                                     3694.83 |                                  0.00 |        0 |
+| hardware-1-1-3-1-2 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       2 |         66 |         1 |                                 596.99 |                                60.02 |                               1.25 |                             3847695.98 |                                     3757.52 |                                  0.00 |        0 |
+| hardware-1-1-3-1-3 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       3 |         65 |         1 |                                 598.62 |                                60.00 |                               1.27 |                             4003168.98 |                                     3909.34 |                                  0.00 |        0 |
+| hardware-1-1-3-1-4 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       4 |         65 |         1 |                                 596.77 |                                60.00 |                               1.21 |                             3756223.07 |                                     3668.19 |                                  0.00 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads |   hardware_sysbench_cpu_events_per_sec |   hardware_sysbench_cpu_total_time_s |   hardware_sysbench_cpu_lat_p95_ms |   hardware_sysbench_memory_ops_per_sec |   hardware_sysbench_memory_throughput_mibps |   hardware_sysbench_memory_lat_p95_ms |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|---------------------------------------:|-------------------------------------:|-----------------------------------:|---------------------------------------:|--------------------------------------------:|--------------------------------------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         65 |         4 |                                2391.57 |                                60.02 |                               1.10 |                             2368450.05 |                                     2312.94 |                                  0.00 |        0 | sysbench        |
-| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           2 |         67 |         4 |                                2442.66 |                                60.04 |                               1.04 |                             4802628.73 |                                     4690.07 |                                  0.00 |        0 | sysbench        |
-| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           4 |         68 |         4 |                                2430.08 |                                60.02 |                               1.12 |                            13752133.53 |                                    13429.82 |                                  0.00 |        0 | sysbench        |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         69 |         4 |                                2413.05 |                                60.01 |                               1.06 |                             1351672.76 |                                     1319.99 |                                  0.00 |        0 | sysbench        |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           2 |         65 |         4 |                                2420.89 |                                60.00 |                               1.14 |                             6162665.10 |                                     6018.23 |                                  0.00 |        0 | sysbench        |
+| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           4 |         67 |         4 |                                2386.26 |                                60.02 |                               1.30 |                            15390592.84 |                                    15029.88 |                                  0.00 |        0 | sysbench        |
 
 ### Monitoring
 
@@ -4140,9 +4347,9 @@ Hardware Benchmark (sysbench)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        64.11 |      2.00 |           0.21 |                  0.21 |
-| hardware-1-1-2-1 |        99.18 |      2.00 |           0.21 |                  0.21 |
-| hardware-1-1-3-1 |       108.58 |      2.00 |           0.22 |                  0.22 |
+| hardware-1-1-1-1 |       109.78 |      2.00 |           0.21 |                  0.21 |
+| hardware-1-1-2-1 |       116.11 |      2.00 |           0.21 |                  0.21 |
+| hardware-1-1-3-1 |       113.49 |      2.00 |           0.22 |                  0.22 |
 
 ### Tests
 * TEST skipped: Loading measured in this experiment (no loading phase in this experiment)
@@ -4210,8 +4417,8 @@ against.
 ### Workload
 Hardware Benchmark (sysbench)
 * Type: hardware
-* Duration: 473s 
-* Code: 1796636278
+* Duration: 596s 
+* Code: 1798039689
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: sysbench.
@@ -4220,7 +4427,7 @@ Hardware Benchmark (sysbench)
   * CPU phase: sysbench cpu --cpu-max-prime=20000 (fixed).
   * Memory phase: sysbench memory --memory-block-size=1K --memory-total-size=10G (fixed; may finish before the duration cap if this transfers first).
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -4229,17 +4436,18 @@ Hardware Benchmark (sysbench)
   * Benchmarking is run as [1, 2, 4, 8] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 2 CPU and 16Gi RAM. CPU limit is 2.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007402
+  * disk:1411854
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -4248,14 +4456,14 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796636278
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798039689
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007205
+  * disk:1411855
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -4264,14 +4472,14 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796636278
-* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798039689
+* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007206
+  * disk:1411856
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -4280,14 +4488,14 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796636278
-* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798039689
+* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007207
+  * disk:1411857
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -4296,10 +4504,10 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796636278
+    * code:1798039689
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796636278-56d4bf9759-4csrq: 0
+* bexhoma-sut-hardware-1-1798039689-657459bf4c-h92f7: 0
 
 ### Workflow
 
@@ -4319,34 +4527,45 @@ Hardware Benchmark (sysbench)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |   client |   pods |
+|:---------------|:----------------|---------:|-------:|
+| hardware-1-1-1 | Hardware-1      |        1 |      1 |
+| hardware-1-1-2 | Hardware-1      |        2 |      2 |
+| hardware-1-1-3 | Hardware-1      |        3 |      4 |
+| hardware-1-1-4 | Hardware-1      |        4 |      8 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads |   hardware_sysbench_cpu_events_per_sec |   hardware_sysbench_cpu_total_time_s |   hardware_sysbench_cpu_lat_p95_ms |   hardware_sysbench_memory_ops_per_sec |   hardware_sysbench_memory_throughput_mibps |   hardware_sysbench_memory_lat_p95_ms |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|---------------------------------------:|-------------------------------------:|-----------------------------------:|---------------------------------------:|--------------------------------------------:|--------------------------------------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         63 |         2 |                                2262.68 |                                60.00 |                               1.30 |                             5563729.18 |                                     5433.33 |                                  0.00 |        0 |
-| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         66 |         2 |                                1137.89 |                                60.00 |                               1.34 |                             2581761.79 |                                     2521.25 |                                  0.00 |        0 |
-| hardware-1-1-2-1-2 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       2 |         68 |         2 |                                1145.99 |                                60.00 |                               1.27 |                             1608573.03 |                                     1570.87 |                                  0.00 |        0 |
-| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         73 |         2 |                                 569.68 |                                60.04 |                              35.59 |                             1265858.51 |                                     1236.19 |                                  0.00 |        0 |
-| hardware-1-1-3-1-2 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       2 |         72 |         2 |                                 569.14 |                                60.00 |                              35.59 |                             1370085.58 |                                     1337.97 |                                  0.00 |        0 |
-| hardware-1-1-3-1-3 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       3 |         72 |         2 |                                 567.12 |                                60.00 |                              35.59 |                             1147834.22 |                                     1120.93 |                                  0.00 |        0 |
-| hardware-1-1-3-1-4 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       4 |         72 |         2 |                                 569.06 |                                60.01 |                              35.59 |                             1089677.91 |                                     1064.14 |                                  0.00 |        0 |
-| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         83 |         2 |                                 283.88 |                                60.00 |                              45.79 |                              675712.09 |                                      659.88 |                                  0.00 |        0 |
-| hardware-1-1-4-1-2 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       2 |         84 |         2 |                                 286.69 |                                60.00 |                              45.79 |                              637221.21 |                                      622.29 |                                  0.00 |        0 |
-| hardware-1-1-4-1-3 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       3 |         82 |         2 |                                 258.14 |                                60.00 |                              46.63 |                              658809.30 |                                      643.37 |                                  0.00 |        0 |
-| hardware-1-1-4-1-4 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       4 |         80 |         2 |                                 285.54 |                                60.00 |                              45.79 |                              728023.75 |                                      710.96 |                                  0.00 |        0 |
-| hardware-1-1-4-1-5 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       5 |         80 |         2 |                                 293.81 |                                60.02 |                              45.79 |                              692187.64 |                                      675.96 |                                  0.00 |        0 |
-| hardware-1-1-4-1-6 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       6 |         79 |         2 |                                 258.41 |                                60.00 |                              46.63 |                              692248.77 |                                      676.02 |                                  0.00 |        0 |
-| hardware-1-1-4-1-7 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       7 |         76 |         2 |                                 285.73 |                                60.00 |                              45.79 |                              803297.78 |                                      784.47 |                                  0.00 |        0 |
-| hardware-1-1-4-1-8 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       8 |         75 |         2 |                                 286.92 |                                60.01 |                              45.79 |                              849268.62 |                                      829.36 |                                  0.00 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         64 |         2 |                                2420.00 |                                60.00 |                               0.83 |                             4193395.76 |                                     4095.11 |                                  0.00 |        0 |
+| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         65 |         2 |                                1125.00 |                                60.03 |                               1.32 |                             3120852.32 |                                     3047.71 |                                  0.00 |        0 |
+| hardware-1-1-2-1-2 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       2 |         66 |         2 |                                1132.52 |                                60.00 |                               1.32 |                             3246639.41 |                                     3170.55 |                                  0.00 |        0 |
+| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         70 |         2 |                                 560.14 |                                60.00 |                              16.41 |                             1621606.99 |                                     1583.60 |                                  0.00 |        0 |
+| hardware-1-1-3-1-2 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       2 |         71 |         2 |                                 565.73 |                                60.00 |                              16.41 |                             1689424.24 |                                     1649.83 |                                  0.00 |        0 |
+| hardware-1-1-3-1-3 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       3 |         73 |         2 |                                 570.64 |                                60.00 |                              16.41 |                             1009883.16 |                                      986.21 |                                  0.00 |        0 |
+| hardware-1-1-3-1-4 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       4 |         68 |         2 |                                 566.76 |                                60.06 |                              16.41 |                             1703819.61 |                                     1663.89 |                                  0.00 |        0 |
+| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         81 |         2 |                                 282.79 |                                60.00 |                              73.13 |                              770000.30 |                                      751.95 |                                  0.00 |        0 |
+| hardware-1-1-4-1-2 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       2 |         84 |         2 |                                 278.09 |                                60.00 |                              73.13 |                              614774.99 |                                      600.37 |                                  0.00 |        0 |
+| hardware-1-1-4-1-3 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       3 |         84 |         2 |                                 277.59 |                                60.00 |                              73.13 |                              608182.58 |                                      593.93 |                                  0.00 |        0 |
+| hardware-1-1-4-1-4 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       4 |         78 |         2 |                                 279.96 |                                60.05 |                              73.13 |                              811348.61 |                                      792.33 |                                  0.00 |        0 |
+| hardware-1-1-4-1-5 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       5 |         82 |         2 |                                 289.20 |                                60.02 |                              73.13 |                              601994.86 |                                      587.89 |                                  0.00 |        0 |
+| hardware-1-1-4-1-6 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       6 |         79 |         2 |                                 290.45 |                                60.02 |                              73.13 |                              722216.28 |                                      705.29 |                                  0.00 |        0 |
+| hardware-1-1-4-1-7 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       7 |         79 |         2 |                                 282.38 |                                60.00 |                              73.13 |                              667479.75 |                                      651.84 |                                  0.00 |        0 |
+| hardware-1-1-4-1-8 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       8 |         75 |         2 |                                 283.52 |                                60.04 |                              73.13 |                              812740.10 |                                      793.69 |                                  0.00 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads |   hardware_sysbench_cpu_events_per_sec |   hardware_sysbench_cpu_total_time_s |   hardware_sysbench_cpu_lat_p95_ms |   hardware_sysbench_memory_ops_per_sec |   hardware_sysbench_memory_throughput_mibps |   hardware_sysbench_memory_lat_p95_ms |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|---------------------------------------:|-------------------------------------:|-----------------------------------:|---------------------------------------:|--------------------------------------------:|--------------------------------------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         63 |         2 |                                2262.68 |                                60.00 |                               1.30 |                             5563729.18 |                                     5433.33 |                                  0.00 |        0 | sysbench        |
-| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           2 |         68 |         4 |                                2283.88 |                                60.00 |                               1.34 |                             4190334.82 |                                     4092.12 |                                  0.00 |        0 | sysbench        |
-| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           4 |         73 |         8 |                                2275.00 |                                60.04 |                              35.59 |                             4873456.22 |                                     4759.23 |                                  0.00 |        0 | sysbench        |
-| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           8 |         84 |        16 |                                2239.12 |                                60.02 |                              46.63 |                             5736769.16 |                                     5602.31 |                                  0.00 |        0 | sysbench        |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         64 |         2 |                                2420.00 |                                60.00 |                               0.83 |                             4193395.76 |                                     4095.11 |                                  0.00 |        0 | sysbench        |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           2 |         66 |         4 |                                2257.52 |                                60.03 |                               1.32 |                             6367491.73 |                                     6218.26 |                                  0.00 |        0 | sysbench        |
+| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           4 |         73 |         8 |                                2263.27 |                                60.06 |                              16.41 |                             6024734.00 |                                     5883.53 |                                  0.00 |        0 | sysbench        |
+| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           8 |         84 |        16 |                                2263.98 |                                60.05 |                              73.13 |                             5608737.47 |                                     5477.29 |                                  0.00 |        0 | sysbench        |
 
 ### Monitoring
 
@@ -4354,10 +4573,10 @@ Hardware Benchmark (sysbench)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        76.68 |      2.00 |           0.21 |                  0.21 |
-| hardware-1-1-2-1 |       114.21 |      2.00 |           0.21 |                  0.21 |
-| hardware-1-1-3-1 |       130.91 |      2.00 |           0.22 |                  0.22 |
-| hardware-1-1-4-1 |       140.08 |      2.00 |           0.24 |                  0.24 |
+| hardware-1-1-1-1 |        74.47 |      2.00 |           0.21 |                  0.21 |
+| hardware-1-1-2-1 |       123.50 |      2.00 |           0.21 |                  0.21 |
+| hardware-1-1-3-1 |        74.23 |      2.00 |           0.22 |                  0.22 |
+| hardware-1-1-4-1 |        94.19 |      2.00 |           0.23 |                  0.23 |
 
 ### Tests
 * TEST skipped: Loading measured in this experiment (no loading phase in this experiment)
@@ -4432,8 +4651,8 @@ from command 13 at the same thread count.
 ### Workload
 Hardware Benchmark (sysbench)
 * Type: hardware
-* Duration: 162s 
-* Code: 1796636771
+* Duration: 223s 
+* Code: 1798040332
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: sysbench.
@@ -4442,7 +4661,7 @@ Hardware Benchmark (sysbench)
   * CPU phase: sysbench cpu --cpu-max-prime=20000 (fixed).
   * Memory phase: sysbench memory --memory-block-size=1K --memory-total-size=10G (fixed; may finish before the duration cap if this transfers first).
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -4452,17 +4671,18 @@ Hardware Benchmark (sysbench)
   * Number of tenants is 4, one container per tenant.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 2 CPU and 16Gi RAM. CPU limit is 2.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007214
+  * disk:1411860
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -4471,14 +4691,14 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796636771
-* hardware-2-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798040332
+* hardware-2-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007214
+  * disk:1411861
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -4487,14 +4707,14 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796636771
-* hardware-3-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798040332
+* hardware-3-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007214
+  * disk:1411860
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -4503,14 +4723,14 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796636771
-* hardware-4-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798040332
+* hardware-4-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007214
+  * disk:1411861
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
@@ -4519,13 +4739,13 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796636771
+    * code:1798040332
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796636771-7d5f65f59b-dspvx: 0
-* bexhoma-sut-hardware-2-1796636771-58f996c48d-vptjh: 0
-* bexhoma-sut-hardware-3-1796636771-76cd968d6d-sdb7m: 0
-* bexhoma-sut-hardware-4-1796636771-9c745f956-vhlth: 0
+* bexhoma-sut-hardware-1-1798040332-6b664b4687-wg72r: 0
+* bexhoma-sut-hardware-2-1798040332-7b78fc44b6-gmw72: 0
+* bexhoma-sut-hardware-3-1798040332-674475df65-4wbdd: 0
+* bexhoma-sut-hardware-4-1798040332-f9c9d9496-rdk6h: 0
 
 ### Workflow
 
@@ -4545,23 +4765,34 @@ Hardware Benchmark (sysbench)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   | sut_storage_storageConfiguration   |
+|:---------------|:----------------|:-----------------------------------|
+| hardware-1-1-1 | Hardware-1      | hardware-0-4                       |
+| hardware-2-1-1 | Hardware-2      | hardware-1-4                       |
+| hardware-3-1-1 | Hardware-3      | hardware-2-4                       |
+| hardware-4-1-1 | Hardware-4      | hardware-3-4                       |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads |   hardware_sysbench_cpu_events_per_sec |   hardware_sysbench_cpu_total_time_s |   hardware_sysbench_cpu_lat_p95_ms |   hardware_sysbench_memory_ops_per_sec |   hardware_sysbench_memory_throughput_mibps |   hardware_sysbench_memory_lat_p95_ms |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|---------------------------------------:|-------------------------------------:|-----------------------------------:|---------------------------------------:|--------------------------------------------:|--------------------------------------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         68 |         2 |                                2252.67 |                                60.00 |                               1.25 |                             5677288.02 |                                     5544.23 |                                  0.00 |        0 |
-| hardware-2-1-1-1-1 | hardware-2-1-1 | hardware-2-1-1-1 |                1 |        1 |               1 |       1 |         68 |         2 |                                2255.27 |                                60.00 |                               1.25 |                             2825680.39 |                                     2759.45 |                                  0.00 |        0 |
-| hardware-3-1-1-1-1 | hardware-3-1-1 | hardware-3-1-1-1 |                1 |        1 |               1 |       1 |         69 |         2 |                                2268.17 |                                60.00 |                               1.10 |                             3086473.81 |                                     3014.13 |                                  0.00 |        0 |
-| hardware-4-1-1-1-1 | hardware-4-1-1 | hardware-4-1-1-1 |                1 |        1 |               1 |       1 |         64 |         2 |                                2266.58 |                                60.00 |                               1.10 |                             6025011.85 |                                     5883.80 |                                  0.00 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         74 |         2 |                                2256.94 |                                60.00 |                               1.27 |                             4248582.53 |                                     4149.01 |                                  0.00 |        0 |
+| hardware-2-1-1-1-1 | hardware-2-1-1 | hardware-2-1-1-1 |                1 |        1 |               1 |       1 |         65 |         2 |                                2276.02 |                                60.00 |                               1.10 |                             5389210.09 |                                     5262.90 |                                  0.00 |        0 |
+| hardware-3-1-1-1-1 | hardware-3-1-1 | hardware-3-1-1-1 |                1 |        1 |               1 |       1 |         66 |         2 |                                2277.06 |                                60.00 |                               1.10 |                             6022049.34 |                                     5880.91 |                                  0.00 |        0 |
+| hardware-4-1-1-1-1 | hardware-4-1-1 | hardware-4-1-1-1 |                1 |        1 |               1 |       1 |         67 |         2 |                                2264.49 |                                60.00 |                               1.25 |                             3886536.37 |                                     3795.45 |                                  0.00 |        0 |
 
 #### Per Phase
 
 | DBMS             | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   tenant_id |   duration |   threads |   hardware_sysbench_cpu_events_per_sec |   hardware_sysbench_cpu_total_time_s |   hardware_sysbench_cpu_lat_p95_ms |   hardware_sysbench_memory_ops_per_sec |   hardware_sysbench_memory_throughput_mibps |   hardware_sysbench_memory_lat_p95_ms |   errors | hardware_type   |
 |:-----------------|:---------------|-----------------:|---------:|----------------:|------------:|------------:|-----------:|----------:|---------------------------------------:|-------------------------------------:|-----------------------------------:|---------------------------------------:|--------------------------------------------:|--------------------------------------:|---------:|:----------------|
-| hardware-1-1-1-0 | hardware-1-1-1 |                1 |        1 |               1 |           1 |           0 |         68 |         2 |                                2252.67 |                                60.00 |                               1.25 |                             5677288.02 |                                     5544.23 |                                  0.00 |        0 | sysbench        |
-| hardware-2-1-1-1 | hardware-2-1-1 |                1 |        1 |               1 |           1 |           1 |         68 |         2 |                                2255.27 |                                60.00 |                               1.25 |                             2825680.39 |                                     2759.45 |                                  0.00 |        0 | sysbench        |
-| hardware-3-1-1-2 | hardware-3-1-1 |                1 |        1 |               1 |           1 |           2 |         69 |         2 |                                2268.17 |                                60.00 |                               1.10 |                             3086473.81 |                                     3014.13 |                                  0.00 |        0 | sysbench        |
-| hardware-4-1-1-3 | hardware-4-1-1 |                1 |        1 |               1 |           1 |           3 |         64 |         2 |                                2266.58 |                                60.00 |                               1.10 |                             6025011.85 |                                     5883.80 |                                  0.00 |        0 | sysbench        |
+| hardware-1-1-1-0 | hardware-1-1-1 |                1 |        1 |               1 |           1 |           0 |         74 |         2 |                                2256.94 |                                60.00 |                               1.27 |                             4248582.53 |                                     4149.01 |                                  0.00 |        0 | sysbench        |
+| hardware-2-1-1-1 | hardware-2-1-1 |                1 |        1 |               1 |           1 |           1 |         65 |         2 |                                2276.02 |                                60.00 |                               1.10 |                             5389210.09 |                                     5262.90 |                                  0.00 |        0 | sysbench        |
+| hardware-3-1-1-2 | hardware-3-1-1 |                1 |        1 |               1 |           1 |           2 |         66 |         2 |                                2277.06 |                                60.00 |                               1.10 |                             6022049.34 |                                     5880.91 |                                  0.00 |        0 | sysbench        |
+| hardware-4-1-1-3 | hardware-4-1-1 |                1 |        1 |               1 |           1 |           3 |         67 |         2 |                                2264.49 |                                60.00 |                               1.25 |                             3886536.37 |                                     3795.45 |                                  0.00 |        0 | sysbench        |
 
 ### Monitoring
 
@@ -4569,10 +4800,10 @@ Hardware Benchmark (sysbench)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |       107.31 |      2.00 |           0.21 |                  0.21 |
-| hardware-2-1-1-1 |       103.18 |      2.00 |           0.21 |                  0.21 |
-| hardware-3-1-1-1 |       104.99 |      2.00 |           0.21 |                  0.21 |
-| hardware-4-1-1-1 |        92.80 |      2.00 |           0.21 |                  0.21 |
+| hardware-1-1-1-1 |       123.89 |      1.98 |           0.21 |                  0.21 |
+| hardware-2-1-1-1 |        96.89 |      2.00 |           0.21 |                  0.21 |
+| hardware-3-1-1-1 |       103.99 |      2.00 |           0.21 |                  0.21 |
+| hardware-4-1-1-1 |        96.59 |      2.00 |           0.21 |                  0.21 |
 
 ### Tests
 * TEST skipped: Loading measured in this experiment (no loading phase in this experiment)
@@ -4659,8 +4890,8 @@ request/reply with no think time, for 60 seconds — the baseline commands 18 an
 ### Workload
 Hardware Benchmark (netperf)
 * Type: hardware
-* Duration: 142s 
-* Code: 1796636954
+* Duration: 189s 
+* Code: 1798040601
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: netperf.
@@ -4668,7 +4899,7 @@ Hardware Benchmark (netperf)
   * Protocol(s) swept: ['tcp'] (selects TCP_RR/UDP_RR).
   * Concurrent client instances per pod controlled via HARDWARE_THREADS (see images/hardware/benchmarker/run_netperf.sh).
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -4677,17 +4908,18 @@ Hardware Benchmark (netperf)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007412
+  * disk:1411862
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -4695,10 +4927,10 @@ Hardware Benchmark (netperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796636954
+    * code:1798040601
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796636954-685c777fd-8mqzg: 0
+* bexhoma-sut-hardware-1-1798040601-56d7d5c59b-6vwgb: 0
 
 ### Workflow
 
@@ -4712,17 +4944,25 @@ Hardware Benchmark (netperf)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |
+|:---------------|:----------------|
+| hardware-1-1-1 | Hardware-1      |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads | hardware_netperf_protocol   |   hardware_netperf_transaction_rate |   hardware_netperf_latency_avg_ms |   hardware_netperf_latency_p50_ms |   hardware_netperf_latency_p90_ms |   hardware_netperf_latency_p99_ms |   hardware_netperf_instances_failed |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|:----------------------------|------------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|------------------------------------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         60 |         1 | tcp                         |                             8220.58 |                              0.12 |                              0.07 |                              0.34 |                              0.47 |                                0.00 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         61 |         1 | tcp                         |                             9581.57 |                              0.10 |                              0.07 |                              0.27 |                              0.41 |                                0.00 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads | hardware_netperf_protocol   |   hardware_netperf_transaction_rate |   hardware_netperf_latency_avg_ms |   hardware_netperf_latency_p50_ms |   hardware_netperf_latency_p90_ms |   hardware_netperf_latency_p99_ms |   hardware_netperf_instances_failed |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|:----------------------------|------------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|------------------------------------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         60 |         1 | tcp                         |                             8220.58 |                              0.12 |                              0.07 |                              0.34 |                              0.47 |                                0.00 |        0 | netperf         |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         61 |         1 | tcp                         |                             9581.57 |                              0.10 |                              0.07 |                              0.27 |                              0.42 |                                0.00 |        0 | netperf         |
 
 ### Monitoring
 
@@ -4730,7 +4970,7 @@ Hardware Benchmark (netperf)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |         5.88 |      0.15 |           0.20 |                  0.20 |
+| hardware-1-1-1-1 |         7.80 |      0.16 |           0.20 |                  0.20 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -4793,8 +5033,8 @@ round per value.
 ### Workload
 Hardware Benchmark (netperf)
 * Type: hardware
-* Duration: 541s 
-* Code: 1796637117
+* Duration: 631s 
+* Code: 1798040838
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: netperf.
@@ -4802,7 +5042,7 @@ Hardware Benchmark (netperf)
   * Protocol(s) swept: ['tcp'] (selects TCP_RR/UDP_RR).
   * Concurrent client instances per pod controlled via HARDWARE_THREADS (see images/hardware/benchmarker/run_netperf.sh).
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -4811,17 +5051,18 @@ Hardware Benchmark (netperf)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007216
+  * disk:1411872
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -4829,14 +5070,14 @@ Hardware Benchmark (netperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796637117
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798040838
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007217
+  * disk:1411873
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -4844,14 +5085,14 @@ Hardware Benchmark (netperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796637117
-* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798040838
+* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007144
+  * disk:1411874
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -4859,14 +5100,14 @@ Hardware Benchmark (netperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796637117
-* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798040838
+* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007135
+  * disk:1411875
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -4874,14 +5115,14 @@ Hardware Benchmark (netperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796637117
-* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798040838
+* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007135
+  * disk:1411876
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -4889,10 +5130,10 @@ Hardware Benchmark (netperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796637117
+    * code:1798040838
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796637117-74668b7d74-v6bhg: 0
+* bexhoma-sut-hardware-1-1798040838-698fb85bdb-s74hp: 0
 
 ### Workflow
 
@@ -4914,25 +5155,37 @@ Hardware Benchmark (netperf)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |   client |   benchmarking_parameters_HARDWARE_FIO_NUMJOBS |   benchmarking_parameters_HARDWARE_THREADS |
+|:---------------|:----------------|---------:|-----------------------------------------------:|-------------------------------------------:|
+| hardware-1-1-1 | Hardware-1      |        1 |                                              1 |                                          1 |
+| hardware-1-1-2 | Hardware-1      |        2 |                                              8 |                                          8 |
+| hardware-1-1-3 | Hardware-1      |        3 |                                             16 |                                         16 |
+| hardware-1-1-4 | Hardware-1      |        4 |                                             32 |                                         32 |
+| hardware-1-1-5 | Hardware-1      |        5 |                                             64 |                                         64 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads | hardware_netperf_protocol   |   hardware_netperf_transaction_rate |   hardware_netperf_latency_avg_ms |   hardware_netperf_latency_p50_ms |   hardware_netperf_latency_p90_ms |   hardware_netperf_latency_p99_ms |   hardware_netperf_instances_failed |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|:----------------------------|------------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|------------------------------------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         60 |         1 | tcp                         |                             7301.73 |                              0.14 |                              0.07 |                              0.38 |                              0.48 |                                0.00 |        0 |
-| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         62 |         8 | tcp                         |                            73156.99 |                              0.15 |                              0.07 |                              0.41 |                              0.52 |                                0.00 |        0 |
-| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         63 |        16 | tcp                         |                           139593.61 |                              0.16 |                              0.08 |                              0.42 |                              0.56 |                                0.00 |        0 |
-| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         65 |        32 | tcp                         |                           374453.46 |                              0.12 |                              0.07 |                              0.38 |                              0.53 |                                0.00 |        0 |
-| hardware-1-1-5-1-1 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |         68 |        64 | tcp                         |                           835557.04 |                              0.11 |                              0.08 |                              0.34 |                              0.49 |                                0.00 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         61 |         1 | tcp                         |                             9482.58 |                              0.11 |                              0.07 |                              0.28 |                              0.44 |                                0.00 |        0 |
+| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         62 |         8 | tcp                         |                            81282.64 |                              0.12 |                              0.07 |                              0.35 |                              0.51 |                                0.00 |        0 |
+| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         63 |        16 | tcp                         |                           157065.84 |                              0.15 |                              0.07 |                              0.43 |                              0.58 |                                0.00 |        0 |
+| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         65 |        32 | tcp                         |                           403265.10 |                              0.10 |                              0.07 |                              0.28 |                              0.51 |                                0.00 |        0 |
+| hardware-1-1-5-1-1 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |         68 |        64 | tcp                         |                           821641.27 |                              0.10 |                              0.08 |                              0.13 |                              0.43 |                                0.00 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads | hardware_netperf_protocol   |   hardware_netperf_transaction_rate |   hardware_netperf_latency_avg_ms |   hardware_netperf_latency_p50_ms |   hardware_netperf_latency_p90_ms |   hardware_netperf_latency_p99_ms |   hardware_netperf_instances_failed |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|:----------------------------|------------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|------------------------------------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         60 |         1 | tcp                         |                             7301.72 |                              0.14 |                              0.07 |                              0.38 |                              0.48 |                                0.00 |        0 | netperf         |
-| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         62 |         8 | tcp                         |                            73157.00 |                              0.15 |                              0.07 |                              0.42 |                              0.52 |                                0.00 |        0 | netperf         |
-| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         63 |        16 | tcp                         |                           139593.61 |                              0.16 |                              0.08 |                              0.42 |                              0.56 |                                0.00 |        0 | netperf         |
-| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           1 |         65 |        32 | tcp                         |                           374453.46 |                              0.12 |                              0.07 |                              0.38 |                              0.53 |                                0.00 |        0 | netperf         |
-| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |           1 |         68 |        64 | tcp                         |                           835557.04 |                              0.11 |                              0.08 |                              0.34 |                              0.49 |                                0.00 |        0 | netperf         |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         61 |         1 | tcp                         |                             9482.58 |                              0.11 |                              0.07 |                              0.28 |                              0.44 |                                0.00 |        0 | netperf         |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         62 |         8 | tcp                         |                            81282.64 |                              0.12 |                              0.07 |                              0.35 |                              0.51 |                                0.00 |        0 | netperf         |
+| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         63 |        16 | tcp                         |                           157065.84 |                              0.15 |                              0.07 |                              0.43 |                              0.58 |                                0.00 |        0 | netperf         |
+| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           1 |         65 |        32 | tcp                         |                           403265.10 |                              0.10 |                              0.07 |                              0.28 |                              0.51 |                                0.00 |        0 | netperf         |
+| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |           1 |         68 |        64 | tcp                         |                           821641.27 |                              0.10 |                              0.08 |                              0.13 |                              0.43 |                                0.00 |        0 | netperf         |
 
 ### Monitoring
 
@@ -4940,11 +5193,11 @@ Hardware Benchmark (netperf)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |         6.47 |      0.14 |           0.20 |                  0.20 |
-| hardware-1-1-2-1 |        64.23 |      1.08 |           0.21 |                  0.21 |
-| hardware-1-1-3-1 |       100.54 |      2.18 |           0.21 |                  0.21 |
-| hardware-1-1-4-1 |       309.28 |      5.03 |           0.22 |                  0.22 |
-| hardware-1-1-5-1 |       675.87 |     11.31 |           0.22 |                  0.22 |
+| hardware-1-1-1-1 |         8.57 |      0.16 |           0.20 |                  0.20 |
+| hardware-1-1-2-1 |        44.31 |      1.20 |           0.21 |                  0.21 |
+| hardware-1-1-3-1 |        85.91 |      2.37 |           0.21 |                  0.21 |
+| hardware-1-1-4-1 |       331.57 |      5.54 |           0.21 |                  0.21 |
+| hardware-1-1-5-1 |       550.37 |     11.90 |           0.22 |                  0.22 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -5017,8 +5270,8 @@ database engine in the loop.
 ### Workload
 Hardware Benchmark (netperf)
 * Type: hardware
-* Duration: 253s 
-* Code: 1796637679
+* Duration: 268s 
+* Code: 1798041518
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: netperf.
@@ -5026,7 +5279,7 @@ Hardware Benchmark (netperf)
   * Protocol(s) swept: ['tcp'] (selects TCP_RR/UDP_RR).
   * Concurrent client instances per pod controlled via HARDWARE_THREADS (see images/hardware/benchmarker/run_netperf.sh).
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -5035,17 +5288,18 @@ Hardware Benchmark (netperf)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007136
+  * disk:1412065
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -5053,14 +5307,14 @@ Hardware Benchmark (netperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796637679
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798041518
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007147
+  * disk:1411868
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -5068,10 +5322,10 @@ Hardware Benchmark (netperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796637679
+    * code:1798041518
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796637679-77f4bcf88c-4ttr7: 0
+* bexhoma-sut-hardware-1-1798041518-86df9d99fc-4rd8q: 0
 
 ### Workflow
 
@@ -5087,20 +5341,29 @@ Hardware Benchmark (netperf)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |   client |   pods |   benchmarking_parameters_HARDWARE_FIO_NUMJOBS |   benchmarking_parameters_HARDWARE_THREADS |
+|:---------------|:----------------|---------:|-------:|-----------------------------------------------:|-------------------------------------------:|
+| hardware-1-1-1 | Hardware-1      |        1 |      1 |                                             64 |                                         64 |
+| hardware-1-1-2 | Hardware-1      |        2 |      2 |                                             32 |                                         32 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads | hardware_netperf_protocol   |   hardware_netperf_transaction_rate |   hardware_netperf_latency_avg_ms |   hardware_netperf_latency_p50_ms |   hardware_netperf_latency_p90_ms |   hardware_netperf_latency_p99_ms |   hardware_netperf_instances_failed |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|:----------------------------|------------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|------------------------------------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         68 |        64 | tcp                         |                           803513.13 |                              0.14 |                              0.09 |                              0.39 |                              0.54 |                                0.00 |        0 |
-| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         65 |        32 | tcp                         |                           362182.74 |                              0.14 |                              0.08 |                              0.41 |                              0.55 |                                0.00 |        0 |
-| hardware-1-1-2-1-2 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       2 |         66 |        32 | tcp                         |                           394348.52 |                              0.12 |                              0.09 |                              0.39 |                              0.54 |                                0.00 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         68 |        64 | tcp                         |                           825468.33 |                              0.10 |                              0.09 |                              0.13 |                              0.45 |                                0.00 |        0 |
+| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         66 |        32 | tcp                         |                           389977.87 |                              0.10 |                              0.09 |                              0.13 |                              0.47 |                                0.00 |        0 |
+| hardware-1-1-2-1-2 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       2 |         65 |        32 | tcp                         |                           421655.19 |                              0.10 |                              0.08 |                              0.13 |                              0.45 |                                0.00 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads | hardware_netperf_protocol   |   hardware_netperf_transaction_rate |   hardware_netperf_latency_avg_ms |   hardware_netperf_latency_p50_ms |   hardware_netperf_latency_p90_ms |   hardware_netperf_latency_p99_ms |   hardware_netperf_instances_failed |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|:----------------------------|------------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|------------------------------------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         68 |        64 | tcp                         |                           803513.13 |                              0.14 |                              0.09 |                              0.39 |                              0.54 |                                0.00 |        0 | netperf         |
-| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           2 |         66 |        64 | tcp                         |                           756531.26 |                              0.14 |                              0.08 |                              0.41 |                              0.55 |                                0.00 |        0 | netperf         |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         68 |        64 | tcp                         |                           825468.33 |                              0.10 |                              0.09 |                              0.13 |                              0.45 |                                0.00 |        0 | netperf         |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           2 |         66 |        64 | tcp                         |                           811633.06 |                              0.10 |                              0.09 |                              0.13 |                              0.47 |                                0.00 |        0 | netperf         |
 
 ### Monitoring
 
@@ -5108,8 +5371,8 @@ Hardware Benchmark (netperf)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |       593.86 |     10.86 |           0.21 |                  0.22 |
-| hardware-1-1-2-1 |       486.54 |     10.31 |           0.22 |                  0.22 |
+| hardware-1-1-1-1 |       613.91 |     11.79 |           0.22 |                  0.22 |
+| hardware-1-1-2-1 |       405.25 |     11.98 |           0.22 |                  0.22 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -5209,8 +5472,8 @@ points to contention on specific servers.
 ### Workload
 Hardware Benchmark (sockperf)
 * Type: hardware
-* Duration: 585s 
-* Code: 1796637943
+* Duration: 748s 
+* Code: 1798041827
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: sockperf.
@@ -5220,7 +5483,7 @@ Hardware Benchmark (sockperf)
   * Message size(s) swept: [64] bytes.
   * Message rate(s) swept: ['max'] (messages/sec, or 'max' for uncapped).
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for all components.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -5229,17 +5492,18 @@ Hardware Benchmark (sockperf)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007138
+  * disk:1412077
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -5247,14 +5511,14 @@ Hardware Benchmark (sockperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796637943
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798041827
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007139
+  * disk:1411871
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -5262,14 +5526,14 @@ Hardware Benchmark (sockperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796637943
-* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798041827
+* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007113
+  * disk:1412658
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -5277,14 +5541,14 @@ Hardware Benchmark (sockperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796637943
-* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798041827
+* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007076
+  * disk:1415613
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -5292,14 +5556,14 @@ Hardware Benchmark (sockperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796637943
-* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798041827
+* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007068
+  * disk:1248902
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -5307,10 +5571,10 @@ Hardware Benchmark (sockperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796637943
+    * code:1798041827
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796637943-5bfb98cf8c-l2qzd: 0
+* bexhoma-sut-hardware-1-1798041827-5b7767d854-hrnxx: 0
 
 ### Workflow
 
@@ -5332,51 +5596,63 @@ Hardware Benchmark (sockperf)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |   client |   pods |   benchmarking_parameters_HARDWARE_FIO_NUMJOBS |   benchmarking_parameters_HARDWARE_THREADS |
+|:---------------|:----------------|---------:|-------:|-----------------------------------------------:|-------------------------------------------:|
+| hardware-1-1-1 | Hardware-1      |        1 |      1 |                                              1 |                                          1 |
+| hardware-1-1-2 | Hardware-1      |        2 |      2 |                                              0 |                                          0 |
+| hardware-1-1-3 | Hardware-1      |        3 |      4 |                                              0 |                                          0 |
+| hardware-1-1-4 | Hardware-1      |        4 |      8 |                                              0 |                                          0 |
+| hardware-1-1-5 | Hardware-1      |        5 |     16 |                                              0 |                                          0 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection          | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads | hardware_sockperf_mode   | hardware_sockperf_protocol   |   hardware_sockperf_msgsize | hardware_sockperf_mps   |   hardware_sockperf_port |   hardware_sockperf_latency_avg_ms |   hardware_sockperf_latency_p50_ms |   hardware_sockperf_latency_p99_ms |   hardware_sockperf_latency_p999_ms |   hardware_sockperf_msg_rate_per_sec |   hardware_sockperf_dropped_per_sec |   errors |
 |:--------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|:-------------------------|:-----------------------------|----------------------------:|:------------------------|-------------------------:|-----------------------------------:|-----------------------------------:|-----------------------------------:|------------------------------------:|-------------------------------------:|------------------------------------:|---------:|
-| hardware-1-1-1-1-1  | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         65 |         1 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.40 |                               0.39 |                               0.80 |                                1.15 |                              9152.56 |                                0.00 |        0 |
-| hardware-1-1-2-1-1  | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.40 |                               0.39 |                               0.71 |                                1.02 |                              8878.05 |                                0.00 |        0 |
-| hardware-1-1-2-1-2  | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       2 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.41 |                               0.40 |                               0.74 |                                1.02 |                              9127.25 |                                0.00 |        0 |
-| hardware-1-1-3-1-1  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.42 |                               0.41 |                               0.75 |                                1.07 |                              8582.49 |                                0.00 |        0 |
-| hardware-1-1-3-1-2  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       2 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.43 |                               0.42 |                               0.76 |                                1.08 |                              8284.30 |                                0.00 |        0 |
-| hardware-1-1-3-1-3  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       3 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                    20002 |                               0.39 |                               0.38 |                               0.69 |                                0.98 |                              9276.61 |                                0.00 |        0 |
-| hardware-1-1-3-1-4  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       4 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                    20003 |                               0.41 |                               0.39 |                               0.74 |                                2.16 |                              8842.27 |                                0.00 |        0 |
-| hardware-1-1-4-1-1  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         70 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.36 |                               0.34 |                               0.74 |                                5.76 |                              8175.11 |                                0.00 |        0 |
-| hardware-1-1-4-1-2  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       2 |         69 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.44 |                               0.42 |                               0.82 |                                1.23 |                              7629.79 |                                0.00 |        0 |
-| hardware-1-1-4-1-3  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       3 |         70 |         0 | ul                       | tcp                          |                          64 | max                     |                    20002 |                               0.42 |                               0.41 |                               0.80 |                                1.15 |                              7913.03 |                                0.00 |        0 |
-| hardware-1-1-4-1-4  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       4 |         68 |         0 | ul                       | tcp                          |                          64 | max                     |                    20003 |                               0.39 |                               0.25 |                               1.54 |                               30.74 |                              7300.40 |                                0.00 |        0 |
-| hardware-1-1-4-1-5  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       5 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20004 |                               0.43 |                               0.42 |                               0.79 |                                1.10 |                              7176.96 |                                0.00 |        0 |
-| hardware-1-1-4-1-6  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       6 |         68 |         0 | ul                       | tcp                          |                          64 | max                     |                    20005 |                               0.42 |                               0.24 |                               1.25 |                               36.69 |                              7799.21 |                                0.00 |        0 |
-| hardware-1-1-4-1-7  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       7 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20006 |                               0.38 |                               0.37 |                               0.68 |                                0.95 |                              9321.10 |                                0.00 |        0 |
-| hardware-1-1-4-1-8  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       8 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                    20007 |                               0.41 |                               0.40 |                               0.78 |                                1.23 |                              8358.51 |                                0.00 |        0 |
-| hardware-1-1-5-1-1  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |         76 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.39 |                               0.38 |                               0.76 |                                0.99 |                              7953.30 |                                0.00 |        0 |
-| hardware-1-1-5-1-2  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       2 |         76 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.47 |                               0.28 |                               1.39 |                               53.26 |                              5755.16 |                                0.00 |        0 |
-| hardware-1-1-5-1-3  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       3 |         75 |         0 | ul                       | tcp                          |                          64 | max                     |                    20002 |                               0.42 |                               0.41 |                               0.79 |                                1.08 |                              6169.76 |                                0.00 |        0 |
-| hardware-1-1-5-1-4  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       4 |         75 |         0 | ul                       | tcp                          |                          64 | max                     |                    20003 |                               0.42 |                               0.41 |                               0.80 |                                1.13 |                              8212.11 |                                0.00 |        0 |
-| hardware-1-1-5-1-5  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       5 |         74 |         0 | ul                       | tcp                          |                          64 | max                     |                    20004 |                               0.40 |                               0.39 |                               0.81 |                                1.42 |                              6603.88 |                                0.00 |        0 |
-| hardware-1-1-5-1-6  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       6 |         72 |         0 | ul                       | tcp                          |                          64 | max                     |                    20005 |                               0.42 |                               0.41 |                               0.79 |                                1.03 |                              6369.57 |                                0.00 |        0 |
-| hardware-1-1-5-1-7  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       7 |         72 |         0 | ul                       | tcp                          |                          64 | max                     |                    20006 |                               0.33 |                               0.28 |                               1.39 |                                8.80 |                              5885.89 |                                0.00 |        0 |
-| hardware-1-1-5-1-8  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       8 |         71 |         0 | ul                       | tcp                          |                          64 | max                     |                    20007 |                               0.40 |                               0.39 |                               0.78 |                                1.85 |                              6672.07 |                                0.00 |        0 |
-| hardware-1-1-5-1-9  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       9 |         71 |         0 | ul                       | tcp                          |                          64 | max                     |                    20008 |                               0.47 |                               0.46 |                               0.86 |                                1.40 |                              6277.22 |                                0.00 |        0 |
-| hardware-1-1-5-1-10 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      10 |         70 |         0 | ul                       | tcp                          |                          64 | max                     |                    20009 |                               0.40 |                               0.40 |                               0.74 |                                0.98 |                              7037.33 |                                0.00 |        0 |
-| hardware-1-1-5-1-11 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      11 |         69 |         0 | ul                       | tcp                          |                          64 | max                     |                    20010 |                               0.42 |                               0.41 |                               0.78 |                                1.03 |                              6045.81 |                                0.00 |        0 |
-| hardware-1-1-5-1-12 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      12 |         70 |         0 | ul                       | tcp                          |                          64 | max                     |                    20011 |                               0.40 |                               0.39 |                               0.75 |                                0.95 |                              8458.36 |                                0.00 |        0 |
-| hardware-1-1-5-1-13 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      13 |         68 |         0 | ul                       | tcp                          |                          64 | max                     |                    20012 |                               0.42 |                               0.41 |                               0.80 |                                1.02 |                              8351.37 |                                0.00 |        0 |
-| hardware-1-1-5-1-14 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      14 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20013 |                               0.25 |                               0.23 |                               0.67 |                                0.96 |                              6192.83 |                                0.00 |        0 |
-| hardware-1-1-5-1-15 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      15 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                    20014 |                               0.46 |                               0.44 |                               0.87 |                                1.53 |                              6296.57 |                                0.00 |        0 |
-| hardware-1-1-5-1-16 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      16 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                    20015 |                               0.39 |                               0.39 |                               0.80 |                                1.08 |                              6474.61 |                                0.00 |        0 |
+| hardware-1-1-1-1-1  | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         65 |         1 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.39 |                               0.36 |                               0.79 |                                5.94 |                             10477.25 |                                0.00 |        0 |
+| hardware-1-1-2-1-1  | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.44 |                               0.42 |                               0.89 |                                6.79 |                              8486.44 |                                0.00 |        0 |
+| hardware-1-1-2-1-2  | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       2 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.68 |                               0.42 |                              10.28 |                               29.63 |                              8577.83 |                                0.00 |        0 |
+| hardware-1-1-3-1-1  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.45 |                               0.42 |                               0.85 |                                8.49 |                              7950.80 |                                0.00 |        0 |
+| hardware-1-1-3-1-2  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       2 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.48 |                               0.40 |                               2.43 |                                9.76 |                              8280.92 |                                0.00 |        0 |
+| hardware-1-1-3-1-3  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       3 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                    20002 |                               0.56 |                               0.42 |                               1.11 |                               38.77 |                              9301.28 |                                0.00 |        0 |
+| hardware-1-1-3-1-4  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       4 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                    20003 |                               0.46 |                               0.36 |                               5.86 |                                8.45 |                              9207.57 |                                0.00 |        0 |
+| hardware-1-1-4-1-1  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         78 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.49 |                               0.42 |                               1.36 |                               14.18 |                              8290.46 |                                0.00 |        0 |
+| hardware-1-1-4-1-2  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       2 |         77 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.60 |                               0.40 |                               7.32 |                               21.67 |                              7463.29 |                                0.00 |        0 |
+| hardware-1-1-4-1-3  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       3 |         76 |         0 | ul                       | tcp                          |                          64 | max                     |                    20002 |                               0.62 |                               0.39 |                               7.93 |                               22.72 |                              7990.76 |                                0.00 |        0 |
+| hardware-1-1-4-1-4  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       4 |         77 |         0 | ul                       | tcp                          |                          64 | max                     |                    20003 |                               0.49 |                               0.41 |                               1.36 |                               17.39 |                              7941.28 |                                0.00 |        0 |
+| hardware-1-1-4-1-5  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       5 |         74 |         0 | ul                       | tcp                          |                          64 | max                     |                    20004 |                               0.41 |                               0.40 |                               0.82 |                                2.26 |                              7506.87 |                                0.00 |        0 |
+| hardware-1-1-4-1-6  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       6 |         73 |         0 | ul                       | tcp                          |                          64 | max                     |                    20005 |                               0.75 |                               0.39 |                              15.29 |                               29.44 |                              9600.06 |                                0.00 |        0 |
+| hardware-1-1-4-1-7  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       7 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20006 |                               0.39 |                               0.38 |                               0.76 |                                1.64 |                             10482.82 |                                0.00 |        0 |
+| hardware-1-1-4-1-8  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       8 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                    20007 |                               0.47 |                               0.38 |                               3.51 |                               13.91 |                              8241.01 |                                0.00 |        0 |
+| hardware-1-1-5-1-1  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |         89 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.35 |                               0.26 |                               2.33 |                                9.94 |                              5908.85 |                                0.00 |        0 |
+| hardware-1-1-5-1-2  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       2 |         89 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.80 |                               0.27 |                              18.21 |                               39.52 |                              7320.58 |                                0.00 |        0 |
+| hardware-1-1-5-1-3  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       3 |         88 |         0 | ul                       | tcp                          |                          64 | max                     |                    20002 |                               0.36 |                               0.32 |                               0.89 |                                9.72 |                              8786.68 |                                0.00 |        0 |
+| hardware-1-1-5-1-4  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       4 |         85 |         0 | ul                       | tcp                          |                          64 | max                     |                    20003 |                               0.43 |                               0.41 |                               0.86 |                                4.44 |                              6809.94 |                                0.00 |        0 |
+| hardware-1-1-5-1-5  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       5 |         85 |         0 | ul                       | tcp                          |                          64 | max                     |                    20004 |                               0.42 |                               0.39 |                               1.00 |                               12.29 |                              7230.66 |                                0.00 |        0 |
+| hardware-1-1-5-1-6  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       6 |         82 |         0 | ul                       | tcp                          |                          64 | max                     |                    20005 |                               0.31 |                               0.27 |                               0.89 |                                4.41 |                              7218.07 |                                0.00 |        0 |
+| hardware-1-1-5-1-7  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       7 |         81 |         0 | ul                       | tcp                          |                          64 | max                     |                    20006 |                               0.95 |                               0.32 |                              21.77 |                               50.06 |                              6738.89 |                                0.00 |        0 |
+| hardware-1-1-5-1-8  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       8 |         79 |         0 | ul                       | tcp                          |                          64 | max                     |                    20007 |                               0.47 |                               0.41 |                               1.04 |                               18.75 |                              7431.97 |                                0.00 |        0 |
+| hardware-1-1-5-1-9  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       9 |         80 |         0 | ul                       | tcp                          |                          64 | max                     |                    20008 |                               0.45 |                               0.36 |                               2.10 |                               17.91 |                              8358.50 |                                0.00 |        0 |
+| hardware-1-1-5-1-10 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      10 |         77 |         0 | ul                       | tcp                          |                          64 | max                     |                    20009 |                               0.60 |                               0.28 |                               7.01 |                               44.54 |                              6094.02 |                                0.00 |        0 |
+| hardware-1-1-5-1-11 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      11 |         76 |         0 | ul                       | tcp                          |                          64 | max                     |                    20010 |                               0.49 |                               0.45 |                               1.06 |                                7.95 |                              6936.29 |                                0.00 |        0 |
+| hardware-1-1-5-1-12 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      12 |         71 |         0 | ul                       | tcp                          |                          64 | max                     |                    20011 |                               0.42 |                               0.40 |                               0.79 |                                2.26 |                              6731.17 |                                0.00 |        0 |
+| hardware-1-1-5-1-13 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      13 |         72 |         0 | ul                       | tcp                          |                          64 | max                     |                    20012 |                               0.42 |                               0.37 |                               0.90 |                               17.15 |                              9769.14 |                                0.00 |        0 |
+| hardware-1-1-5-1-14 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      14 |         70 |         0 | ul                       | tcp                          |                          64 | max                     |                    20013 |                               0.42 |                               0.38 |                               0.87 |                               11.66 |                              7039.60 |                                0.00 |        0 |
+| hardware-1-1-5-1-15 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      15 |         69 |         0 | ul                       | tcp                          |                          64 | max                     |                    20014 |                               0.48 |                               0.44 |                               1.02 |                                9.51 |                              6570.93 |                                0.00 |        0 |
+| hardware-1-1-5-1-16 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      16 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                    20015 |                               1.16 |                               0.30 |                              30.81 |                               46.11 |                              5719.42 |                                0.00 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads | hardware_sockperf_mode   | hardware_sockperf_protocol   |   hardware_sockperf_msgsize | hardware_sockperf_mps   |   hardware_sockperf_latency_avg_ms |   hardware_sockperf_latency_p50_ms |   hardware_sockperf_latency_p99_ms |   hardware_sockperf_latency_p999_ms |   hardware_sockperf_msg_rate_per_sec |   hardware_sockperf_dropped_per_sec |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|:-------------------------|:-----------------------------|----------------------------:|:------------------------|-----------------------------------:|-----------------------------------:|-----------------------------------:|------------------------------------:|-------------------------------------:|------------------------------------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         65 |         1 | ul                       | tcp                          |                          64 | max                     |                               0.40 |                               0.39 |                               0.80 |                                1.15 |                              9152.56 |                                0.00 |        0 | sockperf        |
-| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           2 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                               0.41 |                               0.40 |                               0.74 |                                1.02 |                             18005.31 |                                0.00 |        0 | sockperf        |
-| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           4 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                               0.43 |                               0.42 |                               0.76 |                                2.16 |                             34985.66 |                                0.00 |        0 | sockperf        |
-| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           8 |         70 |         0 | ul                       | tcp                          |                          64 | max                     |                               0.44 |                               0.42 |                               1.54 |                               36.69 |                             63674.12 |                                0.00 |        0 | sockperf        |
-| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |          16 |         76 |         0 | ul                       | tcp                          |                          64 | max                     |                               0.47 |                               0.46 |                               1.39 |                               53.26 |                            108755.84 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         65 |         1 | ul                       | tcp                          |                          64 | max                     |                               0.39 |                               0.36 |                               0.79 |                                5.94 |                             10477.25 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           2 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                               0.68 |                               0.42 |                              10.28 |                               29.63 |                             17064.27 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           4 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                               0.56 |                               0.42 |                               5.86 |                               38.77 |                             34740.57 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           8 |         78 |         0 | ul                       | tcp                          |                          64 | max                     |                               0.75 |                               0.42 |                              15.29 |                               29.44 |                             67516.55 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |          16 |         89 |         0 | ul                       | tcp                          |                          64 | max                     |                               1.16 |                               0.45 |                              30.81 |                               50.06 |                            114664.71 |                                0.00 |        0 | sockperf        |
 
 ### Monitoring
 
@@ -5384,21 +5660,21 @@ Hardware Benchmark (sockperf)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |         7.04 |      0.12 |           0.20 |                  0.20 |
-| hardware-1-1-2-1 |         8.55 |      0.23 |           0.21 |                  0.21 |
-| hardware-1-1-3-1 |        23.28 |      0.46 |           0.21 |                  0.21 |
-| hardware-1-1-4-1 |        50.23 |      1.00 |           0.21 |                  0.21 |
-| hardware-1-1-5-1 |        51.51 |      1.92 |           0.21 |                  0.21 |
+| hardware-1-1-1-1 |         6.62 |      0.16 |           0.21 |                  0.21 |
+| hardware-1-1-2-1 |        17.02 |      0.28 |           0.21 |                  0.21 |
+| hardware-1-1-3-1 |        19.24 |      0.58 |           0.21 |                  0.21 |
+| hardware-1-1-4-1 |        27.60 |      1.11 |           0.21 |                  0.21 |
+| hardware-1-1-5-1 |       157.00 |      2.58 |           0.21 |                  0.21 |
 
 ### Benchmarking phase: component benchmarker
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        42.22 |      1.13 |           0.10 |                  0.10 |
-| hardware-1-1-2-1 |        61.12 |      2.00 |           0.10 |                  0.10 |
-| hardware-1-1-3-1 |       207.80 |      4.43 |           0.10 |                  0.10 |
-| hardware-1-1-4-1 |       468.97 |      8.81 |           0.10 |                  0.10 |
-| hardware-1-1-5-1 |       462.34 |     15.33 |           0.10 |                  0.10 |
+| hardware-1-1-1-1 |        30.74 |      1.03 |           0.10 |                  0.10 |
+| hardware-1-1-2-1 |       123.11 |      2.24 |           0.10 |                  0.10 |
+| hardware-1-1-3-1 |       164.74 |      4.37 |           0.10 |                  0.10 |
+| hardware-1-1-4-1 |       373.98 |      8.40 |           0.10 |                  0.10 |
+| hardware-1-1-5-1 |       885.68 |     17.46 |           0.10 |                  0.10 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
@@ -5489,8 +5765,8 @@ translates to for a single connection — the baseline command 23 repeats at gro
 ### Workload
 Hardware Benchmark (sockperf)
 * Type: hardware
-* Duration: 142s 
-* Code: 1796638553
+* Duration: 190s 
+* Code: 1798042638
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: sockperf.
@@ -5500,7 +5776,7 @@ Hardware Benchmark (sockperf)
   * Message size(s) swept: [64] bytes.
   * Message rate(s) swept: ['max'] (messages/sec, or 'max' for uncapped).
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -5509,17 +5785,18 @@ Hardware Benchmark (sockperf)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007069
+  * disk:1248884
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -5527,10 +5804,10 @@ Hardware Benchmark (sockperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796638553
+    * code:1798042638
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796638553-6985845455-msbdw: 0
+* bexhoma-sut-hardware-1-1798042638-7c57b6768c-l7w6z: 0
 
 ### Workflow
 
@@ -5544,17 +5821,25 @@ Hardware Benchmark (sockperf)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |
+|:---------------|:----------------|
+| hardware-1-1-1 | Hardware-1      |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads | hardware_sockperf_mode   | hardware_sockperf_protocol   |   hardware_sockperf_msgsize | hardware_sockperf_mps   |   hardware_sockperf_port |   hardware_sockperf_latency_avg_ms |   hardware_sockperf_latency_p50_ms |   hardware_sockperf_latency_p99_ms |   hardware_sockperf_latency_p999_ms |   hardware_sockperf_msg_rate_per_sec |   hardware_sockperf_dropped_per_sec |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|:-------------------------|:-----------------------------|----------------------------:|:------------------------|-------------------------:|-----------------------------------:|-----------------------------------:|-----------------------------------:|------------------------------------:|-------------------------------------:|------------------------------------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         64 |         1 | pp                       | tcp                          |                          64 | max                     |                    20000 |                               0.08 |                               0.04 |                               0.25 |                                0.28 |                              6040.22 |                                0.00 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         65 |         1 | pp                       | tcp                          |                          64 | max                     |                    20000 |                               0.05 |                               0.03 |                               0.19 |                                0.23 |                             10725.87 |                                0.00 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads | hardware_sockperf_mode   | hardware_sockperf_protocol   |   hardware_sockperf_msgsize | hardware_sockperf_mps   |   hardware_sockperf_latency_avg_ms |   hardware_sockperf_latency_p50_ms |   hardware_sockperf_latency_p99_ms |   hardware_sockperf_latency_p999_ms |   hardware_sockperf_msg_rate_per_sec |   hardware_sockperf_dropped_per_sec |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|:-------------------------|:-----------------------------|----------------------------:|:------------------------|-----------------------------------:|-----------------------------------:|-----------------------------------:|------------------------------------:|-------------------------------------:|------------------------------------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         64 |         1 | pp                       | tcp                          |                          64 | max                     |                               0.08 |                               0.04 |                               0.25 |                                0.28 |                              6040.22 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         65 |         1 | pp                       | tcp                          |                          64 | max                     |                               0.05 |                               0.03 |                               0.19 |                                0.23 |                             10725.87 |                                0.00 |        0 | sockperf        |
 
 ### Monitoring
 
@@ -5562,7 +5847,7 @@ Hardware Benchmark (sockperf)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |         4.69 |      0.13 |           0.20 |                  0.20 |
+| hardware-1-1-1-1 |        10.29 |      0.17 |           0.20 |                  0.20 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -5636,8 +5921,8 @@ contention to separate out).
 ### Workload
 Hardware Benchmark (sockperf)
 * Type: hardware
-* Duration: 144s 
-* Code: 1796638714
+* Duration: 179s 
+* Code: 1798042882
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: sockperf.
@@ -5647,7 +5932,7 @@ Hardware Benchmark (sockperf)
   * Message size(s) swept: [8192] bytes.
   * Message rate(s) swept: ['max'] (messages/sec, or 'max' for uncapped).
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -5656,17 +5941,18 @@ Hardware Benchmark (sockperf)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007071
+  * disk:1248842
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -5674,10 +5960,10 @@ Hardware Benchmark (sockperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796638714
+    * code:1798042882
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796638714-6f44bd7cd5-gv7g6: 0
+* bexhoma-sut-hardware-1-1798042882-655c4b5b-lqvlc: 0
 
 ### Workflow
 
@@ -5691,17 +5977,25 @@ Hardware Benchmark (sockperf)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |
+|:---------------|:----------------|
+| hardware-1-1-1 | Hardware-1      |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads | hardware_sockperf_mode   | hardware_sockperf_protocol   |   hardware_sockperf_msgsize | hardware_sockperf_mps   |   hardware_sockperf_port |   hardware_sockperf_latency_avg_ms |   hardware_sockperf_latency_p50_ms |   hardware_sockperf_latency_p99_ms |   hardware_sockperf_latency_p999_ms |   hardware_sockperf_msg_rate_per_sec |   hardware_sockperf_dropped_per_sec |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|:-------------------------|:-----------------------------|----------------------------:|:------------------------|-------------------------:|-----------------------------------:|-----------------------------------:|-----------------------------------:|------------------------------------:|-------------------------------------:|------------------------------------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         63 |         1 | ul                       | tcp                          |                        8192 | max                     |                    20000 |                               0.39 |                               0.15 |                               1.62 |                                2.01 |                              2914.95 |                                0.00 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         63 |         1 | ul                       | tcp                          |                        8192 | max                     |                    20000 |                               0.89 |                               0.50 |                               4.52 |                                4.95 |                              2318.50 |                                0.00 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads | hardware_sockperf_mode   | hardware_sockperf_protocol   |   hardware_sockperf_msgsize | hardware_sockperf_mps   |   hardware_sockperf_latency_avg_ms |   hardware_sockperf_latency_p50_ms |   hardware_sockperf_latency_p99_ms |   hardware_sockperf_latency_p999_ms |   hardware_sockperf_msg_rate_per_sec |   hardware_sockperf_dropped_per_sec |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|:-------------------------|:-----------------------------|----------------------------:|:------------------------|-----------------------------------:|-----------------------------------:|-----------------------------------:|------------------------------------:|-------------------------------------:|------------------------------------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         63 |         1 | ul                       | tcp                          |                        8192 | max                     |                               0.39 |                               0.15 |                               1.62 |                                2.01 |                              2914.95 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         63 |         1 | ul                       | tcp                          |                        8192 | max                     |                               0.89 |                               0.50 |                               4.52 |                                4.95 |                              2318.50 |                                0.00 |        0 | sockperf        |
 
 ### Monitoring
 
@@ -5709,7 +6003,7 @@ Hardware Benchmark (sockperf)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        24.11 |      0.48 |           0.20 |                  0.20 |
+| hardware-1-1-1-1 |        29.73 |      0.56 |           0.21 |                  0.21 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -5782,8 +6076,8 @@ latency degrade first?
 ### Workload
 Hardware Benchmark (sockperf)
 * Type: hardware
-* Duration: 592s 
-* Code: 1796638877
+* Duration: 734s 
+* Code: 1798043108
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: sockperf.
@@ -5793,7 +6087,7 @@ Hardware Benchmark (sockperf)
   * Message size(s) swept: [64] bytes.
   * Message rate(s) swept: ['max'] (messages/sec, or 'max' for uncapped).
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.3.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Hardware'].
   * Benchmarking is fixed to cl-worker38.
@@ -5802,17 +6096,18 @@ Hardware Benchmark (sockperf)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 16Gi RAM.
 
 ### Connections
-* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
+* hardware-1-1-1-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007062
+  * disk:1249045
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -5820,14 +6115,14 @@ Hardware Benchmark (sockperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796638877
-* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798043108
+* hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007063
+  * disk:1248849
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -5835,14 +6130,14 @@ Hardware Benchmark (sockperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796638877
-* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798043108
+* hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007064
+  * disk:1248850
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -5850,14 +6145,14 @@ Hardware Benchmark (sockperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796638877
-* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798043108
+* hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007065
+  * disk:1248853
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -5865,14 +6160,14 @@ Hardware Benchmark (sockperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796638877
-* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.13.5
+    * code:1798043108
+* hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.14.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1007066
+  * disk:1248855
   * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
@@ -5880,10 +6175,10 @@ Hardware Benchmark (sockperf)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796638877
+    * code:1798043108
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796638877-6847c75689-5jk55: 0
+* bexhoma-sut-hardware-1-1798043108-769477665b-ddw6d: 0
 
 ### Workflow
 
@@ -5905,51 +6200,63 @@ Hardware Benchmark (sockperf)
 
 ### Benchmarking
 
+#### Phase Factors
+
+| phase          | configuration   |   client |   pods |   benchmarking_parameters_HARDWARE_FIO_NUMJOBS |   benchmarking_parameters_HARDWARE_THREADS |
+|:---------------|:----------------|---------:|-------:|-----------------------------------------------:|-------------------------------------------:|
+| hardware-1-1-1 | Hardware-1      |        1 |      1 |                                              1 |                                          1 |
+| hardware-1-1-2 | Hardware-1      |        2 |      2 |                                              0 |                                          0 |
+| hardware-1-1-3 | Hardware-1      |        3 |      4 |                                              0 |                                          0 |
+| hardware-1-1-4 | Hardware-1      |        4 |      8 |                                              0 |                                          0 |
+| hardware-1-1-5 | Hardware-1      |        5 |     16 |                                              0 |                                          0 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
 #### Per Connection
 
 | connection          | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads | hardware_sockperf_mode   | hardware_sockperf_protocol   |   hardware_sockperf_msgsize | hardware_sockperf_mps   |   hardware_sockperf_port |   hardware_sockperf_latency_avg_ms |   hardware_sockperf_latency_p50_ms |   hardware_sockperf_latency_p99_ms |   hardware_sockperf_latency_p999_ms |   hardware_sockperf_msg_rate_per_sec |   hardware_sockperf_dropped_per_sec |   errors |
 |:--------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|:-------------------------|:-----------------------------|----------------------------:|:------------------------|-------------------------:|-----------------------------------:|-----------------------------------:|-----------------------------------:|------------------------------------:|-------------------------------------:|------------------------------------:|---------:|
-| hardware-1-1-1-1-1  | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         65 |         1 | pp                       | tcp                          |                          64 | max                     |                    20000 |                               0.08 |                               0.04 |                               0.24 |                                0.29 |                              6477.53 |                                0.00 |        0 |
-| hardware-1-1-2-1-1  | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         65 |         0 | pp                       | tcp                          |                          64 | max                     |                    20000 |                               0.10 |                               0.04 |                               0.25 |                                0.29 |                              5232.17 |                                0.00 |        0 |
-| hardware-1-1-2-1-2  | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       2 |         66 |         0 | pp                       | tcp                          |                          64 | max                     |                    20001 |                               0.07 |                               0.03 |                               0.25 |                                0.28 |                              7211.32 |                                0.00 |        0 |
-| hardware-1-1-3-1-1  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         68 |         0 | pp                       | tcp                          |                          64 | max                     |                    20000 |                               0.05 |                               0.03 |                               0.24 |                                0.28 |                              9619.93 |                                0.00 |        0 |
-| hardware-1-1-3-1-2  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       2 |         68 |         0 | pp                       | tcp                          |                          64 | max                     |                    20001 |                               0.07 |                               0.04 |                               0.25 |                                0.30 |                              6677.36 |                                0.00 |        0 |
-| hardware-1-1-3-1-3  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       3 |         67 |         0 | pp                       | tcp                          |                          64 | max                     |                    20002 |                               0.06 |                               0.03 |                               0.25 |                                0.29 |                              7676.88 |                                0.00 |        0 |
-| hardware-1-1-3-1-4  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       4 |         65 |         0 | pp                       | tcp                          |                          64 | max                     |                    20003 |                               0.08 |                               0.04 |                               0.25 |                                0.29 |                              6449.30 |                                0.00 |        0 |
-| hardware-1-1-4-1-1  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         72 |         0 | pp                       | tcp                          |                          64 | max                     |                    20000 |                               0.06 |                               0.04 |                               0.24 |                                0.29 |                              9026.20 |                                0.00 |        0 |
-| hardware-1-1-4-1-2  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       2 |         72 |         0 | pp                       | tcp                          |                          64 | max                     |                    20001 |                               0.05 |                               0.03 |                               0.24 |                                0.31 |                             10311.86 |                                0.00 |        0 |
-| hardware-1-1-4-1-3  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       3 |         70 |         0 | pp                       | tcp                          |                          64 | max                     |                    20002 |                               0.06 |                               0.04 |                               0.27 |                                0.32 |                              7823.24 |                                0.00 |        0 |
-| hardware-1-1-4-1-4  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       4 |         70 |         0 | pp                       | tcp                          |                          64 | max                     |                    20003 |                               0.05 |                               0.04 |                               0.26 |                                0.31 |                              9329.08 |                                0.00 |        0 |
-| hardware-1-1-4-1-5  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       5 |         68 |         0 | pp                       | tcp                          |                          64 | max                     |                    20004 |                               0.06 |                               0.03 |                               0.26 |                                0.31 |                              8003.16 |                                0.00 |        0 |
-| hardware-1-1-4-1-6  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       6 |         69 |         0 | pp                       | tcp                          |                          64 | max                     |                    20005 |                               0.04 |                               0.03 |                               0.24 |                                0.29 |                             12045.41 |                                0.00 |        0 |
-| hardware-1-1-4-1-7  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       7 |         67 |         0 | pp                       | tcp                          |                          64 | max                     |                    20006 |                               0.08 |                               0.04 |                               0.27 |                                0.32 |                              6506.88 |                                0.00 |        0 |
-| hardware-1-1-4-1-8  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       8 |         66 |         0 | pp                       | tcp                          |                          64 | max                     |                    20007 |                               0.06 |                               0.04 |                               0.26 |                                0.31 |                              7768.48 |                                0.00 |        0 |
-| hardware-1-1-5-1-1  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |         78 |         0 | pp                       | tcp                          |                          64 | max                     |                    20000 |                               0.05 |                               0.03 |                               0.25 |                                0.31 |                             10101.58 |                                0.00 |        0 |
-| hardware-1-1-5-1-2  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       2 |         77 |         0 | pp                       | tcp                          |                          64 | max                     |                    20001 |                               0.05 |                               0.04 |                               0.23 |                                0.29 |                              9104.25 |                                0.00 |        0 |
-| hardware-1-1-5-1-3  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       3 |         75 |         0 | pp                       | tcp                          |                          64 | max                     |                    20002 |                               0.07 |                               0.04 |                               0.26 |                                0.31 |                              7162.27 |                                0.00 |        0 |
-| hardware-1-1-5-1-4  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       4 |         75 |         0 | pp                       | tcp                          |                          64 | max                     |                    20003 |                               0.07 |                               0.03 |                               0.28 |                                0.32 |                              7329.57 |                                0.00 |        0 |
-| hardware-1-1-5-1-5  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       5 |         73 |         0 | pp                       | tcp                          |                          64 | max                     |                    20004 |                               0.08 |                               0.04 |                               0.28 |                                0.33 |                              6168.55 |                                0.00 |        0 |
-| hardware-1-1-5-1-6  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       6 |         73 |         0 | pp                       | tcp                          |                          64 | max                     |                    20005 |                               0.09 |                               0.04 |                               0.29 |                                0.33 |                              5455.77 |                                0.00 |        0 |
-| hardware-1-1-5-1-7  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       7 |         73 |         0 | pp                       | tcp                          |                          64 | max                     |                    20006 |                               0.07 |                               0.04 |                               0.26 |                                0.31 |                              6965.51 |                                0.00 |        0 |
-| hardware-1-1-5-1-8  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       8 |         72 |         0 | pp                       | tcp                          |                          64 | max                     |                    20007 |                               0.07 |                               0.04 |                               0.25 |                                0.30 |                              7600.12 |                                0.00 |        0 |
-| hardware-1-1-5-1-9  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       9 |         71 |         0 | pp                       | tcp                          |                          64 | max                     |                    20008 |                               0.08 |                               0.04 |                               0.29 |                                0.34 |                              6017.23 |                                0.00 |        0 |
-| hardware-1-1-5-1-10 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      10 |         71 |         0 | pp                       | tcp                          |                          64 | max                     |                    20009 |                               0.09 |                               0.04 |                               0.27 |                                0.32 |                              5859.90 |                                0.00 |        0 |
-| hardware-1-1-5-1-11 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      11 |         69 |         0 | pp                       | tcp                          |                          64 | max                     |                    20010 |                               0.10 |                               0.04 |                               0.30 |                                0.35 |                              5213.43 |                                0.00 |        0 |
-| hardware-1-1-5-1-12 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      12 |         69 |         0 | pp                       | tcp                          |                          64 | max                     |                    20011 |                               0.09 |                               0.04 |                               0.30 |                                0.34 |                              5363.81 |                                0.00 |        0 |
-| hardware-1-1-5-1-13 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      13 |         68 |         0 | pp                       | tcp                          |                          64 | max                     |                    20012 |                               0.09 |                               0.04 |                               0.30 |                                0.34 |                              5477.30 |                                0.00 |        0 |
-| hardware-1-1-5-1-14 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      14 |         68 |         0 | pp                       | tcp                          |                          64 | max                     |                    20013 |                               0.09 |                               0.04 |                               0.28 |                                0.33 |                              5780.44 |                                0.00 |        0 |
-| hardware-1-1-5-1-15 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      15 |         68 |         0 | pp                       | tcp                          |                          64 | max                     |                    20014 |                               0.04 |                               0.03 |                               0.21 |                                0.28 |                             13239.35 |                                0.00 |        0 |
-| hardware-1-1-5-1-16 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      16 |         66 |         0 | pp                       | tcp                          |                          64 | max                     |                    20015 |                               0.09 |                               0.04 |                               0.29 |                                0.34 |                              5507.86 |                                0.00 |        0 |
+| hardware-1-1-1-1-1  | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         65 |         1 | pp                       | tcp                          |                          64 | max                     |                    20000 |                               0.06 |                               0.04 |                               0.19 |                                0.23 |                              8555.25 |                                0.00 |        0 |
+| hardware-1-1-2-1-1  | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         66 |         0 | pp                       | tcp                          |                          64 | max                     |                    20000 |                               0.06 |                               0.03 |                               0.23 |                                0.26 |                              8573.36 |                                0.00 |        0 |
+| hardware-1-1-2-1-2  | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       2 |         66 |         0 | pp                       | tcp                          |                          64 | max                     |                    20001 |                               0.07 |                               0.04 |                               0.23 |                                0.28 |                              7337.31 |                                0.00 |        0 |
+| hardware-1-1-3-1-1  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         69 |         0 | pp                       | tcp                          |                          64 | max                     |                    20000 |                               0.06 |                               0.03 |                               0.23 |                                0.27 |                              8894.59 |                                0.00 |        0 |
+| hardware-1-1-3-1-2  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       2 |         68 |         0 | pp                       | tcp                          |                          64 | max                     |                    20001 |                               0.06 |                               0.03 |                               0.23 |                                0.28 |                              8800.13 |                                0.00 |        0 |
+| hardware-1-1-3-1-3  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       3 |         67 |         0 | pp                       | tcp                          |                          64 | max                     |                    20002 |                               0.06 |                               0.04 |                               0.22 |                                0.27 |                              9035.35 |                                0.00 |        0 |
+| hardware-1-1-3-1-4  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       4 |         66 |         0 | pp                       | tcp                          |                          64 | max                     |                    20003 |                               0.06 |                               0.04 |                               0.23 |                                0.27 |                              8527.32 |                                0.00 |        0 |
+| hardware-1-1-4-1-1  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         78 |         0 | pp                       | tcp                          |                          64 | max                     |                    20000 |                               0.07 |                               0.04 |                               0.25 |                                0.30 |                              7183.51 |                                0.00 |        0 |
+| hardware-1-1-4-1-2  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       2 |         79 |         0 | pp                       | tcp                          |                          64 | max                     |                    20001 |                               0.06 |                               0.04 |                               0.22 |                                0.27 |                              8263.32 |                                0.00 |        0 |
+| hardware-1-1-4-1-3  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       3 |         78 |         0 | pp                       | tcp                          |                          64 | max                     |                    20002 |                               0.06 |                               0.04 |                               0.25 |                                0.29 |                              8210.86 |                                0.00 |        0 |
+| hardware-1-1-4-1-4  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       4 |         77 |         0 | pp                       | tcp                          |                          64 | max                     |                    20003 |                               0.06 |                               0.03 |                               0.25 |                                0.30 |                              8591.77 |                                0.00 |        0 |
+| hardware-1-1-4-1-5  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       5 |         75 |         0 | pp                       | tcp                          |                          64 | max                     |                    20004 |                               0.05 |                               0.03 |                               0.22 |                                0.27 |                              9297.35 |                                0.00 |        0 |
+| hardware-1-1-4-1-6  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       6 |         71 |         0 | pp                       | tcp                          |                          64 | max                     |                    20005 |                               0.06 |                               0.04 |                               0.24 |                                0.29 |                              8401.36 |                                0.00 |        0 |
+| hardware-1-1-4-1-7  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       7 |         70 |         0 | pp                       | tcp                          |                          64 | max                     |                    20006 |                               0.08 |                               0.04 |                               0.26 |                                0.31 |                              6621.21 |                                0.00 |        0 |
+| hardware-1-1-4-1-8  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       8 |         66 |         0 | pp                       | tcp                          |                          64 | max                     |                    20007 |                               0.06 |                               0.04 |                               0.25 |                                0.29 |                              7698.81 |                                0.00 |        0 |
+| hardware-1-1-5-1-1  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |         95 |         0 | pp                       | tcp                          |                          64 | max                     |                    20000 |                               0.04 |                               0.03 |                               0.22 |                                0.28 |                             11812.71 |                                0.00 |        0 |
+| hardware-1-1-5-1-2  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       2 |         94 |         0 | pp                       | tcp                          |                          64 | max                     |                    20001 |                               0.04 |                               0.03 |                               0.22 |                                0.29 |                             11604.08 |                                0.00 |        0 |
+| hardware-1-1-5-1-3  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       3 |         93 |         0 | pp                       | tcp                          |                          64 | max                     |                    20002 |                               0.05 |                               0.03 |                               0.25 |                                0.30 |                             10251.75 |                                0.00 |        0 |
+| hardware-1-1-5-1-4  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       4 |         89 |         0 | pp                       | tcp                          |                          64 | max                     |                    20003 |                               0.07 |                               0.04 |                               0.28 |                                0.32 |                              6964.00 |                                0.00 |        0 |
+| hardware-1-1-5-1-5  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       5 |         89 |         0 | pp                       | tcp                          |                          64 | max                     |                    20004 |                               0.03 |                               0.03 |                               0.16 |                                0.26 |                             14832.31 |                                0.00 |        0 |
+| hardware-1-1-5-1-6  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       6 |         86 |         0 | pp                       | tcp                          |                          64 | max                     |                    20005 |                               0.04 |                               0.03 |                               0.22 |                                0.29 |                             12383.53 |                                0.00 |        0 |
+| hardware-1-1-5-1-7  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       7 |         83 |         0 | pp                       | tcp                          |                          64 | max                     |                    20006 |                               0.07 |                               0.04 |                               0.28 |                                0.33 |                              6929.54 |                                0.00 |        0 |
+| hardware-1-1-5-1-8  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       8 |         83 |         0 | pp                       | tcp                          |                          64 | max                     |                    20007 |                               0.04 |                               0.03 |                               0.18 |                                0.26 |                             13808.75 |                                0.00 |        0 |
+| hardware-1-1-5-1-9  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       9 |         81 |         0 | pp                       | tcp                          |                          64 | max                     |                    20008 |                               0.06 |                               0.04 |                               0.25 |                                0.30 |                              8324.13 |                                0.00 |        0 |
+| hardware-1-1-5-1-10 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      10 |         78 |         0 | pp                       | tcp                          |                          64 | max                     |                    20009 |                               0.06 |                               0.03 |                               0.26 |                                0.32 |                              8489.49 |                                0.00 |        0 |
+| hardware-1-1-5-1-11 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      11 |         77 |         0 | pp                       | tcp                          |                          64 | max                     |                    20010 |                               0.05 |                               0.03 |                               0.26 |                                0.31 |                              9884.20 |                                0.00 |        0 |
+| hardware-1-1-5-1-12 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      12 |         75 |         0 | pp                       | tcp                          |                          64 | max                     |                    20011 |                               0.07 |                               0.03 |                               0.28 |                                0.33 |                              7504.57 |                                0.00 |        0 |
+| hardware-1-1-5-1-13 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      13 |         74 |         0 | pp                       | tcp                          |                          64 | max                     |                    20012 |                               0.07 |                               0.04 |                               0.27 |                                0.32 |                              7568.93 |                                0.00 |        0 |
+| hardware-1-1-5-1-14 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      14 |         70 |         0 | pp                       | tcp                          |                          64 | max                     |                    20013 |                               0.06 |                               0.04 |                               0.26 |                                0.31 |                              8346.68 |                                0.00 |        0 |
+| hardware-1-1-5-1-15 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      15 |         69 |         0 | pp                       | tcp                          |                          64 | max                     |                    20014 |                               0.06 |                               0.04 |                               0.25 |                                0.30 |                              8200.54 |                                0.00 |        0 |
+| hardware-1-1-5-1-16 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      16 |         66 |         0 | pp                       | tcp                          |                          64 | max                     |                    20015 |                               0.05 |                               0.03 |                               0.25 |                                0.30 |                              9248.78 |                                0.00 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads | hardware_sockperf_mode   | hardware_sockperf_protocol   |   hardware_sockperf_msgsize | hardware_sockperf_mps   |   hardware_sockperf_latency_avg_ms |   hardware_sockperf_latency_p50_ms |   hardware_sockperf_latency_p99_ms |   hardware_sockperf_latency_p999_ms |   hardware_sockperf_msg_rate_per_sec |   hardware_sockperf_dropped_per_sec |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|:-------------------------|:-----------------------------|----------------------------:|:------------------------|-----------------------------------:|-----------------------------------:|-----------------------------------:|------------------------------------:|-------------------------------------:|------------------------------------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         65 |         1 | pp                       | tcp                          |                          64 | max                     |                               0.08 |                               0.04 |                               0.24 |                                0.29 |                              6477.53 |                                0.00 |        0 | sockperf        |
-| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           2 |         66 |         0 | pp                       | tcp                          |                          64 | max                     |                               0.10 |                               0.04 |                               0.25 |                                0.29 |                             12443.49 |                                0.00 |        0 | sockperf        |
-| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           4 |         68 |         0 | pp                       | tcp                          |                          64 | max                     |                               0.08 |                               0.04 |                               0.25 |                                0.30 |                             30423.48 |                                0.00 |        0 | sockperf        |
-| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           8 |         72 |         0 | pp                       | tcp                          |                          64 | max                     |                               0.08 |                               0.04 |                               0.27 |                                0.32 |                             70814.30 |                                0.00 |        0 | sockperf        |
-| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |          16 |         78 |         0 | pp                       | tcp                          |                          64 | max                     |                               0.10 |                               0.04 |                               0.30 |                                0.35 |                            112346.92 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         65 |         1 | pp                       | tcp                          |                          64 | max                     |                               0.06 |                               0.04 |                               0.19 |                                0.23 |                              8555.25 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           2 |         66 |         0 | pp                       | tcp                          |                          64 | max                     |                               0.07 |                               0.04 |                               0.23 |                                0.28 |                             15910.67 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           4 |         69 |         0 | pp                       | tcp                          |                          64 | max                     |                               0.06 |                               0.04 |                               0.23 |                                0.28 |                             35257.40 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           8 |         79 |         0 | pp                       | tcp                          |                          64 | max                     |                               0.08 |                               0.04 |                               0.26 |                                0.31 |                             64268.19 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |          16 |         95 |         0 | pp                       | tcp                          |                          64 | max                     |                               0.07 |                               0.04 |                               0.28 |                                0.33 |                            156153.99 |                                0.00 |        0 | sockperf        |
 
 ### Monitoring
 
@@ -5957,11 +6264,11 @@ Hardware Benchmark (sockperf)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |         5.21 |      0.12 |           0.20 |                  0.20 |
-| hardware-1-1-2-1 |         8.01 |      0.24 |           0.20 |                  0.20 |
-| hardware-1-1-3-1 |        21.41 |      0.45 |           0.20 |                  0.20 |
-| hardware-1-1-4-1 |        54.89 |      1.00 |           0.20 |                  0.20 |
-| hardware-1-1-5-1 |       112.37 |      1.94 |           0.20 |                  0.20 |
+| hardware-1-1-1-1 |         4.19 |      0.14 |           0.20 |                  0.20 |
+| hardware-1-1-2-1 |         9.71 |      0.31 |           0.20 |                  0.20 |
+| hardware-1-1-3-1 |        32.70 |      0.61 |           0.20 |                  0.20 |
+| hardware-1-1-4-1 |        67.20 |      1.17 |           0.20 |                  0.20 |
+| hardware-1-1-5-1 |       146.24 |      2.46 |           0.21 |                  0.21 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)

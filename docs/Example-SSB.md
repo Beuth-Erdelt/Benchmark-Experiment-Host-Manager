@@ -60,8 +60,23 @@ This
 * limits and requests 64 GiB RAM for the SUT (`-lr`, `-rr`), with a 50 GiB volume if storage is used (`-rss`)
 * removes the SUT at the end (`-ks no`)
 
-The test script also sets PostgreSQL parameters for this run (`--set ... random_page_cost=1.1`,
-`shared_buffers=20GB`, `work_mem=1GB`, ...), see `scripts/test-docs-ssb.sh`.
+### PostgreSQL Parameters
+
+The commands on this page that include PostgreSQL are shortened: `scripts/test-docs-ssb.sh` also sets these
+PostgreSQL parameters. Add them to the command to run PostgreSQL as in the results shown here:
+
+```bash
+--set deployment[bexhoma-deployment-postgres].container[dbms].random_page_cost=1.1 \
+--set deployment[bexhoma-deployment-postgres].container[dbms].effective_io_concurrency=200 \
+--set deployment[bexhoma-deployment-postgres].container[dbms].io_method=io_uring \
+--set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers_per_gather=2 \
+--set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers=4 \
+--set deployment[bexhoma-deployment-postgres].container[dbms].max_worker_processes=6 \
+--set deployment[bexhoma-deployment-postgres].container[dbms].shared_buffers=20GB \
+--set deployment[bexhoma-deployment-postgres].container[dbms].effective_cache_size=48GB \
+--set deployment[bexhoma-deployment-postgres].container[dbms].work_mem=1GB \
+--set deployment[bexhoma-deployment-postgres].container[dbms].maintenance_work_mem=2GB
+```
 
 ## Evaluate Results
 
@@ -1701,6 +1716,8 @@ Loading tools: `psql \COPY` (PostgreSQL, PgDuckDB, Citus), `mclient COPY` (Monet
 bexhoma ssb -dbms PostgreSQL MonetDB ClickHouse -sf 1 -xsv flat -xii -xis -nlp 8 -xdt -ms 10 -t 1200 -lr 64Gi -rr 64Gi -rss 50Gi -ks no run
 ```
 
+The test script also sets the [PostgreSQL parameters](#postgresql-parameters).
+
 With `-xsv flat` the generator pods build `lineorder_flat.tbl` from their lineorder chunk and
 the full customer, supplier and part tables, before loading. The DBMS then ingests only
 `lineorder_flat`, in parallel per pod; the join is not part of the measured loading time.
@@ -1929,6 +1946,8 @@ Test successful!
 bexhoma ssb -dbms PostgreSQL -sf 1 -xqv random -xrcp -ne 1,2 -xii -xic -xis -nlp 8 -xdt -ms 10 -t 1200 -lr 64Gi -rr 64Gi -rss 50Gi -ks no run
 ```
 
+The test script also sets the [PostgreSQL parameters](#postgresql-parameters).
+
 With `-xqv random` each query draws its constants: a year, month, week, region, nation, city,
 category or brand from the whole hierarchy level, ranges over discount and quantity with the
 width of the specification. Correlated values are drawn together (two cities of one nation, a
@@ -2146,6 +2165,8 @@ Test successful!
 bexhoma ssb -dbms PostgreSQL -sf 1 -nc 2 -xii -xic -xis -nlp 8 -xdt -ms 10 -t 1200 -lr 64Gi -rr 64Gi -rsr -rss 50Gi -rst <storage class> -ks no run
 ```
 
+The test script also sets the [PostgreSQL parameters](#postgresql-parameters).
+
 As for TPC-H: the first run loads the data into a persistent volume, the second run (`-nc 2`)
 starts the SUT again on that volume and skips loading (see Inherited Loading in the summary).
 
@@ -2342,8 +2363,10 @@ Test successful!
 ## Load Only
 
 ```bash
-bexhoma ssb -dbms PostgreSQL -sf 1 -xii -xic -xis -nlp 8 -ms 10 -lr 64Gi -rr 64Gi -rss 50Gi -ks no load
+bexhoma ssb -dbms PostgreSQL -sf 1 -xii -xic -xis -nlp 8 -xdt -ms 10 -t 1200 -lr 64Gi -rr 64Gi -rss 50Gi -ks no load
 ```
+
+The test script also sets the [PostgreSQL parameters](#postgresql-parameters).
 
 Mode `load` generates and loads the data and runs the post-load scripts, but no queries.
 
@@ -2818,6 +2841,8 @@ the replicated dimensions, then runs `sync` on every shard.
 ```bash
 bexhoma ssb -dbms PostgreSQL MonetDB ClickHouse -sf 1 -nlp 8 -xdt -ms 10 -t 1200 -lr 64Gi -rr 64Gi -rss 50Gi -ks no profiling
 ```
+
+The test script also sets the [PostgreSQL parameters](#postgresql-parameters).
 
 Runs count, count distinct, minimum and maximum of the key and date columns of each table
 instead of the benchmark queries. With `-xsv flat` it profiles `lineorder_flat`.

@@ -37,8 +37,10 @@ for filename in os.listdir(md_directory):
 
 # Regular expression to match:
 # <details>\n<summary>Show <a href="<url>">...</a></summary>\n\n```markdown\n...```\n\n</details>
+# The content is optional: an empty block (experiment not run yet) must match on its own,
+# otherwise the match extends to the end of the next block and replaces everything in between.
 pattern = re.compile(
-    r'<details>\n<summary>Show <a href="(?P<url>[^"\s]+)"(?P<link_attrs>[^>]*)>(?P<logfile>[\w\-.\/]+\.log)</a></summary>\n\n```markdown\n(.*?)\n```\n\n</details>',
+    r'<details>\n<summary>Show <a href="(?P<url>[^"\s]+)"(?P<link_attrs>[^>]*)>(?P<logfile>[\w\-.\/]+\.log)</a></summary>\n\n```markdown\n(?:.*?\n)??```\n\n</details>',
     re.DOTALL,
 )
 
@@ -100,8 +102,13 @@ from pathlib import Path
 # Define the target directory
 docs_folder = Path("docs")
 
+# Pages that show a failed test as an example, not as the result of a run
+example_pages = {docs_folder / "Malfunctions.md"}
+
 # Search through all .md files recursively
 for md_file in docs_folder.rglob("*.md"):
+    if md_file in example_pages:
+        continue
     with md_file.open("r", encoding="utf-8") as file:
         for line_number, line in enumerate(file, start=1):
             if "TEST failed: " in line:

@@ -12,7 +12,7 @@
 
 source ./scripts/testfunctions.sh
 
-BEXHOMA_NODE_SUT="cl-worker38"
+BEXHOMA_NODE_SUT="cl-worker36"
 
 
 

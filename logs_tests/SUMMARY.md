@@ -4,7 +4,7 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**431 passed, 0 failed, 8 warn, 2 unchecked** (441 runs)
+**433 passed, 0 failed, 8 warn, 0 unchecked** (441 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
@@ -16,8 +16,6 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | warn | docs_hardware_sysbench_collector.log | Example-Collectors.md | 2026-12-05 | 0.13.5 | 297s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
 | warn | docs_reset_ycsb_orioledb.log | Test-Reset.md | 2026-12-06 | 0.13.5 | 549s | Host information incomplete (OrioleDB-1: datadisk (probe failed)) |
 | warn | docs_ycsb_dragonfly_cluster.log | Example-Dragonfly.md | 2026-11-07 | 0.11.13 | 416s | Monitoring metrics missing (Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] of workerloading: no activity seen, the pods were scraped; Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] of workerloading: no activity seen, the pods were scraped) |
-| unchecked | docs_clickbench_clickhouse_clients.log (missing) | Example-Clients.md | — | — | — |  |
-| unchecked | docs_ssb_monetdb_clients.log (missing) | Example-Clients.md | — | — | — |  |
 | passed | docs_benchbase_citus.log | Example-Citus.md | 2026-12-05 | 0.13.5 | 1421s |  |
 | passed | docs_benchbase_citus_keytime.log | Example-Citus.md | 2026-12-05 | 0.13.5 | 12825s |  |
 | passed | docs_benchbase_citus_scale.log | Example-Citus.md | 2026-12-05 | 0.13.5 | 7517s |  |
@@ -92,6 +90,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_benchbase_yugabytedb_appmetrics.log | Example-Metrics.md | 2026-11-26 | 0.12.4 | 1337s |  |
 | passed | docs_benchbase_yugabytedb_keytime.log | Example-YugaByteDB.md | 2026-11-26 | 0.12.4 | 7849s |  |
 | passed | docs_clickbench_clickhouse.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 765s |  |
+| passed | docs_clickbench_clickhouse_clients.log | Example-Clients.md | 2026-12-23 | 0.14.3 | 2136s |  |
 | passed | docs_clickbench_mariadbcs.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 3246s |  |
 | passed | docs_clickbench_monetdb.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 3514s |  |
 | passed | docs_clickbench_pgduckdb.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 3909s |  |
@@ -152,29 +151,29 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_hammerdb_postgresql_start.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 141s |  |
 | passed | docs_hammerdb_postgresql_storage.log | Example-HammerDB.md | 2026-12-06 | 0.13.5 | 1418s |  |
 | passed | docs_hammerdb_postgresql_timeseries.log | Example-HammerDB.md | 2026-12-06 | 0.13.5 | 1167s |  |
-| passed | docs_hardware_fio_blocksize_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 1532s |  |
-| passed | docs_hardware_fio_checkpoint_writeback.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 690s |  |
-| passed | docs_hardware_fio_depth_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 1747s |  |
-| passed | docs_hardware_fio_depth_sweep_8k.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 1742s |  |
-| passed | docs_hardware_fio_depth_sweep_refine.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 1110s |  |
-| passed | docs_hardware_fio_numjobs_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 1175s |  |
-| passed | docs_hardware_fio_oltp_wal_contention_proxy.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 154s |  |
-| passed | docs_hardware_fio_random_page_cost.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 264s |  |
-| passed | docs_hardware_fio_wal_group_commit.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 846s |  |
-| passed | docs_hardware_fio_wal_record_size.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 580s |  |
-| passed | docs_hardware_fio_wal_sync_fdatasync.log | Example-Hardware.md | 2026-12-12 | 0.14.0 | 154s |  |
-| passed | docs_hardware_fio_wal_sync_fsync.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 158s |  |
-| passed | docs_hardware_netperf_postgresql_connection_scaling_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 541s |  |
-| passed | docs_hardware_netperf_postgresql_pod_scaling_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 253s |  |
-| passed | docs_hardware_netperf_postgresql_query_latency.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 142s |  |
-| passed | docs_hardware_sockperf_pod_scaling_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 585s |  |
-| passed | docs_hardware_sockperf_postgresql_latency_scaling_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 592s |  |
-| passed | docs_hardware_sockperf_postgresql_query_latency.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 142s |  |
-| passed | docs_hardware_sockperf_postgresql_streaming_throughput.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 144s |  |
-| passed | docs_hardware_sysbench_cpu_quota_calibration.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 456s |  |
-| passed | docs_hardware_sysbench_nbp_overhead_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 358s |  |
-| passed | docs_hardware_sysbench_ne_saturation_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 473s |  |
-| passed | docs_hardware_sysbench_noisy_neighbor.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 162s |  |
+| passed | docs_hardware_fio_blocksize_sweep.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 1869s |  |
+| passed | docs_hardware_fio_checkpoint_writeback.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 823s |  |
+| passed | docs_hardware_fio_depth_sweep.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 2099s |  |
+| passed | docs_hardware_fio_depth_sweep_8k.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 2120s |  |
+| passed | docs_hardware_fio_depth_sweep_refine.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 1321s |  |
+| passed | docs_hardware_fio_numjobs_sweep.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 1378s |  |
+| passed | docs_hardware_fio_oltp_wal_contention_proxy.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 210s |  |
+| passed | docs_hardware_fio_random_page_cost.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 378s |  |
+| passed | docs_hardware_fio_wal_group_commit.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 1047s |  |
+| passed | docs_hardware_fio_wal_record_size.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 655s |  |
+| passed | docs_hardware_fio_wal_sync_fdatasync.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 207s |  |
+| passed | docs_hardware_fio_wal_sync_fsync.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 207s |  |
+| passed | docs_hardware_netperf_postgresql_connection_scaling_sweep.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 631s |  |
+| passed | docs_hardware_netperf_postgresql_pod_scaling_sweep.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 268s |  |
+| passed | docs_hardware_netperf_postgresql_query_latency.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 189s |  |
+| passed | docs_hardware_sockperf_pod_scaling_sweep.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 748s |  |
+| passed | docs_hardware_sockperf_postgresql_latency_scaling_sweep.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 734s |  |
+| passed | docs_hardware_sockperf_postgresql_query_latency.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 190s |  |
+| passed | docs_hardware_sockperf_postgresql_streaming_throughput.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 179s |  |
+| passed | docs_hardware_sysbench_cpu_quota_calibration.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 555s |  |
+| passed | docs_hardware_sysbench_nbp_overhead_sweep.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 417s |  |
+| passed | docs_hardware_sysbench_ne_saturation_sweep.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 596s |  |
+| passed | docs_hardware_sysbench_noisy_neighbor.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 223s |  |
 | passed | docs_reset_benchbase_citus.log | Test-Reset.md | 2026-12-06 | 0.13.5 | 987s |  |
 | passed | docs_reset_benchbase_cockroachdb.log | Test-Reset.md | 2026-12-06 | 0.13.5 | 688s |  |
 | passed | docs_reset_benchbase_mariadb.log | Test-Reset.md | 2026-12-06 | 0.13.5 | 720s |  |
@@ -221,6 +220,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_ssb_mariadbcs.log | Example-MariaDBCS.md | 2026-11-16 | 0.11.18 | 539s |  |
 | passed | docs_ssb_mariadbcs_flat.log | Example-MariaDBCS.md | 2026-11-16 | 0.11.18 | 623s |  |
 | passed | docs_ssb_monetdb.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 330s |  |
+| passed | docs_ssb_monetdb_clients.log | Example-Clients.md | 2026-12-23 | 0.14.3 | 2632s |  |
 | passed | docs_ssb_monitoring.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 1357s |  |
 | passed | docs_ssb_mysql.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 563s |  |
 | passed | docs_ssb_pgduckdb.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 361s |  |
