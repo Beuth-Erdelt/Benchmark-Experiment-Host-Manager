@@ -373,9 +373,9 @@ values of both keys. There must be no hit.
 
 Runs 1-7 gave the expected results with the Hardware SUT (fio, 1G), and no key was
 found in the result folders and logs. Remarks:
-- The S3 operations ran in a separate pod with boto3, because the image of the
-  running dashboard has none yet. Open: rebuild `bexhoma/evaluator_dbmsbenchmarker`,
-  restart the dashboard and repeat run 1 there.
+- In runs 1-7 the S3 operations ran in a separate pod with boto3. After the image
+  `bexhoma/evaluator_dbmsbenchmarker` was rebuilt with boto3, run 1 was repeated with
+  the dashboard pod: same result.
 - Run 3: the volume of the Hardware SUT is never marked `loaded=True`, so its reuse
   is refused, with or without a bucket. The label was set by hand for this run.
 - Run 5: the process was killed instead of Ctrl-C.

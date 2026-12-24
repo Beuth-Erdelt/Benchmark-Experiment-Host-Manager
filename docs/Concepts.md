@@ -204,7 +204,7 @@ A volume whose load did not finish or failed (`loaded=False`, `loading_failed=Tr
 | TPC-C | Transactional | HammerDB | [HammerDB](Example-HammerDB.md) |
 | TPC-C | Transactional | Benchbase | [Benchbase](Example-Benchbase.md) |
 | Twitter, CH-benCHmark, YCSB and further Benchbase workloads | Transactional / mixed | Benchbase | [Benchbase's Others](Example-Benchbase-Others.md) |
-| Hardware (fio, sysbench, sockperf, netperf) | Storage, CPU, memory, network | fio, sysbench, sockperf, netperf | [Hardware](Example-Hardware.md) |
+| Hardware (fio, sysbench, sockperf, netperf, elbencho) | Storage, CPU, memory, network, object storage | fio, sysbench, sockperf, netperf, elbencho | [Hardware](Example-Hardware.md) |
 | Custom SQL | Analytical / mixed | DBMSBenchmarker | [Custom SQL](Example-custom.md) |
 
 Further examples show how to run these benchmarks against specific DBMS:

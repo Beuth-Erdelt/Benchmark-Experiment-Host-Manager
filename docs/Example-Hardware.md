@@ -4,7 +4,8 @@
 [sysbench](https://github.com/akopytov/sysbench) (CPU/memory),
 [sockperf](https://github.com/Mellanox/sockperf) (single-connection network latency/throughput), or
 [netperf](https://github.com/HewlettPackard/netperf) (many-concurrent-connection request/response)
-directly against a dedicated SUT container, bypassing any database engine entirely. There is no
+directly against a dedicated SUT container, or [elbencho](https://github.com/breuner/elbencho) against an
+object store (S3), bypassing any database engine entirely. There is no
 data loading phase and no `-dbms` engine choice beyond the single `Hardware` target (see
 [DBMS.md](DBMS.md#hardware)).
 
@@ -21,7 +22,7 @@ node hardware, and cluster load at the time of the run.
 These examples are solely to illustrate how to use bexhoma and show the result evaluation.**
 
 Result tables below are real output from an actual cluster run of every command on this page. This
-page shows the four tools bexhoma can drive through `hardware.py`, what each one is about, and a
+page shows the five tools bexhoma can drive through `hardware.py`, what each one is about, and a
 handful of typical use cases per tool. The commands are the runs of
 [`scripts/test-docs-hardware.ps1`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/scripts/test-docs-hardware.ps1) /
 [`scripts/test-docs-hardware.sh`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/scripts/test-docs-hardware.sh).
@@ -42,7 +43,7 @@ mkdir -p $LOG_DIR
 
 Unlike every other entry script, `hardware.py` has no loader — there is nothing to import before
 benchmarking, so every command below goes straight to `run`. Which tool runs is selected with
-`-xht {fio,sysbench,sockperf,netperf}`; everything else about a command depends on that choice, as
+`-xht {fio,sysbench,sockperf,netperf,s3}`; everything else about a command depends on that choice, as
 covered tool by tool below.
 
 ---
@@ -6309,14 +6310,214 @@ shows whether an individual connection's round-trip latency holds steady as conc
 degrades — the pairing that answers the `max_connections`/PgBouncer pool-size question directly.
 
 ---
+## S3
+
+### What is measured
+
+An object store is reached over the network with the S3 protocol, so what a DBMS gets from it is a
+matter of the size of the objects, the number of parallel requests and the operation.
+[elbencho](https://github.com/breuner/elbencho) is an open-source storage benchmark for file systems, block
+devices and object stores. bexhoma uses it to measure the [object store](Config.md#object-stores)
+of a cluster with the five operations a DBMS uses: writing (`PUT`), reading (`GET`), asking for
+the properties of an object (`HEAD`), listing (`LIST`) and deleting (`DELETE`).
+
+References:
+1. elbencho: https://github.com/breuner/elbencho
+1. Amazon S3 API, multipart upload: https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html
+
+### Using S3 in bexhoma
+
+Select it with `-xht s3`. The cluster config must declare an [object store](Config.md#object-stores);
+if there are several, choose one with `-ros`. bexhoma creates a bucket for the SUT and removes it
+after the experiment. The benchmarker pods connect to the store directly and the SUT is idle, so the node of
+the benchmarker (`-rnb`) matters and that of the SUT does not.
+
+Every round does the five operations one after another, on the same objects:
+
+* `-xs3s` size of the objects (e.g. `4K`, `1M`, `64M`)
+* `-xs3p` size of the parts: larger objects are uploaded in parts and read in ranges of this size, and
+  every thread handles one part at a time. S3 demands at least `5M`
+* `-xs3n` number of objects per thread
+* `-nbt` number of threads, split into `-nbp` pods
+
+`-xs3s`, `-xs3p` and `-xs3n` accept comma-separated lists, and every combination is one more round. A
+round ends when all objects are done, so `-xtd` does not apply; the amount of data is
+`-nbt` x `-xs3n` x `-xs3s`. The summary shows per operation the objects per second and the latency
+(average, median and 99th percentile), and MiB/s for `PUT` and `GET`. Rates of several pods are added up, for
+latencies the largest value of a pod is shown.
+
+Stores with `tls_verify: False` and an `https` endpoint are refused, because elbencho always verifies certificates.
+
+### Examples
+
+#### 1. Object-size sweep
+
+```bash
+bexhoma hardware \
+  -dbms Hardware \
+  -xht s3 \
+  -xs3s 4K,1M,16M \
+  -xs3p 8M \
+  -xs3n 8 \
+  -ne 1 \
+  -nbp 1 \
+  -nbt 4 \
+  -ms $BEXHOMA_MS \
+  -rnn $BEXHOMA_NODE_SUT -rnb $BEXHOMA_NODE_BENCHMARK \
+  run &>$LOG_DIR/docs_hardware_s3_object_size.log
+```
+
+This writes, reads, stats, lists and deletes 32 objects (4 threads, 8 objects each) of 4 KiB, then of
+1 MiB, then of 16 MiB, the last ones in two parts.
+
+##### Show results
+
+<details>
+<summary>Show the results in docs_hardware_s3_object_size.log</summary>
+
+```markdown
+### Benchmarking
+
+#### Phase Factors
+
+| phase          | configuration   |   client | benchmarking_parameters_HARDWARE_S3_SIZE   |
+|:---------------|:----------------|---------:|:-------------------------------------------|
+| hardware-1-1-1 | Hardware-1      |        1 | 4K                                         |
+| hardware-1-1-2 | Hardware-1      |        2 | 1M                                         |
+| hardware-1-1-3 | Hardware-1      |        3 | 16M                                        |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads | hardware_s3_size   | hardware_s3_partsize   |   hardware_s3_objects |   hardware_s3_put_objects_per_sec |   hardware_s3_put_throughput_mibps |   hardware_s3_put_lat_avg_ms |   hardware_s3_put_lat_p50_ms |   hardware_s3_put_lat_p99_ms |   hardware_s3_get_objects_per_sec |   hardware_s3_get_throughput_mibps |   hardware_s3_get_lat_avg_ms |   hardware_s3_get_lat_p50_ms |   hardware_s3_get_lat_p99_ms |   hardware_s3_head_objects_per_sec |   hardware_s3_head_lat_avg_ms |   hardware_s3_head_lat_p50_ms |   hardware_s3_head_lat_p99_ms |   hardware_s3_list_objects_per_sec |   hardware_s3_list_lat_avg_ms |   hardware_s3_list_lat_p50_ms |   hardware_s3_list_lat_p99_ms |   hardware_s3_delete_objects_per_sec |   hardware_s3_delete_lat_avg_ms |   hardware_s3_delete_lat_p50_ms |   hardware_s3_delete_lat_p99_ms |   errors |
+|:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|:-------------------|:-----------------------|----------------------:|----------------------------------:|-----------------------------------:|-----------------------------:|-----------------------------:|-----------------------------:|----------------------------------:|-----------------------------------:|-----------------------------:|-----------------------------:|-----------------------------:|-----------------------------------:|------------------------------:|------------------------------:|------------------------------:|-----------------------------------:|------------------------------:|------------------------------:|------------------------------:|-------------------------------------:|--------------------------------:|--------------------------------:|--------------------------------:|---------:|
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |          4 |         4 | 4K                 | 8M                     |                     8 |                             49.08 |                               0.19 |                        59.35 |                        45.06 |                       219.14 |                            592.59 |                               2.31 |                         5.61 |                         2.69 |                        32.00 |                            1066.67 |                          2.54 |                          1.68 |                          9.34 |                            4000.00 |                          8.07 |                          8.13 |                          8.13 |                                17.94 |                           96.60 |                           57.34 |                          532.48 |        0 |
+| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |          3 |         4 | 1M                 | 8M                     |                     8 |                             25.72 |                              25.72 |                       136.66 |                        76.80 |                       425.98 |                             96.39 |                              96.39 |                        27.45 |                        14.08 |                       120.83 |                            1391.30 |                          2.39 |                          1.89 |                          7.23 |                            3555.56 |                          8.89 |                          8.96 |                          8.96 |                                57.97 |                           64.69 |                           33.79 |                          290.82 |        0 |
+| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         15 |         4 | 16M                | 8M                     |                     8 |                              2.78 |                              44.47 |                      1240.30 |                      1146.88 |                      2260.99 |                             14.49 |                             231.78 |                       252.45 |                       231.42 |                       512.00 |                             761.90 |                          2.97 |                          1.70 |                         24.06 |                            4571.43 |                          7.40 |                          7.42 |                          7.42 |                                32.89 |                           88.29 |                           65.54 |                          331.78 |        0 |
+
+#### Per Phase
+
+| DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads | hardware_s3_size   | hardware_s3_partsize   |   hardware_s3_objects |   hardware_s3_put_objects_per_sec |   hardware_s3_put_throughput_mibps |   hardware_s3_put_lat_avg_ms |   hardware_s3_put_lat_p50_ms |   hardware_s3_put_lat_p99_ms |   hardware_s3_get_objects_per_sec |   hardware_s3_get_throughput_mibps |   hardware_s3_get_lat_avg_ms |   hardware_s3_get_lat_p50_ms |   hardware_s3_get_lat_p99_ms |   hardware_s3_head_objects_per_sec |   hardware_s3_head_lat_avg_ms |   hardware_s3_head_lat_p50_ms |   hardware_s3_head_lat_p99_ms |   hardware_s3_list_objects_per_sec |   hardware_s3_list_lat_avg_ms |   hardware_s3_list_lat_p50_ms |   hardware_s3_list_lat_p99_ms |   hardware_s3_delete_objects_per_sec |   hardware_s3_delete_lat_avg_ms |   hardware_s3_delete_lat_p50_ms |   hardware_s3_delete_lat_p99_ms |   errors | hardware_type   |
+|:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|:-------------------|:-----------------------|----------------------:|----------------------------------:|-----------------------------------:|-----------------------------:|-----------------------------:|-----------------------------:|----------------------------------:|-----------------------------------:|-----------------------------:|-----------------------------:|-----------------------------:|-----------------------------------:|------------------------------:|------------------------------:|------------------------------:|-----------------------------------:|------------------------------:|------------------------------:|------------------------------:|-------------------------------------:|--------------------------------:|--------------------------------:|--------------------------------:|---------:|:----------------|
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |          4 |         4 | 4K                 | 8M                     |                     8 |                             49.08 |                               0.19 |                        59.35 |                        45.06 |                       219.14 |                            592.59 |                               2.31 |                         5.61 |                         2.69 |                        32.00 |                            1066.67 |                          2.54 |                          1.68 |                          9.34 |                            4000.00 |                          8.07 |                          8.13 |                          8.13 |                                17.94 |                           96.60 |                           57.34 |                          532.48 |        0 | s3              |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |          3 |         4 | 1M                 | 8M                     |                     8 |                             25.72 |                              25.72 |                       136.66 |                        76.80 |                       425.98 |                             96.39 |                              96.39 |                        27.45 |                        14.08 |                       120.83 |                            1391.30 |                          2.39 |                          1.89 |                          7.23 |                            3555.56 |                          8.89 |                          8.96 |                          8.96 |                                57.97 |                           64.69 |                           33.79 |                          290.82 |        0 | s3              |
+| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         15 |         4 | 16M                | 8M                     |                     8 |                              2.78 |                              44.47 |                      1240.30 |                      1146.88 |                      2260.99 |                             14.49 |                             231.78 |                       252.45 |                       231.42 |                       512.00 |                             761.90 |                          2.97 |                          1.70 |                         24.06 |                            4571.43 |                          7.40 |                          7.42 |                          7.42 |                                32.89 |                           88.29 |                           65.54 |                          331.78 |        0 | s3              |
+
+### Tests
+* TEST skipped: Loading measured in this experiment (no loading phase in this experiment)
+* TEST passed: Data parameters as requested
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Workflow as planned
+* TEST passed: Execution Phase: every round has non-zero rates of all S3 operations
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
+#### 2. Parallel requests
+
+```bash
+bexhoma hardware \
+  -dbms Hardware \
+  -xht s3 \
+  -xs3s 1M \
+  -xs3n 16 \
+  -ne 1 \
+  -nbp 1,2 \
+  -nbt 2,8 \
+  -ms $BEXHOMA_MS \
+  -rnn $BEXHOMA_NODE_SUT -rnb $BEXHOMA_NODE_BENCHMARK \
+  run &>$LOG_DIR/docs_hardware_s3_parallel.log
+```
+
+This runs 2 and 8 threads, each number in one pod and split into two pods.
+
+##### Show results
+
+<details>
+<summary>Show the results in docs_hardware_s3_parallel.log</summary>
+
+```markdown
+### Benchmarking
+
+#### Phase Factors
+
+| phase          | configuration   |   client |   pods |   benchmarking_parameters_HARDWARE_FIO_NUMJOBS |   benchmarking_parameters_HARDWARE_THREADS |
+|:---------------|:----------------|---------:|-------:|-----------------------------------------------:|-------------------------------------------:|
+| hardware-1-1-1 | Hardware-1      |        1 |      1 |                                              2 |                                          2 |
+| hardware-1-1-2 | Hardware-1      |        2 |      2 |                                              1 |                                          1 |
+| hardware-1-1-3 | Hardware-1      |        3 |      1 |                                              8 |                                          8 |
+| hardware-1-1-4 | Hardware-1      |        4 |      2 |                                              4 |                                          4 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads | hardware_s3_size   | hardware_s3_partsize   |   hardware_s3_objects |   hardware_s3_put_objects_per_sec |   hardware_s3_put_throughput_mibps |   hardware_s3_put_lat_avg_ms |   hardware_s3_put_lat_p50_ms |   hardware_s3_put_lat_p99_ms |   hardware_s3_get_objects_per_sec |   hardware_s3_get_throughput_mibps |   hardware_s3_get_lat_avg_ms |   hardware_s3_get_lat_p50_ms |   hardware_s3_get_lat_p99_ms |   hardware_s3_head_objects_per_sec |   hardware_s3_head_lat_avg_ms |   hardware_s3_head_lat_p50_ms |   hardware_s3_head_lat_p99_ms |   hardware_s3_list_objects_per_sec |   hardware_s3_list_lat_avg_ms |   hardware_s3_list_lat_p50_ms |   hardware_s3_list_lat_p99_ms |   hardware_s3_delete_objects_per_sec |   hardware_s3_delete_lat_avg_ms |   hardware_s3_delete_lat_p50_ms |   hardware_s3_delete_lat_p99_ms |   errors |
+|:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|:-------------------|:-----------------------|----------------------:|----------------------------------:|-----------------------------------:|-----------------------------:|-----------------------------:|-----------------------------:|----------------------------------:|-----------------------------------:|-----------------------------:|-----------------------------:|-----------------------------:|-----------------------------------:|------------------------------:|------------------------------:|------------------------------:|-----------------------------------:|------------------------------:|------------------------------:|------------------------------:|-------------------------------------:|--------------------------------:|--------------------------------:|--------------------------------:|---------:|
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |          7 |         2 | 1M                 | 16M                    |                    16 |                              9.38 |                               9.38 |                       200.58 |                       161.79 |                       540.67 |                             28.05 |                              28.05 |                        48.33 |                        22.53 |                       274.43 |                             463.77 |                          3.94 |                          2.14 |                         21.50 |                            4000.00 |                          8.11 |                          8.13 |                          8.13 |                                13.53 |                          134.77 |                           71.68 |                          696.32 |        0 |
+| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |          7 |         1 | 1M                 | 16M                    |                    16 |                              7.27 |                               7.27 |                       137.65 |                       106.50 |                       323.58 |                             35.56 |                              35.56 |                        28.16 |                        16.38 |                        98.30 |                             280.70 |                          3.60 |                          1.95 |                         28.16 |                            2285.71 |                          7.76 |                          7.81 |                          7.81 |                                10.26 |                           97.48 |                           41.47 |                          294.91 |        0 |
+| hardware-1-1-2-1-2 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       2 |          7 |         1 | 1M                 | 16M                    |                    16 |                              5.16 |                               5.16 |                       193.63 |                       139.26 |                       487.42 |                             18.89 |                              18.89 |                        52.95 |                        14.21 |                       198.66 |                             400.00 |                          2.53 |                          1.87 |                          7.36 |                            1600.00 |                         10.45 |                         10.50 |                         10.50 |                                 9.48 |                          105.53 |                           52.22 |                          581.63 |        0 |
+| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |          8 |         8 | 1M                 | 16M                    |                    16 |                             34.82 |                              34.82 |                       202.19 |                       153.60 |                       655.36 |                            124.15 |                             124.15 |                        47.14 |                        14.98 |                       212.99 |                            3555.56 |                          2.00 |                          1.63 |                          9.09 |                           14222.22 |                          9.48 |                          9.60 |                          9.60 |                                43.45 |                          150.46 |                           91.14 |                          598.02 |        0 |
+| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         11 |         4 | 1M                 | 16M                    |                    16 |                             15.45 |                              15.45 |                       230.73 |                       200.70 |                       761.86 |                             46.89 |                              46.89 |                        46.18 |                        10.75 |                       348.16 |                            1684.21 |                          1.92 |                          1.44 |                          8.70 |                             214.05 |                        299.23 |                        303.10 |                        303.10 |                                27.16 |                          138.34 |                           93.18 |                          589.82 |        0 |
+| hardware-1-1-4-1-2 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       2 |         10 |         4 | 1M                 | 16M                    |                    16 |                             16.31 |                              16.31 |                       231.79 |                       184.32 |                       753.66 |                             71.67 |                              71.67 |                        43.40 |                        13.44 |                       217.09 |                             290.91 |                         10.00 |                          1.95 |                        149.50 |                            8000.00 |                          7.98 |                          8.00 |                          8.00 |                                20.36 |                          170.74 |                          107.52 |                          638.98 |        0 |
+
+#### Per Phase
+
+| DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads | hardware_s3_size   | hardware_s3_partsize   |   hardware_s3_objects |   hardware_s3_put_objects_per_sec |   hardware_s3_put_throughput_mibps |   hardware_s3_put_lat_avg_ms |   hardware_s3_put_lat_p50_ms |   hardware_s3_put_lat_p99_ms |   hardware_s3_get_objects_per_sec |   hardware_s3_get_throughput_mibps |   hardware_s3_get_lat_avg_ms |   hardware_s3_get_lat_p50_ms |   hardware_s3_get_lat_p99_ms |   hardware_s3_head_objects_per_sec |   hardware_s3_head_lat_avg_ms |   hardware_s3_head_lat_p50_ms |   hardware_s3_head_lat_p99_ms |   hardware_s3_list_objects_per_sec |   hardware_s3_list_lat_avg_ms |   hardware_s3_list_lat_p50_ms |   hardware_s3_list_lat_p99_ms |   hardware_s3_delete_objects_per_sec |   hardware_s3_delete_lat_avg_ms |   hardware_s3_delete_lat_p50_ms |   hardware_s3_delete_lat_p99_ms |   errors | hardware_type   |
+|:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|:-------------------|:-----------------------|----------------------:|----------------------------------:|-----------------------------------:|-----------------------------:|-----------------------------:|-----------------------------:|----------------------------------:|-----------------------------------:|-----------------------------:|-----------------------------:|-----------------------------:|-----------------------------------:|------------------------------:|------------------------------:|------------------------------:|-----------------------------------:|------------------------------:|------------------------------:|------------------------------:|-------------------------------------:|--------------------------------:|--------------------------------:|--------------------------------:|---------:|:----------------|
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |          7 |         2 | 1M                 | 16M                    |                    16 |                              9.38 |                               9.38 |                       200.58 |                       161.79 |                       540.67 |                             28.05 |                              28.05 |                        48.33 |                        22.53 |                       274.43 |                             463.77 |                          3.94 |                          2.14 |                         21.50 |                            4000.00 |                          8.11 |                          8.13 |                          8.13 |                                13.53 |                          134.77 |                           71.68 |                          696.32 |        0 | s3              |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           2 |          7 |         2 | 1M                 | 16M                    |                    16 |                             12.43 |                              12.43 |                       193.63 |                       139.26 |                       487.42 |                             54.45 |                              54.45 |                        52.95 |                        16.38 |                       198.66 |                             680.70 |                          3.60 |                          1.95 |                         28.16 |                            3885.71 |                         10.45 |                         10.50 |                         10.50 |                                19.74 |                          105.53 |                           52.22 |                          581.63 |        0 | s3              |
+| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |          8 |         8 | 1M                 | 16M                    |                    16 |                             34.82 |                              34.82 |                       202.19 |                       153.60 |                       655.36 |                            124.15 |                             124.15 |                        47.14 |                        14.98 |                       212.99 |                            3555.56 |                          2.00 |                          1.63 |                          9.09 |                           14222.22 |                          9.48 |                          9.60 |                          9.60 |                                43.45 |                          150.46 |                           91.14 |                          598.02 |        0 | s3              |
+| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           2 |         11 |         8 | 1M                 | 16M                    |                    16 |                             31.76 |                              31.76 |                       231.79 |                       200.70 |                       761.86 |                            118.55 |                             118.55 |                        46.18 |                        13.44 |                       348.16 |                            1975.12 |                         10.00 |                          1.95 |                        149.50 |                            8214.05 |                        299.23 |                        303.10 |                        303.10 |                                47.52 |                          170.74 |                          107.52 |                          638.98 |        0 | s3              |
+
+### Tests
+* TEST skipped: Loading measured in this experiment (no loading phase in this experiment)
+* TEST passed: Data parameters as requested
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Workflow as planned
+* TEST passed: Execution Phase: every round has non-zero rates of all S3 operations
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
+### Comparison of elbencho and fio
+
+elbencho can also measure a file. This table shows both tools on the same file of 4 GiB on one volume of
+storage class `nvme`, with direct I/O, queue depth 16 and one thread, 10 seconds per value and two
+runs in turn (elbencho 3.4-3, fio 3.36, in MiB/s).
+
+| Workload | elbencho, run 1 | fio, run 1 | elbencho, run 2 | fio, run 2 |
+|---|---:|---:|---:|---:|
+| random read, 4k | 139 | 137 | 136 | 138 |
+| random write, 4k | 105 | 102 | 104 | 102 |
+| read, 1M | 1309 | 1357 | 1306 | 1386 |
+| write, 1M | 1113 | 964 | 1108 | 1025 |
+---
 ## Technical Details
 
 `Hardware` is not a DBMS — it benchmarks raw disk I/O (fio), CPU/memory
 (sysbench), or network latency/throughput (sockperf) on a dedicated SUT
-container, bypassing any database engine entirely. The fio/sysbench
+container, or an object store (S3), bypassing any database engine entirely. The fio/sysbench
 benchmarker connects to the SUT over SSH; sockperf connects directly to one
 of a fixed pool of persistent `sockperf server` instances running on the SUT
-(see below). There is no `loadData` command and no DDL scripts. Run it with
+(see below). For S3, elbencho runs in the benchmarker pod against the bucket of
+the SUT; only this tool gets a bucket, as if the docker entry had
+[`'object_storage': {'jobs': True}`](DBMS.md#object-storage-of-a-dbms). There is no `loadData` command and no DDL scripts. Run it with
 `python hardware.py run -dbms Hardware -xht fio ...` (see `hardware.py -h`
 for the full set of fio/sysbench/sockperf-specific flags).
 
@@ -6385,11 +6586,12 @@ https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/k8
 
 ### Benchmarker script
 
-The fio, sysbench, sockperf, and netperf invocations themselves live in
+The fio, sysbench, sockperf, netperf, and elbencho invocations themselves live in
 https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/hardware/benchmarker/run_fio.sh ,
 https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/hardware/benchmarker/run_sysbench.sh ,
 https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/hardware/benchmarker/run_sockperf.sh ,
-and https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/hardware/benchmarker/run_netperf.sh
+https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/hardware/benchmarker/run_netperf.sh ,
+and https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/hardware/benchmarker/run_s3.sh
 
 ### Command line
 
@@ -6417,21 +6619,24 @@ usage: hardware.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                    [-rnp [REQUEST_NODE_POOLING]] [-rnw [REQUEST_NODE_WORKER]]
                    [-mtn MULTI_TENANT_NUM] [-mtb MULTI_TENANT_BY] [-mtv] [-rp]
                    [-ex EXPORT] [--set SETS] [-dbms [{Hardware} ...]]
-                   [-xht {fio,sysbench,sockperf,netperf}] [-xts HARDWARE_SIZE]
-                   [-xtd HARDWARE_DURATION] [-xfrw FIO_RW] [-xfbs FIO_BS]
+                   [-xht {fio,sysbench,sockperf,netperf,s3}]
+                   [-xts HARDWARE_SIZE] [-xtd HARDWARE_DURATION]
+                   [-xfrw FIO_RW] [-xfbs FIO_BS]
                    [-xfid FIO_IODEPTH] [-xfe FIO_ENGINE] [-xfsy FIO_FSYNC]
                    [-xffd FIO_FDATASYNC] [-xfmx FIO_RWMIXREAD]
                    [-xfow FIO_OVERWRITE] [-xspm SOCKPERF_MODE]
                    [-xspr SOCKPERF_MPS] [-xsps SOCKPERF_MSGSIZE]
                    [-xspp SOCKPERF_PROTOCOL] [-xnpp NETPERF_PROTOCOL]
+                   [-xs3s S3_SIZE] [-xs3p S3_PARTSIZE] [-xs3n S3_OBJECTS]
                    {run,start,summary}
 
-Run Hardware (fio/sysbench/sockperf/netperf) benchmarks against a SUT in
+Run Hardware (fio/sysbench/sockperf/netperf/s3) benchmarks against a SUT in
 Kubernetes. Controls fio workload shape (read/write pattern, block size, queue
 depth, engine), selects sysbench for CPU/memory benchmarking, sockperf for
 single-connection network latency/throughput benchmarking under a controlled
 send rate, or netperf for many-concurrent-connection request/response
-(TCP_RR/UDP_RR) network benchmarking.
+(TCP_RR/UDP_RR) network benchmarking, or s3 for an object store (PUT, GET,
+HEAD, LIST and DELETE with elbencho).
 
 positional arguments:
   {run,start,summary}   experiment phase: start SUT only, run the benchmark,
@@ -6625,15 +6830,17 @@ options:
                         .medium=Memory (empty: node disk)
   -dbms [{Hardware} ...], --dbms [{Hardware} ...]
                         hardware target(s) to test
-  -xht {fio,sysbench,sockperf,netperf}, --xhardware-type {fio,sysbench,sockperf,netperf}
+  -xht {fio,sysbench,sockperf,netperf,s3}, --xhardware-type {fio,sysbench,sockperf,netperf,s3}
                         benchmark tool: fio (disk I/O), sysbench (CPU/memory),
                         sockperf (single-connection network
-                        latency/throughput), or netperf (many-concurrent-
-                        connection request/response)
+                        latency/throughput), netperf (many-concurrent-
+                        connection request/response), or s3 (object storage,
+                        with elbencho)
   -xts HARDWARE_SIZE, --xtest-size HARDWARE_SIZE
                         fio test file size (e.g. 1G, 64G)
   -xtd HARDWARE_DURATION, --xtest-duration HARDWARE_DURATION
-                        fio/sysbench/sockperf run duration in seconds
+                        fio/sysbench/sockperf run duration in seconds; not for
+                        s3, whose rounds end when all objects are done
   -xfrw FIO_RW, --xfio-rw FIO_RW
                         comma-separated fio I/O patterns to sweep, each in
                         {write, read, randwrite, randread, randrw}
@@ -6675,4 +6882,13 @@ options:
   -xnpp NETPERF_PROTOCOL, --xnetperf-protocol NETPERF_PROTOCOL
                         comma-separated netperf protocols to sweep, each in
                         {tcp, udp} (selects TCP_RR/UDP_RR)
+  -xs3s S3_SIZE, --xs3-size S3_SIZE
+                        comma-separated S3 object sizes to sweep (e.g.
+                        4K,1M,64M)
+  -xs3p S3_PARTSIZE, --xs3-partsize S3_PARTSIZE
+                        comma-separated part sizes to sweep: larger objects
+                        are uploaded in parts and read in ranges of this size
+  -xs3n S3_OBJECTS, --xs3-objects S3_OBJECTS
+                        comma-separated numbers of S3 objects per thread to
+                        sweep
 ```

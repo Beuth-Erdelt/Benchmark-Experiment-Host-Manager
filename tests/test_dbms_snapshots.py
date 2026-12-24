@@ -73,6 +73,7 @@ VARIANTS = {
     'hw-sysbench': ['-xht', 'sysbench'],
     'hw-sockperf': ['-xht', 'sockperf', '-xspm', 'pp,ul', '-xspp', 'tcp,udp'],
     'hw-netperf': ['-xht', 'netperf'],
+    'hw-s3': ['-xht', 's3', '-xs3s', '4K,64M', '-xs3p', '8M,16M', '-xs3n', '8', '-nbp', '1,2', '-nbt', '4'],
     'hw-fio-sweep': ['-xht', 'fio', '-xfrw', 'randread,randwrite', '-xfbs', '4k,8k', '-xfid', '1,8'],
     # rwmixread only for randrw, fsync, overwrite and engine axes; one SUT per container tenant
     'hw-fio-mix': ['-xfrw', 'randrw,read', '-xfmx', '30,70', '-xfsy', '0,1', '-xfow', '0,1', '-xfe', 'sync,libaio'],
@@ -98,7 +99,7 @@ ONLY_FOR = {'flat': {'ssb.py'}, 'distributed': {'tpch.py', 'ssb.py'},
             'type-ycsb': {'benchbase.py'}, 'type-twitter': {'benchbase.py'}, 'factors': {'benchbase.py', 'ycsb.py'},
             'pooling': {'benchbase.py', 'ycsb.py'}, 'replicas': {'benchbase.py', 'ycsb.py'},
             'cluster': {'ycsb.py'}, 'workload': {'ycsb.py'},
-            'hw-sysbench': {'hardware.py'}, 'hw-sockperf': {'hardware.py'}, 'hw-netperf': {'hardware.py'},
+            'hw-sysbench': {'hardware.py'}, 'hw-sockperf': {'hardware.py'}, 'hw-netperf': {'hardware.py'}, 'hw-s3': {'hardware.py'},
             'hw-fio-sweep': {'hardware.py'}, 'hw-fio-mix': {'hardware.py'}, 'hw-tenants-container': {'hardware.py'},
             'testbed-options': {'tpch.py', 'ycsb.py'}, 'testbed-monitoring-cluster': {'tpch.py', 'ycsb.py'},
             'testbed-load': {'tpch.py', 'ycsb.py'}, 'testbed-start': {'tpch.py', 'ycsb.py'}}
@@ -106,7 +107,7 @@ ONLY_FOR = {'flat': {'ssb.py'}, 'distributed': {'tpch.py', 'ssb.py'},
 #: Scripts that take only some of the common variants: the hardware benchmark has no DBMS to load,
 #: scale out or share between tenants, so those variants build the same experiment as ``default``.
 ONLY_VARIANTS = {'hardware.py': {'default', 'ram-sweep', 'benchmarking', 'storage',
-                                 'hw-sysbench', 'hw-sockperf', 'hw-netperf', 'hw-fio-sweep',
+                                 'hw-sysbench', 'hw-sockperf', 'hw-netperf', 'hw-s3', 'hw-fio-sweep',
                                  'hw-fio-mix', 'hw-tenants-container'}}
 
 #: Variant argv of a script that differs from the common one.

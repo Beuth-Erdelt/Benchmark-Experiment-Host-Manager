@@ -39,7 +39,7 @@ Each supported DBMS has a short section below; configuration, deployment, script
 | Wide-Column | [Cassandra](#cassandra) | `Cassandra` | YCSB | [Example-Cassandra](Example-Cassandra.md) |
 | Wide-Column | [ScyllaDB](#scylladb) | `ScyllaDB` | YCSB | [Example-ScyllaDB](Example-ScyllaDB.md) |
 | External service | [DatabaseService](#databaseservice) | `DatabaseService` | TPC-H, YCSB, Benchbase | [Example-CloudDatabase](Example-CloudDatabase.md) |
-| No DBMS | [Hardware](#hardware) | `Hardware` | fio, sysbench, netperf, sockperf | [Example-Hardware](Example-Hardware.md) |
+| No DBMS | [Hardware](#hardware) | `Hardware` | fio, sysbench, netperf, sockperf, elbencho (S3) | [Example-Hardware](Example-Hardware.md) |
 
 ---
 
@@ -1095,7 +1095,7 @@ See [Example: Benchmark a Cloud Database](Example-CloudDatabase.md) for configur
 
 ## Hardware
 
-`Hardware` is not a DBMS: it benchmarks raw disk I/O (fio), CPU/memory (sysbench) or network latency and throughput (netperf, sockperf) on a dedicated SUT container.
+`Hardware` is not a DBMS: it benchmarks raw disk I/O (fio), CPU/memory (sysbench) or network latency and throughput (netperf, sockperf) on a dedicated SUT container, or an [object store](Config.md#object-stores) of the cluster (elbencho).
 There is no `loadData` command and there are no DDL scripts.
 
 See [Example: Hardware](Example-Hardware.md#technical-details) for the deployment, the configuration and examples.

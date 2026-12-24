@@ -591,7 +591,12 @@ MonetDB, pgvector.
 - Client for the S3 benchmark: elbencho (GPL-3.0). The release images include S3
   with LIST, custom endpoints, distributed mode and JSON/CSV output. Image tag
   `v3.4-3` stops with "Illegal instruction" on an EPYC 7352 node and runs on a
-  Xeon 8570; `v3.4-1` starts and `v3.0-37` passes the S3 test on the EPYC node.
+  Xeon 8570. The static binary of the same release runs on both, so the image of
+  the Hardware benchmark contains that one (`-xht s3`, #1069, implemented
+  2026-12-24). Several clients are several pods, not the distributed mode. Checked
+  against Ceph and Garage v2.1.0; on a block volume elbencho agrees with fio
+  within 6 % (4k random, 1M read) and 15 % (1M write). Open: larger runs against
+  the object store at BHT, after asking the cluster admins.
 - "Cold" gets a new meaning: data not yet in the local cache. Decided 2026-12-24:
   cold = the first run after a restart of the SUT with an empty cache. Open:
   whether every query gets its own cold run (much slower). Connects to the open
@@ -722,9 +727,9 @@ alongside; S.3 after these; S.4 and S.5 later.
 
 | # | Item | Complexity | Importance |
 |---|---|---|---|
-| S.0b | Generic S3 configuration, buckets from a claim or configured, paired with the PVC (#1067, #1007) | M | high (prerequisite) |
+| S.0b | Generic S3 configuration, buckets from a claim or configured, paired with the PVC (#1067, #1007); implemented 2026-12-24 | M | high (prerequisite) |
 | S.0c | Client-side S3 metrics, store-side metrics as an add-on (#1070) | S–M | high (needed to read S.1–S.3) |
-| S.0 | Measure and document the cluster's S3 (Hardware benchmark or small standalone test) | S | high (prerequisite) |
+| S.0 | Measure and document the cluster's S3 (#1069): `-xht s3` in the Hardware benchmark; implemented 2026-12-24, larger runs open | S | high (prerequisite) |
 | S.0a | Second S3 implementation (Garage) as a Bexhoma component for compatibility tests, incl. CI | S–M | high (prerequisite for "any S3") |
 | S.1 | StarRocks shared-data vs. shared-nothing (TPC-H, SSB, ClickBench; cache size as factor) | M | high |
 | S.2 | ClickHouse on an S3 disk vs. local storage | S–M | high |

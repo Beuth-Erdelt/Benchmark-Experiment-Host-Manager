@@ -165,6 +165,8 @@ elif [ "$HARDWARE_TYPE" = "sockperf" ]; then
     run_sockperf.sh
 elif [ "$HARDWARE_TYPE" = "netperf" ]; then
     run_netperf.sh
+elif [ "$HARDWARE_TYPE" = "s3" ]; then
+    run_s3.sh
 else
     echo "Unknown HARDWARE_TYPE: $HARDWARE_TYPE"
     exit 1

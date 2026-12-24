@@ -37,6 +37,10 @@ _SUMMARY_COLS = [
     'hardware_netperf_protocol', 'hardware_netperf_transaction_rate',
     'hardware_netperf_latency_avg_ms', 'hardware_netperf_latency_p99_ms',
     'hardware_netperf_instances_failed',
+    'hardware_s3_size', 'hardware_s3_partsize', 'hardware_s3_objects',
+    'hardware_s3_put_objects_per_sec', 'hardware_s3_put_throughput_mibps', 'hardware_s3_put_lat_p99_ms',
+    'hardware_s3_get_objects_per_sec', 'hardware_s3_get_throughput_mibps', 'hardware_s3_get_lat_p99_ms',
+    'hardware_s3_head_objects_per_sec', 'hardware_s3_list_objects_per_sec', 'hardware_s3_delete_objects_per_sec',
     'errors',
 ]
 

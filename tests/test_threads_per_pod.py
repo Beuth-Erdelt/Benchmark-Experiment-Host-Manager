@@ -116,7 +116,7 @@ class EntryScriptsTest(unittest.TestCase):
         self.assertIn('at least 0', stderr)
 
     def test_hardware_tools_with_threads_are_checked(self) -> None:
-        for tool in ('fio', 'sysbench', 'netperf'):
+        for tool in ('fio', 'sysbench', 'netperf', 's3'):
             with self.subTest(tool=tool):
                 code, stderr = _refused('hardware.py', '-dbms', 'Hardware', '-xht', tool,
                                         '-nbp', '1,2', '-nbt', '1')
