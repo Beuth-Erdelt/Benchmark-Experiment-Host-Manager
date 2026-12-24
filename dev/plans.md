@@ -29,6 +29,7 @@ State of every `plan-*.md` in `dev/`, checked 2026-11-26 against the plan texts 
 | [harness-identity](plan-harness-identity.md) | planned | steps 1-5 |
 | [publish-bundle](plan-publish-bundle.md) | planned | all |
 | [studies](plan-studies.md) | planned | M0-M9 |
+| [s3-buckets](plan-s3-buckets.md) | planned | M0-M5 (#1067, #1007), decisions D1-D4 |
 | [session-parameters](plan-session-parameters.md) | parked | S1-S3 |
 | [planned-disruptions](plan-planned-disruptions.md) | parked | all, until a benchmark needs it |
 | [848-no-silent-load-failures](plan-848-no-silent-load-failures.md) | done | - |
