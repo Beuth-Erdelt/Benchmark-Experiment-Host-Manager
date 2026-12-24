@@ -1,10 +1,10 @@
 # Plan: research software (FAIR4RS, citability, release gate)
 
-Status: **done; the rest are issues.** Planned 2026-11-12, consolidated 2026-11-18, written down here 2026-11-25.
+Status: **done, except step 18 (deferred).** Planned 2026-11-12, consolidated 2026-11-18, written down here 2026-11-25.
 DBMS-Benchmarker is complete (v0.16.0, Zenodo 10.5281/zenodo.24354090). Bexhoma: steps 1, 3-17, 19 done (released
-in v0.12.0 and v0.12.1). Since 2026-11-28 the open points are issues in milestone "Research software: Zenodo and
-FAIR4RS" (label `research-software`), and the issues are the current state: #972 (2a), #973 (2), #974 (20),
-#975 (R3 Python versions, done in #999), #976 (I1 result formats, done in #1081). **18** stays deferred: everything touching the contract is
+in v0.12.0 and v0.12.1); Zenodo since v0.14.3 (2026-12-24, concept DOI 10.5281/zenodo.25602222). All issues of
+milestone "Research software: Zenodo and FAIR4RS" (label `research-software`) are closed: #972 (2a), #973 (2),
+#974 (20), #975 (R3 Python versions, done in #999), #976 (I1 result formats, done in #1081). **18** stays deferred: everything touching the contract is
 for later. The self-assessment with its open points is [docs/FAIR4RS.md](../docs/FAIR4RS.md).
 
 Goal: the "Research software" section of the DFG proposal is true for Bexhoma and DBMS-Benchmarker: CI and
@@ -39,8 +39,8 @@ third-party licences documented, written authorship rules.
 | # | Step | State |
 |---|---|---|
 | 1 | `CITATION.cff` (ORCID, preferred citation TPCTC 2021) | done |
-| 2 | Zenodo: `.zenodo.json`, GitHub integration, concept DOI badge in README | **issue #973** |
-| 2a | `.gitattributes`: `export-ignore` for `dev/` and `TPCTC23/` (release zip 182 MB -> 25 MB; `notebooks/`, images/ and logs_tests/ stay; `notebooks/` was left out until #1080 had checked the collector notebooks); check on the first archived release that Zenodo's zip honours it | **issue #972** |
+| 2 | Zenodo: `.zenodo.json`, GitHub integration, concept DOI badge in README | done (#973): v0.14.3 archived, DOI in the repository (#1136) |
+| 2a | `.gitattributes`: `export-ignore` for `dev/` and `TPCTC23/` (release zip 182 MB -> 25 MB; `notebooks/`, images/ and logs_tests/ stay; `notebooks/` was left out until #1080 had checked the collector notebooks); Zenodo's zip of v0.14.3 honours it | done (#972) |
 | 2b | `dev/validations/` -> `tests/validations/` (before 2a, else the archive loses the test inputs) | done |
 | 3 | `codemeta.json`, SPDX `AGPL-3.0-or-later` and docs URL in `pyproject.toml` | done |
 | 4 | release notes instead of a CHANGELOG (decision above) | done |
@@ -59,11 +59,16 @@ third-party licences documented, written authorship rules.
 | 17 | performance table of the reference set for release notes (`demo-runs.py --performance-table`), no thresholds | done |
 | 18 | contract specifications, validator, result format as separately versioned packages with their own DOIs | **deferred** |
 | 19 | model provenance in trajectories, reports and `agent_summary.yml` | done |
-| 20 | experiment specifications in a Zenodo community; the rule part is done (Publishing-Results.md) | **issue #974** |
+| 20 | experiment specifications in a Zenodo community; rules in Publishing-Results.md | done (#974): https://zenodo.org/communities/bexhoma |
 
 ## Open
 
-### Zenodo (2, 2a, 20)
+### Zenodo (2, 2a, 20): done 2026-12-24
+
+First archived release: v0.14.3, https://zenodo.org/records/25602223, with all four licences; its zip has the files
+of the tag without `dev/` and `TPCTC23/`. `ZENODO_CONCEPT_RECID` is 25602222, so the licence workflow starts with
+every published release. The community accepts results too, but only together with a specification (user,
+2026-12-24). The notes below stay as background.
 
 Done last, by the user's choice. Order: 2a first (it shrinks every later archive), then `.zenodo.json`
 (creators, contributors, licence, keywords; DBMS-Benchmarker's file is the template), the GitHub integration,
