@@ -46,3 +46,28 @@ Result folders and logs contain more than results. Before a result folder or a l
 * Do not publish the mapping of the pseudonyms (`<code>.mapping.json`), which is written next to the copy.
 * Do not publish the RO-Crate written by `-ex rocrate` into the result folder itself: it describes the folder before cleaning.
 * Keep the experiment specification with the results, so that they can be repeated, and name the versions of Bexhoma and DBMS-Benchmarker (both are recorded in the result folder).
+
+## Zenodo community
+
+The Zenodo community [Bexhoma: DBMS Benchmark Experiments](https://zenodo.org/communities/bexhoma) collects experiments run with Bexhoma, so that others can find, cite and repeat them.
+A record holds the specification of an experiment, and its results if the licences of the DBMS allow it. Results without a specification are not accepted.
+
+A specification contains:
+
+* the commands that ran the experiment, with all options (e.g. `bexhoma-call.json` from the result folder),
+* the configuration that differs from the Bexhoma release: DBMS entries of `cluster.config`, schema files, queries and manifests,
+* the versions of Bexhoma, DBMS-Benchmarker and each DBMS, with the container images,
+* the workload, its scale factor and the number of repetitions,
+* the hardware and storage the experiment needs or was run on,
+* a README with the purpose of the experiment and how to repeat it.
+
+Before submitting a record:
+
+* For the DBMS of the [table above](#dbms-whose-results-are-kept-internal), submit the specification only. In the community, this holds for all editions of SQL Server, Oracle Database, Db2 and CedarDB.
+* Add results only as a copy written by `bexhoma publish`, see [Before publishing a result folder](#before-publishing-a-result-folder).
+* Check configuration files and manifests by hand for passwords, keys, host names, addresses and user names: `bexhoma publish` cleans result folders only.
+* Leave out generated benchmark data; name the generator and the scale factor instead.
+* Give the record an open licence, CC BY 4.0 is recommended for your own material. Files taken from Bexhoma or other projects keep their licence, which must be named.
+* Link the Bexhoma version by its DOI (v0.14.3 and later) and any related publication.
+
+The curators check the scope and these rules, not the results or the licence terms; the authors are responsible for both.
