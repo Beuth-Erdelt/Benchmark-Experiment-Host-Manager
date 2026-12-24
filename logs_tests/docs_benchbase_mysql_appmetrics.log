@@ -169,7 +169,7 @@ MySQL-1                       : has running benchmarks
 Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 22 API requests 1.2s)
 bexhoma : ERROR:root:exec: process returned 1. error: get-token: authentication error: authcode-browser error: authentication 
 error: authorization code flow error: oauth2 error: authorization error: authorization error: context deadline exceeded
-In C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-appmetrics.ps1:146 Zeichen:1
+In C:\Users\<user>\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-appmetrics.ps1:146 Zeichen:1
 + bexhoma benchbase `
 + ~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (ERROR:root:exec...adline exceeded:String) [], RemoteException

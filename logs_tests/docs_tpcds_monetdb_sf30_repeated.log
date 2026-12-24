@@ -434,7 +434,7 @@ MonetDB-1                     : had 0 restarts at worker bexhoma-sut-monetdb-1-1
 Loop pass                     : took 3.2s (2 kubectl calls 1.0s, 33 API requests 1.8s)
 Experiment                    : ends at 2026-12-12 16:50:57.225488 (145215.4230742) - 2745.96s total
 Experiment                    : join results...done!
-Experiment                    : build evaluation cube...C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\dbmsbenchmarker\benchmark.py:196: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+Experiment                    : build evaluation cube...C:\Users\<user>\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\dbmsbenchmarker\benchmark.py:196: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
   df_matrix['complete'] = complete.map({True: 'yes', False: 'no'})
 done!
 Experiment                    : downloading partial results
