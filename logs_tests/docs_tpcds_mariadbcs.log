@@ -474,7 +474,7 @@ MariaDB-1                     : had 0 restarts at worker bexhoma-sut-mariadb-1-1
 Loop pass                     : took 2.8s (3 kubectl calls 1.5s, 32 API requests 1.1s)
 Experiment                    : ends at 2026-11-04 20:56:03.621532 (45356.5348011) - 1707.79s total
 Experiment                    : join results...done!
-Experiment                    : build evaluation cube...C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\base.py:735: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+Experiment                    : build evaluation cube...C:\Users\<user>\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\base.py:735: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
   df_matrix['complete'] = complete.map({True: 'yes', False: 'no'})
 done!
 Experiment                    : downloading partial results

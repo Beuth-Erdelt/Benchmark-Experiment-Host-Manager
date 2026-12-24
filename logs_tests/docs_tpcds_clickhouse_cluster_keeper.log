@@ -171,7 +171,7 @@ ClickHouseKeeper-1            : had 0 restarts at worker bx-w-chk-nvme-tpcds-3-2
 Loop pass                     : took 7.9s (8 kubectl calls 4.7s, 54 API requests 2.7s)
 Experiment                    : ends at 2026-12-07 19:28:59.317727 (46777.8933415) - 561.86s total
 Experiment                    : join results...done!
-Experiment                    : build evaluation cube...C:\Users\Patrick\eclipse-workspace\BEHM-more-dbms\bexhoma\benchmarks\dbmsbenchmarker\benchmark.py:196: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+Experiment                    : build evaluation cube...C:\Users\<user>\eclipse-workspace\BEHM-more-dbms\bexhoma\benchmarks\dbmsbenchmarker\benchmark.py:196: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
   df_matrix['complete'] = complete.map({True: 'yes', False: 'no'})
 done!
 Experiment                    : downloading partial results

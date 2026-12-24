@@ -93,7 +93,7 @@ Loop pass                     : took 11.7s (0 kubectl calls 0.0s, 16 API request
 PGBouncer-1                   : is loading
 Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.3s)
 bexhoma : ERROR:root:invalid literal for int() with base 10: ''
-In C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-appmetrics.ps1:417 Zeichen:1
+In C:\Users\<user>\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-appmetrics.ps1:417 Zeichen:1
 + bexhoma ycsb `
 + ~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (ERROR:root:inva...ith base 10: '':String) [], RemoteException
