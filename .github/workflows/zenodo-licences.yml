@@ -1,7 +1,7 @@
 name: Zenodo licences
 
 # Zenodo's GitHub integration archives every published release with one licence only (from .zenodo.json).
-# This job waits for the archive and adds the other two licences to its record (scripts/zenodo-licences.py).
+# This job waits for the archive and adds the other three licences to its record (scripts/zenodo-licences.py).
 # Needs the repository variable ZENODO_CONCEPT_RECID (the concept record id, known after the first archived
 # release; until it is set, the job is skipped) and the secret ZENODO_TOKEN (scopes deposit:write, deposit:actions).
 on:
