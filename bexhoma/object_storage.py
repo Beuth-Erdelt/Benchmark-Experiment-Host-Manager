@@ -35,6 +35,7 @@ __all__ = [
     'parse_store', 'parse_stores', 'select_store', 'object_storage_use',
     'claim_document', 'claim_endpoint', 'static_prefix', 'marker_content', 'new_pair_id',
     'plain_environment', 'apply_object_storage', 'decide_pair',
+    'NEEDS_OBJECT_STORAGE', 'NEEDS_CEPH_GATEWAY', 'CEPH_BUCKET_PROVISIONER', 'PROMQL_GATEWAY_CHECK',
 ]
 
 #: ``component`` label of a bucket claim (cleanup selects it by this label).
@@ -55,6 +56,16 @@ CA_VOLUME = 'bexhoma-s3-ca'
 CA_PATH = '/etc/bexhoma-s3-ca'
 #: Keys of the Secret of a claim, and the default for a ``static`` store.
 SECRET_KEYS = ('AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY')
+
+#: ``needs`` of a monitoring metric that only makes sense for a SUT with a bucket (e.g. the S3
+#: counters of the DBMS).
+NEEDS_OBJECT_STORAGE = 'object_storage'
+#: ``needs`` of a monitoring metric of the Ceph object gateways behind a SUT's bucket.
+NEEDS_CEPH_GATEWAY = 'ceph_rgw'
+#: End of the provisioner of a StorageClass for buckets on Ceph (Rook puts its namespace in front).
+CEPH_BUCKET_PROVISIONER = '.ceph.rook.io/bucket'
+#: Whether Prometheus has the gateways' counters per operation (names since Ceph 19).
+PROMQL_GATEWAY_CHECK = 'count(ceph_rgw_op_put_obj_bytes)'
 
 #: Keys of a store entry, per source: all, and the required ones.
 _COMMON_KEYS = {'source', 'region', 'path_style', 'tls_verify', 'ca_secret', 'delete_timeout'}
@@ -206,7 +217,8 @@ def select_store(stores: dict, requested: Optional[str], users: list) -> Optiona
             f"{', '.join(users)}: needs object storage, but the cluster config declares no 'object_stores' "
             'for this context')
     if len(stores) > 1:
-        raise ObjectStorageError(f"{', '.join(users)}: several object stores are declared, choose one with -ros: {declared}")
+        raise ObjectStorageError(
+            f"{', '.join(users)}: several object stores are declared, choose one with -ros: {declared}")
     return next(iter(stores.values()))
 
 

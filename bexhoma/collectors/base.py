@@ -373,12 +373,14 @@ class CollectorBase:
     #: Metrics measured for something several configurations share rather than
     #: per container, so summing them across configurations would count the
     #: same value twice: the whole node (SUTs of different configurations can
-    #: share one), the Ceph pool behind a storage class, and the other volumes
-    #: in that pool. Across configurations they take ``max``, whatever their kind.
+    #: share one), the Ceph pool behind a storage class, the other volumes in
+    #: that pool, and the Ceph object gateways. Across configurations they take ``max``, whatever their kind.
     SHARED_METRICS = (
         'io_wait_total',
         'ceph_pool_write', 'ceph_pool_write_ops', 'ceph_pool_read', 'ceph_pool_read_ops',
         'ceph_others_write_rate', 'ceph_others_write_ops_rate', 'ceph_others_read_ops_rate',
+        'ceph_rgw_put', 'ceph_rgw_put_ops', 'ceph_rgw_put_latency',
+        'ceph_rgw_get', 'ceph_rgw_get_ops', 'ceph_rgw_get_latency',
     )
     #: Former name of :attr:`SHARED_METRICS`.
     NODE_LEVEL_COUNTERS = SHARED_METRICS

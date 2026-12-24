@@ -119,7 +119,8 @@ class ObjectStorageManager:
         self.record = {
             'store': store.name, 'source': store.source, 'endpoint': urlsplit(bucket.endpoint).netloc,
             'region': store.region, 'path_style': store.path_style, 'name': bucket.name, 'bucket': bucket.bucket,
-            'prefix': bucket.prefix, 'pair': bucket.pair, 'reused': reused}
+            'prefix': bucket.prefix, 'pair': bucket.pair, 'reused': reused,
+            'jobs': self._config.object_storage_use().jobs}
         place = f'{bucket.bucket}/{bucket.prefix}' if bucket.prefix else bucket.bucket
         print(f"{self._config.configuration:30s}: object storage {bucket.name} "
               f"({'reused' if reused else 'new'}, store {store.name}, bucket {place})")

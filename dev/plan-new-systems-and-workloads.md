@@ -588,6 +588,19 @@ MonetDB, pgvector.
   pods' network traffic.
 - Store-side metrics only as an optional add-on per provider (for Ceph: object
   gateway metrics, fits `dev/plan-ceph-pool-metrics.md`).
+- Implemented 2026-12-24 (#1070): table "Object Storage I/O" (network, disk, S3
+  counters of the DBMS) and the gateway metrics `ceph_rgw_*`; a definition says
+  with `needs` that it needs object storage. The gateway counters have no label
+  for the object store either, only the instance. ClickHouse has its counters;
+  StarRocks gets them with #1071, when a shared-data setup shows their names.
+- ClickHouse 26.8.34.13 with an S3 disk on Garage v2.1.0 (local, 2 million rows):
+  `WriteBufferFromS3Bytes` 208.9 MB, 208.9 MB in the bucket, 209.4 MB sent by the
+  container; `ReadBufferFromS3Bytes` 8.1 MB, 8.3 MB received. A second read came
+  from the cache and added no S3 bytes.
+- Cluster run on Ceph with `-xht s3 -mc` (two rounds of 3072 MiB written and
+  read): pods sent 3082 and 3084 MiB, gateways counted 3077 and 3072 MiB in, 3075
+  and 3089 MiB out. The pods' received bytes were too low (1527 and 2458 MiB): the
+  last scrape was in the middle of GET, and a job pod's traffic after it is lost.
 - Client for the S3 benchmark: elbencho (GPL-3.0). The release images include S3
   with LIST, custom endpoints, distributed mode and JSON/CSV output. Image tag
   `v3.4-3` stops with "Illegal instruction" on an EPYC 7352 node and runs on a
@@ -728,7 +741,7 @@ alongside; S.3 after these; S.4 and S.5 later.
 | # | Item | Complexity | Importance |
 |---|---|---|---|
 | S.0b | Generic S3 configuration, buckets from a claim or configured, paired with the PVC (#1067, #1007); implemented 2026-12-24 | M | high (prerequisite) |
-| S.0c | Client-side S3 metrics, store-side metrics as an add-on (#1070) | S–M | high (needed to read S.1–S.3) |
+| S.0c | Client-side S3 metrics, store-side metrics as an add-on (#1070); implemented 2026-12-24 | S–M | high (needed to read S.1–S.3) |
 | S.0 | Measure and document the cluster's S3 (#1069): `-xht s3` in the Hardware benchmark; implemented 2026-12-24, larger runs open | S | high (prerequisite) |
 | S.0a | Second S3 implementation (Garage) as a Bexhoma component for compatibility tests, incl. CI | S–M | high (prerequisite for "any S3") |
 | S.1 | StarRocks shared-data vs. shared-nothing (TPC-H, SSB, ClickBench; cache size as factor) | M | high |

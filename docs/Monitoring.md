@@ -75,10 +75,11 @@ Hardware metrics come from cAdvisor (per container), node-exporter (per node) an
 | Ceph pool | `ceph_pool_write` / `ceph_pool_read` MiB, `ceph_pool_write_ops` / `ceph_pool_read_ops` operations (`counter`), all clients of the pool | Ceph pool |
 | Ceph volume | `ceph_volume_write` / `ceph_volume_read` MiB, `ceph_volume_write_ops` / `ceph_volume_read_ops` operations (`counter`), `ceph_volume_write_latency` / `ceph_volume_read_latency` ms as Ceph sees it (`gauge`) | the SUT's own RBD volume(s) |
 | Ceph other volumes | `ceph_others_write_rate` MiB/s, `ceph_others_write_ops_rate` / `ceph_others_read_ops_rate` operations/s (`gauge`), every other volume in the same pool | Ceph pool |
+| Ceph object gateways | `ceph_rgw_put` / `ceph_rgw_get` MiB, `ceph_rgw_put_ops` / `ceph_rgw_get_ops` operations (`counter`), `ceph_rgw_put_latency` / `ceph_rgw_get_latency` ms (`gauge`) | all gateways (S3), all clients |
 
 Node-level metrics describe the whole node the SUT runs on, including other workloads on it, not only the SUT container.
 The node metrics of workers spread over several nodes (`-rnw`) cover all of these nodes in one series: cores are told apart `by (instance, exported_cpu)`, so `max_core_util` is the busiest core and `core_variance` the variance over all cores of all nodes; `io_wait_pct` is the I/O wait of all nodes over their busy time, `io_wait_total` the sum.
-The Ceph metrics are explained in [Ceph storage metrics](#ceph-storage-metrics) below.
+The Ceph metrics are explained in [Ceph storage metrics](#ceph-storage-metrics) and [Object storage metrics](#object-storage-metrics) below.
 The filesystem metrics take the largest device per pod because cAdvisor reports a RAID device and each of its member disks; summing over devices would count every read and write several times.
 They count block-device I/O: a volume on a network filesystem (e.g. CephFS, NFS) does its I/O over the network, so it shows in the network metrics instead, and filesystem metrics compare storage backends fairly only when all of them are block devices.
 
@@ -212,6 +213,40 @@ An experiment that lists such a metric in `observe.metrics` is refused when none
 * **All clients** (`ceph_pool_*`) is the whole pool. It does not reconcile exactly with the sum of the volumes; compare volumes with volumes.
 * The exporter's counters lag the I/O by about 1–2 minutes, which matters most for phases shorter than about 5 minutes.
 * Across configurations of one experiment, pool and other-volume values take the maximum instead of the sum, because the configurations share the pool.
+
+---
+
+## Object Storage Metrics
+
+A DBMS that keeps data in [object storage](DBMS.md#object-storage-of-a-dbms) (S3) reaches it over the network, so disk I/O shows at most its local cache.
+For connections whose SUT has a bucket, the summary and `monitoring.md` therefore show a table *Object Storage I/O* per component and phase, with network and disk side by side:
+
+| Column | Source | What it counts |
+|---|---|---|
+| `Network Rx [MiB]`, `Network Tx [MiB]` | `total_network_rx`, `total_network_tx` (`-m`) | all traffic of the pods: object store, clients, loaders and other workers together |
+| `Filesystem Read [MiB]`, `Filesystem Write [MiB]` | `total_fs_read`, `total_fs_write` (`-m`) | disk I/O of the pods, e.g. of a local cache |
+| `S3 ...` | application metrics of the DBMS (`-ma`) | only the traffic with the object store, as the DBMS counts it |
+
+Loader and benchmarker have such a table only when they use the bucket themselves (`'object_storage': {'jobs': True}`, e.g. the [S3 benchmark](Example-Hardware.md)).
+As for CPU, a phase too short for a scrape shows `n/a` for the metrics of the pods (see [Short phases](#short-phases)), and network and disk metrics need a Prometheus that has them.
+What a job pod transfers after its last scrape is lost: in a benchmarker or loader that runs for a minute, a large part of the traffic can be missing (see [Pods of a phase](#pods-of-a-phase)). The SUT is not affected, because its pod keeps running.
+
+These DBMS have S3 metrics:
+
+| DBMS | Metrics |
+|---|---|
+| ClickHouse | `clickhouse_s3_read`, `clickhouse_s3_write` MiB, `clickhouse_s3_read_requests`, `clickhouse_s3_write_requests`, `clickhouse_s3_cache_read` MiB read from the local cache of the S3 disk |
+
+A metric says with `needs` in its definition that it is only of use with object storage, and is switched off for every other configuration:
+
+| `needs` | Collected when |
+|---|---|
+| `object_storage` | the SUT has a bucket |
+| `ceph_rgw` | the SUT has a bucket from a claim on Ceph, and Prometheus has the counters of the object gateways (names as of Ceph 19) |
+
+The gateway metrics (`ceph_rgw_*`, table *Ceph Object Gateways* in `monitoring.md`) show the store side.
+Ceph counts per gateway, not per bucket or user, so they are the load of all clients of all object stores of that Ceph cluster, **not the traffic of the SUT**.
+They tell how busy the gateways were during a phase, and like the pool metrics they take the maximum across configurations, not the sum.
 
 ---
 

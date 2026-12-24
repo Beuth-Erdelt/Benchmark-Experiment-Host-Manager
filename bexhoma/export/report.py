@@ -663,6 +663,11 @@ def _build_monitoring_sections(
         evaluator, connections_sorted, metric_defs, monitoring_components)
     if ceph_section is not None:
         sections.append(ceph_section)
+    gateway_section = _build_ceph_storage_section(
+        evaluator, connections_sorted, metric_defs, monitoring_components,
+        metrics=_CEPH_GATEWAY_METRICS, heading="Ceph Object Gateways", description=_CEPH_GATEWAY_DESCRIPTION)
+    if gateway_section is not None:
+        sections.append(gateway_section)
     catalog_rows = []
     catalog_value_sections = []
     # named like the monitoring columns, unlike a connections.config rewritten by DBMSBenchmarker
@@ -732,7 +737,8 @@ def _inactive_connections(connections_sorted: list[dict], metric_key: str) -> di
     :param connections_sorted: Connection dicts as read by ``build_summary_header()``.
     :param metric_key: Key of the metric in ``monitoring.metrics``.
     :return: Map of connection name to the reason (the ``storage_monitoring``
-        reason, else the metric's ``inactive_reason``, else ``switched off``).
+        reason unless the metric ``needs`` object storage, else the metric's
+        ``inactive_reason``, else ``switched off``).
     :rtype: dict[str, str]
     """
     reasons = {}
@@ -740,8 +746,9 @@ def _inactive_connections(connections_sorted: list[dict], metric_key: str) -> di
         metric = (conn.get('monitoring', {}).get('metrics') or {}).get(metric_key)
         if metric is None or _metric_is_active(metric):
             continue
-        reasons[conn['name']] = ((conn.get('storage_monitoring') or {}).get('reason')
-                                 or metric.get('inactive_reason') or 'switched off')
+        # a metric with a need of its own (object storage) is not off because of the volume
+        reason_storage = '' if metric.get('needs') else (conn.get('storage_monitoring') or {}).get('reason')
+        reasons[conn['name']] = reason_storage or metric.get('inactive_reason') or 'switched off'
     return reasons
 
 
@@ -772,13 +779,36 @@ _CEPH_STORAGE_METRICS = (
     'ceph_pool_write', 'ceph_pool_write_ops', 'ceph_pool_read', 'ceph_pool_read_ops',
 )
 
+_CEPH_STORAGE_DESCRIPTION = (
+    "Per phase and configuration: the SUT's own Ceph volume (\"This SUT\"), every other "
+    "volume in the same pool (\"Other Volumes\", mean rate over the phase), and the pool as a "
+    "whole (\"All Clients\"). The pool is shared and normally busy, so load from other volumes "
+    "is the usual operating condition, not a fault; it matters for a comparison when it "
+    "differs between the configurations or phases being compared. Other pools on the same "
+    "disks are not counted. The Ceph exporter's counters lag the I/O by about 1-2 minutes. "
+    "`n/a` means the configuration's storage has no such metric (see `storage_monitoring_reason` "
+    "in connections.md).")
+
+#: Metrics shown in ``monitoring.md``'s Ceph Object Gateways tables, in this order.
+_CEPH_GATEWAY_METRICS = (
+    'ceph_rgw_put', 'ceph_rgw_put_ops', 'ceph_rgw_put_latency',
+    'ceph_rgw_get', 'ceph_rgw_get_ops', 'ceph_rgw_get_latency',
+)
+_CEPH_GATEWAY_DESCRIPTION = (
+    "Per phase and configuration with a bucket on Ceph: the load of all object gateways (S3) by all "
+    "their clients. Ceph does not count per bucket or user, so this is not the traffic of the SUT "
+    "(see Object Storage I/O for that) but the load it shares the gateways with. "
+    "`n/a` means the configuration has no bucket on Ceph.")
+
 
 def _build_ceph_storage_section(
     evaluator, connections_sorted: list[dict], metric_defs: dict[str, dict],
-    monitoring_components: dict[str, str],
+    monitoring_components: dict[str, str], metrics: tuple = _CEPH_STORAGE_METRICS,
+    heading: str = "Ceph Storage", description: str = _CEPH_STORAGE_DESCRIPTION,
 ) -> Section | None:
     """
-    Build ``monitoring.md``'s Ceph Storage section: per SUT component (loading
+    Build ``monitoring.md``'s Ceph Storage section (or, with other metrics, the
+    one of the Ceph object gateways): per SUT component (loading
     and benchmarking phase), one row per configuration with its own volume, the
     other volumes in its pool, and the pool as a whole. Descriptive only -- no
     check reads it.
@@ -787,10 +817,13 @@ def _build_ceph_storage_section(
     :param connections_sorted: Connection dicts as read by ``build_summary_header()``.
     :param metric_defs: Output of :func:`_get_metric_definitions`.
     :param monitoring_components: Component key to title.
+    :param metrics: Metric keys, in the order of the columns.
+    :param heading: Heading of the section.
+    :param description: Text below the heading.
     :return: The section, or ``None`` when no Ceph storage metric was collected.
     :rtype: Section | None
     """
-    keys = [key for key in _CEPH_STORAGE_METRICS
+    keys = [key for key in metrics
             if key in metric_defs and _metric_is_active(metric_defs[key])]
     if not keys:
         return None
@@ -818,15 +851,7 @@ def _build_ceph_storage_section(
     if not children:
         return None
     return Section(
-        heading="Ceph Storage", level=3, children=children,
-        lines=["Per phase and configuration: the SUT's own Ceph volume (\"This SUT\"), every other "
-               "volume in the same pool (\"Other Volumes\", mean rate over the phase), and the pool as a "
-               "whole (\"All Clients\"). The pool is shared and normally busy, so load from other volumes "
-               "is the usual operating condition, not a fault; it matters for a comparison when it "
-               "differs between the configurations or phases being compared. Other pools on the same "
-               "disks are not counted. The Ceph exporter's counters lag the I/O by about 1-2 minutes. "
-               "`n/a` means the configuration's storage has no such metric (see `storage_monitoring_reason` "
-               "in connections.md)."],
+        heading=heading, level=3, children=children, lines=[description],
     )
 
 

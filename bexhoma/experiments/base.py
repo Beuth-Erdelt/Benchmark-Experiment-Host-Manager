@@ -33,7 +33,7 @@ from bexhoma import expected_metrics
 from bexhoma import missing_metrics
 from bexhoma import test_status
 from bexhoma.monitoring_math import (counter_total, job_lifetime, min_measurable_window, read_connections,
-                                     scoped_job_connections, DEFAULT_SCRAPE_INTERVAL_SECONDS)
+                                     scoped_job_connections, DEFAULT_SCRAPE_INTERVAL_SECONDS, JOB_COMPONENTS)
 from bexhoma.cli_args import split_storage_types, resource_cells, set_cell_storage, resolve_keep_sut, split_worker_nodes, check_tenant_loading_pods
 from bexhoma import ddl_parameters
 from bexhoma.load_durability import DEFAULT_LEVEL as LOAD_DURABILITY_DEFAULT
@@ -2943,6 +2943,56 @@ class ExperimentBase():
         if not df_cleaned.empty:
             df_monitoring.append(df_cleaned.copy())
         return df_monitoring, short
+    #: Traffic of the pods of a component in the table of :meth:`_object_storage_io_section`.
+    OBJECT_STORAGE_IO_METRICS = (
+        ('total_network_rx', 'Network Rx [MiB]'), ('total_network_tx', 'Network Tx [MiB]'),
+        ('total_fs_read', 'Filesystem Read [MiB]'), ('total_fs_write', 'Filesystem Write [MiB]'))
+    def _object_storage_io_section(self, component: str, title: str, short: set) -> list[Section]:
+        """
+        Build the table of network, disk and S3 traffic of one component, for connections with a bucket.
+
+        With data in object storage most traffic goes over the network, and disk I/O shows only the
+        local cache. The network metrics count all traffic of the pods, so the clients' as well; the
+        S3 counters of the DBMS (application metrics that need object storage, ``-ma``) tell the
+        part of the object store. A client component is only shown when its jobs use the bucket.
+
+        :param component: Monitoring component, e.g. ``benchmarking``.
+        :param title: Title of the component.
+        :param short: Connections whose phase was too short to measure the pods
+            (:meth:`short_phase_connections`).
+        :return: The section, or nothing without a bucket or without data.
+        :rtype: list[Section]
+        """
+        connections = {}
+        for connection in read_connections(self.evaluator.path):
+            record = connection.get('object_storage')
+            if record and (component not in JOB_COMPONENTS or record.get('jobs')):
+                connections[connection['name']] = connection
+        if not connections:
+            return []
+        metrics = list(self.OBJECT_STORAGE_IO_METRICS)
+        s3_metrics = {}
+        for connection in connections.values():
+            for key, metric in ((connection.get('monitoring') or {}).get('metrics') or {}).items():
+                if (metric.get('type') == 'application' and metric.get('active')
+                        and metric.get('needs') == object_storage.NEEDS_OBJECT_STORAGE):
+                    s3_metrics[key] = metric['title']
+        columns = []
+        for key, column in metrics + list(s3_metrics.items()):
+            df = self.evaluator.get_monitoring_metric(metric=key, component=component)
+            df = df[[name for name in df.columns if name in connections]]
+            if df.empty:
+                continue
+            total = counter_total(df, component, scoped_job_connections(list(connections.values()), component, key))
+            table = pd.DataFrame({column: total}).round(2)
+            columns.append(table if key in s3_metrics else self.mark_not_measurable(table, short, column))
+        if not columns:
+            return []
+        df = pd.concat(columns, axis=1)
+        df = df.reindex(index=evaluators.natural_sort(df.index))
+        df.index.names = ["DBMS"]
+        return [Section(heading=f"Object Storage I/O: {title}", level=3, dataframe=df, link_connections=True,
+                        key=f"{MONITORING_KEY_PREFIX}object_storage:{component}")]
     def build_summary_monitoring(self) -> list[Section]:
         """
         Build the monitoring tables for all registered monitoring components and record test results.
@@ -2958,6 +3008,7 @@ class ExperimentBase():
         if not (self.monitoring_active or self.cluster.monitor_cluster_active):
             return []
         sections = []
+        sections_io = []
         optional_components = self.workload.get('optional_monitoring_components', [])
         header_printed = False
         for component, title in self.workload['monitoring_components'].items():
@@ -2974,6 +3025,7 @@ class ExperimentBase():
                 measurable = df.drop(index=[connection for connection in df.index if connection in short])
                 sections.append(Section(heading=title, level=3, dataframe=self.mark_not_measurable(df, short),
                                         link_connections=True, key=MONITORING_KEY_PREFIX + component))
+                sections_io += self._object_storage_io_section(component, title, short)
                 passed = self.evaluator.test_results_column(measurable, "CPU [CPUs]")
                 if not passed and component in optional_components:
                     # Data generator produces no CPU load when data is pre-existing; skip test.
@@ -2984,6 +3036,7 @@ class ExperimentBase():
                 else:
                     suffix = "no 0 or NaN" if passed else "0 or NaN"
                     self._record_test(passed, f"{title} contains {suffix} in CPU [CPUs]")
+        sections += sections_io
         # Without any data no CPU test above is recorded, and the fetch logs that
         # collect_missing_metrics() reads below may be missing too: nothing would fail.
         # Per component, no data can be right (a phase that did not run, e.g. loading

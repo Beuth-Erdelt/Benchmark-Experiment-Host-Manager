@@ -19,7 +19,7 @@ A DBMS that needs object storage gets a bucket the way it gets a volume today:
 
 Not part of this plan:
 - ClickHouse and StarRocks on S3 (#1072, #1071), which are the first real users
-- the S3 benchmark (#1069) and S3 metrics (#1070)
+- the S3 benchmark (#1069) and S3 metrics (#1070), both implemented 2026-12-24
 - Garage as a component (#1068); it will be one more `static` store
 - snapshots and datasets in S3 (#1074, #1075)
 - the agent's catalog and contract

@@ -118,6 +118,7 @@ The containers of the SUT and its components get these variables:
 How they get into the settings of the DBMS is a matter of its template, for example in the `args` of the container or in a script that writes the configuration file at the start.
 A DBMS must only write below `BEXHOMA_S3_PREFIX`.
 The bucket exists for each SUT, with or without `-rst`; see [Storage management](Concepts.md) for how long it lives.
+Monitoring shows the traffic with the bucket, see [Object storage metrics](Monitoring.md#object-storage-metrics); a DBMS with S3 counters of its own gets them as application metrics with `'needs': 'object_storage'`.
 
 ### Benchmarks of a DBMS
 

@@ -1434,6 +1434,34 @@ class SutConfiguration:
         placeholders = (record or {}).get('placeholders', {})
         return {name: placeholders.get(name, '') for name in ceph_storage.STORAGE_PLACEHOLDERS}
 
+    def unserved_metric_needs(self) -> dict:
+        """What this configuration cannot serve of the ``needs`` metric definitions declare for object storage.
+
+        A metric of ``cluster.config`` with ``'needs': 'object_storage'`` (e.g. the DBMS's own S3
+        counters) is only of use for a SUT with a bucket, one with ``'needs': 'ceph_rgw'`` only when
+        that bucket lies on a Ceph whose gateways are in Prometheus. Without a bucket nothing is asked.
+
+        :return: Each need that is not served -> the reason.
+        :rtype: dict[str, str]
+        """
+        if not self.uses_object_storage():
+            reason = 'the SUT uses no object storage'
+            return {object_storage.NEEDS_OBJECT_STORAGE: reason, object_storage.NEEDS_CEPH_GATEWAY: reason}
+        store = self.get_object_store()
+        if store.source != 'claim':
+            return {object_storage.NEEDS_CEPH_GATEWAY: f'store {store.name}: not a bucket claim on Ceph'}
+        api = self.experiment.cluster.api
+        provisioner = api.get_storage_class_info(store.storage_class).get('provisioner', '')
+        if not provisioner.endswith(object_storage.CEPH_BUCKET_PROVISIONER):
+            return {object_storage.NEEDS_CEPH_GATEWAY:
+                    f'{provisioner or "unknown provisioner"} is not the bucket provisioner of Ceph'}
+        support = api.get_ceph_gateway_metrics_support()
+        if support:
+            return {}
+        return {object_storage.NEEDS_CEPH_GATEWAY:
+                'Prometheus could not be asked for metrics of the Ceph object gateways' if support is None
+                else 'Prometheus has no metrics of the Ceph object gateways'}
+
     def use_ramdisk(self) -> bool:
         """Return True iff the storage class is ``'ramdisk'``.
 

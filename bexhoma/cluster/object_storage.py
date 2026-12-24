@@ -280,7 +280,8 @@ class ClusterObjectStorage:
             if answer.get('done'):
                 return
             if time.monotonic() > end:
-                raise ObjectStorageError(f'prefix {bucket.prefix} still has objects after {bucket.store.delete_timeout}s')
+                raise ObjectStorageError(
+                    f'prefix {bucket.prefix} still has objects after {bucket.store.delete_timeout}s')
             print(f"{'Object storage':30s}: prefix {bucket.prefix} still has objects")
 
     # ------------------------------------------------------------------
