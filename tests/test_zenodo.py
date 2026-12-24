@@ -120,7 +120,10 @@ class LicenceScriptTest(unittest.TestCase):
     def test_merged_rights(self):
         merged = zenodo_licences.merged_rights([{'id': 'agpl-3.0-or-later', 'title': {'en': 'AGPL'}}])
         self.assertEqual([r['id'] for r in merged], zenodo_licences.LICENCES)
-        self.assertEqual(merged[0]['title'], {'en': 'AGPL'})
+        # Zenodo rejects an entry with both id and title
+        self.assertEqual(merged[0], {'id': 'agpl-3.0-or-later'})
+        # a free-text licence has no id and is kept as it is
+        self.assertEqual(zenodo_licences.merged_rights([{'title': {'en': 'own'}}])[0], {'title': {'en': 'own'}})
         self.assertIsNone(zenodo_licences.merged_rights([{'id': i} for i in zenodo_licences.LICENCES]))
         # a licence added by hand is kept
         merged = zenodo_licences.merged_rights([{'id': 'mit'}])

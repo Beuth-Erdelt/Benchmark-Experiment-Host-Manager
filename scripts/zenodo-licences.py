@@ -47,13 +47,15 @@ def merged_rights(rights, licences=LICENCES):
     """
     The rights of a record extended by the licences it lacks, or None if it holds all of them.
 
-    Entries that are not in the list (a licence added by hand) are kept in front.
+    Entries that are not in the list (a licence added by hand) are kept in front. An entry with an id is
+    reduced to it: Zenodo returns it with title and link, but accepts only the id or the free text, not both.
     """
     present = {entry.get('id') for entry in rights or []}
     missing = [licence for licence in licences if licence not in present]
     if not missing:
         return None
-    return list(rights or []) + [{'id': licence} for licence in missing]
+    kept = [{'id': entry['id']} if entry.get('id') else entry for entry in rights or []]
+    return kept + [{'id': licence} for licence in missing]
 
 
 def draft_body(draft):
