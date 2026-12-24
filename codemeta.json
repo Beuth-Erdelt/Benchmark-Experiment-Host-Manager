@@ -2,6 +2,7 @@
   "@context": "https://w3id.org/codemeta/3.0",
   "@type": "SoftwareSourceCode",
   "name": "Bexhoma: Benchmark Experiment Host Manager",
+  "identifier": "https://doi.org/10.5281/zenodo.25602222",
   "description": "Bexhoma (Benchmark Experiment Host Manager) is a Python tool that manages benchmark experiments of Database Management Systems (DBMS) in Kubernetes clusters. It deploys the systems under test, runs data generators, loaders and benchmark drivers (DBMS-Benchmarker, HammerDB, Benchbase, YCSB) as containers, collects hardware metrics, and evaluates and reports the results, so that experiments can be repeated over varying configurations.",
   "version": "0.14.3",
   "license": [
