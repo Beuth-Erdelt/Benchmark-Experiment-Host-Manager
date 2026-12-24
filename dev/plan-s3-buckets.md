@@ -30,6 +30,11 @@ Not part of this plan:
    Without `-rst` the bucket goes with the SUT.
 3. If only one of the pair exists, the run is refused.
 4. Credentials come only from a Kubernetes Secret.
+5. Several named stores, chosen with `-ros` (not one S3 block as in #1067).
+6. Bexhoma creates the claim, it is not part of the template (as #1007 says).
+   The same template then works with both sources.
+7. No helper jobs and no new image: Bexhoma's own S3 operations run in the
+   dashboard pod, like its Prometheus queries.
 
 ## Facts this plan relies on
 
@@ -57,6 +62,15 @@ Not part of this plan:
   DBMS's docker entry (`'ssh': {'secret': True}`), one module with pure helpers
   (`bexhoma/ssh.py`), created in `start_sut`, sent through the API and not
   through a manifest file, removed in `stop_sut` and `remove_experiment`.
+- YugabyteDB and DatabaseService keep their data outside of the SUT, but their
+  templates still have the volume `bexhoma-storage`. The loading labels are on it,
+  so `-rst` and `-rsr` work as for any other DBMS.
+- `get_list_of_pvc` returns the volume `bexhoma-storage` first when the template
+  has one, before the volumes of StatefulSets. So the labels go there.
+- Prometheus is queried with `curl` in the dashboard pod (`environment.py`,
+  `ClusterComponents`). Each experiment starts that pod if it is missing.
+- `execute_command_in_pod` and `execute_command_in_pod_api` write the command to
+  the debug log and cannot pass input. Keys must not be part of a command.
 - `kubectl delete all` covers neither Secrets nor claims.
 - `bexhoma stop -e <code>` (`scripts/experimentsmanager.py`) removes TLS Secrets
   but not SSH Secrets; `remove_experiment` removes both.
@@ -165,9 +179,25 @@ the claim and on every PVC of the SUT (also in `volumeClaimTemplates`). On reuse
 the ids must match. Otherwise a volume that was deleted and created again by
 hand would meet the objects of its predecessor.
 
-**Labels.** Loading and DDL labels stay on the PVC only, as today. #1007 suggests
-to keep them on the claim as well; two copies could disagree, and the pair id
-already ties the claim to the PVC.
+**Volume for the labels.** The template of a DBMS with `object_storage` always has
+the volume `bexhoma-storage`, as YugabyteDB and DatabaseService do. It carries the
+loading and DDL labels and the pair id; the existing code for labels, `-rst`,
+`-rsr` and `bexhoma status` needs no change. #1007 suggests labels on the claim as
+well; two copies could disagree, so the claim gets the pair id only.
+
+What else is on that volume depends on the DBMS:
+
+| Volume | Example | Paired with the bucket |
+|---|---|---|
+| `bexhoma-storage` with metadata or cache of a single-node DBMS | ClickHouse | yes |
+| `bexhoma-storage` for the labels only | a DBMS that keeps everything in S3; StarRocksCluster | yes |
+| StatefulSet volume with metadata | StarRocks frontend | yes |
+| StatefulSet volume that is only a cache | StarRocks compute nodes | no, may be removed alone, e.g. for a cold run |
+
+- A volume for the labels only has a fixed small size (1Gi); `-rss` does not
+  apply to it. The docker entry says so: `'object_storage': {'volume': 'labels'}`.
+- Cache volumes are named in the docker entry (`'cache': ['worker']`).
+- "PVC(s)" in the table below means the paired ones.
 
 **What happens at start** (with `-rst`; without `-rsr` unless stated)
 
@@ -189,15 +219,15 @@ creating the bucket and the PVC, the next run is refused, too; that is intended.
 - Create the `ObjectBucketClaim` through `CustomObjectsApi`, not through the
   template, so templates stay free of custom resources.
 - Wait for `status.phase: Bound` (default timeout 120 s), then read host, port
-  and bucket from the ConfigMap. The Secret is only referenced, never read.
+  and bucket from the ConfigMap. The pods get a reference to the Secret; Bexhoma
+  reads it only for its own operations (section 6).
 - `BUCKET_REGION` is empty at BHT: the configured region applies.
 - Delete: delete the claim, wait until it is gone (default timeout 600 s, with a
   message every 10 s).
 
 ### 5. Source `static`
 
-- The Secret must exist and have both keys. Bexhoma checks the names of the keys
-  and does not print values.
+- The Secret must exist and have both keys. Bexhoma never prints the values.
 - Every use gets its own prefix: `<prefix>/<name>/`.
 - Bexhoma writes a marker object `<prefix>/<name>/.bexhoma.json` with name, pair
   id, experiment and time. It stands in for the claim: "bucket exists" means "the
@@ -207,18 +237,37 @@ creating the bucket and the PVC, the next run is refused, too; that is intended.
   creates or deletes the bucket itself.
 - A prefix that has objects but no marker is refused at start.
 
-### 6. Helper job
+### 6. Bexhoma's own S3 operations: in the dashboard pod
 
-Marker, listing, size, deletion and the preflight need an S3 client inside the
-cluster. One small job does all of it, with the pinned image
-`amazon/aws-cli` and a script that Bexhoma passes in. Operations: `check`,
-`create`, `read`, `size`, `purge`. The result is one line of JSON in the pod log.
-Its pod gets the keys as in section 2; the script prints no environment.
+The endpoint may be reachable from pods only. As for Prometheus, Bexhoma uses the
+dashboard pod, which is there in every experiment:
+
+| Operation | When | Source |
+|---|---|---|
+| `check` | once per experiment, before the first SUT (preflight) | both |
+| `create`, `read` | marker object, at the start of a SUT | `static` |
+| `size` | after loading, for the summary | both |
+| `purge` | removal of a prefix | `static` |
+
+- **Program:** one Python file in `bexhoma/`, uploaded to the pod once per
+  experiment, so it always fits the running Bexhoma. It prints one line of JSON;
+  errors name the step and the reason.
+- **Library:** boto3 (Apache-2.0) is added to the image
+  `bexhoma/evaluator_dbmsbenchmarker`. A dashboard pod with an older image is
+  recognised, and Bexhoma asks to restart it.
+- **Keys:** the pod runs already and serves all experiments, so it cannot get the
+  keys as environment. Bexhoma reads the Secret through the API and sends the keys
+  as **standard input** of the program: not in the command line, not in a file, not
+  in a log. This needs a new method next to `execute_command_in_pod_api` that
+  passes input and never logs it.
+- **Interrupted connection:** all operations can be repeated. `purge` continues
+  where it stopped.
 
 **Preflight (`check`)**, once per store and experiment, before the first SUT:
 put, get, list and delete one object. For `claim` it runs in the first bucket,
 right after binding. A failure stops the experiment and says which step failed
-(name resolution, connection, credentials, permission).
+(name resolution, connection, credentials, permission). It checks the way from the
+dashboard's node, not from the node of the SUT.
 
 ### 7. Removal
 
@@ -253,15 +302,17 @@ right after binding. A failure stops the experiment and says which step failed
 | File | Change |
 |---|---|
 | `bexhoma/object_storage.py` (new) | pure helpers: parse and validate a store, claim document, environment entries, marker, pairing decision (table in section 3) |
-| `bexhoma/clusters.py` | `CustomObjectsApi`; create, read, delete a claim; read a ConfigMap; names of a Secret's keys |
-| `bexhoma/configurations/object_storage.py` (new) | manager per configuration: ensure, check, remove, size; runs the helper job |
+| `bexhoma/clusters.py` | `CustomObjectsApi`; create, read, delete a claim; read a ConfigMap and a Secret |
+| `bexhoma/configurations/object_storage.py` (new) | manager per configuration: ensure, check, remove, size |
 | `bexhoma/configurations/lifecycle.py` | `start_sut`: after `_labels_of_loaded_pvc`, before `_sut_environment`; key references after patching; pair id on PVCs; `stop_sut` |
 | `bexhoma/configurations/base.py` | `uses_object_storage()`; store name in `get_storage_configuration` |
 | `bexhoma/configurations/manifest.py` | keys for jobs, if asked for |
 | `bexhoma/cli_args.py`, `bexhoma/experiments/base.py` | `-ros`, validation in `_set_resource_cells`, preflight, `remove_experiment` |
 | `bexhoma/scripts/experimentsmanager.py` | list and stop |
 | `bexhoma/publish.py` | identifiers and key names |
-| `k8s/jobtemplate-object-storage.yml` (new) | helper job |
+| `bexhoma/object_storage_client.py` (new) | program for the dashboard pod; uses only boto3 and the standard library |
+| `bexhoma/cluster/exec.py` | run a command in a pod with input that is not logged |
+| `images/evaluator_dbmsbenchmarker/` | boto3 in the image, `NOTICE` |
 | `k8s-cluster.config` | commented example of `object_stores` |
 
 The decision table is a pure function (PVCs, bucket, ids, `-rsr` in; action and
@@ -274,7 +325,7 @@ message out), so all its rows are tested without a cluster.
 | M0 | Bug fix, independent: `bexhoma stop -e` also removes SSH Secrets | S | unit test |
 | M1 | Store configuration, `-ros`, validation, environment entries, pairing function; no cluster calls | S–M | unit tests |
 | M2 | Source `claim`: create, wait, read, delete; wired into `start_sut` and `stop_sut`; removal at the end and with `stop` | M | golden tests, cluster runs 1–5 |
-| M3 | Helper job and preflight | S–M | cluster run 6 |
+| M3 | S3 operations in the dashboard pod (boto3 in its image), preflight | S–M | unit tests of the program, cluster run 6 |
 | M4 | Source `static` with marker and guarded deletion | M | cluster run 7 |
 | M5 | Summary, `bexhoma status`, publish, docs (`Config.md`, `DBMS.md`, `Concepts.md`, `Publishing-Results.md`) | S–M | docs consistency test |
 
@@ -294,6 +345,10 @@ M0–M3 cover #1007 and most of #1067, M4 the rest. #1072 can start after M3.
 - deletion for `static`: refused without a marker, with another pair id, with an
   empty prefix
 - removal order: pods first, then the bucket
+- every template of a DBMS with `object_storage` has the volume `bexhoma-storage`,
+  and the labels go there, not to a StatefulSet's volume
+- the input of the dashboard program appears neither in the debug log nor in an
+  error message, also when the call fails
 
 **Cluster** (nvme, small, `-ks no`). Until #1072 there is no DBMS that uses S3, so
 the runs use the Hardware SUT with `object_storage` switched on in the local
@@ -309,8 +364,8 @@ config; its container only has to see the variables and the paired volume.
 | 6 | wrong Secret, wrong endpoint | stopped before any SUT, with the failing step |
 | 7 | `static` against the bucket of a claim created by hand | prefix used and purged, other objects in the bucket untouched |
 
-After every run: search the result folder for the values of both keys. There must
-be no hit.
+After every run: search the result folder and `bexhoma.log` (with `-db`) for the
+values of both keys. There must be no hit.
 
 ## Risks
 
@@ -332,9 +387,4 @@ be no hit.
 
 ## Open decisions
 
-| # | Question | Proposal |
-|---|---|---|
-| D1 | One S3 block, as #1067 says, or several named stores? | named stores with `-ros`: #1068 needs a second one next to Ceph, and comparisons need both |
-| D2 | Loading labels on the claim too, as #1007 says? | no, PVC only, plus the pair id |
-| D3 | Image of the helper job | `amazon/aws-cli`, pinned; nothing to build, already used for the checks at BHT |
-| D4 | Claim in the template, as #1007 says, or created by Bexhoma? | by Bexhoma: the same template then works with both sources |
+None. Later, with the first DBMS that needs them: snapshots (#1074) and tenants.
