@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import yaml
 
 from ..__version__ import __version__
+from ..object_storage import LABEL_VOLUME_SIZE, PAIR_LABEL, apply_object_storage
 from ..ssh import SSH_COMPONENT, apply_ssh_volume, build_ssh_secret
 from ..tls import TLS_COMPONENT, apply_tls_volume, build_tls_secret
 
@@ -816,6 +817,7 @@ scrape_configs:"""
         self._set_tls_secret(start, already_deployed)
         self._set_ssh_secret(start, already_deployed)
         self._print_sut_names(start)
+        cfg.object_storage.ensure(start, already_deployed)
         self._sut_environment(start)
         with open(sut_manifest_file) as stream:
             try:
@@ -831,6 +833,9 @@ scrape_configs:"""
             if isinstance(dep, dict) and dep.get('kind') in ('Deployment', 'StatefulSet'):
                 apply_tls_volume(dep['spec']['template']['spec'], getattr(cfg, 'tls_secret', ''))
                 apply_ssh_volume(dep['spec']['template']['spec'], getattr(cfg, 'ssh_secret', ''))
+            if (cfg.object_storage.bucket is not None and isinstance(dep, dict)
+                    and dep.get('kind') in ('Deployment', 'StatefulSet', 'Job')):
+                self._add_bucket(dep)
         # what the whole SUT requests (SUT pod plus all StatefulSets), for the summary
         cfg.connection_parameter['resources_total'] = sum_requested_resources(result)
         # init containers and Jobs as deployed, so their logs get stored too
@@ -847,6 +852,16 @@ scrape_configs:"""
         cfg.logger.debug("Deploy " + deployment_experiment)
         cfg.experiment.cluster.create_object_from_file(deployment_experiment)
         return True
+
+    def _add_bucket(self, dep: dict) -> None:
+        """Give the pods of a document the SUT's bucket, and mark the SUT's pods with the id of its pair.
+
+        :param dep: A Deployment, StatefulSet or Job of the SUT.
+        """
+        bucket = self._config.object_storage.bucket
+        apply_object_storage(dep['spec']['template']['spec'], bucket)
+        if dep['metadata']['labels'].get('component') == 'sut':
+            dep['spec']['template']['metadata']['labels'][PAIR_LABEL] = bucket.pair
 
     def _describe_components(self, start: SutStart, sut_manifest_file: str) -> None:
         """Note the Deployments and StatefulSets of the SUT template in ``deployment_infos``: names, pods, PVCs.
@@ -1187,6 +1202,10 @@ scrape_configs:"""
                 del result[key]['spec']['storageClassName']
             if len(cfg.storage['storageSize']) > 0:
                 dep['spec']['resources']['requests']['storage'] = cfg.storage['storageSize']
+            if cfg.object_storage.bucket is not None:
+                dep['metadata']['labels'][PAIR_LABEL] = cfg.object_storage.bucket.pair
+                if cfg.object_storage_use().label_volume:
+                    dep['spec']['resources']['requests']['storage'] = LABEL_VOLUME_SIZE
             pvcs = cfg.experiment.cluster.api.get_pvc(
                 app=start.app, component='storage',
                 experiment=cfg.storage_label, configuration=start.storage_configuration)
@@ -1404,6 +1423,8 @@ scrape_configs:"""
         self._set_labels(start, claim['metadata'], start.storage_configuration, cfg.storage_label,
                          component=statefulset_type)
         self._set_additional_labels(claim['metadata']['labels'])
+        if cfg.object_storage.bucket is not None and statefulset_type not in cfg.object_storage_use().cache:
+            claim['metadata']['labels'][PAIR_LABEL] = cfg.object_storage.bucket.pair
         if (cfg.storage['storageClassName'] is not None
                 and len(cfg.storage['storageClassName']) > 0):
             claim['spec']['storageClassName'] = cfg.storage['storageClassName']
@@ -1882,3 +1903,4 @@ scrape_configs:"""
                             app=app, component=job_component,
                             experiment=experiment, configuration=configuration):
                         cfg.experiment.cluster.jobs.delete_job(job)
+            cfg.object_storage.remove_after_stop()

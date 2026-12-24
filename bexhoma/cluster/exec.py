@@ -332,6 +332,75 @@ class ClusterExec:
                 CALL_STATS.record_api(time.monotonic() - started)
         return self.execute_command_in_pod(command=command, pod=pod, container=container)
 
+    def execute_with_input_in_pod(self, command: list, data: str, pod: str, container: str = '',
+                                  timeout: int = CLUSTER_KUBECTL_TIMEOUT_SECONDS) -> tuple:
+        """
+        Run a command in a Pod with input that must stay secret.
+
+        ``data`` goes to standard input and is never logged or printed, also
+        not when the call fails; ``command`` is, so it must hold no secret.
+        The exec API cannot close standard input, so the command must know
+        itself when it has read everything (e.g. one line).
+
+        Only for commands that are safe to repeat: as in
+        :meth:`execute_command_in_pod_api`, a failure of the API path runs the
+        command again with ``kubectl exec -i``, and an unreachable cluster is
+        waited for.
+
+        :param command: Program and arguments; no shell is involved.
+        :param data: Standard input.
+        :param pod: Name of the target Pod.
+        :param container: Container name within the Pod (optional).
+        :param timeout: Seconds the command may run.
+        :return: ``(stdout, stderr)``; on failure stdout is empty and stderr says why.
+        """
+        shown = ' '.join(command)
+        self._cluster.logger.debug(f'ClusterExec.execute_with_input_in_pod({shown}) in {pod} (input not logged)')
+        if getattr(self._cluster, 'v1exec', None) is not None:
+            kwargs = {'container': container} if container else {}
+            started = time.monotonic()
+            v1exec = None
+            try:
+                v1exec = self._take_exec_client()
+                client = kubernetes_stream(
+                    v1exec.connect_get_namespaced_pod_exec, pod, self._cluster.namespace,
+                    command=command, stderr=True, stdin=True, stdout=True,
+                    tty=False, _preload_content=False, **kwargs)
+                try:
+                    client.write_stdin(data)
+                    client.run_forever(timeout=timeout)
+                    if client.is_open():
+                        raise TimeoutError(f"command did not finish within {timeout}s")
+                    return client.read_stdout() or "", client.read_stderr() or ""
+                finally:
+                    client.close()
+            except Exception as e:
+                # the type only: a message could repeat what was sent
+                self._cluster.logger.debug(
+                    f'execute_with_input_in_pod({shown}) failed with {type(e).__name__}, using kubectl')
+            finally:
+                if v1exec is not None:
+                    self._return_exec_client(v1exec)
+                CALL_STATS.record_api(time.monotonic() - started)
+        fullcommand = ['kubectl', '--context', str(self._cluster.context), 'exec', '-i', pod]
+        fullcommand += ([f'--container={container}'] if container else []) + ['--'] + command
+        deadline = time.monotonic() + CLUSTER_OUTAGE_BUDGET_SECONDS
+        while True:
+            started = time.monotonic()
+            try:
+                result = start_process(subprocess.run, fullcommand, input=data.encode('utf-8'),
+                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
+            except subprocess.TimeoutExpired:
+                return "", f"timed out after {timeout}s"
+            except OSError as e:
+                return "", f"kubectl could not be started: {type(e).__name__}"
+            finally:
+                CALL_STATS.record_kubectl(time.monotonic() - started)
+            stderr = decode_output(result.stderr)
+            if is_cluster_connection_error(stderr) and wait_for_cluster(deadline):
+                continue
+            return decode_output(result.stdout), stderr
+
     def _take_exec_client(self):
         """Take an exec client no other thread uses at the moment.
 

@@ -289,6 +289,23 @@ class TestPublish(PublishTestCase):
             self.publish()
         self.assertIn('private key', str(raised.exception))
 
+    def test_object_storage(self):
+        connections = json.loads(json.dumps(CONNECTIONS))
+        connections[0]['object_storage'] = {'store': 'ceph', 'source': 'static', 'endpoint': 's3.lab.example.net:8080',
+                                            'bucket': 'team-bucket', 'prefix': 'bexhoma/bucket-pg-tpch-1'}
+        connections[1]['object_storage'] = {'store': 'ceph', 'endpoint': 's3.lab.example.net', 'bucket': 'data'}
+        _write(os.path.join(self.folder, 'connections.config'), json.dumps(connections))
+        _write(os.path.join(self.folder, 's3.log'),
+               'http://s3.lab.example.net:8080/team-bucket/bexhoma/bucket-pg-tpch-1/x, data loaded\n')
+        ids = self.identifiers()
+        self.assertLessEqual({'s3.lab.example.net', 'team-bucket', 'bexhoma/bucket-pg-tpch-1'}, ids.terms)
+        self.assertNotIn('data', ids.terms)
+        self.publish(ids=ids)
+        text = self.all_copy_text()
+        for term in ('s3.lab.example.net', 'team-bucket', 'bucket-pg-tpch-1'):
+            self.assertNotIn(term, text)
+        self.assertIn('data loaded', self.read_copy('s3.log'))
+
     def test_public_address_warning(self):
         _write(os.path.join(self.folder, 'extra.log'), 'peer 141.1.2.3 connected\n')
         result = self.publish()
@@ -359,6 +376,14 @@ class TestCleanText(unittest.TestCase):
         text = publish.clean_text('MYSQL_ROOT_PASSWORD=abc\nPGPASSWORD: "xyz"\n', [], counts)
         self.assertEqual(text, 'MYSQL_ROOT_PASSWORD=<password>\nPGPASSWORD: "<password>"\n')
         self.assertEqual(counts, {'passwords': 2})
+
+    def test_keys_of_object_storage(self):
+        text = publish.clean_text('BEXHOMA_S3_SECRET_KEY=abc\nAWS_ACCESS_KEY_ID: xyz\n', [], {})
+        self.assertEqual(text, 'BEXHOMA_S3_SECRET_KEY=<password>\nAWS_ACCESS_KEY_ID: <password>\n')
+
+    def test_reference_to_secret_is_kept(self):
+        line = "BEXHOMA_S3_ACCESS_KEY:  <set to the key 'AWS_ACCESS_KEY_ID' in secret 'claim-1'>  Optional: false\n"
+        self.assertEqual(publish.clean_text(line, [], {}), line)
 
     def test_common_namespace_only_in_context(self):
         ids = publish.Identifiers(namespaces={'test'})

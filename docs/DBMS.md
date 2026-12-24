@@ -72,6 +72,7 @@ Every entry in the `dockers` section of `cluster.config` may contain the followi
 | `publish_results` | no | `False`: the results of the DBMS are kept internal, and `bexhoma publish` refuses its result folders; see [Publishing Results](Publishing-Results.md) (default: `True`) |
 | `tls` | no | `{'secret': True}`: a CA and server certificate Secret is created per SUT, for the server and the benchmark client (MySQL with HammerDB, see [MySQL](Example-MySQL.md)) |
 | `ssh` | no | `{'secret': True}`: an ed25519 key pair Secret is created per SUT and mounted at `/etc/bexhoma-ssh` in the SUT and its benchmarking jobs, for benchmarkers that drive the SUT over SSH ([Hardware](#hardware)) |
+| `object_storage` | no | `True`: the SUT gets a bucket of an [object store](Config.md#object-stores); see [Object storage of a DBMS](#object-storage-of-a-dbms) |
 | `base_system` | no | DBMS whose script folder `experiments/<benchmark>/<base_system>` this DBMS uses, if it is not its own (PgDuckDB, OrioleDB and PGBouncer use `PostgreSQL`) |
 | `workers` | no | `True` if the SUT takes `-nw` workers (shards) next to its coordinator |
 | `sut_attributes` | no | How the SUT is set up (placeholder pod, no monitoring, Helm-managed stateful sets, ...); see [Benchmarks of a DBMS](#how-the-sut-is-set-up-sut_attributes) |
@@ -90,6 +91,33 @@ falls back to `template['auth']` for `BEXHOMA_USER`/`BEXHOMA_PASSWORD`
 injection whenever `template.JDBC` is absent.
 
 ² Required for a DBMS that has `benchmarks`.
+
+### Object storage of a DBMS
+
+A DBMS with `object_storage` in its docker entry gets a bucket of an [object store](Config.md#object-stores) of the cluster.
+`True` is enough for most; a dict changes the details:
+
+| Key | Default | Description |
+|---|---|---|
+| `jobs` | `False` | `True`: the loading and benchmarking jobs get the bucket, too |
+| `volume` | `'data'` | `'labels'`: the DBMS keeps all data in the bucket; its volume (`-rst`) only holds the labels bexhoma keeps about the data and has a size of 1Gi |
+| `cache` | `[]` | Components (stateful sets) whose volumes only cache data of the bucket; they do not belong to the pair of bucket and volumes |
+
+The containers of the SUT and its components get these variables:
+
+| Variable | Content |
+|---|---|
+| `BEXHOMA_S3_ENDPOINT` | `http(s)://host[:port]` |
+| `BEXHOMA_S3_REGION` | Region |
+| `BEXHOMA_S3_BUCKET` | Name of the bucket |
+| `BEXHOMA_S3_PREFIX` | Prefix inside the bucket; empty if the bucket belongs to the SUT alone |
+| `BEXHOMA_S3_PATH_STYLE` | `true` or `false` |
+| `BEXHOMA_S3_TLS_VERIFY` | `true` or `false` |
+| `BEXHOMA_S3_ACCESS_KEY`, `BEXHOMA_S3_SECRET_KEY` | The keys, as references to their Kubernetes Secret |
+
+How they get into the settings of the DBMS is a matter of its template, for example in the `args` of the container or in a script that writes the configuration file at the start.
+A DBMS must only write below `BEXHOMA_S3_PREFIX`.
+The bucket exists for each SUT, with or without `-rst`; see [Storage management](Concepts.md) for how long it lives.
 
 ### Benchmarks of a DBMS
 

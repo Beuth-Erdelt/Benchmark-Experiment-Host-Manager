@@ -58,6 +58,8 @@ _FACTOR_COLUMNS = ('configuration', 'experiment_run', 'client', 'pods', 'dockeri
                    'type_tenants', 'num_tenants', 'vol_tenants')
 _FACTOR_PREFIXES = ('host_requests_', 'host_limits_', 'arg_', 'sut_parameters_', 'sut_storage_',
                     'loading_parameters_', 'benchmarking_parameters_')
+#: Names the cluster generates: they differ without being a setting.
+_NO_FACTORS = ('sut_parameters_BEXHOMA_S3_BUCKET', 'sut_parameters_BEXHOMA_S3_PREFIX')
 #: Shown first, in this order, when they vary; ``configuration`` always.
 _PHASE_IDENTITY = ('configuration', 'experiment_run', 'client')
 
@@ -95,7 +97,7 @@ def get_phase_factors(df_connections):
         return pd.DataFrame()
     df = df_connections.copy()
     columns = [c for c in df.columns
-               if c in _FACTOR_COLUMNS or str(c).startswith(_FACTOR_PREFIXES)]
+               if (c in _FACTOR_COLUMNS or str(c).startswith(_FACTOR_PREFIXES)) and c not in _NO_FACTORS]
     # Without tenants the tenant parameters are inert: a DBMS with multi-tenancy
     # records them as "" / 0, one without does not record them at all.
     if 'num_tenants' in df and pd.to_numeric(df['num_tenants'], errors='coerce').fillna(0).eq(0).all():

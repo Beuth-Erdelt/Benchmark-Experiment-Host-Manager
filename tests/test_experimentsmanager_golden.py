@@ -126,6 +126,8 @@ class RecordingCluster(RecordingCalls):
         self.components = RecordingCalls(record, answers, 'cluster.components.')
         self.exec = RecordingCalls(record, answers, 'cluster.exec.')
         self.api = RecordingCalls(record, answers, 'cluster.api.')
+        self.object_storage = RecordingCalls(record, answers, 'cluster.object_storage.')
+        self.object_stores: dict = {}
         self.config = {'benchmarker': {'resultfolder': resultfolder}}
         self.resultfolder = resultfolder
         self.appname = 'bexhoma'
@@ -161,7 +163,7 @@ class RecordingExperiment:
 CASES = {
     'stop-all': (['stop'], {}, {}),
     'stop-connection': (['stop', '-c', 'PG-1'], {}, {}),
-    'stop-experiment': (['stop', '-e', '42'], {}, {}),
+    'stop-experiment': (['stop', '-e', '42'], {'remove_of_experiment': []}, {}),
     'summary': (['summary', '-e', '42'], {}, {}),
     'summary-registered-type': (['summary', '-e', '42', '-rp'], {}, {'type': 'tpch', 'sf': '10'}),
     'summary-force-evaluate-failed': (['summary', '-e', '42', '-fe', '-db'], {}, {'outcome': 1}),

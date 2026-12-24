@@ -37,7 +37,7 @@ from bexhoma.monitoring_math import (counter_total, job_lifetime, min_measurable
 from bexhoma.cli_args import split_storage_types, resource_cells, set_cell_storage, resolve_keep_sut, split_worker_nodes, check_tenant_loading_pods
 from bexhoma import ddl_parameters
 from bexhoma.load_durability import DEFAULT_LEVEL as LOAD_DURABILITY_DEFAULT
-from bexhoma import live_checks, sut_restarts
+from bexhoma import live_checks, object_storage, sut_restarts
 from bexhoma.experiments.fail_fast import STOPPED_EARLY
 from bexhoma.ssh import SSH_COMPONENT
 from bexhoma.tls import TLS_COMPONENT
@@ -318,6 +318,7 @@ class ExperimentBase():
         self.resolve_ddl_parameters()
         self.expand_resource_cells()
         self.check_job_name_lengths()
+        self.check_object_storage()
         if self.args.mode == 'start':
             start = default_timer()
             start_datetime = str(datetime.now())
@@ -1165,6 +1166,25 @@ class ExperimentBase():
         """
         self.configurations.append(configuration)
 
+    def check_object_storage(self) -> None:
+        """
+        Refuse an experiment whose object storage (``-ros``) is misconfigured, before anything starts.
+
+        :raises bexhoma.object_storage.ObjectStorageError: An unknown or ambiguous store, ``-ros``
+            without a DBMS that uses it, or tenants with a volume each.
+        """
+        if getattr(getattr(self, 'args', None), 'mode', None) == 'summary':
+            return
+        users = [config.configuration for config in self.configurations if config.uses_object_storage()]
+        store = object_storage.select_store(
+            getattr(self.cluster, 'object_stores', None) or {}, self.args_dict.get('request_object_store'), users)
+        if store is None:
+            return
+        if self.multi_tenant_volume:
+            raise object_storage.ObjectStorageError(
+                f"{', '.join(users)}: a volume per tenant (-mtv) is not possible with object storage")
+        self._info(f"\nObject store is {store.name}.")
+
     def check_job_name_lengths(self) -> None:
         """Refuse configurations whose loading or benchmarker job names are too long.
 
@@ -1799,6 +1819,31 @@ class ExperimentBase():
         :type label: str
         """
         self._test_results.append((test_status.WARNING, label))
+    @staticmethod
+    def _object_storage_sections(connections_sorted: list) -> list[Section]:
+        """
+        Build the section on the buckets of the SUTs, one entry per configuration and repetition.
+
+        :param connections_sorted: Connection dicts of ``connections.config``.
+        :return: The section ``Object Storage``, or nothing if no DBMS used a bucket.
+        :rtype: list[Section]
+        """
+        lines = []
+        seen = set()
+        for c in connections_sorted:
+            record = c.get('object_storage')
+            title = "{}-{}".format(c.get('configuration', c['name']), c.get('parameter', {}).get('numExperiment', '?'))
+            if not record or title in seen:
+                continue
+            seen.add(title)
+            lines.append(f"* {title}")
+            lines += [f"  * {key}: {record[key]}" for key in (
+                'store', 'source', 'endpoint', 'region', 'path_style', 'bucket', 'prefix', 'pair', 'reused')
+                if record.get(key) not in (None, '')]
+            if record.get('objects') is not None:
+                lines.append(f"  * after loading: {record['objects']} objects, {record['bytes']} bytes")
+        return [text_section("Object Storage", lines)] if lines else []
+
     def _loading_provenance_sections(self, connections_sorted: list) -> list[Section]:
         """
         Build the sections on which configurations did not load in this experiment, and record the loading test.
@@ -2639,6 +2684,7 @@ class ExperimentBase():
                         lines.append("  * "+i)
                         lines += [f"    * {key}:{info}" for key, info in parameters.items() if 'timespan' not in key and not info=="" and not str(info)=="0" and not info==[]]
         sections.append(text_section("Connections", lines))
+        sections += self._object_storage_sections(connections_sorted)
         sections += self._loading_provenance_sections(connections_sorted)
         result_dir = Path(resultfolder) / code
         total_restarts = live_checks.sut_restarts_total(result_dir)

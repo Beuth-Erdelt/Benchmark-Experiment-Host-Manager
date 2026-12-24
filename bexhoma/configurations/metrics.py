@@ -210,6 +210,9 @@ class MetricsCollector:
         c['storage'] = cfg.storage
         c['storage_reused'] = cfg.storage_reused
         c['loading_inherited'] = cfg.loading_inherited
+        if cfg.uses_object_storage():
+            # bucket of the SUT and what loading left in it
+            c['object_storage'] = cfg.object_storage.measure()
         # loading switched off (-sl, or skip_loading of a YAML system): nothing was loaded or measured
         c['loading_deactivated'] = bool(getattr(cfg, 'loading_deactivated', False))
         # reused volume: its DDL and loading values against the requested ones

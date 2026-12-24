@@ -50,6 +50,9 @@ Copy it to `cluster.config` and adjust the sections below before running any exp
                 'service_sut':     '{service}.{namespace}.svc.cluster.local',
                 'port':            9091,
                 'storage_classes': ['local-hdd', 'shared', 'cephcsi'],
+                'object_stores': {   # optional, see Object Stores
+                    'ceph': {'source': 'claim', 'storage_class': 'rook-ceph-bucket'},
+                },
             },
         },
         'monitor': { ... },   # see below
@@ -66,6 +69,7 @@ Copy it to `cluster.config` and adjust the sections below before running any exp
 | `context.<name>.service_sut` | DNS name template for reaching the SUT (System Under Test) service from within the cluster. The placeholders `{service}` and `{namespace}` are filled in automatically. The default follows the standard Kubernetes in-cluster DNS pattern. |
 | `context.<name>.port` | Local base port for forwarding traffic to the SUT via `kubectl port-forward`. Defaults to `9091`. The remote port is always the SUT service's `port-dbms` (9091 inside the cluster). `bexperiments master` uses the first free local port from this one on, so several DBMS can be forwarded at the same time; give each context its own range (e.g. 9091 and 9191) to forward to several clusters at once. |
 | `context.<name>.storage_classes` | Optional list of Kubernetes StorageClass names available in this cluster for the SUT persistent volume, e.g. `['local-hdd', 'shared', 'cephcsi']`. Each name must match an actual `StorageClass` object in the cluster. Passed via `-rst`/`--request-storage-type`. `''`/unset (ephemeral storage) and `'ramdisk'` (in-memory) are always valid and do not need to be listed here. |
+| `context.<name>.object_stores` | Optional dict of named object stores (S3) for DBMS that keep data in one; see [Object Stores](#object-stores). Chosen with `-ros`/`--request-object-store`. |
 
 To use a **second cluster** simply add another entry under `context`:
 
@@ -77,6 +81,59 @@ To use a **second cluster** simply add another entry under `context`:
 ```
 
 Pass `-cx cluster-b` on the command line to run an experiment on the second cluster.
+
+### Object Stores
+
+A DBMS that keeps data in object storage (`object_storage` in its [docker entry](DBMS.md)) gets a bucket the way it gets a volume.
+The stores are declared per context, each under a name of lower-case letters, digits and `-`:
+
+```python
+'object_stores': {
+    'ceph': {
+        'source': 'claim',
+        'storage_class': 'rook-ceph-bucket',
+    },
+    'aws': {
+        'source': 'static',
+        'endpoint': 'https://s3.eu-central-1.amazonaws.com',
+        'region': 'eu-central-1',
+        'path_style': False,
+        'bucket': 'my-bucket',
+        'prefix': 'bexhoma',
+        'secret': 'my-s3-credentials',
+    },
+},
+```
+
+* `claim`: bexhoma creates an `ObjectBucketClaim`, and the cluster (e.g. Ceph through Rook) creates the bucket and its keys. Every SUT gets a bucket of its own.
+* `static`: any S3-compatible store with an existing bucket. Every SUT gets a prefix of its own below `prefix`. Bexhoma marks it with an object `.bexhoma.json`, and deletes objects only below a prefix that it marked itself. It never creates or deletes the bucket.
+
+| Key | Source | Description |
+|---|---|---|
+| `source` | both | `claim` or `static`, required |
+| `storage_class` | `claim` | StorageClass of the bucket claims, required |
+| `endpoint` | `static` | `http(s)://host[:port]`, required; it must be reachable from the pods of the cluster |
+| `bucket` | `static` | Name of an existing bucket, required |
+| `secret` | `static` | Name of a Kubernetes Secret in the namespace that holds the keys, required |
+| `secret_keys` | `static` | The two keys of that Secret: access key, secret key. Default: `['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY']` |
+| `prefix` | `static` | Where bexhoma puts its prefixes. Default: `bexhoma`; must not be empty |
+| `region` | both | Default: `us-east-1` |
+| `path_style` | both | `True` (default): `endpoint/bucket`; `False`: `bucket.endpoint` |
+| `tls_verify` | both | `False` accepts any certificate. Default: `True` |
+| `ca_secret` | both | Name of a Secret with the CA certificate of the endpoint as `ca.crt`; it is mounted at `/etc/bexhoma-s3-ca` |
+| `delete_timeout` | both | Seconds to wait until a deleted bucket, or the objects of a prefix, are gone. Default: `600` |
+
+The keys themselves never belong in `cluster.config`; an entry with a key pair is refused. Create the Secret of a `static` store once per namespace, for example:
+
+```bash
+kubectl create secret generic my-s3-credentials --from-env-file=s3.env
+```
+
+where `s3.env` has the lines `AWS_ACCESS_KEY_ID=...` and `AWS_SECRET_ACCESS_KEY=...`.
+
+If one store is declared, it is used. With several, `-ros <name>` is required.
+Bexhoma tests a store (put, get, list and delete one object) before the first SUT that uses it starts, and stops the experiment if that fails.
+Its own S3 operations run in the dashboard pod, whose image must contain boto3 (`bexhoma/evaluator_dbmsbenchmarker`); an older dashboard has to be restarted with a current image.
 
 ---
 

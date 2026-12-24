@@ -10,6 +10,7 @@ import hiyapyco
 import yaml
 
 from ..spec import SpecError, parse_memory_quantity
+from ..object_storage import apply_object_storage
 from ..ssh import apply_ssh_volume
 from ..tls import TLS_ENV, TLS_VOLUME, apply_tls_volume
 
@@ -589,6 +590,9 @@ class ManifestBuilder:
                         cont['env'] = ensure_env(cont.get('env'), TLS_ENV, 'true')
             # the private key of the SUT's SSH Secret, for benchmarkers that drive the SUT over SSH
             apply_ssh_volume(pod_spec, getattr(cfg, 'ssh_secret', ''))
+            # the SUT's bucket and its keys, for jobs that read or write it
+            if cfg.object_storage.bucket is not None and cfg.object_storage_use().jobs:
+                apply_object_storage(pod_spec, cfg.object_storage.bucket)
             if len(nodegroup) and nodegroup in cfg.nodes:
                 if pod_spec.get('nodeSelector') is None:
                     pod_spec['nodeSelector'] = dict()
