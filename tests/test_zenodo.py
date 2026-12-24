@@ -74,10 +74,11 @@ class ZenodoJsonTest(unittest.TestCase):
 class FakeZenodo:
     """Records the calls of the script; a published record and its edit draft hold the same rights."""
 
-    def __init__(self, rights, versions=('v0.14.1', 'v0.14.2'), fail_update=False):
+    def __init__(self, rights, versions=('v0.14.1', 'v0.14.2'), fail_update=False, errors=None):
         self.rights = rights
         self.versions = list(versions)
         self.fail_update = fail_update
+        self.errors = errors
         self.calls = []
 
     def latest_version(self, record):
@@ -99,6 +100,7 @@ class FakeZenodo:
         if self.fail_update:
             raise urllib.error.HTTPError('url', 400, 'bad', {}, io.BytesIO(b'{"message": "bad"}'))
         self.body = body
+        return {'errors': self.errors} if self.errors else {}
 
     def publish(self, record):
         self.calls.append('publish')
@@ -118,7 +120,10 @@ class LicenceScriptTest(unittest.TestCase):
     def test_merged_rights(self):
         merged = zenodo_licences.merged_rights([{'id': 'agpl-3.0-or-later', 'title': {'en': 'AGPL'}}])
         self.assertEqual([r['id'] for r in merged], zenodo_licences.LICENCES)
-        self.assertEqual(merged[0]['title'], {'en': 'AGPL'})
+        # Zenodo rejects an entry with both id and title
+        self.assertEqual(merged[0], {'id': 'agpl-3.0-or-later'})
+        # a free-text licence has no id and is kept as it is
+        self.assertEqual(zenodo_licences.merged_rights([{'title': {'en': 'own'}}])[0], {'title': {'en': 'own'}})
         self.assertIsNone(zenodo_licences.merged_rights([{'id': i} for i in zenodo_licences.LICENCES]))
         # a licence added by hand is kept
         merged = zenodo_licences.merged_rights([{'id': 'mit'}])
@@ -151,6 +156,19 @@ class LicenceScriptTest(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError):
             zenodo_licences.add_licences(fake, '200')
         self.assertEqual(fake.calls, ['record', 'edit', 'update', 'discard'])
+
+    def test_invalid_draft_is_not_published(self):
+        fake = FakeZenodo([{'id': 'agpl-3.0-or-later'}], errors=[{'field': 'metadata.rights', 'messages': ['bad']}])
+        with self.assertRaises(ValueError):
+            zenodo_licences.add_licences(fake, '200')
+        self.assertEqual(fake.calls, ['record', 'edit', 'update', 'discard'])
+
+    def test_requests_the_format_with_rights(self):
+        # application/json is Zenodo's legacy format: metadata.license instead of metadata.rights
+        with mock.patch.object(zenodo_licences.urllib.request, 'urlopen') as urlopen:
+            urlopen.return_value.__enter__.return_value.read.return_value = b'{}'
+            zenodo_licences.Zenodo('https://zenodo.org', '').record('1')
+        self.assertEqual(urlopen.call_args.args[0].get_header('Accept'), 'application/vnd.inveniordm.v1+json')
 
     def test_waits_for_the_release(self):
         fake = FakeZenodo([], versions=('v0.14.1', 'v0.14.1', 'v0.14.2'))

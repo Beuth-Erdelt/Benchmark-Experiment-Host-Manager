@@ -31,6 +31,9 @@ LICENCES = ['agpl-3.0-or-later', 'cc-by-4.0', 'cc-by-nc-sa-4.0', 'apache-2.0']
 # the parts of a draft that are sent back when it is updated; the rest (links, ids, dates) is read-only
 DRAFT_KEYS = ('access', 'files', 'metadata', 'custom_fields', 'pids')
 USER_AGENT = 'bexhoma-release-workflow'
+# InvenioRDM's own format. For application/json Zenodo answers in its legacy format, which has one
+# `metadata.license` instead of `metadata.rights` and cannot be sent back as a draft.
+RECORD_FORMAT = 'application/vnd.inveniordm.v1+json'
 
 
 def version_matches(version, tag):
@@ -44,13 +47,15 @@ def merged_rights(rights, licences=LICENCES):
     """
     The rights of a record extended by the licences it lacks, or None if it holds all of them.
 
-    Entries that are not in the list (a licence added by hand) are kept in front.
+    Entries that are not in the list (a licence added by hand) are kept in front. An entry with an id is
+    reduced to it: Zenodo returns it with title and link, but accepts only the id or the free text, not both.
     """
     present = {entry.get('id') for entry in rights or []}
     missing = [licence for licence in licences if licence not in present]
     if not missing:
         return None
-    return list(rights or []) + [{'id': licence} for licence in missing]
+    kept = [{'id': entry['id']} if entry.get('id') else entry for entry in rights or []]
+    return kept + [{'id': licence} for licence in missing]
 
 
 def draft_body(draft):
@@ -68,7 +73,7 @@ class Zenodo:
     def request(self, method, path, body=None):
         data = None if body is None else json.dumps(body).encode('utf-8')
         request = urllib.request.Request(self.url + path, data=data, method=method)
-        request.add_header('Accept', 'application/json')
+        request.add_header('Accept', RECORD_FORMAT)
         request.add_header('User-Agent', USER_AGENT)
         if self.token:
             request.add_header('Authorization', 'Bearer ' + self.token)
@@ -129,7 +134,11 @@ def add_licences(zenodo, record_id, dry_run=False):
     draft = zenodo.edit(record_id)
     draft['metadata']['rights'] = merged_rights(draft['metadata'].get('rights')) or draft['metadata']['rights']
     try:
-        zenodo.update(record_id, draft_body(draft))
+        # an invalid field does not fail the update: it is dropped and named in `errors`
+        errors = (zenodo.update(record_id, draft_body(draft)) or {}).get('errors')
+        if errors:
+            zenodo.discard(record_id)
+            raise ValueError(f'draft of record {record_id} is not valid: {errors}')
         zenodo.publish(record_id)
     except urllib.error.HTTPError as error:
         print(f'::error::update of record {record_id} failed: HTTP {error.code} {error.read()[:2000]!r}')
