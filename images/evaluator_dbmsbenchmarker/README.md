@@ -11,8 +11,9 @@ analysis.
 ```
 images/evaluator_dbmsbenchmarker/
 ├── Dockerfile_template    — image template; {version} replaced by create_Dockerfiles.py
-├── create_Dockerfiles.py  — generates the versioned Dockerfile from Dockerfile_template
-├── notebooks/             — evaluation notebooks copied into the image at build time
+├── create_Dockerfiles.py  — stages the build context, generates the versioned Dockerfile and builds it
+├── notebooks/             — staged, git-ignored: the collector notebooks of notebooks/ in the repository
+├── wheels/                — staged, git-ignored: a bexhoma wheel of the working tree
 └── README.md              — this file
 ```
 
@@ -47,8 +48,15 @@ hard-coded to `/results`; mount the experiment results volume at that path.
 
 ## Notebooks
 
-Evaluation notebooks are copied from `./notebooks/` at build time into
-`/usr/src/app/DBMS-Benchmarker/notebooks/` inside the image.
+The image ships the collector notebooks of the repository (`notebooks/Collector-*.ipynb`
+and `notebookutils.py`), into `/usr/src/app/DBMS-Benchmarker/notebooks/`, the folder the
+Jupyter container of the dashboard opens. They use the collectors and evaluators of
+Bexhoma, which is installed in the image, and read `/results` when it exists.
+`create_Dockerfiles.py` stages them into `./notebooks/` before every build, and builds a
+wheel of the working tree into `./wheels/` (`pip wheel --no-deps`); the build context is
+this folder, which holds neither. So the notebooks and the code in the image belong to
+the version built. DBMS-Benchmarker's own `Evaluation-Demo.ipynb` is at the root of the
+cloned repository.
 
 ## Build stage
 
@@ -61,8 +69,9 @@ suites of pandas, numpy, matplotlib and pyarrow from the venv; setuptools stays,
 `jupyter_contrib_core` imports `pkg_resources`. The final stage (`python:3.12.8-slim`)
 copies both and adds `git` and `curl` (bexhoma queries Prometheus from the dashboard
 container). There is no Java runtime: the evaluator reads result folders and never opens
-a JDBC connection, and JPype imports without a JVM. The notebooks import
-`evaluator.py` from their own folder.
+a JDBC connection, and JPype imports without a JVM. Bexhoma is installed into the same
+venv from the staged wheel, after DBMSBenchmarker, so its requirement on
+`dbmsbenchmarker` is met by the version given.
 
 ## Key design decisions
 
@@ -70,7 +79,8 @@ a JDBC connection, and JPype imports without a JVM. The notebooks import
 |---|---|
 | Base image `python:3.12.8(-slim)` instead of `3.14.2` | `python:3.14.2` is incompatible with Flask: `pkgutil` has no `get_loader` attribute |
 | Python virtualenv at `/opt/venv`, built in a build stage | Isolates the DBMSBenchmarker + Jupyter environment from the system Python; compilers and headers of the full Python image stay out of the final image |
-| Notebooks copied at build time | Evaluation notebooks are version-controlled alongside the image; they do not require a runtime volume mount |
+| Notebooks copied at build time | They do not require a runtime volume mount |
+| Notebooks and Bexhoma staged from the working tree | One set of notebooks (`notebooks/`) for local use and the image; no git tag of the Bexhoma version needs to exist when `scripts/build.sh` builds the image |
 
 ## Style conventions
 

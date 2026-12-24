@@ -76,13 +76,16 @@ logs_tests/docs_tpch_postgresql_collector_tenants_schema.log
 
 ## Interactive exploration (notebooks)
 
-The `dev/` folder contains Jupyter notebooks for each collector type:
+The `notebooks/` folder contains Jupyter notebooks for each collector type; the
+dashboard image ships them too (`bexhoma dashboard`, `bexhoma jupyter`):
 
 ```
-dev/Collector-YCSB.ipynb
-dev/Collector-Benchbase.ipynb
-dev/Collector-TPC-H.ipynb
-dev/Collector-HammerDB.ipynb
+notebooks/Collector-YCSB.ipynb
+notebooks/Collector-Benchbase.ipynb
+notebooks/Collector-Benchbase-MT.ipynb
+notebooks/Collector-TPC-H.ipynb
+notebooks/Collector-TPC-H-MT.ipynb
+notebooks/Collector-HammerDB.ipynb
 ```
 
 Typical notebook pattern:

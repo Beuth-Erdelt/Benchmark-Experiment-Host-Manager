@@ -776,5 +776,3 @@ and lo_orderdate >= date '{YEAR1}-01-01' and lo_orderdate < date '{YEAR2}-01-01'
 group by cast(extract(year from lo_orderdate) as integer), s_city, p_brand1
 order by d_year, s_city, p_brand1
 ```
-
----

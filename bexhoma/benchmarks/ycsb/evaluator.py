@@ -848,10 +848,13 @@ class YcsbEvaluator(LogEvaluator):
         the experiment-wide default can only ever reflect one of them.
 
         :return: DataFrame with one row per loading run, indexed as
-                 ``{code}-{configuration}-{experiment_run}``.
+                 ``{code}-{configuration}-{experiment_run}``; empty when the
+                 experiment has no loading phase (e.g. data was already loaded).
         :rtype: pandas.DataFrame
         """
         df = self.get_df_loading()
+        if df.empty:
+            return pd.DataFrame()
         df_connections = self.get_connections_of_experiment()
         cols_loading = ['code', 'configuration', 'experiment_run']
         df = self.loading_set_datatypes(df)
@@ -892,10 +895,12 @@ class YcsbEvaluator(LogEvaluator):
         results carry wall-clock run time in milliseconds rather than the bexhoma
         connection-level timing.
 
-        :return: DataFrame with one row per experiment run.
+        :return: DataFrame with one row per experiment run; empty without loading phase.
         :rtype: pandas.DataFrame
         """
         df = self.get_loading_per_connection()
+        if df.empty:
+            return df
         df = df.groupby(['code', 'configuration', 'experiment_run']).max()
         df = df.reset_index()
         df.index = df['configuration'].astype(str) + "-" + df['experiment_run'].astype(str)

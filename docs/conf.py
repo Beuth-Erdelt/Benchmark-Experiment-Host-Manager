@@ -38,6 +38,7 @@ intersphinx_mapping = {
 intersphinx_disabled_domains = ['std']
 
 templates_path = ['_templates']
+exclude_patterns = ['_build', 'logo/README.md']
 
 # -- Options for HTML output
 

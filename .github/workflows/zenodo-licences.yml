@@ -1,0 +1,44 @@
+name: Zenodo licences
+
+# Zenodo's GitHub integration archives every published release with one licence only (from .zenodo.json).
+# This job waits for the archive and adds the other three licences to its record (scripts/zenodo-licences.py).
+# Needs the repository variable ZENODO_CONCEPT_RECID (the concept record id, known after the first archived
+# release; until it is set, the job is skipped) and the secret ZENODO_TOKEN (scopes deposit:write, deposit:actions).
+on:
+  release:
+    types: [published]
+  # manual run, e.g. for the first archived release or after a failed run
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "release tag, e.g. v0.14.2"
+        required: true
+      record:
+        description: "record id of that release (optional; else the latest version of the concept record)"
+        required: false
+        default: ""
+
+jobs:
+  licences:
+    if: >-
+      (github.event_name == 'release' && !github.event.release.prerelease && vars.ZENODO_CONCEPT_RECID != '')
+      || (github.event_name == 'workflow_dispatch' && (inputs.record != '' || vars.ZENODO_CONCEPT_RECID != ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Add CC-BY-4.0, CC-BY-NC-SA-4.0 and Apache-2.0 to the record of the release
+        env:
+          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          RECORD: ${{ inputs.record }}
+          CONCEPT: ${{ vars.ZENODO_CONCEPT_RECID }}
+        run: |
+          if [[ -n "$RECORD" ]]; then
+            python scripts/zenodo-licences.py --tag "$TAG" --record "$RECORD"
+          else
+            python scripts/zenodo-licences.py --tag "$TAG" --concept "$CONCEPT"
+          fi

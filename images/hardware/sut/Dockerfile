@@ -78,13 +78,14 @@ COPY ./NOTICE /licenses/NOTICE
 RUN wget -q -O /licenses/GPL-2.0-only.txt https://raw.githubusercontent.com/spdx/license-list-data/v3.25.0/text/GPL-2.0-only.txt
 
 ######################################################################################
-# Install benchmarker public key for passwordless SSH access
+# Passwordless SSH access for the benchmarker
 ######################################################################################
-COPY bench_key.pub /home/bench/.ssh/authorized_keys
+# No key is built into the image: bexhoma creates an ed25519 key pair per SUT
+# (bexhoma/ssh.py) and mounts it at /etc/bexhoma-ssh; entrypoint.sh installs its
+# public key as authorized_keys of "bench" at start.
 RUN chown -R bench:bench /home/bench \
     && chmod 700 /home/bench \
-    && chmod 700 /home/bench/.ssh \
-    && chmod 600 /home/bench/.ssh/authorized_keys
+    && chmod 700 /home/bench/.ssh
 
 ######################################################################################
 # Base folder for fio/sysbench benchmarks

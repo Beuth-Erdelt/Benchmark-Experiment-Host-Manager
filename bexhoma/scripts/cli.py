@@ -42,7 +42,7 @@ from pathlib import Path
 #: Modes handled by :func:`bexhoma.scripts.experimentsmanager.manage`;
 #: defined here (rather than imported from there) so that checking
 #: membership does not force-import that module's heavy dependencies.
-EXPERIMENT_MODES = ['stop', 'status', 'dashboard', 'messagequeue', 'localdashboard', 'localresults', 'jupyter', 'master', 'data', 'summary', 'run']
+EXPERIMENT_MODES = ['stop', 'status', 'dashboard', 'messagequeue', 'localdashboard', 'localresults', 'jupyter', 'master', 'data', 'summary', 'run', 'publish']
 
 #: ``bexhoma agent <name>`` -> the module run as ``python -m <module>`` and the
 #: arguments prepended before the caller's own. ``design``/``interpret``/

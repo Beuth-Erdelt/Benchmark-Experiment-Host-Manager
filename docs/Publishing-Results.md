@@ -25,6 +25,7 @@ For these DBMS the repository describes how to deploy and run them, but holds no
 ### How this is enforced
 
 * The test scripts of these DBMS write their logs to `logs_tests/local`, which is git-ignored. So such a script must not run published DBMS as well: their logs would end up there too.
+* Their entries in `k8s-cluster.config` have `'publish_results': False`, so `bexhoma publish` refuses their result folders; `tests/test_unpublished_results.py` checks that exactly these DBMS have it. Add it to their entries in your own `cluster.config`, too.
 * `tests/test_unpublished_results.py` runs in CI on every pull request. It fails if a committed log names one of these DBMS, if a page under `docs/` or a top-level Markdown file contains one of their result markers (configuration or pod names, links to logs, `Experiment is limited to DBMS [...]`), or if a test script runs one of them without writing to `logs_tests/local`.
 * Images do not contain software whose terms forbid passing it on: the Db2 driver and Microsoft's SQL Server tools are installed when a container starts, and no derived CedarDB image is built (see [THIRD_PARTY.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/THIRD_PARTY.md)).
 
@@ -33,14 +34,15 @@ For these DBMS the repository describes how to deploy and run them, but holds no
 Before the first result of a new DBMS is committed or published:
 
 1. Read its licence terms, including those of the edition and image used, for clauses on benchmarks, on disclosing performance results, and on preview or evaluation features that must not be discussed.
-2. If there is such a clause, or the terms are unclear, keep the results internal: add the DBMS to `UNPUBLISHED` in `tests/test_unpublished_results.py`, let its test script write to `logs_tests/local`, and note the reason in its section of [DBMS](DBMS.md) and in the table above.
+2. If there is such a clause, or the terms are unclear, keep the results internal: add the DBMS to `UNPUBLISHED` in `tests/test_unpublished_results.py`, set `'publish_results': False` in its entry of `k8s-cluster.config`, let its test script write to `logs_tests/local`, and note the reason in its section of [DBMS](DBMS.md) and in the table above.
 3. Otherwise note the licence and the absence of a benchmark clause in its section of [DBMS](DBMS.md).
 
 ## Before publishing a result folder
 
 Result folders and logs contain more than results. Before a result folder or a log leaves the cluster (in a paper's artifact, on Zenodo, in an issue):
 
-* Check that the DBMS is not in the table above.
-* Remove or replace credentials: `connections.config` and the logs contain JDBC URLs, user names and passwords.
-* Remove or replace names of the infrastructure where needed: host and node names, IP addresses, storage classes, names from `cluster.config`.
+* Publish a copy written by `bexhoma publish -e <code>` (see [Bexhoma Tool](Tool.md#publish)), not the result folder itself. It refuses the DBMS of the table above, leaves out the pod describes (`*.describe.log`, which name every node with its address), replaces credentials, node names, namespaces, addresses and local paths, checks the copy before writing it, and describes it by an RO-Crate (`ro-crate-metadata.json`).
+* Read its `PUBLISHING.md` and look through the copy; name further terms to replace with `-rd` (e.g. names of the infrastructure from `cluster.config`, storage classes).
+* Do not publish the mapping of the pseudonyms (`<code>.mapping.json`), which is written next to the copy.
+* Do not publish the RO-Crate written by `-ex rocrate` into the result folder itself: it describes the folder before cleaning.
 * Keep the experiment specification with the results, so that they can be repeated, and name the versions of Bexhoma and DBMS-Benchmarker (both are recorded in the result folder).

@@ -1,0 +1,65 @@
+{
+  "title": "Bexhoma: Benchmark Experiment Host Manager",
+  "upload_type": "software",
+  "description": "<p>Bexhoma (Benchmark Experiment Host Manager) is a Python tool that manages benchmark experiments of Database Management Systems (DBMS) in Kubernetes clusters. It deploys the systems under test, runs data generators, loaders and benchmark drivers (DBMS-Benchmarker, HammerDB, Benchbase, YCSB) as containers, collects hardware metrics, and evaluates and reports the results, so that experiments can be repeated over varying configurations.</p><p>Documentation: <a href=\"https://bexhoma.readthedocs.io\">bexhoma.readthedocs.io</a></p><p>Licences: the code is under AGPL-3.0-or-later; the contracts, the experiment design handbook and the logo are under CC BY 4.0; the ClickBench queries and table definitions in <code>experiments/clickbench/</code> are under CC BY-NC-SA 4.0, as upstream; the YCSB workload files and the Benchbase config templates in <code>images/</code> are under Apache-2.0, as upstream. See README.md and THIRD_PARTY.md.</p>",
+  "creators": [
+    {
+      "name": "Erdelt, Patrick K.",
+      "orcid": "0000-0002-3359-2386",
+      "affiliation": "Berliner Hochschule für Technik (BHT)"
+    }
+  ],
+  "contributors": [
+    {
+      "name": "Liu, Leonhard",
+      "type": "Other"
+    }
+  ],
+  "license": "AGPL-3.0-or-later",
+  "keywords": [
+    "DBMS",
+    "benchmarking",
+    "performance evaluation",
+    "Kubernetes",
+    "cloud-native",
+    "reproducibility"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.1007/978-3-030-94437-7_6",
+      "relation": "isDescribedBy",
+      "scheme": "doi",
+      "resource_type": "publication-conferencepaper"
+    },
+    {
+      "identifier": "10.1007/978-3-030-84924-5_6",
+      "relation": "isDescribedBy",
+      "scheme": "doi",
+      "resource_type": "publication-conferencepaper"
+    },
+    {
+      "identifier": "10.1007/978-3-031-68031-1_9",
+      "relation": "isDescribedBy",
+      "scheme": "doi",
+      "resource_type": "publication-conferencepaper"
+    },
+    {
+      "identifier": "10.48786/edbt.2026.46",
+      "relation": "isDescribedBy",
+      "scheme": "doi",
+      "resource_type": "publication-conferencepaper"
+    },
+    {
+      "identifier": "10.5281/zenodo.6382235",
+      "relation": "requires",
+      "scheme": "doi",
+      "resource_type": "software"
+    },
+    {
+      "identifier": "https://bexhoma.readthedocs.io",
+      "relation": "isDocumentedBy",
+      "scheme": "url",
+      "resource_type": "publication-softwaredocumentation"
+    }
+  ]
+}

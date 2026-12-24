@@ -645,23 +645,23 @@ Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 26 API requests
 CockroachDB-1                 : has running benchmarks
 Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 26 API requests 1.3s)
 - waiting 30s -               : done
-Experiment                    : cluster unreachable through the Kubernetes API, retries spent (HTTPSConnection(host='cl-master.ris.beuth-hochschule.de', port=6444): Failed to resolve 'cl-master.ris.beuth-hochschule.de' ([Errno 11001] getaddrinfo failed))
-Experiment                    : failure in connecting (cluster unreachable: HTTPSConnection(host='cl-master.ris.beuth-hochschule.de', port=6444): Failed to resolve 'cl-master.ris.beuth-hochschule.de' ([Errno 11001] getaddrinfo failed)) when calling list_namespaced_pod for get_pods, new access token
+Experiment                    : cluster unreachable through the Kubernetes API, retries spent (HTTPSConnection(host='<api-server>', port=<port>): Failed to resolve '<api-server>' ([Errno 11001] getaddrinfo failed))
+Experiment                    : failure in connecting (cluster unreachable: HTTPSConnection(host='<api-server>', port=<port>): Failed to resolve '<api-server>' ([Errno 11001] getaddrinfo failed)) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
-Experiment                    : cluster unreachable through the Kubernetes API, retries spent (HTTPSConnection(host='cl-master.ris.beuth-hochschule.de', port=6444): Failed to resolve 'cl-master.ris.beuth-hochschule.de' ([Errno 11001] getaddrinfo failed))
-Experiment                    : failure in connecting (cluster unreachable: HTTPSConnection(host='cl-master.ris.beuth-hochschule.de', port=6444): Failed to resolve 'cl-master.ris.beuth-hochschule.de' ([Errno 11001] getaddrinfo failed)) when calling list_namespaced_pod for get_pods, new access token
+Experiment                    : cluster unreachable through the Kubernetes API, retries spent (HTTPSConnection(host='<api-server>', port=<port>): Failed to resolve '<api-server>' ([Errno 11001] getaddrinfo failed))
+Experiment                    : failure in connecting (cluster unreachable: HTTPSConnection(host='<api-server>', port=<port>): Failed to resolve '<api-server>' ([Errno 11001] getaddrinfo failed)) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
-Experiment                    : cluster unreachable through the Kubernetes API, retries spent (HTTPSConnection(host='cl-master.ris.beuth-hochschule.de', port=6444): Failed to resolve 'cl-master.ris.beuth-hochschule.de' ([Errno 11001] getaddrinfo failed))
-Experiment                    : failure in connecting (cluster unreachable: HTTPSConnection(host='cl-master.ris.beuth-hochschule.de', port=6444): Failed to resolve 'cl-master.ris.beuth-hochschule.de' ([Errno 11001] getaddrinfo failed)) when calling list_namespaced_pod for get_pods, new access token
+Experiment                    : cluster unreachable through the Kubernetes API, retries spent (HTTPSConnection(host='<api-server>', port=<port>): Failed to resolve '<api-server>' ([Errno 11001] getaddrinfo failed))
+Experiment                    : failure in connecting (cluster unreachable: HTTPSConnection(host='<api-server>', port=<port>): Failed to resolve '<api-server>' ([Errno 11001] getaddrinfo failed)) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
-Experiment                    : cluster unreachable through the Kubernetes API, retries spent (HTTPSConnection(host='cl-master.ris.beuth-hochschule.de', port=6444): Failed to resolve 'cl-master.ris.beuth-hochschule.de' ([Errno 11001] getaddrinfo failed))
-Experiment                    : failure in connecting (cluster unreachable: HTTPSConnection(host='cl-master.ris.beuth-hochschule.de', port=6444): Failed to resolve 'cl-master.ris.beuth-hochschule.de' ([Errno 11001] getaddrinfo failed)) when calling list_namespaced_pod for get_pods, new access token
+Experiment                    : cluster unreachable through the Kubernetes API, retries spent (HTTPSConnection(host='<api-server>', port=<port>): Failed to resolve '<api-server>' ([Errno 11001] getaddrinfo failed))
+Experiment                    : failure in connecting (cluster unreachable: HTTPSConnection(host='<api-server>', port=<port>): Failed to resolve '<api-server>' ([Errno 11001] getaddrinfo failed)) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
-Experiment                    : cluster unreachable through the Kubernetes API, retries spent (HTTPSConnection(host='cl-master.ris.beuth-hochschule.de', port=6444): Failed to resolve 'cl-master.ris.beuth-hochschule.de' ([Errno 11001] getaddrinfo failed))
-Experiment                    : failure in connecting (cluster unreachable: HTTPSConnection(host='cl-master.ris.beuth-hochschule.de', port=6444): Failed to resolve 'cl-master.ris.beuth-hochschule.de' ([Errno 11001] getaddrinfo failed)) when calling list_namespaced_pod for get_pods, new access token
+Experiment                    : cluster unreachable through the Kubernetes API, retries spent (HTTPSConnection(host='<api-server>', port=<port>): Failed to resolve '<api-server>' ([Errno 11001] getaddrinfo failed))
+Experiment                    : failure in connecting (cluster unreachable: HTTPSConnection(host='<api-server>', port=<port>): Failed to resolve '<api-server>' ([Errno 11001] getaddrinfo failed)) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
-Experiment                    : cluster unreachable through the Kubernetes API, retries spent (HTTPSConnection(host='cl-master.ris.beuth-hochschule.de', port=6444): Failed to resolve 'cl-master.ris.beuth-hochschule.de' ([Errno 11001] getaddrinfo failed))
-Experiment                    : failure in connecting (cluster unreachable: HTTPSConnection(host='cl-master.ris.beuth-hochschule.de', port=6444): Failed to resolve 'cl-master.ris.beuth-hochschule.de' ([Errno 11001] getaddrinfo failed)) when calling list_namespaced_pod for get_pods, new access token
+Experiment                    : cluster unreachable through the Kubernetes API, retries spent (HTTPSConnection(host='<api-server>', port=<port>): Failed to resolve '<api-server>' ([Errno 11001] getaddrinfo failed))
+Experiment                    : failure in connecting (cluster unreachable: HTTPSConnection(host='<api-server>', port=<port>): Failed to resolve '<api-server>' ([Errno 11001] getaddrinfo failed)) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done

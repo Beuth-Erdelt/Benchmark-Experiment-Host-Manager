@@ -194,6 +194,7 @@ A volume whose load did not finish or failed (`loaded=False`, `loading_failed=Tr
 | TPC-H | Analytical | DBMSBenchmarker | [TPC-H](Example-TPC-H.md) |
 | TPC-DS | Analytical | DBMSBenchmarker | [TPC-DS](Example-TPC-DS.md) |
 | SSB (Star Schema Benchmark) | Analytical | DBMSBenchmarker | [SSB](Example-SSB.md) |
+| ClickBench | Analytical | DBMSBenchmarker | [ClickBench](Example-ClickBench.md) |
 | YCSB | Key-value / transactional | YCSB | [YCSB](Example-YCSB.md) |
 | TPC-C | Transactional | HammerDB | [HammerDB](Example-HammerDB.md) |
 | TPC-C | Transactional | Benchbase | [Benchbase](Example-Benchbase.md) |
@@ -202,8 +203,8 @@ A volume whose load did not finish or failed (`loaded=False`, `loading_failed=Tr
 | Custom SQL | Analytical / mixed | DBMSBenchmarker | [Custom SQL](Example-custom.md) |
 
 Further examples show how to run these benchmarks against specific DBMS:
-[PostgreSQL](Example-PostgreSQL.md), [PgDuckDB](Example-PgDuckDB.md), [OrioleDB](Example-OrioleDB.md), [MySQL](Example-MySQL.md), [MariaDB](Example-MariaDB.md), [MariaDB ColumnStore](Example-MariaDBCS.md), [MonetDB](Example-MonetDB.md), [ClickHouse](Example-ClickHouse.md), [StarRocks](Example-StarRocks.md), [Citus](Example-Citus.md), [YugabyteDB](Example-YugaByteDB.md), [CockroachDB](Example-CockroachDB.md), [TiDB](Example-TiDB.md), [Redis](Example-Redis.md), [Dragonfly](Example-Dragonfly.md), [Valkey](Example-Valkey.md), [Garnet](Example-Garnet.md), [Cassandra](Example-Cassandra.md), [cloud databases](Example-CloudDatabase.md) and [other DBMS](Example-Other-DBMS.md).
-Examples for specific features: [PgBouncer](Example-PGBouncer.md), [Multi-Tenancy](Example-Multi-Tenant.md), [Application Metrics](Example-Metrics.md) and [Collectors](Example-Collectors.md).
+[PostgreSQL](Example-PostgreSQL.md), [PgDuckDB](Example-PgDuckDB.md), [OrioleDB](Example-OrioleDB.md), [MySQL](Example-MySQL.md), [MariaDB](Example-MariaDB.md), [MariaDB ColumnStore](Example-MariaDBCS.md), [MonetDB](Example-MonetDB.md), [ClickHouse](Example-ClickHouse.md), [StarRocks](Example-StarRocks.md), [Citus](Example-Citus.md), [YugabyteDB](Example-YugaByteDB.md), [CockroachDB](Example-CockroachDB.md), [TiDB](Example-TiDB.md), [Redis](Example-Redis.md), [Dragonfly](Example-Dragonfly.md), [Valkey](Example-Valkey.md), [Garnet](Example-Garnet.md), [Cassandra](Example-Cassandra.md), [ScyllaDB](Example-ScyllaDB.md), [Aerospike](Example-Aerospike.md), [cloud databases](Example-CloudDatabase.md) and [other DBMS](Example-Other-DBMS.md).
+Examples for specific features: [PgBouncer](Example-PGBouncer.md), [Multi-Tenancy](Example-Multi-Tenant.md), [Application Metrics](Example-Metrics.md), [Collectors](Example-Collectors.md) and [Resources of the Clients](Example-Clients.md).
 
 ---
 
@@ -242,7 +243,7 @@ Bexhoma structures its evaluation layer in two tiers:
 ### Evaluators
 
 An **evaluator** parses the raw result files (pod logs, and the DataFrames cached from them as Parquet) for a **single experiment code** and exposes them as pandas DataFrames.
-Each benchmark type has its own evaluator class (`evaluators.ycsb`, `evaluators.benchbase`, `evaluators.tpcc`, `evaluators.dbmsbenchmarker`).
+Each benchmark type has its own evaluator class in `benchmarks/<name>/evaluator.py` (YCSB, Benchbase, HammerDB, Hardware; TPC-H, TPC-DS, SSB and ClickBench share the one of `benchmarks/dbmsbenchmarker/`).
 
 ### Collectors
 
@@ -254,13 +255,13 @@ Results can be inspected via:
 - The `bexhoma` CLI tool (status, summary, local result list)
 - The in-cluster dashboard (`bexhoma dashboard`)
 - A local dashboard (`bexhoma localdashboard`)
-- Jupyter notebooks (in `images/evaluator_dbmsbenchmarker/notebooks/`)
+- Jupyter notebooks with the collectors (in `notebooks/`, also in the dashboard image)
 
 ---
 
 ## References
 
-If you use Bexhoma in work contributing to a scientific publication, we kindly ask that you cite our application note [2] or [1]:
+If you use Bexhoma in work contributing to a scientific publication, please cite [2] or [1]:
 
 [1] [A Framework for Supporting Repetition and Evaluation in the Process of Cloud-Based DBMS Performance Benchmarking](https://doi.org/10.1007/978-3-030-84924-5_6)
 > Erdelt P.K. (2021)

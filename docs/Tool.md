@@ -3,21 +3,27 @@
 `bexhoma` is the CLI for managing running experiments in a Kubernetes cluster: stopping
 components, checking status, inspecting results, and connecting to dashboards or a
 running DBMS.
-It also dispatches to root-level benchmark scripts, e.g. `bexhoma tpch run`.
+It also dispatches to root-level benchmark scripts, e.g. `bexhoma tpch run`, and to `bexhoma experiment` ([Agent](Agent.md)), `bexhoma environment` ([Environment](Environment.md)) and `bexhoma agent` ([Agent Harness](AgentHarness.md)).
 
 ```
-usage: bexhoma [-h] [-db] [-fe] [-e EXPERIMENT] [-c CONNECTION] [-v] [-cx CONTEXT]
-               {stop,status,dashboard,messagequeue,localdashboard,localresults,jupyter,master,data,summary,run}
+usage: bexhoma [-h] [-db] [-fe] [-rp] [-ex EXPORT] [-e EXPERIMENT]
+               [-c CONNECTION] [-v] [-cx CONTEXT] [-o OUTPUT] [-rd REDACT] [-ow]
+               {stop,status,dashboard,messagequeue,localdashboard,localresults,jupyter,master,data,summary,run,publish}
                [{start,shutdown}]
 
 options:
   -h, --help            show this help message and exit
   -db, --debug          dump debug information
   -fe, --force-evaluate force a re-evaluation of the results (used with summary)
+  -rp, --report         write the Markdown report to the result folder; short form of -ex report
+  -ex, --export         also write the summary in these formats, comma-separated: report, rocrate
   -e, --experiment      code of experiment
   -c, --connection      name of DBMS
   -v, --verbose         show more details about Kubernetes objects (used with status)
   -cx, --context        Kubernetes context to use (default: current context)
+  -o, --output          folder of the cleaned copy (used with publish; default: publish)
+  -rd, --redact         a further term to replace by <redacted>, can be repeated (used with publish)
+  -ow, --overwrite      replace an existing cleaned copy (used with publish)
 ```
 
 | Command | Purpose |
@@ -36,6 +42,7 @@ options:
 | `master -e CODE -c DBMS` | Port-forward a running SUT so it's reachable locally. |
 | `summary -e CODE [-fe]` | Print an experiment's results summary; `-fe` forces re-evaluation first. |
 | `run -e CODE [-cx CONTEXT]` | Run an experiment again, as a new experiment, from the call recorded in its result folder. |
+| `publish -e CODE [-o FOLDER] [-rd TERM]` | Write a cleaned copy of a result folder, ready to be published: without credentials, node names, addresses and local paths. |
 
 ## stop
 
@@ -70,7 +77,8 @@ The real table also includes `loaded`, `timeLoading`, `storage_class_name`, `sto
 
 `bexhoma dashboard` forwards the in-cluster dashboard to `http://localhost:8050` and a
 Jupyter notebook to `http://localhost:8888` (password `admin`) — use it to inspect
-results stored in the cluster.
+results stored in the cluster. The Jupyter server opens the collector notebooks of
+`notebooks/` (see [Collectors](Collectors.md)), which read the results in `/results`.
 
 `bexhoma dashboard start` deploys the dashboard component if it isn't already running,
 without forwarding any ports. `bexhoma dashboard shutdown` removes it.
@@ -79,7 +87,8 @@ without forwarding any ports. `bexhoma dashboard shutdown` removes it.
 results from the orchestrator's local disk instead.
 
 `bexhoma jupyter` starts a local Jupyter notebook (`http://localhost:8888`, password
-`admin`) over the same local-disk results.
+`admin`) on the same collector notebooks in `notebooks/`; set `path` in a notebook to the
+local result folder.
 
 ## messagequeue
 
@@ -137,9 +146,10 @@ the result folder are cleaned up (this cannot be undone):
   Process Run Crate profile 0.5: every file with size, format and SHA-256; the run with
   Bexhoma and its version, `bexhoma-call.json` and the YAML copies as its input, the other
   files as its result, start and end, a status from the tests, and the container images of
-  the manifests. The result data is under CC BY 4.0. With `-ex report,rocrate` the crate
-  lists the report too. The folder still names namespace, nodes and IPs of the cluster, so
-  the crate is not ready for publication as it is.
+  the manifests. With `-ex report,rocrate` the crate lists the report too. It is an internal
+  description of the folder, e.g. to check an archived copy against its checksums: the folder
+  still names namespace, nodes and IPs of the cluster, so the crate names no open licence for
+  the data. For a copy to publish use [publish](#publish), which writes a crate of its own.
 
 Options that the result folder records only in the call of the run (`bexhoma-call.json`,
 see [run](#run)) are taken from there: a run without `-m` or `-mc` shows no monitoring in
@@ -207,3 +217,49 @@ What to consider before a rerun, since the rerun repeats the call, not the clust
 - **Results:** a rerun is a new measurement. Compare it with the original as two experiments,
   e.g. with a collector; one rerun says little about variance, repetitions (`-nc`) say more.
   Restrictions on publishing the results of a DBMS apply to the rerun as well.
+
+## publish
+
+`bexhoma publish -e 12345678` writes a copy of the result folder of experiment `12345678`
+that can be published, e.g. on Zenodo. The result folder itself is not changed. It needs
+no cluster connection, only `cluster.config` and the result folder.
+
+- **Refused:** an experiment with a DBMS whose results are kept internal
+  (`'publish_results': False` in its entry of `dockers`, see
+  [Publishing Results](Publishing-Results.md)) is not copied; the call ends with exit code 1.
+- **Left out:** pod describes (`*.describe.log`: node addresses, labels and events),
+  pickles and `*.df.parquet` (caches the evaluation rebuilds from the logs).
+- **Replaced** in every text file and file name:
+
+  | What | Found in | Replaced by |
+  |---|---|---|
+  | Node names | `connections.config`, `environment.yml`, `Node:`/`nodeName:`/hostname labels in the logs, and other names of the same scheme (`cl-worker17` finds `cl-master1`) | `node-1`, `node-2`, ...: each node keeps its own pseudonym, so results of the same node stay comparable |
+  | Namespaces | contexts of `cluster.config`, `environment.yml`, service names (`<service>.<namespace>.svc`) | `namespace` (or `namespace-1`, ... if there are several) |
+  | Private addresses (10/8, 172.16/12, 192.168/16, 100.64/10) and addresses of pods and nodes | the logs and manifests | `ip-1`, `ip-2`, ... |
+  | Passwords | `auth` of the connections, `*PASSWORD*` variables, `password=` in URLs | `<password>` |
+  | Paths of the result folder and the home folder | everywhere | `<resultfolder>`, `<home>` |
+  | Names of contexts, clusters, users and API servers of the kubeconfig, and the terms of `-rd` | everywhere | `<redacted>` |
+
+  Names and addresses inside URL-encoded queries (`%22cl-worker17%22` in the metrics logs)
+  are replaced as well. Hardware facts (CPU, cores, memory, kernel), images and versions are
+  kept: they are results.
+- **Checked:** the copy is scanned for every identifier found (long names also inside
+  longer words), private keys, private addresses and passwords. A find aborts the call, and
+  nothing is written. Other numbers that look like public addresses are listed under
+  "Checked by hand" in `PUBLISHING.md` and printed; they may also be version numbers.
+- **Described:** the copy gets its own `ro-crate-metadata.json`, built like the crate of
+  [`-ex rocrate`](#summary) but from the cleaned files: sizes, hashes and names are those of
+  the copy, `PUBLISHING.md` is listed, and the result data is under CC BY 4.0. It states no
+  status of the run, since `publish` builds no summary. A crate the result folder already has
+  is not copied, as it describes the folder before cleaning.
+
+The output folder (`-o`, default `publish` in the working directory, git-ignored) then holds
+
+| File | Content |
+|---|---|
+| `12345678/` | The cleaned copy, with `PUBLISHING.md` (what was left out and replaced, and how often) and `ro-crate-metadata.json` |
+| `12345678.zip` | The cleaned copy as a zip, to upload |
+| `12345678.mapping.json` | Pseudonym → real name, for the author: keep it private, do not publish it |
+
+Read `PUBLISHING.md` and look through the copy before publishing it: the scan finds what
+Bexhoma knows, not names it was never told (use `-rd` for those, e.g. a project or host name).

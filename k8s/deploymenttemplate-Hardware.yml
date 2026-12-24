@@ -418,9 +418,14 @@ spec:
         # HARDWARE_TEST_DIR (images/hardware/benchmarker) points inside this path
         - {mountPath: /database, name: benchmark-storage-volume}
         - {mountPath: /dev/shm, name: dshm}
+        # SSH key pair of this SUT (bexhoma/ssh.py); entrypoint.sh authorizes its public key
+        - {mountPath: /etc/bexhoma-ssh, name: bexhoma-ssh, readOnly: true}
       volumes:
       - name: benchmark-storage-volume
         persistentVolumeClaim: {claimName: bexhoma-storage}
       - name: dshm
         emptyDir:
           medium: Memory
+      - name: bexhoma-ssh
+        secret:
+          secretName: bexhoma-ssh

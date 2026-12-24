@@ -4,7 +4,7 @@ Status: **done; the rest are issues.** Planned 2026-11-12, consolidated 2026-11-
 DBMS-Benchmarker is complete (v0.16.0, Zenodo 10.5281/zenodo.24354090). Bexhoma: steps 1, 3-17, 19 done (released
 in v0.12.0 and v0.12.1). Since 2026-11-28 the open points are issues in milestone "Research software: Zenodo and
 FAIR4RS" (label `research-software`), and the issues are the current state: #972 (2a), #973 (2), #974 (20),
-#975 (R3 Python versions), #976 (I1 result formats). **18** stays deferred: everything touching the contract is
+#975 (R3 Python versions, done in #999), #976 (I1 result formats, done in #1081). **18** stays deferred: everything touching the contract is
 for later. The self-assessment with its open points is [docs/FAIR4RS.md](../docs/FAIR4RS.md).
 
 Goal: the "Research software" section of the DFG proposal is true for Bexhoma and DBMS-Benchmarker: CI and
@@ -40,7 +40,7 @@ third-party licences documented, written authorship rules.
 |---|---|---|
 | 1 | `CITATION.cff` (ORCID, preferred citation TPCTC 2021) | done |
 | 2 | Zenodo: `.zenodo.json`, GitHub integration, concept DOI badge in README | **issue #973** |
-| 2a | `.gitattributes`: `export-ignore` for `dev/`, `TPCTC23/`, `notebooks/` (release zip ~175 MB -> ~70 MB; images/ and logs_tests/ stay); check on the first archived release that Zenodo's zip honours it | **issue #972** |
+| 2a | `.gitattributes`: `export-ignore` for `dev/` and `TPCTC23/` (release zip 182 MB -> 25 MB; `notebooks/`, images/ and logs_tests/ stay; `notebooks/` was left out until #1080 had checked the collector notebooks); check on the first archived release that Zenodo's zip honours it | **issue #972** |
 | 2b | `dev/validations/` -> `tests/validations/` (before 2a, else the archive loses the test inputs) | done |
 | 3 | `codemeta.json`, SPDX `AGPL-3.0-or-later` and docs URL in `pyproject.toml` | done |
 | 4 | release notes instead of a CHANGELOG (decision above) | done |
@@ -82,11 +82,17 @@ integration takes only one licence:
 - A list in either file fails the metadata load ("Extra metadata load failed." / "Citation metadata load
   failed."), and the release is not archived. So both files keep `AGPL-3.0-or-later` only.
 
-After each archived release, add CC-BY-4.0 and CC-BY-NC-SA-4.0 to the record: by hand in the record's editor
-(metadata can be edited any time without a new version; a record holds several licences), or by a step in the
-release workflow through the Zenodo REST API (needs an API token as a GitHub secret). Decide which when the
-integration is set up. Published records cannot be deleted by the owner, only their metadata edited; the files
-of the archive are correct either way (`LICENSE`, `LICENSES/`, SPDX headers).
+After each archived release, add the other licences to the record (metadata can be edited any time
+without a new version; a record holds several licences). **Decided 2026-12-21:** every release is archived (version
+DOIs for patch releases too), and the licences are added through the REST API: workflow `zenodo-licences.yml`
+runs `scripts/zenodo-licences.py` on `release: published`. It waits until the latest version of the concept
+record is the tag (`GET /api/records/{concept}/versions/latest`, checked on DBMS-Benchmarker's record), opens an
+edit draft (`POST /api/records/{id}/draft`), extends `metadata.rights` (ids `agpl-3.0-or-later`, `cc-by-4.0`,
+`cc-by-nc-sa-4.0`, `apache-2.0` from zenodo-rdm's `licenses.csv`; Apache-2.0 for the YCSB workloads and the
+Benchbase config templates in `images/`, added after the archive review of 2026-12-22), `PUT`s it and publishes it; on failure it discards the draft.
+Needs the secret `ZENODO_TOKEN` (deposit:write, deposit:actions) and the variable `ZENODO_CONCEPT_RECID`; without
+the variable the job is skipped, so for the first archived release it is run by hand with the record id.
+Published records cannot be deleted by the owner, only their metadata edited; the files of the archive are correct either way (`LICENSE`, `LICENSES/`, SPDX headers).
 
 ### Step 18: separate specifications (deferred)
 
@@ -112,6 +118,4 @@ Decisions needed:
 
 ### FAIR4RS points without a step
 
-- R3: CI tests Python 3.10 and 3.12; add more versions.
-- I1: the result folder's formats (pickle files, configuration as Python literals) come from DBMS-Benchmarker;
-  see its FAIR4RS page.
+None left: R3 (CI on Python 3.10 to 3.14, #999) and I1 (no pickle in the result folder, #1081) are done.

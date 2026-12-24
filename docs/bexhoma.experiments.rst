@@ -9,6 +9,9 @@ Submodules
 
    bexhoma.experiments.base
    bexhoma.experiments.mixed
+   bexhoma.experiments.main_loop
+   bexhoma.experiments.results
+   bexhoma.experiments.fail_fast
    bexhoma.experiments.call
    bexhoma.experiments.system_builder
 
