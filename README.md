@@ -7,6 +7,7 @@
 
 [![Maintained](https://img.shields.io/maintenance/yes/2026.svg)](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager)
 [![GitHub release](https://img.shields.io/github/release/Beuth-Erdelt/Benchmark-Experiment-Host-Manager.svg)](https://GitHub.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/releases/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25602222.svg)](https://doi.org/10.5281/zenodo.25602222)
 [![PyPI version](https://badge.fury.io/py/bexhoma.svg)](https://badge.fury.io/py/bexhoma)
 [![Python versions](https://img.shields.io/pypi/pyversions/bexhoma.svg)](https://pypi.org/project/bexhoma/)
 [![Documentation Status](https://app.readthedocs.org/projects/bexhoma/badge/?version=latest)](https://bexhoma.readthedocs.io/en/latest/?badge=latest)

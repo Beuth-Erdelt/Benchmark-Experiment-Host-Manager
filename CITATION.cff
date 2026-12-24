@@ -15,6 +15,8 @@ authors:
     orcid: "https://orcid.org/0000-0002-3359-2386"
     affiliation: "Berliner Hochschule für Technik (BHT)"
 version: "0.14.3"
+# Concept DOI on Zenodo: always resolves to the latest release.
+doi: "10.5281/zenodo.25602222"
 # One licence only: Zenodo reads this field as a single string and rejects a list, which stops the
 # archiving of a release. The parts under CC BY 4.0, CC BY-NC-SA 4.0 and Apache-2.0 are listed in
 # codemeta.json, in the licence section of README.md and in THIRD_PARTY.md.
