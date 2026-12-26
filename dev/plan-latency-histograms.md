@@ -1,7 +1,7 @@
 # Plan: pooled latency percentiles over parallel pods
 
 Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 and the code of M2
-implemented there; the cluster run of M2 is open, M3-M7 not started, tracked in issue #1140, which is the current state.
+implemented there; cluster run of M2 done, decision on M3-M6 open, M7 not started, tracked in issue #1140, which is the current state.
 
 Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
 output files of a tool are fine, patches are not. HammerDB would need a patch and is out.
@@ -91,11 +91,21 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
   Implemented (2026-12-26): columns `[READ].pooled99thPercentileLatency(us)` etc.; the summary tables show the
   pooled p99 next to the maximum and name the pods without a histogram. Checked with both scripts in local
   containers against PostgreSQL: one pod gives exactly the 95th and 99th percentile YCSB prints, the counts
-  equal `Operations`, and the summary arrives when the DBMS is unreachable or the load fails. A log grows by
-  up to about 60 KB (4000 buckets for 50000 updates). With `YCSB_MEASUREMENT_TYPE=histogram` nothing changes.
-  Open: image rebuild, cluster run, throughput with and without the histogram.
-- **Decision after M2:** one run with several pods and one with a pod per tenant. Compare maximum and pooled
-  p99. If they hardly differ, decide whether M3-M6 are worth it.
+  equal `Operations`, and the summary arrives when the DBMS is unreachable or the load fails. With
+  `YCSB_MEASUREMENT_TYPE=histogram` nothing changes. On the cluster the whole log of a pod is 100-190 KB when
+  benchmarking and about 45 KB when loading. Open: throughput with and without the histogram.
+- **Decision after M2:** one run with several pods. Compare maximum and pooled p99. If they hardly differ,
+  decide whether M3-M6 are worth it. A run with a pod per tenant is not possible here: bexhoma supports no
+  multi-tenancy for YCSB. It has to wait for M3 (BenchBase supports tenants).
+  Result (2026-12-26, experiment 1798292101, PostgreSQL, SF 4, workload a, 8 pods with the same load, 2
+  repetitions; other experiments ran on the cluster during the second one), maximum above pooled:
+
+  | Latency | Repetition 1 | Repetition 2 |
+  |---|---|---|
+  | READ p99 | 2.5 % | 6.6 % |
+  | UPDATE p99 | 2.6 % | 1.7 % |
+  | UPDATE p99.9 | 4.5 % | 8.9 % |
+  | INSERT p99 (loading, once) | 33 % | - |
 - **M3: BenchBase.** Reduce `*.raw.csv` with `awk` in the pod, all transactions and per transaction type. Check
   the size of the file for long runs, and whether it leaves out the warmup like the summary does (the count
   must equal `Measured Requests`).
