@@ -597,6 +597,17 @@ MonetDB, pgvector.
   `WriteBufferFromS3Bytes` 208.9 MB, 208.9 MB in the bucket, 209.4 MB sent by the
   container; `ReadBufferFromS3Bytes` 8.1 MB, 8.3 MB received. A second read came
   from the cache and added no S3 bytes.
+- `ClickHouseS3` (#1072), cluster run with TPC-H SF3, local and S3, two repetitions:
+  all 22 results identical, the second repetition reuses volume and bucket and
+  starts with an empty cache. ClickHouse writes its merged configuration to the
+  volume, so the keys are only in its environment (`use_environment_credentials`).
+  The cache must be below `/var/lib/clickhouse/caches/`.
+- ClickBench with 10 million rows, local and S3: 38 of 43 results identical, 5
+  (Q22, Q33, Q39, Q40, Q41) differ in ties at `LIMIT`. Checksums over all rows and over
+  the five results without `LIMIT` are identical. SSB SF3: 13 of 13 identical.
+- Found on the way: the discovery of the application metrics (`-ma`) selects SUT pods
+  by DBMS, not by experiment, so concurrent experiments with the same DBMS in one
+  namespace get the sum of both.
 - Cluster run on Ceph with `-xht s3 -mc` (two rounds of 3072 MiB written and
   read): pods sent 3082 and 3084 MiB, gateways counted 3077 and 3072 MiB in, 3075
   and 3089 MiB out. The pods' received bytes were too low (1527 and 2458 MiB): the
@@ -745,7 +756,7 @@ alongside; S.3 after these; S.4 and S.5 later.
 | S.0 | Measure and document the cluster's S3 (#1069): `-xht s3` in the Hardware benchmark; implemented 2026-12-24, larger runs open | S | high (prerequisite) |
 | S.0a | Second S3 implementation (Garage) as a Bexhoma component for compatibility tests, incl. CI | S–M | high (prerequisite for "any S3") |
 | S.1 | StarRocks shared-data vs. shared-nothing (TPC-H, SSB, ClickBench; cache size as factor) | M | high |
-| S.2 | ClickHouse on an S3 disk vs. local storage | S–M | high |
+| S.2 | ClickHouse on an S3 disk vs. local storage (#1072): DBMS `ClickHouseS3`; implemented 2026-12-24, larger runs open | S–M | high |
 | S.3 | PgDuckDB on Parquet in S3 vs. loaded tables (ClickBench) | S–M | high |
 | S.4 | Snapshot/restore of loaded databases via S3 instead of reloading | M per system | medium |
 | S.5 | Datasets and result archive in S3 | M | medium |

@@ -21,7 +21,7 @@ Each supported DBMS has a short section below; configuration, deployment, script
 | Relational / SQL | [MariaDB](#mariadb) | `MariaDB` | TPC-H, TPC-DS, SSB, YCSB, Benchbase, HammerDB | [Example-MariaDB](Example-MariaDB.md) |
 | Relational / SQL | [MariaDB ColumnStore](#mariadb-columnstore) | `MariaDBCS` | TPC-H, TPC-DS, SSB, ClickBench | [Example-MariaDBCS](Example-MariaDBCS.md) |
 | Relational / SQL | [MonetDB](#monetdb) | `MonetDB` | TPC-H, TPC-DS, SSB, ClickBench | [Example-MonetDB](Example-MonetDB.md) |
-| Relational / SQL | [ClickHouse](#clickhouse) | `ClickHouse`, `ClickHouseCluster` | TPC-H, TPC-DS, SSB, ClickBench (`ClickHouse`) | [Example-ClickHouse](Example-ClickHouse.md) |
+| Relational / SQL | [ClickHouse](#clickhouse) | `ClickHouse`, `ClickHouseS3`, `ClickHouseCluster` | TPC-H, TPC-DS, SSB, ClickBench (`ClickHouse`, `ClickHouseS3`) | [Example-ClickHouse](Example-ClickHouse.md) |
 | Relational / SQL | [StarRocks](#starrocks) | `StarRocks`, `StarRocksCluster` | TPC-H, TPC-DS, SSB, ClickBench | [Example-StarRocks](Example-StarRocks.md) |
 | Relational / SQL | [CedarDB](#cedardb) | `CedarDB` | TPC-H, SSB, ClickBench, YCSB, Benchbase | [Example-Other-DBMS](Example-Other-DBMS.md#cedardb) |
 | Relational / SQL | [SQL Server](#sql-server) | `SQLServer` | TPC-H, YCSB, Benchbase (TPC-C), HammerDB | [Example-Other-DBMS](Example-Other-DBMS.md#sql-server) (no results, [license](#sql-server)) |
@@ -480,7 +480,7 @@ A step without an equivalent is a comment line `step N (...): n/a - <reason>` in
 | Oracle Database Free | `DBMS_STATS.GATHER_SCHEMA_STATS` (`GATHER AUTO`: missing or stale statistics) | `ALTER SYSTEM CHECKPOINT` (pluggable database) | n/a (`v$sysstat` and the other statistics views cannot be reset) |
 | IBM Db2 | `RUNSTATS ... WITH DISTRIBUTION AND DETAILED INDEXES ALL` on every table of the benchmark | `FLUSH BUFFERPOOLS ALL` | n/a (the `MON_GET_*` table functions count from the activation of the database) |
 | MonetDB | `ANALYZE` | n/a (the write-ahead log is applied in the background; no call to force it) | n/a |
-| ClickHouse | n/a (no optimizer statistics unless declared per column) | `reset-flush.sh`: `sync` (an `INSERT` writes its parts without fsync) | n/a (`system.events` cannot be reset) |
+| ClickHouse, ClickHouseS3 | n/a (no optimizer statistics unless declared per column) | `reset-flush.sh`: `sync` (an `INSERT` writes its parts without fsync) | n/a (`system.events` cannot be reset) |
 | StarRocks | n/a (statistics are collected automatically after loads, in full with `-xis`) | `reset-flush.sh`: `sync` (segment files of committed loads may still be dirty in the page cache) | n/a (the Prometheus counters of frontend and backend cannot be reset) |
 | StarRocksCluster | n/a (as StarRocks) | `reset-flush.sh` (`sync`) in every backend | n/a |
 | ClickHouseCluster | n/a | `SYSTEM FLUSH DISTRIBUTED` on every Distributed table and `SYSTEM SYNC REPLICA ON CLUSTER` on every replicated table (`reset-<benchmark>.sql`, coordinator), then `reset-flush.sh` (`sync`) in every worker | n/a |
@@ -683,6 +683,7 @@ See [Example: Benchmark MonetDB](Example-MonetDB.md) for configuration, deployme
 ## ClickHouse
 
 `ClickHouse` is the configuration key for ClickHouse, a column-store DBMS for analytical workloads (TPC-H, TPC-DS, SSB), as a single server.
+`ClickHouseS3` is the same server with its tables in object storage and a cache on local storage (opt-in, see [S3 Disk](Example-ClickHouse.md#s3-disk)).
 Queries run over JDBC (HTTP interface), loaders and init scripts use `clickhouse-client`; application metrics come from ClickHouse's own Prometheus endpoint (port 9363).
 
 See [Example: Benchmark ClickHouse](Example-ClickHouse.md) for configuration, deployment, SQL settings, schema, DDL parameters, query variants and examples.

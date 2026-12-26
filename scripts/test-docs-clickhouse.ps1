@@ -307,6 +307,109 @@ bexhoma tpch `
 Write-ExperimentResult $LASTEXITCODE "TPC-H ClickHouseCluster refresh  sf=1  nw=3  ne=3"
 
 
+#### TPC-H on Local Storage and on an S3 Disk (Example-ClickHouse.md)
+bexhoma tpch `
+  -dbms ClickHouse ClickHouseS3 <# local storage and S3 disk #> `
+  -sf 3                         <# scaling factor (controls database size in GB) #> `
+  -xqr 2                        <# run each query twice in a row (S3 disk: 2nd run reads from the cache) #> `
+  -nc 2                         <# repetitions: 2nd run restarts the SUT on the same volume and bucket, with an empty cache #> `
+  -ne 1                         <# parallel client counts to sweep #> `
+  -nlp 8                        <# number of data loader pods #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -m                            <# hardware metrics of the SUT #> `
+  -ma                           <# application metrics (S3 counters of ClickHouse) #> `
+  -ms 1                         <# one DBMS at a time, so that they do not compete for the node #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 64Gi                      <# RAM limit for the SUT container #> `
+  -rc 16                        <# CPU requested for the SUT container #> `
+  -rr 64Gi                      <# RAM requested for the SUT container #> `
+  -rsr                          <# delete any existing PVC (and bucket) for the SUT before starting #> `
+  -rss 50Gi                     <# size of the persistent volume claim #> `
+  -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_tpch_clickhouse_s3.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "TPC-H ClickHouse vs ClickHouseS3  sf=3"
+
+
+#### SSB on Local Storage and on an S3 Disk (Example-ClickHouse.md)
+bexhoma ssb `
+  -dbms ClickHouse ClickHouseS3 <# local storage and S3 disk #> `
+  -sf 3                         <# scaling factor (controls database size in GB) #> `
+  -xqr 2                        <# run each query twice in a row (S3 disk: 2nd run reads from the cache) #> `
+  -nc 1                         <# number of repeated runs per configuration #> `
+  -ne 1                         <# parallel client counts to sweep #> `
+  -nlp 8                        <# number of data loader pods #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -m                            <# hardware metrics of the SUT #> `
+  -ma                           <# application metrics (S3 counters of ClickHouse) #> `
+  -ms 1                         <# one DBMS at a time, so that they do not compete for the node #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 64Gi                      <# RAM limit for the SUT container #> `
+  -rc 16                        <# CPU requested for the SUT container #> `
+  -rr 64Gi                      <# RAM requested for the SUT container #> `
+  -rsr                          <# delete any existing PVC (and bucket) for the SUT before starting #> `
+  -rss 50Gi                     <# size of the persistent volume claim #> `
+  -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_ssb_clickhouse_s3.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "SSB ClickHouse vs ClickHouseS3  sf=3"
+
+
+#### ClickBench on Local Storage and on an S3 Disk (Example-ClickHouse.md)
+bexhoma clickbench `
+  -dbms ClickHouse ClickHouseS3 <# local storage and S3 disk #> `
+  -xrows 10000000               <# load the first 10 million rows only #> `
+  -xqr 3                        <# run each query three times in a row #> `
+  -nlp 4                        <# number of data loader pods #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -m                            <# hardware metrics of the SUT #> `
+  -ma                           <# application metrics (S3 counters of ClickHouse) #> `
+  -ms 1                         <# one DBMS at a time, so that they do not compete for the node #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 64Gi                      <# RAM limit for the SUT container #> `
+  -rc 16                        <# CPU requested for the SUT container #> `
+  -rr 64Gi                      <# RAM requested for the SUT container #> `
+  -rsr                          <# delete any existing PVC (and bucket) for the SUT before starting #> `
+  -rss 50Gi                     <# size of the persistent volume claim #> `
+  -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_clickbench_clickhouse_s3.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "ClickBench ClickHouse vs ClickHouseS3  10M rows"
+
+
+#### TPC-H on an S3 Disk without Cache (Example-ClickHouse.md)
+bexhoma tpch `
+  -dbms ClickHouseS3            <# S3 disk #> `
+  -sf 3                         <# scaling factor (controls database size in GB) #> `
+  -xqr 2                        <# run each query twice in a row #> `
+  -nc 1                         <# number of repeated runs per configuration #> `
+  -ne 1                         <# parallel client counts to sweep #> `
+  -nlp 8                        <# number of data loader pods #> `
+  --set 'deployment[bexhoma-deployment-clickhouse-s3].container[dbms].env.BEXHOMA_S3_CACHE_SIZE=0' <# size of the cache of the S3 disk; 0: no cache #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -m                            <# hardware metrics of the SUT #> `
+  -ma                           <# application metrics (S3 counters of ClickHouse) #> `
+  -ms 1                         <# one DBMS at a time, so that they do not compete for the node #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 64Gi                      <# RAM limit for the SUT container #> `
+  -rc 16                        <# CPU requested for the SUT container #> `
+  -rr 64Gi                      <# RAM requested for the SUT container #> `
+  -rsr                          <# delete any existing PVC (and bucket) for the SUT before starting #> `
+  -rss 50Gi                     <# size of the persistent volume claim #> `
+  -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_tpch_clickhouse_s3_nocache.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "TPC-H ClickHouseS3 without cache  sf=3"
+
+
 ###########################################
 ############## Clean Folder ###############
 ###########################################
