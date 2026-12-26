@@ -1,7 +1,7 @@
 # Plan: pooled latency percentiles over parallel pods
 
-Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26); M1-M7 not started,
-tracked in issue #1140, which is the current state.
+Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 implemented there;
+M2-M7 not started, tracked in issue #1140, which is the current state.
 
 Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
 output files of a tool are fine, patches are not. HammerDB would need a patch and is out.
@@ -66,10 +66,13 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
   from `####BEXHOMA####`, which BenchBase already uses. Fields: tool, operation, unit, count, buckets.
 - **Bucket size:** tools that give single values (BenchBase, sockperf) are rounded up to 3 significant digits
   in the pod. That bounds the number of lines and matches the precision of YCSB.
-- **Percentile:** the smallest bucket value whose cumulative count reaches the share, which is what
-  HdrHistogram returns. The precision is that of the tool's buckets.
+- **Percentile:** the first bucket value that covers the rank, with the rank rounded to the nearest operation.
+  HdrHistogram 2.1.4 in YCSB 0.17.0 does the same, so one pod gives exactly the values YCSB prints. The
+  precision is that of the tool's buckets.
 - **Same buckets only:** histograms are added only for the same tool and unit. All pods of a phase run the same
   image, so their buckets agree.
+- **Storage:** the evaluator keeps the histograms of a pod as JSON in the column `latency_histograms` of its
+  DataFrame. Logs without the block do not get the column.
 - **No partial results:** if one pod of a phase has no histogram, the pooled columns are empty, and the summary
   says why. Pooling the rest would look complete and is not.
 - **Columns:** existing columns keep name and meaning. New columns carry `pooled` in their name, for p50, p95,
@@ -77,9 +80,10 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
 
 ## Milestones
 
-- **M1: common part.** Reader for the marker block, merge, percentile and the missing-pod rule in
+- **M1: common part (implemented).** Reader for the marker block, merge, percentile and the missing-pod rule in
   `bexhoma/evaluators/pooling.py`. Unit tests: merged buckets give the same percentiles as the pooled raw values;
-  a missing pod gives empty columns; logs without the block (old images) evaluate as before.
+  a missing pod gives no pooled values; logs without the block (old images) evaluate as before. The columns
+  themselves, and the note why they are empty, come with each tool from M2 on.
 - **M2: YCSB**, benchmarking and loading. The verbose lines must not reach the summary block on stdout, because
   `log_to_df` makes a column of every line starting with `[`. Write the summary with `exportfile` to a file,
   print the summary lines as today and the bucket lines as the histogram block. Check that the summary still
