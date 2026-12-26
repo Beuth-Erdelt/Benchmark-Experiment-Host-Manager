@@ -1911,7 +1911,7 @@ usage: clickbench.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                      [-rnw [REQUEST_NODE_WORKER]] [-mtn MULTI_TENANT_NUM]
                      [-mtb MULTI_TENANT_BY] [-mtv] [-rp] [-ex EXPORT]
                      [--set SETS]
-                     [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksCluster} ...]]
+                     [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksS3,StarRocksCluster} ...]]
                      [-xqv {fixed}] [-xrows ROWS] [-xbatch BATCH] [-xdt]
                      [-xqr NUM_RUN] [-xii] [-xis] [-xrd] [-xaq ACTIVE_QUERIES]
                      [-xve] [-xse] [-xrw RECONNECT_WAIT]
@@ -2107,7 +2107,7 @@ options:
                         of the SUT via
                         deployment[NAME].volume[VOLUME].sizeLimit=64Gi or
                         .medium=Memory (empty: node disk)
-  -dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksCluster} ...], --dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksCluster} ...]
+  -dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksS3,StarRocksCluster} ...], --dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksS3,StarRocksCluster} ...]
                         one or more DBMS engines to test (default: the DBMS
                         marked default for ClickBench in cluster.config)
   -xqv {fixed}, --xquery-variant {fixed}

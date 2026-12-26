@@ -625,6 +625,22 @@ MonetDB, pgvector.
   cold = the first run after a restart of the SUT with an empty cache. Open:
   whether every query gets its own cold run (much slower). Connects to the open
   cold-run question of ClickBench.
+- StarRocks 4.1.8 shared-data (#1071), tested on Garage v2.1.0: works in the
+  open-source image with path style, virtual host and a CA of its own (which must
+  be in the certificates of the system and of Java). Keys come from the environment
+  (`aws.s3.use_aws_sdk_default_behavior`); given to the storage volume, they would be
+  stored in the catalog. The image writes `run_mode` only without a catalog, so the
+  template writes it. Loading fills the cache, so only a restart makes a cold run.
+  `datacache_disk_size = 0` keeps the cache in the read path: 1486 MB received
+  for a 73 MB table; `skip_local_disk_cache` reads 79 MB. Checked at a proxy:
+  `fslib_read_io_size_count` is the number of GET requests (82 of 82), but
+  `fslib_write_io_size_count` is not that of PUT requests (4129 for 7).
+- `StarRocksS3`, cluster run with TPC-H SF3, shared-nothing and shared-data, two
+  repetitions: all 22 results identical, the second repetition reuses volume and
+  bucket and starts with an empty cache. SSB SF3: 13 of 13 identical. ClickBench
+  with 10 million rows: 36 of 43 identical, 7 differ in ties at `LIMIT` (Q18, Q22, Q32,
+  Q33, Q39, Q40, Q41); checksums over all rows and over the seven results without
+  `LIMIT` are identical.
 - StarRocks: the mode (`run_mode`) cannot be changed after deployment, so
   shared-data needs its own template or DBMS entry. Path-style is
   `aws.s3.enable_path_style_access` of the storage volume (default `false`).
@@ -755,7 +771,7 @@ alongside; S.3 after these; S.4 and S.5 later.
 | S.0c | Client-side S3 metrics, store-side metrics as an add-on (#1070); implemented 2026-12-24 | S–M | high (needed to read S.1–S.3) |
 | S.0 | Measure and document the cluster's S3 (#1069): `-xht s3` in the Hardware benchmark; implemented 2026-12-24, larger runs open | S | high (prerequisite) |
 | S.0a | Second S3 implementation (Garage) as a Bexhoma component for compatibility tests, incl. CI | S–M | high (prerequisite for "any S3") |
-| S.1 | StarRocks shared-data vs. shared-nothing (TPC-H, SSB, ClickBench; cache size as factor) | M | high |
+| S.1 | StarRocks shared-data vs. shared-nothing (TPC-H, SSB, ClickBench; cache size as factor) (#1071): DBMS `StarRocksS3`, single node; implemented 2026-12-25, cluster of several compute nodes open | M | high |
 | S.2 | ClickHouse on an S3 disk vs. local storage (#1072): DBMS `ClickHouseS3`; implemented 2026-12-24, larger runs open | S–M | high |
 | S.3 | PgDuckDB on Parquet in S3 vs. loaded tables (ClickBench) | S–M | high |
 | S.4 | Snapshot/restore of loaded databases via S3 instead of reloading | M per system | medium |

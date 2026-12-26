@@ -107,6 +107,7 @@ EXPECTED = {
         'ClickHouseCluster': ['reset-tpch.sql', _FLUSH],
         'ClickHouseKeeper': ['reset-tpch.sql', _FLUSH],
         'StarRocks': [_FLUSH],
+        'StarRocksS3': [_FLUSH],
         'StarRocksCluster': [_FLUSH],
     },
     'tpcds.py': {
@@ -121,6 +122,7 @@ EXPECTED = {
         'ClickHouseCluster': ['reset-tpcds.sql', _FLUSH],
         'ClickHouseKeeper': ['reset-tpcds.sql', _FLUSH],
         'StarRocks': [_FLUSH],
+        'StarRocksS3': [_FLUSH],
         'StarRocksCluster': [_FLUSH],
     },
     'ssb.py': {
@@ -137,6 +139,7 @@ EXPECTED = {
         'MariaDB': ['reset-ssb.sql', _FLUSH],
         'MariaDBCS': ['reset-ssb.sql'],
         'StarRocks': [_FLUSH],
+        'StarRocksS3': [_FLUSH],
         'StarRocksCluster': [_FLUSH],
     },
 }

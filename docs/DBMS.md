@@ -22,7 +22,7 @@ Each supported DBMS has a short section below; configuration, deployment, script
 | Relational / SQL | [MariaDB ColumnStore](#mariadb-columnstore) | `MariaDBCS` | TPC-H, TPC-DS, SSB, ClickBench | [Example-MariaDBCS](Example-MariaDBCS.md) |
 | Relational / SQL | [MonetDB](#monetdb) | `MonetDB` | TPC-H, TPC-DS, SSB, ClickBench | [Example-MonetDB](Example-MonetDB.md) |
 | Relational / SQL | [ClickHouse](#clickhouse) | `ClickHouse`, `ClickHouseS3`, `ClickHouseCluster` | TPC-H, TPC-DS, SSB, ClickBench (`ClickHouse`, `ClickHouseS3`) | [Example-ClickHouse](Example-ClickHouse.md) |
-| Relational / SQL | [StarRocks](#starrocks) | `StarRocks`, `StarRocksCluster` | TPC-H, TPC-DS, SSB, ClickBench | [Example-StarRocks](Example-StarRocks.md) |
+| Relational / SQL | [StarRocks](#starrocks) | `StarRocks`, `StarRocksS3`, `StarRocksCluster` | TPC-H, TPC-DS, SSB, ClickBench | [Example-StarRocks](Example-StarRocks.md) |
 | Relational / SQL | [CedarDB](#cedardb) | `CedarDB` | TPC-H, SSB, ClickBench, YCSB, Benchbase | [Example-Other-DBMS](Example-Other-DBMS.md#cedardb) |
 | Relational / SQL | [SQL Server](#sql-server) | `SQLServer` | TPC-H, YCSB, Benchbase (TPC-C), HammerDB | [Example-Other-DBMS](Example-Other-DBMS.md#sql-server) (no results, [license](#sql-server)) |
 | Relational / SQL | [Oracle Database Free](#oracle-database-free) | `OracleDB` | TPC-H, YCSB, Benchbase (TPC-C), HammerDB | [Example-Other-DBMS](Example-Other-DBMS.md#oracle-database-free) (no results) |
@@ -481,7 +481,7 @@ A step without an equivalent is a comment line `step N (...): n/a - <reason>` in
 | IBM Db2 | `RUNSTATS ... WITH DISTRIBUTION AND DETAILED INDEXES ALL` on every table of the benchmark | `FLUSH BUFFERPOOLS ALL` | n/a (the `MON_GET_*` table functions count from the activation of the database) |
 | MonetDB | `ANALYZE` | n/a (the write-ahead log is applied in the background; no call to force it) | n/a |
 | ClickHouse, ClickHouseS3 | n/a (no optimizer statistics unless declared per column) | `reset-flush.sh`: `sync` (an `INSERT` writes its parts without fsync) | n/a (`system.events` cannot be reset) |
-| StarRocks | n/a (statistics are collected automatically after loads, in full with `-xis`) | `reset-flush.sh`: `sync` (segment files of committed loads may still be dirty in the page cache) | n/a (the Prometheus counters of frontend and backend cannot be reset) |
+| StarRocks, StarRocksS3 | n/a (statistics are collected automatically after loads, in full with `-xis`) | `reset-flush.sh`: `sync` (segment files of committed loads may still be dirty in the page cache) | n/a (the Prometheus counters of frontend and backend cannot be reset) |
 | StarRocksCluster | n/a (as StarRocks) | `reset-flush.sh` (`sync`) in every backend | n/a |
 | ClickHouseCluster | n/a | `SYSTEM FLUSH DISTRIBUTED` on every Distributed table and `SYSTEM SYNC REPLICA ON CLUSTER` on every replicated table (`reset-<benchmark>.sql`, coordinator), then `reset-flush.sh` (`sync`) in every worker | n/a |
 | YugabyteDB | `ANALYZE VERBOSE` (cluster-wide) | n/a (no `CHECKPOINT` in YSQL, no `yb-admin` in the helper pod) | `reset-counters.sh`: `pg_stat_reset()` on every tserver (`yb-tserver-N.yb-tservers`), not once through the service, which picks one tserver per connection |
@@ -709,6 +709,8 @@ bexhoma tpch -dbms StarRocks -sf 1 run
 ```
 
 See [Example: Benchmark StarRocks](Example-StarRocks.md) for deployment, server options, loading, schema, DDL parameters, query variants and examples.
+
+`StarRocksS3` is the single node in shared-data mode, with its tables in object storage and a cache on local storage (opt-in, see [Shared-Data](Example-StarRocks.md#shared-data)).
 
 `StarRocksCluster` is the configuration key for a shared-nothing StarRocks cluster: one frontend (StatefulSet) and `-nw` backends (worker StatefulSet), each with a volume of its own, registered by their DNS names; the SUT pod is a client that runs the scripts and registers the backends.
 It uses the scripts of StarRocks; tables keep StarRocks' default of 3 copies per tablet, so fewer than 3 backends need `-xddl replication_num=1|2`.

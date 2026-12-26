@@ -109,13 +109,15 @@ class DefinitionsTest(unittest.TestCase):
                 self.assertTrue(environment._metric_series_names(metric["query"]))
                 self.assertIn('{instance!=""}', metric["query"].format())
 
-    def test_clickhouse(self) -> None:
-        metrics = _monitor()["clickhouse"]["metrics"]
-        needing = [key for key, metric in metrics.items() if metric.get("needs") == s3.NEEDS_OBJECT_STORAGE]
-        self.assertEqual(needing, ["clickhouse_s3_read", "clickhouse_s3_write", "clickhouse_s3_read_requests",
-                                   "clickhouse_s3_write_requests", "clickhouse_s3_cache_read"])
-        # the summary shows the first five of a DBMS: they stay what they were
-        self.assertFalse(set(needing) & set(list(metrics)[:5]))
+    def test_dbms_counters(self) -> None:
+        for name, written in (("clickhouse", "write_requests"), ("starrocks", "objects_written")):
+            with self.subTest(name):
+                metrics = _monitor()[name]["metrics"]
+                needing = [key for key, metric in metrics.items() if metric.get("needs") == s3.NEEDS_OBJECT_STORAGE]
+                self.assertEqual(needing, [f"{name}_s3_{key}" for key in (
+                    "read", "write", "read_requests", written, "cache_read")])
+                # the summary shows the first five of a DBMS: they stay what they were
+                self.assertFalse(set(needing) & set(list(metrics)[:5]))
 
     def test_environment_and_spec(self) -> None:
         cluster = types.SimpleNamespace(config={"credentials": {"k8s": {"monitor": _monitor()}}})

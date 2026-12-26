@@ -236,6 +236,7 @@ These DBMS have S3 metrics:
 | DBMS | Metrics |
 |---|---|
 | ClickHouse | `clickhouse_s3_read`, `clickhouse_s3_write` MiB, `clickhouse_s3_read_requests`, `clickhouse_s3_write_requests`, `clickhouse_s3_cache_read` MiB read from the local cache of the S3 disk |
+| StarRocks | `starrocks_s3_read`, `starrocks_s3_write` MiB, `starrocks_s3_read_requests`, `starrocks_s3_objects_written` (the backend does not count its write requests), `starrocks_s3_cache_read` MiB read from the local cache |
 
 A metric says with `needs` in its definition that it is only of use with object storage, and is switched off for every other configuration:
 
