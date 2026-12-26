@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import copy
+import re
+import textwrap
 from typing import TYPE_CHECKING
 
 import yaml
@@ -127,6 +129,74 @@ def blackbox_targets(application_monitoring: dict, tenant_per: str, num_tenants:
         ]
         targets += "\n".join(connections)
     return targets
+
+
+def selects_bexhoma_pods(scrape_job: dict, app: str) -> bool:
+    """Tell whether a Prometheus discovery job selects pods that bexhoma deployed.
+
+    bexhoma labels every pod it deploys with ``app: <app>``, and such a job keeps
+    only pods with that label. A job that keeps another ``app``, or does not look at
+    the label, selects pods something else deployed (e.g. a Helm chart), which do
+    not carry bexhoma's labels ``experiment`` and ``configuration``.
+
+    :param scrape_job: An entry of Prometheus' ``scrape_configs``.
+    :param app: App label of bexhoma's pods.
+    :return: True if a ``keep`` rule of the job asks for the app label ``app``.
+    :rtype: bool
+    """
+    for rule in scrape_job.get('relabel_configs') or []:
+        labels = rule.get('source_labels') or []
+        if rule.get('action') != 'keep' or '__meta_kubernetes_pod_label_app' not in labels:
+            continue
+        # the regex is matched against the label values joined by the separator
+        values = str(rule.get('regex', '')).split(rule.get('separator', ';'))
+        if len(values) != len(labels):
+            continue
+        try:
+            if re.fullmatch(values[labels.index('__meta_kubernetes_pod_label_app')], app):
+                return True
+        except re.error:
+            continue
+    return False
+
+
+def scope_discovery_jobs(discovery_config: str, app: str, experiment: str, configuration: str) -> tuple:
+    """Limit the discovery jobs of an application monitoring to the pods of one configuration.
+
+    Every SUT has its own Prometheus, but a ``discovery_config`` selects pods by
+    ``app``, ``component`` and ``dbms`` only, so it also finds the pods of other
+    experiments and configurations of the same DBMS in the namespace. A ``keep``
+    rule on the labels ``experiment`` and ``configuration`` is put first in every
+    job that selects pods of bexhoma (:func:`selects_bexhoma_pods`). By label, not by
+    pod name: StatefulSets with persistent storage are not named by the experiment.
+
+    :param discovery_config: Filled ``discovery_config``, a list of scrape jobs as YAML.
+    :param app: App label of bexhoma's pods.
+    :param experiment: Experiment code.
+    :param configuration: DBMS configuration name.
+    :return: ``(scrape jobs as YAML starting with a newline, names of the discovery jobs left as they are)``.
+    :rtype: tuple
+    """
+    jobs = yaml.safe_load(discovery_config) or []
+    foreign = []
+    scoped = False
+    for job in jobs:
+        if 'kubernetes_sd_configs' not in job:
+            continue
+        if not selects_bexhoma_pods(job, app):
+            foreign.append(job['job_name'])
+            continue
+        # '.' is the only special character a label value can have; [.] needs no
+        # backslash, which the shell writing the configuration could interpret
+        job['relabel_configs'].insert(0, {
+            'source_labels': ['__meta_kubernetes_pod_label_experiment', '__meta_kubernetes_pod_label_configuration'],
+            'regex': f"{experiment};{configuration}".replace('.', '[.]'),
+            'action': 'keep'})
+        scoped = True
+    if not scoped:
+        return discovery_config, foreign
+    text = yaml.safe_dump(jobs, sort_keys=False, width=float('inf'))
+    return '\n' + textwrap.indent(text, '  ').rstrip('\n'), foreign
 
 
 def initial_cluster_members(name: str, count: int, port: int, scheme: str = 'http') -> str:
@@ -417,7 +487,8 @@ class LifecycleManager:
             print(f"{configuration:30s}: cannot rely on preinstalled monitoring")
         print(f"{configuration:30s}: starts monitoring with prometheus pod")
         deployment_experiment = cfg.experiment.path + f'/{name}.yml'
-        prometheus_config = self._prometheus_config(configuration, name_sut, name_monitor_application)
+        prometheus_config = self._prometheus_config(
+            configuration, name_sut, name_monitor_application, app, experiment)
         labels = {
             'app': app,
             'component': component,
@@ -475,12 +546,15 @@ class LifecycleManager:
                 pod_spec['nodeSelector'] = dict()
             pod_spec['nodeSelector']['type'] = cfg.nodes['monitoring']
 
-    def _prometheus_config(self, configuration: str, name_sut: str, name_monitor_application: str) -> str:
+    def _prometheus_config(self, configuration: str, name_sut: str, name_monitor_application: str, app: str,
+                           experiment: str) -> str:
         """Return the Prometheus configuration of the monitoring: the application exporters and cAdvisor.
 
         :param configuration: DBMS configuration name.
         :param name_sut: Name of the SUT service.
         :param name_monitor_application: Name of the component the application exporter runs in.
+        :param app: App label.
+        :param experiment: Experiment code.
         :return: The configuration, ``scrape_configs: []`` when there is nothing to scrape.
         :rtype: str
         """
@@ -490,7 +564,8 @@ class LifecycleManager:
 
 scrape_configs:"""
         if cfg.monitor_app_active and 'monitor' in cfg.dockertemplate:
-            prometheus_config += self._app_scrape_configs(configuration, name_sut, name_monitor_application)
+            prometheus_config += self._app_scrape_configs(
+                configuration, name_sut, name_monitor_application, app, experiment)
         if not cfg.experiment.cluster.components.monitor_cluster_exists:
             # no preinstalled Prometheus: scrape the cAdvisor daemonset bexhoma deployed
             endpoints_cluster = cfg.experiment.cluster.api.get_service_endpoints(
@@ -507,12 +582,15 @@ scrape_configs:"""
             prometheus_config += ' []'
         return prometheus_config
 
-    def _app_scrape_configs(self, configuration: str, name_sut: str, name_monitor_application: str) -> str:
+    def _app_scrape_configs(self, configuration: str, name_sut: str, name_monitor_application: str, app: str,
+                            experiment: str) -> str:
         """Return the scrape jobs of the application exporters (``monitor`` of the DBMS, ``-ma``).
 
         :param configuration: DBMS configuration name.
         :param name_sut: Name of the SUT service.
         :param name_monitor_application: Name of the component the application exporter runs in.
+        :param app: App label.
+        :param experiment: Experiment code.
         :return: The scrape jobs, each starting with a newline.
         :rtype: str
         """
@@ -524,12 +602,17 @@ scrape_configs:"""
                     and application_monitoring['discovery']
                     and 'discovery_config' in application_monitoring
                     and len(application_monitoring['discovery_config']) > 0):
-                prometheus_config += application_monitoring[
-                    'discovery_config'].format(
+                discovery_config = application_monitoring['discovery_config'].format(
                     namespace=cfg.experiment.namespace,
                     master=name_sut,
                     prometheus_interval=cfg.prometheus_interval,
                     prometheus_timeout=cfg.prometheus_timeout)
+                discovery_config, foreign_jobs = scope_discovery_jobs(
+                    discovery_config, app, experiment, configuration)
+                for job_name in foreign_jobs:
+                    print(f"{configuration:30s}: scrape job {job_name} selects pods not deployed by bexhoma, "
+                          "it is not limited to this experiment")
+                prometheus_config += discovery_config
             elif ('blackbox' in application_monitoring
                   and application_monitoring['blackbox']):
                 app_monitor_targets = blackbox_targets(

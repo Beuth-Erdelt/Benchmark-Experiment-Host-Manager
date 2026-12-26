@@ -250,6 +250,17 @@ No per-database probing is needed; `blackbox` is `False` or left out.
 
 Used by: **MySQL**, **PGBouncer**, **TiDB**, **TiKV**, **Placement Driver**, **YugabyteDB**, **CockroachDB**, **Dragonfly**, **Redis**, **Cassandra**, **Aerospike**, **ClickHouse** (its own endpoint on port 9363, no exporter sidecar), **ScyllaDB** (its own endpoint on port 9180, no exporter sidecar)
 
+### Which pods are scraped
+
+Every configuration has its own Prometheus for application metrics.
+A DBMS with a `discovery_config` finds its pods by their labels.
+The `discovery_config` in `cluster.config` selects them by `app`, `component` and `dbms`; bexhoma adds a rule for the labels `experiment` and `configuration` to every scrape job for its own pods, so SUTs of the same DBMS that run at the same time in one namespace are not mixed.
+
+This needs the labels bexhoma gives to the pods it deploys.
+A scrape job that does not ask for bexhoma's `app` label selects pods that something else deployed, for example the Helm chart of YugabyteDB.
+It is left as it is, and the log says `scrape job ... selects pods not deployed by bexhoma, it is not limited to this experiment`.
+Do not run experiments in parallel on such an installation.
+
 ### Named application metric sets
 
 The `monitor` block in `cluster.config` defines named metric sets, one per DBMS family.
