@@ -1,7 +1,7 @@
 # Plan: pooled latency percentiles over parallel pods
 
-Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 implemented there;
-M2-M7 not started, tracked in issue #1140, which is the current state.
+Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 and the code of M2
+implemented there; the cluster run of M2 is open, M3-M7 not started, tracked in issue #1140, which is the current state.
 
 Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
 output files of a tool are fine, patches are not. HammerDB would need a patch and is out.
@@ -88,6 +88,12 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
   `log_to_df` makes a column of every line starting with `[`. Write the summary with `exportfile` to a file,
   print the summary lines as today and the bucket lines as the histogram block. Check that the summary still
   arrives when the run fails.
+  Implemented (2026-12-26): columns `[READ].pooled99thPercentileLatency(us)` etc.; the summary tables show the
+  pooled p99 next to the maximum and name the pods without a histogram. Checked with both scripts in local
+  containers against PostgreSQL: one pod gives exactly the 95th and 99th percentile YCSB prints, the counts
+  equal `Operations`, and the summary arrives when the DBMS is unreachable or the load fails. A log grows by
+  up to about 60 KB (4000 buckets for 50000 updates). With `YCSB_MEASUREMENT_TYPE=histogram` nothing changes.
+  Open: image rebuild, cluster run, throughput with and without the histogram.
 - **Decision after M2:** one run with several pods and one with a pod per tenant. Compare maximum and pooled
   p99. If they hardly differ, decide whether M3-M6 are worth it.
 - **M3: BenchBase.** Reduce `*.raw.csv` with `awk` in the pod, all transactions and per transaction type. Check

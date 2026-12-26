@@ -230,6 +230,9 @@ class LogEvaluator(EvaluatorBase):
                 else:
                     num_missing += 1
         if df_collected is not None and not df_collected.empty:
+            if HISTOGRAM_COLUMN in df_collected.columns:
+                # evaluators call fillna(0), which fails on a text column
+                df_collected[HISTOGRAM_COLUMN] = df_collected[HISTOGRAM_COLUMN].fillna('')
             df_collected['missing_dfs'] = num_missing
             df_collected.set_index('connection', inplace=True, drop=False)
             self.write_frame(df_collected, self.path + "/" + filename_result)

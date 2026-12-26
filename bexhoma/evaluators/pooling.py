@@ -22,11 +22,13 @@ import json
 import pandas as pd
 
 __all__ = ["HISTOGRAM_COLUMN", "HISTOGRAM_MARKER", "PERCENTILES", "histogram_percentile", "histograms_to_json",
-           "merge_histograms", "min_of_active", "pooled_percentiles", "read_histograms", "weighted_mean"]
+           "merge_histograms", "min_of_active", "missing_histograms_note", "pooled_percentiles", "read_histograms",
+           "weighted_mean"]
 
 #: Line before and after the histograms in a pod log.
 HISTOGRAM_MARKER = "####BEXHOMA-HISTOGRAM####"
-#: Column of the per-pod DataFrame with the histograms of the pod as JSON; absent without histograms.
+#: Column of the per-pod DataFrame with the histograms of the pod as JSON: empty text for a pod without
+#: histograms, absent when no pod has one.
 HISTOGRAM_COLUMN = "latency_histograms"
 #: The pooled percentiles, in per mille.
 PERCENTILES = {"p50": 500, "p95": 950, "p99": 990, "p99.9": 999}
@@ -139,6 +141,10 @@ def histograms_to_json(histograms: dict) -> str:
     return json.dumps(histograms)
 
 
+def _has_histograms(value) -> bool:
+    return isinstance(value, str) and value != ''
+
+
 def pooled_percentiles(column: pd.Series) -> dict | None:
     """
     Percentiles over all operations of a group of pods.
@@ -148,8 +154,7 @@ def pooled_percentiles(column: pd.Series) -> dict | None:
              None when a pod has no histogram (the rest would look complete and is not) or when the
              histograms cannot be added.
     """
-    # not isna(): evaluators fill missing values with 0
-    if column.empty or not all(isinstance(value, str) for value in column):
+    if column.empty or not all(_has_histograms(value) for value in column):
         return None
     pods = [json.loads(value) for value in column]
     for pod in pods:
@@ -163,3 +168,19 @@ def pooled_percentiles(column: pd.Series) -> dict | None:
     return {operation: {label: histogram_percentile(histogram['buckets'], per_mille)
                         for label, per_mille in PERCENTILES.items()}
             for operation, histogram in merged.items()}
+
+
+def missing_histograms_note(df: pd.DataFrame) -> list[str]:
+    """
+    Explain empty pooled percentiles: the pods without a histogram, when other pods have one.
+
+    :param df: Per-pod DataFrame of an evaluator.
+    :return: Markdown lines; empty when no pod is missing, or when no pod has a histogram.
+    """
+    if HISTOGRAM_COLUMN not in df.columns:
+        return []
+    missing = df.loc[[not _has_histograms(value) for value in df[HISTOGRAM_COLUMN]], 'connection']
+    if missing.empty:
+        return []
+    return ["Pooled percentiles are empty where the log of a pod has no complete latency histogram: "
+            + ", ".join(sorted(f"`{name}`" for name in missing)) + "."]

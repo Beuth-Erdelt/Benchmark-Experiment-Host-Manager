@@ -97,7 +97,7 @@ class PoolTest(unittest.TestCase):
 
     def test_pod_without_histogram(self) -> None:
         column = _column(_log(_line({10: 1})))
-        for missing in (None, float('nan'), 0):
+        for missing in (None, float('nan'), 0, ''):
             with self.subTest(missing):
                 self.assertIsNone(pooled_percentiles(pd.Series([column.iloc[0], missing], dtype=object)))
         self.assertIsNone(pooled_percentiles(pd.Series(dtype=object)))
