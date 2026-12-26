@@ -17,8 +17,30 @@ from datetime import datetime
 import glob
 from bexhoma.evaluators.base import natural_sort, natural_sort_rows
 from bexhoma.evaluators.logger import LogEvaluator
+from bexhoma.evaluators.pooling import min_of_active, weighted_mean
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
+
+
+def _pool_by_operations(grp):
+    """
+    Average and minimum latency per operation type over the pods of a group.
+
+    Pods are weighted by their number of operations; a pod without operations of a type
+    (its missing columns are filled with 0) does not count.
+
+    :param grp: Rows of the pods of one group.
+    :type grp: pandas.DataFrame
+    :return: Pooled value per ``AverageLatency``/``MinLatency`` column.
+    :rtype: dict
+    """
+    pooled = {}
+    for column in grp.columns:
+        if column.endswith('.Operations'):
+            prefix = column[:-len('Operations')]
+            pooled[prefix + 'AverageLatency(us)'] = weighted_mean(grp[prefix + 'AverageLatency(us)'], grp[column])
+            pooled[prefix + 'MinLatency(us)'] = min_of_active(grp[prefix + 'MinLatency(us)'], grp[column])
+    return pooled
 
 __all__ = ["YcsbEvaluator"]
 
@@ -289,8 +311,8 @@ class YcsbEvaluator(LogEvaluator):
         """
         Aggregates parallel-pod YCSB benchmarking rows into one row per group.
 
-        Groups by ``columns`` and sums counts/throughput, takes mean for average
-        latencies, and max for percentile/max latencies.
+        Groups by ``columns`` and sums counts/throughput, weights average latencies
+        by the operations of each pod, and takes max for percentile/max latencies.
 
         The ``phase`` column holds the phase identifier
         (``configuration-experiment_run-client``) and the ``job`` column holds the
@@ -445,7 +467,7 @@ class YcsbEvaluator(LogEvaluator):
             dict_grp['job'] = grp['job'].iloc[0]
             dict_grp['configuration'] = grp['configuration'].iloc[0]
             dict_grp['experiment_run'] = grp['experiment_run'].iloc[0]
-            dict_grp = {**dict_grp, **grp.agg(aggregate)}
+            dict_grp = {**dict_grp, **grp.agg(aggregate), **_pool_by_operations(grp)}
             key_index = "-".join(map(str, key))
             df_grp = pd.DataFrame(dict_grp, index=[key_index])
             #df_grp = pd.DataFrame(dict_grp, index=[key[0]])
@@ -534,21 +556,21 @@ class YcsbEvaluator(LogEvaluator):
                 '[CLEANUP].AverageLatency(us)':'mean',
                 '[CLEANUP].MinLatency(us)':'min',
                 '[CLEANUP].MaxLatency(us)':'max',
-                '[CLEANUP].95thPercentileLatency(us)':'mean',
-                '[CLEANUP].99thPercentileLatency(us)':'mean',
+                '[CLEANUP].95thPercentileLatency(us)':'max',
+                '[CLEANUP].99thPercentileLatency(us)':'max',
                 '[INSERT].Operations':'sum',
                 '[INSERT].AverageLatency(us)':'mean',
                 '[INSERT].MinLatency(us)':'min',
                 '[INSERT].MaxLatency(us)':'max',
-                '[INSERT].95thPercentileLatency(us)':'mean',
-                '[INSERT].99thPercentileLatency(us)':'mean',
+                '[INSERT].95thPercentileLatency(us)':'max',
+                '[INSERT].99thPercentileLatency(us)':'max',
                 '[INSERT].Return=OK':'sum',
             }
             dict_grp = dict()
             dict_grp['connection'] = key[0]
             dict_grp['configuration'] = grp['configuration'].iloc[0]
             dict_grp['experiment_run'] = grp['experiment_run'].iloc[0]
-            dict_grp = {**dict_grp, **grp.agg(aggregate)}
+            dict_grp = {**dict_grp, **grp.agg(aggregate), **_pool_by_operations(grp)}
             key_index = "-".join(map(str, key))
             df_grp = pd.DataFrame(dict_grp, index=[key_index])
             #df_grp = pd.DataFrame(dict_grp, index=[key[0]])

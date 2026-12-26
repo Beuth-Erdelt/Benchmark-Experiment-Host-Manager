@@ -19,6 +19,7 @@ from datetime import datetime
 import glob
 from bexhoma.evaluators.base import natural_sort, natural_sort_rows
 from bexhoma.evaluators.logger import LogEvaluator
+from bexhoma.evaluators.pooling import weighted_mean
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
 
@@ -276,7 +277,7 @@ class BenchbaseEvaluator(LogEvaluator):
 
         Groups the typed benchmarking DataFrame by ``columns`` and applies
         per-metric aggregation functions (sum for throughput, max for latency
-        percentiles, etc.).
+        percentiles, average latency weighted by the requests of each pod, etc.).
 
         The ``phase`` column holds the phase identifier
         (``configuration-experiment_run-client``) and the ``job`` column holds the
@@ -331,7 +332,6 @@ class BenchbaseEvaluator(LogEvaluator):
                 'Latency Distribution.90th Percentile Latency (microseconds)':'max',
                 'Latency Distribution.99th Percentile Latency (microseconds)':'max',
                 'Latency Distribution.75th Percentile Latency (microseconds)':'max',
-                'Latency Distribution.Average Latency (microseconds)':'mean',
                 'efficiency': 'sum',
                 'child': 'count',
                 'tenant_id': 'min',
@@ -342,6 +342,10 @@ class BenchbaseEvaluator(LogEvaluator):
             dict_grp['configuration'] = grp['configuration'].iloc[0]
             dict_grp['experiment_run'] = grp['experiment_run'].iloc[0]
             dict_grp = {**dict_grp, **grp.agg(aggregate)}
+            # all pods run equally long, so the throughput stands in for a missing request count
+            weight = 'Measured Requests' if 'Measured Requests' in grp.columns else 'Throughput (requests/second)'
+            average = 'Latency Distribution.Average Latency (microseconds)'
+            dict_grp[average] = weighted_mean(grp[average], grp[weight])
             key_index = "-".join(map(str, key))
             df_grp = pd.DataFrame(dict_grp, index=[key_index])
             df_aggregated = pd.concat([df_aggregated, df_grp])

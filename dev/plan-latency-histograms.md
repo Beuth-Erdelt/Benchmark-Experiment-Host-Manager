@@ -1,0 +1,118 @@
+# Plan: pooled latency percentiles over parallel pods
+
+Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26); M1-M7 not started,
+tracked in issue #1140, which is the current state.
+
+Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
+output files of a tool are fine, patches are not. HammerDB would need a patch and is out.
+
+## Problem
+
+Every pod reports finished percentiles. `benchmarking_aggregate_by_parallel_pods` takes their maximum per
+phase. The percentile over all operations lies between the smallest and the largest percentile of the pods, so
+the maximum is an upper bound: it can overstate the tail, and the maximum of medians is not a median.
+
+Percentiles cannot be computed from percentiles, but histograms with the same buckets can be added. Old
+results stay as they are: their histograms were never written.
+
+The maximum answers a question of its own (the worst pod; with one pod per tenant, the worst tenant), so it
+stays, and the pooled percentiles become additional columns.
+
+## M0: fixes without histograms (done)
+
+These also apply to old results when they are evaluated again.
+
+| Tool | Column | Before | Now |
+|---|---|---|---|
+| YCSB, benchmarking and loading | `AverageLatency(us)` | mean over pods | weighted by `Operations` |
+| YCSB, benchmarking and loading | `MinLatency(us)` | min, 0 if a pod had no such operation | min over pods with operations |
+| YCSB, loading | 95th, 99th percentile | mean over pods | max, as in benchmarking |
+| BenchBase | average latency | mean over pods | weighted by `Measured Requests`, else by throughput |
+| HammerDB | `MIN [ms]` | max | min |
+| HammerDB | `AVG [ms]` | mean over pods | weighted by `CALLS` |
+| HammerDB | `CALLS`, `TOTAL [ms]` | max | sum |
+
+A HammerDB phase still has no latency when one pod wrote no time profile. Code:
+`bexhoma/evaluators/pooling.py`; tests: `tests/test_latency_pooling.py`.
+
+The hardware tools also take the maximum of the averages (`*_AVG_MS`). That is left to M4-M6, where the
+operation counts become available.
+
+## What each tool can write
+
+Checked in the sources on 2026-12-26: YCSB at tag 0.17.0, the others at their default branch. The version in
+our image can differ, so each milestone starts by checking the output of the image.
+
+| Tool | Source of the buckets | Change | Milestone |
+|---|---|---|---|
+| YCSB | `measurement.histogram.verbose=true`: every recorded HdrHistogram value with its count (3 significant digits) | property, `benchmarker.sh` | M2 |
+| BenchBase | `*.raw.csv`: one line per transaction with name and latency in microseconds | `benchmarker.sh` | M3 |
+| fio | `--output-format=json+`: `clat_ns.bins`, value and count | `run_fio.sh` | M4 |
+| elbencho | `--lathisto` | `run_s3.sh` | M5 |
+| sysbench | `--histogram`: value and count, logarithmic buckets | `run_sysbench.sh` | M5 |
+| sockperf | `--full-log`, already written in the pod: one line per message | `run_sockperf.sh` | M6 |
+| netperf | histogram only when compiled with `WANT_HISTOGRAM` | build flag, `run_netperf.sh` | M6 |
+| HammerDB | none: percentiles come from sampled timings inside the virtual users | patch needed | out |
+
+DBMS-Benchmarker is not affected: it keeps the time of every query execution.
+
+## Design
+
+- **One format for all tools:** per operation type a map from bucket value to count. Every tool above can be
+  reduced to it, and merging is adding counts. The evaluator needs no new dependency; the binary `.hdr` files
+  of YCSB (`hdrhistogram.fileoutput`) would need the package `hdrhistogram`.
+- **Transport:** the benchmarker jobs of these tools do not mount the result volume, so the histogram goes to
+  the pod log, one JSON line per operation type between `####BEXHOMA-HISTOGRAM####` markers. The marker differs
+  from `####BEXHOMA####`, which BenchBase already uses. Fields: tool, operation, unit, count, buckets.
+- **Bucket size:** tools that give single values (BenchBase, sockperf) are rounded up to 3 significant digits
+  in the pod. That bounds the number of lines and matches the precision of YCSB.
+- **Percentile:** the smallest bucket value whose cumulative count reaches the share, which is what
+  HdrHistogram returns. The precision is that of the tool's buckets.
+- **Same buckets only:** histograms are added only for the same tool and unit. All pods of a phase run the same
+  image, so their buckets agree.
+- **No partial results:** if one pod of a phase has no histogram, the pooled columns are empty, and the summary
+  says why. Pooling the rest would look complete and is not.
+- **Columns:** existing columns keep name and meaning. New columns carry `pooled` in their name, for p50, p95,
+  p99 and p99.9.
+
+## Milestones
+
+- **M1: common part.** Reader for the marker block, merge, percentile and the missing-pod rule in
+  `bexhoma/evaluators/pooling.py`. Unit tests: merged buckets give the same percentiles as the pooled raw values;
+  a missing pod gives empty columns; logs without the block (old images) evaluate as before.
+- **M2: YCSB**, benchmarking and loading. The verbose lines must not reach the summary block on stdout, because
+  `log_to_df` makes a column of every line starting with `[`. Write the summary with `exportfile` to a file,
+  print the summary lines as today and the bucket lines as the histogram block. Check that the summary still
+  arrives when the run fails.
+- **Decision after M2:** one run with several pods and one with a pod per tenant. Compare maximum and pooled
+  p99. If they hardly differ, decide whether M3-M6 are worth it.
+- **M3: BenchBase.** Reduce `*.raw.csv` with `awk` in the pod, all transactions and per transaction type. Check
+  the size of the file for long runs, and whether it leaves out the warmup like the summary does (the count
+  must equal `Measured Requests`).
+- **M4: fio**, read and write separately. The bin values are in nanoseconds. Weighted averages for the hardware
+  tools, too.
+- **M5: elbencho and sysbench.** Check whether the JSON file of our elbencho version contains the buckets or
+  only the console output does.
+- **M6: sockperf and netperf.** For netperf, check that the histogram is printed together with the `-o` output
+  selection. netperf runs several instances per pod, whose histograms are merged in the pod first.
+- **M7: documentation.** `docs/Evaluators.md`, the README files of the images, and `contract_result.yml` for the
+  new columns (with a version bump).
+
+Later, not planned: p99 over time from one YCSB histogram per status interval (needs the `.hdr` files).
+
+Each of M2-M6 needs an image rebuild, and a cluster run with `-ks no`.
+
+## Checks per tool
+
+1. One pod: the pooled percentiles equal those the tool prints, within the precision of the buckets.
+2. Several pods: pooled lies between the minimum and the maximum of the pods, for every percentile.
+3. The sum of the counts equals the number of operations the tool reports.
+4. Throughput with and without the histogram agrees within the usual variation between runs.
+
+## Risks
+
+- **Log size:** a histogram with 3 significant digits has up to a few thousand non-empty buckets per operation
+  type. Measure in M2 with several pods and operation types.
+- **Memory and disk in the pod:** raw files (BenchBase, sockperf) grow with the number of operations. They are
+  written today already; reducing them takes extra time after the run, outside the measured window.
+- **Two p99 values** in one summary can confuse. The names and the documentation must say which is which.

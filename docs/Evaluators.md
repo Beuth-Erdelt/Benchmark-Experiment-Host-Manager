@@ -275,7 +275,7 @@ and the `job` column holds the job identifier
   This is the grouping used by `get_performance_aggregated_per_job()`.
 
 Throughput and goodput are summed; latency percentiles use `max`; minimum
-latency uses `min`; average latency uses `mean`.
+latency uses `min`; average latency is weighted by the requests of each pod.
 
 ### `parse_log_file(file_path)`
 
@@ -360,8 +360,9 @@ Reduces parallel pods to one row per group.  The `phase` column holds the phase
 identifier (`configuration-experiment_run-client`) and the `job` column holds the job
 identifier (`configuration-experiment_run-client-benchmark_run`).  Default
 `columns=['phase']` produces one row per phase; pass `columns=['job']` for one row per
-job.  NOPM and TPM are averaged (not summed) across pods; efficiency is recomputed after
-aggregation.
+job.  NOPM and TPM are averaged (not summed) across pods; `CALLS` and `TOTAL [ms]` are summed;
+`AVG [ms]` is weighted by `CALLS`; `MIN [ms]` uses min; percentiles and `MAX [ms]` use max;
+efficiency is recomputed after aggregation.
 
 ### `parse_log_file(file_path)`
 
@@ -426,8 +427,8 @@ Unknown operation types are handled gracefully by conditional type application.
 Reduces parallel benchmarking pods to one row per group.  The `phase` column holds
 the phase identifier and the `job` column holds the job identifier.  Default
 `columns=['phase']` produces one row per phase; pass `columns=['job']` for one row
-per job.  Throughput is summed; average latency uses mean; percentile latency uses max;
-minimum uses min.
+per job.  Throughput is summed; average latency is weighted by the operations of each
+pod; percentile latency uses max; minimum uses min (over pods with operations).
 
 ### `loading_aggregate_by_parallel_pods(df, columns=['phase'])`
 
