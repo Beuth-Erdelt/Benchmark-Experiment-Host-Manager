@@ -45,7 +45,7 @@ State of every `plan-*.md` in `dev/`, checked 2026-11-26 against the plan texts 
 | [mysql-storage-slowness](plan-mysql-storage-slowness.md) | done | template default (in load-failure-and-sizing) |
 | [oltp-storage-dbms](plan-oltp-storage-dbms.md) | done | - |
 | [reset-scripts](plan-reset-scripts.md) | done | optional: flush time at large SF |
-| [research-software](plan-research-software.md) | done | Zenodo + FAIR4RS are issues #972-#976; step 18 deferred |
+| [research-software](plan-research-software.md) | done | Zenodo + FAIR4RS done (issues #972-#976 closed); step 18 deferred |
 | [silent-malfunctions](plan-silent-malfunctions.md) | done | P9 is an issue, P11 in planned-disruptions |
 | [software-quality](plan-software-quality.md) | done | rest is issues #957-#960 |
 | [ssb](plan-ssb.md) | done | multi-tenancy is issue #961 |
@@ -205,10 +205,10 @@ interaction with `-nc`/`-rsrp`.
 - [oltp-storage-dbms](plan-oltp-storage-dbms.md)
 - [reset-scripts](plan-reset-scripts.md): optional, watch the MySQL/MariaDB flush time at larger SF; YugabyteDB
   persist needs `yb-admin`.
-- [research-software](plan-research-software.md): steps 1, 2b, 3-17, 19 done (v0.12.0, v0.12.1). The rest is
-  tracked as issues in milestone "Research software: Zenodo and FAIR4RS", label `research-software`
-  (2026-11-28): #972 export-ignore (2a), #973 Zenodo archive + DOI (2), #974 Zenodo community (20), #975 R3
-  Python versions, #976 I1 result formats. Step 18 (separate contract packages, everything touching the
+- [research-software](plan-research-software.md): all steps but 18 done. Since v0.14.3 (2026-12-24) every release is
+  archived on Zenodo, concept DOI 10.5281/zenodo.25602222. The issues of milestone "Research software: Zenodo
+  and FAIR4RS" are closed: #972 export-ignore (2a), #973 Zenodo archive + DOI (2), #974 Zenodo community (20),
+  #975 R3 Python versions, #976 I1 result formats. Step 18 (separate contract packages, everything touching the
   contract) is deferred by the user and stays in the plan.
 - [silent-malfunctions](plan-silent-malfunctions.md): S1-S19 merged in #937, S20 (P6/P13, expected-metrics
   list, #952) on `feature/expected-metrics`, checked 2026-11-27; docs page
