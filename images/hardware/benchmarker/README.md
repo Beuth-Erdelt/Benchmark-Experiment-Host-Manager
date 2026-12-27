@@ -182,9 +182,14 @@ Bexhoma benchmarker images):
   (one-row summary: objects per second, avg/p50/p99 latency in ms per operation, and
   MiB/s of PUT and GET).
 
-With fio, the log also holds the histogram of completion latencies per direction, one JSON line
-between two `####BEXHOMA-HISTOGRAM####` lines (latency in nanoseconds: number of I/Os). The
-evaluator adds these over the pods to compute percentiles of all I/Os.
+The log also holds latency histograms, one JSON line per operation type between two
+`####BEXHOMA-HISTOGRAM####` lines (latency: number of operations). The evaluator adds these over
+the pods to compute percentiles of all operations:
+
+* **fio**: read and write, in nanoseconds.
+* **sysbench**: CPU events, in milliseconds. The memory test has none: its operations take less
+  than the smallest bucket of sysbench (0.001 ms).
+* **s3**: PUT, GET, HEAD, LIST and DELETE, in microseconds.
 
 All scripts also echo a `KEY:VALUE` summary of the same metrics to stdout
 (`HARDWARE_FIO_READ_IOPS`, `HARDWARE_FIO_READ_LAT_P99_MS`, `HARDWARE_SYSBENCH_CPU_EVENTS_PER_SEC`,

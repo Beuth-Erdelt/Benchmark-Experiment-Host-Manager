@@ -1,8 +1,8 @@
 # Plan: pooled latency percentiles over parallel pods
 
 Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 to M4
-implemented and run on the cluster; M5 and M6 open; M7: docs pages done,
-contract open. Tracked in issue #1140, which is the current state.
+implemented and run on the cluster; M5 implemented, cluster run open; M6 open; M7: docs pages done,
+the result contract is not changed (user, 2026-12-27). Tracked in issue #1140, which is the current state.
 
 Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
 output files of a tool are fine, patches are not. HammerDB would need a patch and is out.
@@ -37,7 +37,7 @@ A HammerDB phase still has no latency when one pod wrote no time profile. Code:
 `bexhoma/evaluators/pooling.py`; tests: `tests/test_latency_pooling.py`.
 
 The hardware tools also take the maximum of the averages (`*_AVG_MS`). That is left to M5 and M6, where the
-operation counts become available.
+operation counts become available (S3: done in M5).
 
 ## What each tool can write
 
@@ -70,8 +70,8 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
   That bounds the size of the log and has the precision of YCSB, 0.1 %. Rounding to 3 decimal digits, as first
   planned, would be off by up to 1 %.
 - **Percentile:** the first bucket value that covers the rank, with the rank rounded to the nearest operation.
-  HdrHistogram 2.1.4 in YCSB 0.17.0 does the same, so one pod gives exactly the values YCSB prints. fio rounds
-  the rank up, so its evaluator does too (`round_up`). The precision is that of the tool's buckets.
+  HdrHistogram 2.1.4 in YCSB 0.17.0 does the same, so one pod gives exactly the values YCSB prints. fio and
+  elbencho round the rank up, so their evaluator does too (`round_up`). The precision is that of the tool's buckets.
 - **Same buckets only:** histograms are added only for the same tool and unit. All pods of a phase run the same
   image, so their buckets agree.
 - **Storage:** the evaluator keeps the histograms of a pod as JSON in the column `latency_histograms` of its
@@ -155,11 +155,18 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
   repetition. All pods had the same load. The log of a pod has at most 22 KB.
 - **M5: elbencho and sysbench.** Check whether the JSON file of our elbencho version contains the buckets or
   only the console output does.
+  Implemented (2026-12-27): columns `hardware_s3_put_lat_pooled_p99_ms` etc. for all five S3 operations and
+  `hardware_sysbench_cpu_lat_pooled_p95_ms`; the average latency of S3 is weighted by the objects of each pod.
+  With `--lathisto`, elbencho 3.4-3 also writes the buckets to the JSON file, up to 1.6 % wide. The buckets of
+  sysbench are 1.8 % wide and printed with three decimals. Its memory test has no histogram: its operations take
+  less than the smallest bucket, 0.001 ms. Checked with local containers (sysbench over SSH, S3 against Garage,
+  uneven pods, multipart, failing pods): the counts equal the events and objects, and each pod gives the
+  percentiles the tool prints. The log of a pod has about 20 KB.
 - **M6: sockperf and netperf.** Weighted averages, too; the average of a netperf pod is already a maximum over its
   instances. For netperf, check that the histogram is printed together with the `-o` output
   selection. netperf runs several instances per pod, whose histograms are merged in the pod first.
-- **M7: documentation.** `docs/Concepts.md` and `docs/Evaluators.md` (done for M2 and M3, 2026-12-27), the README files of the images, and `contract_result.yml` for the
-  new columns (with a version bump).
+- **M7: documentation.** `docs/Concepts.md` and `docs/Evaluators.md` (done for M2 and M3, 2026-12-27), the README files of the images. `contract_result.yml` stays as it is: no
+  changes to what the agent reads without the user's consent, except for the report.
 
 Later, not planned: p99 over time from one YCSB histogram per status interval (needs the `.hdr` files).
 
