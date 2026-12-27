@@ -13,6 +13,7 @@ import math
 import os
 import random
 import tempfile
+import time
 import unittest
 from collections import Counter
 
@@ -111,6 +112,28 @@ class _Evaluator(LogEvaluator):
         return pd.DataFrame([{'connection': filename[-len('a.dbmsbenchmarker.log')], 'phase': 'p'}])
 
     log_to_df_loading = log_to_df
+
+
+class KnownErrorsTest(unittest.TestCase):
+
+    def _errors(self, log: str) -> dict:
+        with tempfile.TemporaryDirectory() as folder:
+            filename = os.path.join(folder, 'pod.log')
+            with open(filename, 'w') as f:
+                f.write(log)
+            evaluator = LogEvaluator.__new__(LogEvaluator)
+            evaluator.workflow_errors = {}
+            evaluator.log_to_df(filename)
+            return evaluator.workflow_errors.get(filename, {})
+
+    def test_histogram_does_not_slow_down_the_search(self) -> None:
+        message = 'Temporary failure in name resolution'
+        log = _log(_line(dict.fromkeys(range(100000, 120000), 1)))
+        start = time.perf_counter()
+        self.assertEqual(self._errors(log), {})
+        self.assertEqual(self._errors(f'{log}host a: {message}\nhost b: {message}\n'),
+                         {message: ['host a: ', 'host b: ']})
+        self.assertLess(time.perf_counter() - start, 5)
 
 
 class ResultFolderTest(unittest.TestCase):

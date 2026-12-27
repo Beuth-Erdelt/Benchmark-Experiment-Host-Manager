@@ -131,8 +131,10 @@ Each of M2-M6 needs an image rebuild, and a cluster run with `-ks no`.
 
 ## Risks
 
-- **Log size:** a histogram with 3 significant digits has up to a few thousand non-empty buckets per operation
-  type. Measure in M2 with several pods and operation types.
+- **Log size:** measured in M2: up to 9,576 non-empty buckets and a line of 123 KB per operation type. With 3
+  significant digits the ceiling is about 23,500 buckets, 300 KB, for latencies of up to an hour. Kubernetes
+  rotates a container log at 10 MiB by default (`containerLogMaxSize`, so on our cluster), and only the newest
+  file can be read. The histogram comes last, so a rotation would cost the beginning of the log.
 - **Memory and disk in the pod:** raw files (BenchBase, sockperf) grow with the number of operations. They are
   written today already; reducing them takes extra time after the run, outside the measured window.
 - **Two p99 values** in one summary can confuse. The names and the documentation must say which is which.
