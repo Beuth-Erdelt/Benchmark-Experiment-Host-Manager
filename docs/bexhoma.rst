@@ -38,6 +38,8 @@ Submodules
    bexhoma.metric_fetching
    bexhoma.missing_metrics
    bexhoma.monitoring_math
+   bexhoma.object_storage
+   bexhoma.object_storage_client
    bexhoma.parallel_steps
    bexhoma.spec
    bexhoma.spec_argv

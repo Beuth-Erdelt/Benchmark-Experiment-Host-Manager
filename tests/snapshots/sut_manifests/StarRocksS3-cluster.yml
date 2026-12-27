@@ -1,0 +1,188 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: storage
+    configuration: <configuration>-nvme
+    dbms: PostgreSQL
+    experiment: tpch-1
+    experiment_design: parallel-loading
+    loaded: 'False'
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-storage-<configuration>-nvme-tpch-1
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: nvme
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 9030
+  - name: port-sut-be-http
+    port: 8040
+    protocol: TCP
+    targetPort: 8040
+  - name: port-sut-fe-http
+    port: 8030
+    protocol: TCP
+    targetPort: 8030
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - bash
+        - -ec
+        - "ulimit -S -n \"$(ulimit -H -n)\" || true\n# the image writes run_mode (its variable RUN_MODE) only without a catalog; on a reused\n# volume the FE would not start\nprintf '\\n%s\\n' 'run_mode = shared_data' 'cloud_native_meta_port = 6090' 'enable_load_volume_from_conf = false' >> \"$SR_HOME/fe/conf/fe.conf\"\n# size of the cache on the volume; without the second line StarRocks adapts it to the free space\nskip_cache=false\nif [ \"$BEXHOMA_S3_CACHE_SIZE\" = \"0\" ]; then\n  # no cache: queries bypass it; a cache of size 0 would read the same blocks many times\n  skip_cache=true\nelse\n  printf '\\n%s\\n' \"datacache_disk_size = ${BEXHOMA_S3_CACHE_SIZE%i}\" 'enable_datacache_disk_auto_adjust = false' >> \"$SR_HOME/be/conf/be.conf\"\nfi\n# an empty cache at every start of the server: each repetition starts cold\nrm -rf \"$SR_HOME\"/be/storage/datacache \"$SR_HOME\"/be/storage/starlet_cache\nfor var in $(compgen -e); do\n  case \"$var\" in\n    SR_FE_*) echo \"${var#SR_FE_} = ${!var}\" >> \"$SR_HOME/fe/conf/fe.conf\" ;;\n    SR_BE_*) echo \"${var#SR_BE_} = ${!var}\" >> \"$SR_HOME/be/conf/be.conf\" ;;\n  esac\ndone\necho \"settings of bexhoma:\"\nenv | grep -E '^SR_(FE|BE)_' || true\n# the keys stay in the environment\nexport AWS_ACCESS_KEY_ID=\"$BEXHOMA_S3_ACCESS_KEY\" AWS_SECRET_ACCESS_KEY=\"$BEXHOMA_S3_SECRET_KEY\"\nexport AWS_REGION=\"$BEXHOMA_S3_REGION\" AWS_EC2_METADATA_DISABLED=true\nif [ \"$BEXHOMA_S3_TLS_VERIFY\" = \"false\" ]; then\n  echo \"tls_verify = False is not supported by StarRocks: use ca_secret\" >&2\n  exit 1\nfi\nif [ -f /etc/bexhoma-s3-ca/ca.crt ]; then\n  cat /etc/bexhoma-s3-ca/ca.crt >> /etc/ssl/certs/ca-certificates.crt\n  # the FE is Java, with a trust store of its own\n  keytool -importcert -noprompt -cacerts -storepass changeit -alias bexhoma-s3 -file /etc/bexhoma-s3-ca/ca.crt\nfi\ncat > /tmp/bexhoma-s3.sql <<EOF\nCREATE STORAGE VOLUME IF NOT EXISTS bexhoma TYPE = S3\n  LOCATIONS = (\"s3://$BEXHOMA_S3_BUCKET/${BEXHOMA_S3_PREFIX:+$BEXHOMA_S3_PREFIX/}starrocks\")\n  PROPERTIES (\"enabled\" = \"true\", \"aws.s3.endpoint\" = \"$BEXHOMA_S3_ENDPOINT\", \"aws.s3.region\" = \"$BEXHOMA_S3_REGION\",\n    \"aws.s3.enable_path_style_access\" = \"$BEXHOMA_S3_PATH_STYLE\", \"aws.s3.use_aws_sdk_default_behavior\" = \"true\");\nSET bexhoma AS DEFAULT STORAGE VOLUME;\nSET GLOBAL skip_local_disk_cache = $skip_cache;\nEOF\n# the pod is ready when this is done (readinessProbe)\nrm -f /tmp/bexhoma-s3.done\n(\n  until (cd /data/deploy && ./health_check.sh) > /dev/null 2>&1; do sleep 2; done\n  until mysql -h127.0.0.1 -P9030 -uroot < /tmp/bexhoma-s3.sql; do sleep 5; done\n  touch /tmp/bexhoma-s3.done\n  echo \"storage volume is ready\"\n) &\ncd /data/deploy\nexec /usr/bin/tini-static -- ./entrypoint.sh\n"
+        env:
+        - name: SR_BE_mem_limit
+          value: 80%
+        - name: BEXHOMA_S3_CACHE_SIZE
+          value: 10Gi
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        image: starrocks/allin1-ubuntu:4.1.8
+        name: dbms
+        ports:
+        - containerPort: 9030
+          name: query
+        - containerPort: 8030
+          name: fe-http
+        - containerPort: 8040
+          name: be-http
+        readinessProbe:
+          exec:
+            command:
+            - bash
+            - -c
+            - cd /data/deploy && ./health_check.sh && test -f /tmp/bexhoma-s3.done
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 10
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        volumeMounts:
+        - mountPath: /data/deploy/starrocks/be/storage
+          name: benchmark-storage-volume
+          subPath: be-storage
+        - mountPath: /data/deploy/starrocks/fe/meta
+          name: benchmark-storage-volume
+          subPath: fe-meta
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      terminationGracePeriodSeconds: 60
+      tolerations: null
+      volumes:
+      - name: benchmark-storage-volume
+        persistentVolumeClaim:
+          claimName: bexhoma-storage-<configuration>-nvme-tpch-1

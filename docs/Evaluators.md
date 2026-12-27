@@ -24,7 +24,7 @@ Supported benchmark types:
 | `BenchbaseEvaluator` | `bexhoma.benchmarks.benchbase` | Benchbase |
 | `HammerdbEvaluator` | `bexhoma.benchmarks.hammerdb` | HammerDB TPC-C |
 | `YcsbEvaluator` | `bexhoma.benchmarks.ycsb` | YCSB |
-| `HardwareEvaluator` | `bexhoma.benchmarks.hardware` | fio, sysbench, sockperf, netperf |
+| `HardwareEvaluator` | `bexhoma.benchmarks.hardware` | fio, sysbench, sockperf, netperf, elbencho (S3) |
 | `DbmsBenchmarkerEvaluator` | `bexhoma.benchmarks.dbmsbenchmarker` | DBMSBenchmarker (TPC-H, TPC-DS, SSB) |
 
 The evaluator of a benchmark lives in that benchmark's folder,

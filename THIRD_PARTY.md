@@ -46,6 +46,7 @@ Packages installed with the package manager of a base image (apt, apk, dnf) brin
 | loaders in `tpch`, `tpcds`, `ssb`, `clickbench` | Client tools of the DBMS (e.g. `psql`, `mysql`, `clickhouse-client`, `mclient`, `sqlcmd`, `sqlplus`, `db2`, DuckDB CLI) | Base images and packages of the vendors | Licence of each vendor |
 | `hardware` | fio | [axboe/fio](https://github.com/axboe/fio) | GPL-2.0 |
 | `hardware` | sysbench | [akopytov/sysbench](https://github.com/akopytov/sysbench) | GPL-2.0 |
+| `hardware` | elbencho | [breuner/elbencho](https://github.com/breuner/elbencho) | GPL-3.0 |
 | `hardware` | netperf | [HewlettPackard/netperf](https://github.com/HewlettPackard/netperf) | MIT |
 | `hardware` | sockperf | [Mellanox/sockperf](https://github.com/Mellanox/sockperf) | BSD-3-Clause |
 | `monitoring` | Prometheus | [prometheus/prometheus](https://github.com/prometheus/prometheus) | Apache-2.0 |

@@ -570,6 +570,18 @@ MonetDB, pgvector.
 - **Decided 2026-12-24: Garage.** Its documentation lists multipart, LIST v2,
   multi-delete and path-style as implemented. Conditional writes and checksum
   headers are not mentioned there and have to be tested; RustFS is the fallback.
+- Tested 2026-12-26 (v2.5.0, boto3 1.45.8): checksums (CRC32, SHA-1, SHA-256; a
+  wrong one is refused), multipart, range, copy, paged lists, multi-delete and both
+  ways to address a bucket work. **Conditional writes do not**: Garage ignores
+  `If-None-Match` and `If-Match` and reports success. Bexhoma, ClickHouse and
+  StarRocks as used here do not need them; a table format may.
+- Implemented 2026-12-26 (#1068) as a third source `garage` in `object_stores`:
+  one pod per experiment. Its Deployment owns its volume, its Secret and the
+  SUTs' volumes (Kubernetes owner references), so nothing outlives it. CI job
+  `s3-garage` runs `tests/test_garage.py` against the same image and configuration.
+  Cluster runs with TPC-H SF1, `ClickHouseS3` and `StarRocksS3` in one Garage: all 22
+  results identical, a second repetition reuses volumes and prefixes; also with the
+  bucket as host name, and with a kept SUT until `stop -e`. Nothing was left behind.
 - Candidates (images checked 2026-12-08):
 
 | Store | Image | Licence | Fit |
@@ -588,14 +600,59 @@ MonetDB, pgvector.
   pods' network traffic.
 - Store-side metrics only as an optional add-on per provider (for Ceph: object
   gateway metrics, fits `dev/plan-ceph-pool-metrics.md`).
+- Implemented 2026-12-24 (#1070): table "Object Storage I/O" (network, disk, S3
+  counters of the DBMS) and the gateway metrics `ceph_rgw_*`; a definition says
+  with `needs` that it needs object storage. The gateway counters have no label
+  for the object store either, only the instance. ClickHouse has its counters;
+  StarRocks gets them with #1071, when a shared-data setup shows their names.
+- ClickHouse 26.8.34.13 with an S3 disk on Garage v2.1.0 (local, 2 million rows):
+  `WriteBufferFromS3Bytes` 208.9 MB, 208.9 MB in the bucket, 209.4 MB sent by the
+  container; `ReadBufferFromS3Bytes` 8.1 MB, 8.3 MB received. A second read came
+  from the cache and added no S3 bytes.
+- `ClickHouseS3` (#1072), cluster run with TPC-H SF3, local and S3, two repetitions:
+  all 22 results identical, the second repetition reuses volume and bucket and
+  starts with an empty cache. ClickHouse writes its merged configuration to the
+  volume, so the keys are only in its environment (`use_environment_credentials`).
+  The cache must be below `/var/lib/clickhouse/caches/`.
+- ClickBench with 10 million rows, local and S3: 38 of 43 results identical, 5
+  (Q22, Q33, Q39, Q40, Q41) differ in ties at `LIMIT`. Checksums over all rows and over
+  the five results without `LIMIT` are identical. SSB SF3: 13 of 13 identical.
+- Found on the way: the discovery of the application metrics (`-ma`) selects SUT pods
+  by DBMS, not by experiment, so concurrent experiments with the same DBMS in one
+  namespace get the sum of both.
+- Cluster run on Ceph with `-xht s3 -mc` (two rounds of 3072 MiB written and
+  read): pods sent 3082 and 3084 MiB, gateways counted 3077 and 3072 MiB in, 3075
+  and 3089 MiB out. The pods' received bytes were too low (1527 and 2458 MiB): the
+  last scrape was in the middle of GET, and a job pod's traffic after it is lost.
 - Client for the S3 benchmark: elbencho (GPL-3.0). The release images include S3
   with LIST, custom endpoints, distributed mode and JSON/CSV output. Image tag
   `v3.4-3` stops with "Illegal instruction" on an EPYC 7352 node and runs on a
-  Xeon 8570; `v3.4-1` starts and `v3.0-37` passes the S3 test on the EPYC node.
+  Xeon 8570. The static binary of the same release runs on both, so the image of
+  the Hardware benchmark contains that one (`-xht s3`, #1069, implemented
+  2026-12-24). Several clients are several pods, not the distributed mode. Checked
+  against Ceph and Garage v2.1.0; on a block volume elbencho agrees with fio
+  within 6 % (4k random, 1M read) and 15 % (1M write). Open: larger runs against
+  the object store at BHT, after asking the cluster admins.
 - "Cold" gets a new meaning: data not yet in the local cache. Decided 2026-12-24:
   cold = the first run after a restart of the SUT with an empty cache. Open:
   whether every query gets its own cold run (much slower). Connects to the open
   cold-run question of ClickBench.
+- StarRocks 4.1.8 shared-data (#1071), tested on Garage v2.1.0: works in the
+  open-source image with path style, virtual host and a CA of its own (which must
+  be in the certificates of the system and of Java). Keys come from the environment
+  (`aws.s3.use_aws_sdk_default_behavior`); given to the storage volume, they would be
+  stored in the catalog. The image writes `run_mode` only without a catalog, so the
+  template writes it. Loading fills the cache, so only a restart makes a cold run.
+  `datacache_disk_size = 0` keeps the cache in the read path: 1486 MB received
+  for a 73 MB table; `skip_local_disk_cache` reads 79 MB. Checked at a proxy:
+  `fslib_read_io_size_count` is the number of GET requests (82 of 82), but
+  `fslib_write_io_size_count` is not that of PUT requests (4129 for 7).
+- `StarRocksS3`, cluster run with TPC-H SF3, shared-nothing and shared-data, two
+  repetitions: all 22 results identical, the second repetition reuses volume and
+  bucket and starts with an empty cache. SSB SF3: 13 of 13 identical. ClickBench
+  with 10 million rows: 36 of 43 identical, 7 differ in ties at `LIMIT` (Q18, Q22, Q32,
+  Q33, Q39, Q40, Q41); checksums over all rows and over the seven results without
+  `LIMIT` are identical.
 - StarRocks: the mode (`run_mode`) cannot be changed after deployment, so
   shared-data needs its own template or DBMS entry. Path-style is
   `aws.s3.enable_path_style_access` of the storage volume (default `false`).
@@ -722,12 +779,12 @@ alongside; S.3 after these; S.4 and S.5 later.
 
 | # | Item | Complexity | Importance |
 |---|---|---|---|
-| S.0b | Generic S3 configuration, buckets from a claim or configured, paired with the PVC (#1067, #1007) | M | high (prerequisite) |
-| S.0c | Client-side S3 metrics, store-side metrics as an add-on (#1070) | S–M | high (needed to read S.1–S.3) |
-| S.0 | Measure and document the cluster's S3 (Hardware benchmark or small standalone test) | S | high (prerequisite) |
-| S.0a | Second S3 implementation (Garage) as a Bexhoma component for compatibility tests, incl. CI | S–M | high (prerequisite for "any S3") |
-| S.1 | StarRocks shared-data vs. shared-nothing (TPC-H, SSB, ClickBench; cache size as factor) | M | high |
-| S.2 | ClickHouse on an S3 disk vs. local storage | S–M | high |
+| S.0b | Generic S3 configuration, buckets from a claim or configured, paired with the PVC (#1067, #1007); implemented 2026-12-24 | M | high (prerequisite) |
+| S.0c | Client-side S3 metrics, store-side metrics as an add-on (#1070); implemented 2026-12-24 | S–M | high (needed to read S.1–S.3) |
+| S.0 | Measure and document the cluster's S3 (#1069): `-xht s3` in the Hardware benchmark; implemented 2026-12-24, larger runs open | S | high (prerequisite) |
+| S.0a | Second S3 implementation (Garage) as a Bexhoma component for compatibility tests, incl. CI (#1068): implemented 2026-12-26 | S–M | high (prerequisite for "any S3") |
+| S.1 | StarRocks shared-data vs. shared-nothing (TPC-H, SSB, ClickBench; cache size as factor) (#1071): DBMS `StarRocksS3`, single node; implemented 2026-12-25, cluster of several compute nodes open | M | high |
+| S.2 | ClickHouse on an S3 disk vs. local storage (#1072): DBMS `ClickHouseS3`; implemented 2026-12-24, larger runs open | S–M | high |
 | S.3 | PgDuckDB on Parquet in S3 vs. loaded tables (ClickBench) | S–M | high |
 | S.4 | Snapshot/restore of loaded databases via S3 instead of reloading | M per system | medium |
 | S.5 | Datasets and result archive in S3 | M | medium |

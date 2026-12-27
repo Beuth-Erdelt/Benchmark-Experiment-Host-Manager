@@ -1,6 +1,6 @@
 # Example: Benchmark ClickHouse
 
-This example shows how to benchmark ClickHouse with TPC-H and TPC-DS, as a single server and as a cluster managed by bexhoma.
+This example shows how to benchmark ClickHouse with TPC-H and TPC-DS, as a single server and as a cluster managed by bexhoma, and a single server with its tables in object storage (S3).
 
 <img src="https://raw.githubusercontent.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/master/docs/workflow-sketch-simple.png"/>
 
@@ -10,7 +10,9 @@ Bexhoma runs it in two installations:
 * **ClickHouse**: one server (the SUT).
 * **ClickHouseCluster**: one coordinator (the SUT) and `-nw` shards (a stateful set of workers, one replica per shard).
 
-Both use the official image `clickhouse/clickhouse-server`, an LTS release.
+Each has a variant: `ClickHouseS3` is the single server with its tables in object storage ([S3 Disk](#s3-disk)), `ClickHouseKeeper` the cluster with a Keeper ensemble ([Keeper Ensemble](#keeper-ensemble)).
+
+All use the official image `clickhouse/clickhouse-server`, an LTS release.
 Queries run over JDBC (HTTP interface), loaders and init scripts use `clickhouse-client` (native protocol).
 
 **The results are not official benchmark results.
@@ -1510,6 +1512,137 @@ kubectl exec <worker pod> -c dbms -- clickhouse-client --query "SELECT * FROM sy
 ```
 
 
+## S3 Disk
+
+`ClickHouseS3` is the single server with its MergeTree tables in object storage, on a ClickHouse disk of type `s3` with a cache on local storage.
+It uses the scripts of `ClickHouse`, so both can run in one experiment.
+It needs an entry in `object_stores` of the cluster context, see [Object Stores](Config.md#object-stores).
+Without S3 in the cluster, a store with the source `garage` is enough to try it out.
+
+```bash
+bexhoma tpch \
+  -dbms ClickHouse ClickHouseS3 \
+  -sf 3 \
+  -xqr 2 \
+  -nc 2 \
+  -ne 1 \
+  -nlp 8 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_clickhouse_s3.log
+```
+
+* The volume (`-rst`) holds the metadata of the tables, the system tables and the cache; the bucket holds the data. ClickHouse can only read one with the other, so bexhoma keeps, reuses and removes them as a pair (`-rsr`).
+* Bucket, endpoint and keys come from bexhoma. ClickHouse reads the keys from its environment; they are in no configuration file and not on the volume.
+* `-ma` adds the S3 counters of ClickHouse to the table "Object Storage I/O" of the summary, see [Monitoring](Monitoring.md). A benchmarking phase shorter than the scrape interval shows no or too small values.
+
+### Cold and Hot Runs
+
+The cache is empty whenever the server starts.
+A query is
+
+* cold in its first run after a start of the SUT: it reads from the bucket whatever no earlier query of the stream has brought into the cache,
+* hot when it is repeated (`-xqr 2`) or runs in a later round, and the cache is large enough.
+
+A repetition of the experiment (`-nc 2`) restarts the SUT on the same volume and bucket, and is cold again.
+This applies to the cache of the S3 disk only.
+Files of a local MergeTree table may still be in the page cache of the node after a restart of `ClickHouse`, and so may other caches in memory (e.g. the mark cache) help a repeated query in both variants.
+
+Inserts write to the bucket, not to the cache (the default of ClickHouse).
+
+### Cache Size
+
+The cache takes up to 10 GiB on the volume, which must be large enough for it (`-rss`).
+`--set` changes the size (one experiment per value); `0` removes the cache, then every query reads from the bucket:
+
+```bash
+bexhoma tpch \
+  -dbms ClickHouseS3 \
+  -sf 3 \
+  -xqr 2 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  --set 'deployment[bexhoma-deployment-clickhouse-s3].container[dbms].env.BEXHOMA_S3_CACHE_SIZE=0' \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_clickhouse_s3_nocache.log
+```
+
+### SSB and ClickBench
+
+```bash
+bexhoma ssb \
+  -dbms ClickHouse ClickHouseS3 \
+  -sf 3 \
+  -xqr 2 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_ssb_clickhouse_s3.log
+```
+
+```bash
+bexhoma clickbench \
+  -dbms ClickHouse ClickHouseS3 \
+  -xrows 10000000 \
+  -xqr 3 \
+  -nlp 4 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_clickbench_clickhouse_s3.log
+```
+
+Some ClickBench queries keep the first rows of a result sorted by a count (`ORDER BY ... LIMIT`) and do not say which of the rows with the same count come first.
+With `-xrows 10000000`, Q22, Q33, Q39, Q40 and Q41 have such ties at the limit, so the summary may report "SQL warnings (result mismatch)" as a failed test although both DBMS hold the same data.
+
+
 ## Technical Details
 
 ### Configuration of Bexhoma
@@ -1544,6 +1677,7 @@ In `cluster.config` there is a section:
 The JDBC jar is the variant with all dependencies; the smaller `-all` jar lacks slf4j-api, and the driver class does not load without it.
 DBMS-Benchmarker reads `UInt64` results (e.g. of `count()`), which the driver returns as `java.math.BigInteger`.
 `ClickHouseKeeper` is `ClickHouseCluster` with `'base_system': 'ClickHouseCluster'` (its scripts), a `storage_prefix` and `abbreviation` of its own (its volumes) and a monitoring job for its pods.
+`ClickHouseS3` is `ClickHouse` in the same way (`'base_system': 'ClickHouse'`), plus `'object_storage': True`, which gives its pods a bucket.
 
 ### Deployment
 
@@ -1554,6 +1688,11 @@ DBMS-Benchmarker reads `UInt64` results (e.g. of `count()`), which the driver re
 * At start, the container writes two files:
   * `config.d/bexhoma.xml`: ClickHouse's own Prometheus endpoint on port 9363 (application metrics, `-ma`).
   * `users.d/bexhoma.xml`: settings of profile `default` for SQL-standard results, see below.
+* Single server with an S3 disk: [deploymenttemplate-ClickHouseS3.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-ClickHouseS3.yml), as the single server, except:
+  * At start, the container writes `config.d/bexhoma-s3.xml` from the variables `BEXHOMA_S3_*`: disk `s3`, disk `s3_cache` in front of it, and the storage policy `s3` as the default of all MergeTree tables, so the DDL scripts stay the same.
+  * `use_environment_credentials` makes ClickHouse read the keys from `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
+  * System tables (`query_log` etc.) stay on the volume (policy `default`). `opentelemetry_span_log` is removed, since it takes no policy.
+  * The cache is in `caches/bexhoma-s3` on the volume, is emptied at every start and has the size `BEXHOMA_S3_CACHE_SIZE`.
 * Cluster: [deploymenttemplate-ClickHouseCluster.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-ClickHouseCluster.yml), image, ports, capabilities and settings as the single server; in addition:
   * At start, every pod writes the cluster `bexhoma` (`remote_servers`, one shard per worker, from `BEXHOMA_WORKER_LIST_SPACE`).
   * The coordinator runs a single-node ClickHouse Keeper (port 9181, service port `port-sut-keeper`), which `ON CLUSTER` statements need; the workers reach it through the SUT service.

@@ -49,6 +49,18 @@ WORKDIR /src
 RUN ./autogen.sh && ./configure --enable-histogram
 RUN make -C src -j$(nproc)
 
+######################################################################################
+# Download elbencho: the static binary of the release, which contains S3 support. The
+# image breuner/elbencho of the same version stops with "Illegal instruction" on some CPUs.
+######################################################################################
+FROM alpine:3.20 AS elbencho-download
+ARG ELBENCHO_VERSION=3.4-3
+ARG ELBENCHO_SHA256=8e4ea36ea849fd2df402125c011caef9e467c68d7538ee957dde3421865f0ab3
+RUN wget -q -O /tmp/elbencho.tar.gz https://github.com/breuner/elbencho/releases/download/v${ELBENCHO_VERSION}/elbencho-static-x86_64.tar.gz \
+    && echo "${ELBENCHO_SHA256}  /tmp/elbencho.tar.gz" | sha256sum -c - \
+    && tar xzf /tmp/elbencho.tar.gz -C /usr/local/bin elbencho \
+    && wget -q -O /tmp/elbencho-LICENSE https://raw.githubusercontent.com/breuner/elbencho/v${ELBENCHO_VERSION}/LICENSE
+
 FROM alpine:3.20
 
 ######################################################################################
@@ -120,21 +132,29 @@ ENV NETPERF_CONTROL_PORT=12865
 ENV NETPERF_DATA_BASE_PORT=30000
 ENV NETPERF_DATA_NUM_PORTS=64
 
+# S3 workload parameters (HARDWARE_TYPE=s3 only). The bucket comes as BEXHOMA_S3_*
+# from bexhoma (bexhoma/object_storage.py), the keys only from a Kubernetes Secret.
+ENV HARDWARE_S3_SIZE=1M
+ENV HARDWARE_S3_PARTSIZE=16M
+ENV HARDWARE_S3_OBJECTS=16
+
 ######################################################################################
 # Install SSH client, redis-cli, jq (for fio JSON result parsing), and
-# libstdc++ (sockperf's only runtime dependency)
+# libstdc++ (sockperf's only runtime dependency), ca-certificates (S3 over https)
 ######################################################################################
-RUN apk add --no-cache openssh-client bash redis jq libstdc++
+RUN apk add --no-cache openssh-client bash redis jq libstdc++ ca-certificates
 
 ######################################################################################
 # Install sockperf/netperf binaries (built in the builder stages above)
 ######################################################################################
 COPY --from=sockperf-builder /src/sockperf /usr/local/bin/sockperf
 COPY --from=netperf-builder /src/src/netperf /usr/local/bin/netperf
+COPY --from=elbencho-download /usr/local/bin/elbencho /usr/local/bin/elbencho
 
 # Licences of the software of others in this image, see NOTICE
 COPY --from=sockperf-builder /src/copying /licenses/sockperf-copying
 COPY --from=netperf-builder /src/COPYING /licenses/netperf-COPYING
+COPY --from=elbencho-download /tmp/elbencho-LICENSE /licenses/elbencho-LICENSE
 COPY ./NOTICE /licenses/NOTICE
 
 ######################################################################################
@@ -152,7 +172,8 @@ COPY run_sysbench.sh /usr/local/bin/run_sysbench.sh
 COPY run_fio.sh /usr/local/bin/run_fio.sh
 COPY run_sockperf.sh /usr/local/bin/run_sockperf.sh
 COPY run_netperf.sh /usr/local/bin/run_netperf.sh
-RUN chmod +x /usr/local/bin/run_sysbench.sh /usr/local/bin/run_fio.sh /usr/local/bin/run_sockperf.sh /usr/local/bin/run_netperf.sh
+COPY run_s3.sh /usr/local/bin/run_s3.sh
+RUN chmod +x /usr/local/bin/run_sysbench.sh /usr/local/bin/run_fio.sh /usr/local/bin/run_sockperf.sh /usr/local/bin/run_netperf.sh /usr/local/bin/run_s3.sh
 
 COPY benchmarker.sh /benchmarker.sh
 RUN chmod +x /benchmarker.sh

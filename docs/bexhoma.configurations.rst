@@ -14,6 +14,7 @@ Submodules
    bexhoma.configurations.loading
    bexhoma.configurations.manifest
    bexhoma.configurations.metrics
+   bexhoma.configurations.object_storage
    bexhoma.configurations.status
 
 Module contents

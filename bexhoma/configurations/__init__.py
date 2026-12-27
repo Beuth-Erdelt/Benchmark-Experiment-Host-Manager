@@ -17,6 +17,7 @@ from .lifecycle import LifecycleManager
 from .loading import LoadingCoordinator, LoadTask, load_data_asynch
 from .manifest import ManifestBuilder, ensure_arg_pairs, find_workloads, patch_container
 from .metrics import MetricsCollector
+from .object_storage import ObjectStorageManager
 from .status import ComponentStatus
 
 #: Backward-compatibility alias — new code should use :class:`SutConfiguration`.
@@ -32,6 +33,7 @@ __all__ = [
     'LoadTask',
     'BenchmarkRunner',
     'MetricsCollector',
+    'ObjectStorageManager',
     'ManifestBuilder',
     'find_workloads',
     'ensure_arg_pairs',

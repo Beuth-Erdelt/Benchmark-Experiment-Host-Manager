@@ -29,6 +29,7 @@ from bexhoma.benchmarks.ycsb import cli as ycsb
 from bexhoma.benchmarks.tpch.experiment import TpchExperiment
 from bexhoma.benchmarks.ycsb.experiment import YcsbExperiment
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.object_storage import parse_stores
 
 from .stubs import StubCluster
 
@@ -40,6 +41,7 @@ class _SweepStubCluster(StubCluster):
         super().__init__(resultfolder)
         self.contextdata = {'clustername': 'stub'}
         self.storage_classes = ['cephcsi', 'shared']
+        self.object_stores = parse_stores({'stub': {'source': 'claim', 'storage_class': 'bucket'}})
         self.volumes['ycsb'] = {'id': 'ycsb', 'initscripts': {'Schema': [], 'SchemaTenant': [], 'Checks': []}}
         for dbms in ('DatabaseService', 'PGBouncer', 'Dragonfly', 'Redis'):
             self.dockers.setdefault(dbms, {})
