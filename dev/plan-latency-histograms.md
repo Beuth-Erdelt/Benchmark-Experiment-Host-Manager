@@ -1,7 +1,7 @@
 # Plan: pooled latency percentiles over parallel pods
 
-Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1, M2 and the code of
-M3 implemented there; cluster run of M3 and decision on M4-M6 open, M7 not started, tracked in issue #1140, which is the current state.
+Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1, M2 and M3
+implemented and run on the cluster; decision on M4-M6 open, M7: docs pages done, contract open, tracked in issue #1140, which is the current state.
 
 Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
 output files of a tool are fine, patches are not. HammerDB would need a patch and is out.
@@ -117,14 +117,28 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
   containers against PostgreSQL (TPC-C with two unequal pods and a warmup, CH-benCHmark, unreachable DBMS): the
   counts equal `Measured Requests`, and all percentiles are within 0.1 % of those computed from the raw files.
   The raw file has about 38 bytes per transaction. 10 million transactions take 10 s to reduce, after
-  `BEXHOMA_END`. Open: image rebuild and cluster run, with several pods and with a pod per tenant.
+  `BEXHOMA_END`.
+  Result (2026-12-27, PostgreSQL, TPC-C, 5 minutes per round), all transactions together, maximum above pooled.
+  8 pods with the same load: experiment 1798371839, SF 32. 8 tenants by schema with a pod each: experiment
+  1798374532, SF 1 per tenant, two rounds (R1, R2) per repetition:
+
+  | Latency | 8 pods, rep. 1 | 8 pods, rep. 2 | tenants, rep. 1 R1 | rep. 1 R2 | rep. 2 R1 | rep. 2 R2 |
+  |---|---|---|---|---|---|---|
+  | p50 | 5.4 % | 2.6 % | 2.6 % | 1.9 % | 8.7 % | 16.3 % |
+  | p95 | 20.3 % | 9.8 % | 9.1 % | 5.4 % | 6.2 % | 10.6 % |
+  | p99 | 21.2 % | 14.2 % | 9.3 % | 7.9 % | 3.5 % | 9.0 % |
+  | p99.9 | 15.9 % | 8.3 % | 14.6 % | 5.2 % | 3.4 % | 6.0 % |
+
+  All tenants had the same load; uneven tenants are not tested. The log of a pod has at most 350 KB. In
+  multi-tenant runs the summary has only one row per tenant; the value over all tenants comes from
+  `get_summary_benchmark_per_phase()`.
 - **M4: fio**, read and write separately. The bin values are in nanoseconds. Weighted averages for the hardware
   tools, too.
 - **M5: elbencho and sysbench.** Check whether the JSON file of our elbencho version contains the buckets or
   only the console output does.
 - **M6: sockperf and netperf.** For netperf, check that the histogram is printed together with the `-o` output
   selection. netperf runs several instances per pod, whose histograms are merged in the pod first.
-- **M7: documentation.** `docs/Evaluators.md`, the README files of the images, and `contract_result.yml` for the
+- **M7: documentation.** `docs/Concepts.md` and `docs/Evaluators.md` (done for M2 and M3, 2026-12-27), the README files of the images, and `contract_result.yml` for the
   new columns (with a version bump).
 
 Later, not planned: p99 over time from one YCSB histogram per status interval (needs the `.hdr` files).
