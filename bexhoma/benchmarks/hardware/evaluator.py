@@ -18,6 +18,7 @@ import re
 import traceback
 
 from bexhoma.evaluators.logger import LogEvaluator
+from bexhoma.evaluators.pooling import HISTOGRAM_COLUMN, PERCENTILES, pooled_percentiles
 
 __all__ = ["HardwareEvaluator"]
 
@@ -84,6 +85,9 @@ _KEYS_PARAMETERS = _KEYS_COMMON_PARAMETERS + [
 ]
 _KEYS_RESULTS = [key for keys in _KEYS_TYPE_RESULTS.values() for key in keys]
 
+#: Tools whose pods write latency histograms to their log.
+HISTOGRAM_TYPES = ('fio',)
+
 _NATURAL_SORT_DIGIT_WIDTH = 10  # zero-pad width; comfortably covers phase strings like "Hardware-1-1-128"
 
 
@@ -100,6 +104,26 @@ def _natural_sort_key(value: str) -> str:
     :rtype: str
     """
     return re.sub(r'\d+', lambda match: match.group().zfill(_NATURAL_SORT_DIGIT_WIDTH), str(value))
+
+
+def _pooled_latencies(grp: pd.DataFrame) -> dict:
+    """
+    Latency percentiles over all I/Os of the pods of a group, per direction.
+
+    They need the histograms in the logs: the columns are absent when no pod of the experiment has
+    one, and NaN when a pod of the group has none or when the group ran no I/O in a direction.
+
+    :param grp: Rows of the pods of one group.
+    :return: ``hardware_fio_read_lat_pooled_p99_ms`` etc.; empty for a tool without histograms.
+    """
+    if HISTOGRAM_COLUMN not in grp.columns or 'hardware_type' not in grp.columns:
+        return {}
+    if not grp['hardware_type'].isin(HISTOGRAM_TYPES).all():
+        return {}
+    percentiles = pooled_percentiles(grp[HISTOGRAM_COLUMN], round_up=True) or {}   # as fio does
+    return {f"hardware_fio_{direction}_lat_pooled_{label.replace('.', '')}_ms":
+            percentiles.get(direction, {}).get(label, float('nan')) / 1e6
+            for direction in ('read', 'write') for label in PERCENTILES}
 
 
 class HardwareEvaluator(LogEvaluator):
@@ -300,7 +324,8 @@ class HardwareEvaluator(LogEvaluator):
         Groups by ``columns``; IOPS, bandwidth, events/sec and throughput
         columns are summed across pods (aggregate throughput), latency
         percentile columns take the max across pods (worst observed tail
-        latency).
+        latency). Pods with latency histograms (fio) also give the percentiles
+        over all I/Os (``hardware_fio_read_lat_pooled_p99_ms``, ...).
 
         :param df: Typed Hardware benchmarking DataFrame.
         :type df: pandas.DataFrame
@@ -359,7 +384,7 @@ class HardwareEvaluator(LogEvaluator):
                     dict_grp[sockperf_param] = grp[sockperf_param].iloc[0]
             if 'hardware_netperf_protocol' in grp.columns:
                 dict_grp['hardware_netperf_protocol'] = grp['hardware_netperf_protocol'].iloc[0]
-            dict_grp = {**dict_grp, **grp.agg(aggregate)}
+            dict_grp = {**dict_grp, **grp.agg(aggregate), **_pooled_latencies(grp)}
             df_grp = pd.DataFrame(dict_grp, index=["-".join(map(str, key))])
             df_aggregated = pd.concat([df_aggregated, df_grp])
         return df_aggregated
@@ -438,6 +463,7 @@ class HardwareEvaluator(LogEvaluator):
                 'hardware_fio_read_iops', 'hardware_fio_write_iops',
                 'hardware_fio_read_lat_p95_ms', 'hardware_fio_write_lat_p95_ms',
                 'hardware_fio_read_lat_p99_ms', 'hardware_fio_write_lat_p99_ms',
+                'hardware_fio_read_lat_pooled_p99_ms', 'hardware_fio_write_lat_pooled_p99_ms',
                 'threads', 'hardware_sysbench_cpu_events_per_sec',
                 'hardware_sysbench_cpu_total_time_s', 'hardware_sysbench_cpu_lat_p95_ms',
                 'hardware_sysbench_memory_ops_per_sec', 'hardware_sysbench_memory_throughput_mibps',
@@ -489,6 +515,7 @@ class HardwareEvaluator(LogEvaluator):
                 'hardware_fio_read_iops', 'hardware_fio_write_iops',
                 'hardware_fio_read_lat_p95_ms', 'hardware_fio_write_lat_p95_ms',
                 'hardware_fio_read_lat_p99_ms', 'hardware_fio_write_lat_p99_ms',
+                'hardware_fio_read_lat_pooled_p99_ms', 'hardware_fio_write_lat_pooled_p99_ms',
                 'threads', 'hardware_sysbench_cpu_events_per_sec',
                 'hardware_sysbench_cpu_total_time_s', 'hardware_sysbench_cpu_lat_p95_ms',
                 'hardware_sysbench_memory_ops_per_sec', 'hardware_sysbench_memory_throughput_mibps',

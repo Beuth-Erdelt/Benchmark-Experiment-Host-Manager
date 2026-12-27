@@ -1,7 +1,8 @@
 # Plan: pooled latency percentiles over parallel pods
 
 Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1, M2 and M3
-implemented and run on the cluster; decision on M4-M6 open, M7: docs pages done, contract open, tracked in issue #1140, which is the current state.
+implemented and run on the cluster; M4 implemented, cluster run open; M5 and M6 open; M7: docs pages done,
+contract open. Tracked in issue #1140, which is the current state.
 
 Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
 output files of a tool are fine, patches are not. HammerDB would need a patch and is out.
@@ -35,7 +36,7 @@ These also apply to old results when they are evaluated again.
 A HammerDB phase still has no latency when one pod wrote no time profile. Code:
 `bexhoma/evaluators/pooling.py`; tests: `tests/test_latency_pooling.py`.
 
-The hardware tools also take the maximum of the averages (`*_AVG_MS`). That is left to M4-M6, where the
+The hardware tools also take the maximum of the averages (`*_AVG_MS`). That is left to M5 and M6, where the
 operation counts become available.
 
 ## What each tool can write
@@ -69,8 +70,8 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
   That bounds the size of the log and has the precision of YCSB, 0.1 %. Rounding to 3 decimal digits, as first
   planned, would be off by up to 1 %.
 - **Percentile:** the first bucket value that covers the rank, with the rank rounded to the nearest operation.
-  HdrHistogram 2.1.4 in YCSB 0.17.0 does the same, so one pod gives exactly the values YCSB prints. The
-  precision is that of the tool's buckets.
+  HdrHistogram 2.1.4 in YCSB 0.17.0 does the same, so one pod gives exactly the values YCSB prints. fio rounds
+  the rank up, so its evaluator does too (`round_up`). The precision is that of the tool's buckets.
 - **Same buckets only:** histograms are added only for the same tool and unit. All pods of a phase run the same
   image, so their buckets agree.
 - **Storage:** the evaluator keeps the histograms of a pod as JSON in the column `latency_histograms` of its
@@ -132,11 +133,17 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
   All tenants had the same load; uneven tenants are not tested. The log of a pod has at most 350 KB. In
   multi-tenant runs the summary has only one row per tenant; the value over all tenants comes from
   `get_summary_benchmark_per_phase()`.
-- **M4: fio**, read and write separately. The bin values are in nanoseconds. Weighted averages for the hardware
-  tools, too.
+- **M4: fio**, read and write separately. The bin values are in nanoseconds.
+  Implemented (2026-12-27): columns `hardware_fio_read_lat_pooled_p99_ms` etc. for p50, p95, p99 and p99.9; the
+  summary tables show the pooled p99 next to the maximum. Checked in local containers over SSH (two unequal pods
+  with mixed reads and writes, random reads, writes with fdatasync, a failing run, sysbench): the counts equal
+  the I/Os fio reports, and each pod gives exactly the percentiles fio prints. The buckets of fio are up to
+  1.6 % wide. The log of a pod has at most 18 KB. fio reports no average latency to bexhoma, so weighted
+  averages belong to the other tools (M5, M6).
 - **M5: elbencho and sysbench.** Check whether the JSON file of our elbencho version contains the buckets or
   only the console output does.
-- **M6: sockperf and netperf.** For netperf, check that the histogram is printed together with the `-o` output
+- **M6: sockperf and netperf.** Weighted averages, too; the average of a netperf pod is already a maximum over its
+  instances. For netperf, check that the histogram is printed together with the `-o` output
   selection. netperf runs several instances per pod, whose histograms are merged in the pod first.
 - **M7: documentation.** `docs/Concepts.md` and `docs/Evaluators.md` (done for M2 and M3, 2026-12-27), the README files of the images, and `contract_result.yml` for the
   new columns (with a version bump).

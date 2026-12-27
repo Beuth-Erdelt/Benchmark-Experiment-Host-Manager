@@ -103,7 +103,7 @@ Runs two tests sequentially on the SUT via SSH:
 ### fio (`HARDWARE_TYPE=fio`)
 
 Runs one fio job on the SUT via SSH, configured entirely by the `HARDWARE_FIO_*`
-variables above, with `--direct=1 --time_based --group_reporting --output-format=json`.
+variables above, with `--direct=1 --time_based --group_reporting --output-format=json+`.
 
 ### sockperf (`HARDWARE_TYPE=sockperf`)
 
@@ -162,6 +162,10 @@ Bexhoma benchmarker images):
   transaction rate, avg/p50/p90/p99 latency in ms — the worst-observed latency across
   instances, same "max across parallel units" convention as sockperf's cross-pod
   aggregation — and how many instances failed).
+
+With fio, the log also holds the histogram of completion latencies per direction, one JSON line
+between two `####BEXHOMA-HISTOGRAM####` lines (latency in nanoseconds: number of I/Os). The
+evaluator adds these over the pods to compute percentiles of all I/Os.
 
 All scripts also echo a `KEY:VALUE` summary of the same metrics to stdout
 (`HARDWARE_FIO_READ_IOPS`, `HARDWARE_FIO_READ_LAT_P99_MS`, `HARDWARE_SYSBENCH_CPU_EVENTS_PER_SEC`,

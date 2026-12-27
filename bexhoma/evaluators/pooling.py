@@ -116,19 +116,20 @@ def merge_histograms(pods: list[dict]) -> dict:
     return merged
 
 
-def histogram_percentile(buckets: dict, per_mille: int) -> float:
+def histogram_percentile(buckets: dict, per_mille: int, round_up: bool = False) -> float:
     """
     Percentile of a histogram: the first bucket value that covers the rank.
 
     The rank is rounded to the nearest operation, as in HdrHistogram 2.1.4, so the histogram of a
-    single pod gives the percentiles of a tool that uses that library.
+    single pod gives the percentiles of a tool that uses that library. Other tools round it up.
 
     :param buckets: Number of operations per bucket value.
     :param per_mille: The percentile in per mille (999 for p99.9), an integer to keep the rank exact.
+    :param round_up: Round the rank up instead of to the nearest operation.
     :return: The value, NaN for a histogram without operations.
     """
     total = sum(buckets.values())
-    rank = max((total * per_mille + 500) // 1000, 1)
+    rank = max((total * per_mille + (999 if round_up else 500)) // 1000, 1)
     for value in sorted(buckets):
         rank -= buckets[value]
         if rank <= 0:
@@ -145,13 +146,14 @@ def _has_histograms(value) -> bool:
     return isinstance(value, str) and value != ''
 
 
-def pooled_percentiles(column: pd.Series, total: str | None = None) -> dict | None:
+def pooled_percentiles(column: pd.Series, total: str | None = None, round_up: bool = False) -> dict | None:
     """
     Percentiles over all operations of a group of pods.
 
     :param column: Column :data:`HISTOGRAM_COLUMN` of the pods.
     :param total: Name of an additional entry over all operation types together, for a tool that
                   reports them so; no such entry when no pod ran an operation.
+    :param round_up: How the tool rounds the rank, see :func:`histogram_percentile`.
     :return: ``{operation: {'p50': ..., 'p95': ..., 'p99': ..., 'p99.9': ...}}`` in the unit of the tool;
              None when a pod has no histogram (the rest would look complete and is not) or when the
              histograms cannot be added.
@@ -169,7 +171,7 @@ def pooled_percentiles(column: pd.Series, total: str | None = None) -> dict | No
     except ValueError as exc:
         print(f"no pooled percentiles: {exc}")
         return None
-    return {operation: {label: histogram_percentile(histogram['buckets'], per_mille)
+    return {operation: {label: histogram_percentile(histogram['buckets'], per_mille, round_up)
                         for label, per_mille in PERCENTILES.items()}
             for operation, histogram in merged.items()}
 

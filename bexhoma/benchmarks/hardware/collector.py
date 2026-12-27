@@ -28,6 +28,7 @@ _SUMMARY_COLS = [
     'hardware_fio_read_bw_kbps', 'hardware_fio_write_bw_kbps',
     'hardware_fio_read_lat_p95_ms', 'hardware_fio_write_lat_p95_ms',
     'hardware_fio_read_lat_p99_ms', 'hardware_fio_write_lat_p99_ms',
+    'hardware_fio_read_lat_pooled_p99_ms', 'hardware_fio_write_lat_pooled_p99_ms',
     'hardware_sysbench_cpu_events_per_sec', 'hardware_sysbench_cpu_total_time_s',
     'hardware_sysbench_cpu_lat_p95_ms', 'hardware_sysbench_memory_ops_per_sec',
     'hardware_sysbench_memory_throughput_mibps', 'hardware_sysbench_memory_lat_p95_ms',
