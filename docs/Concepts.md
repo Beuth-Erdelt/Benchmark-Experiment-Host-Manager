@@ -140,7 +140,7 @@ The same holds for the repetitions of one experiment (`-nc`): repetition 2 and l
 A DBMS that keeps data in object storage gets a bucket besides its volume.
 With `-rst` the two are a pair with a common id (label `s3_pair`): they are reused together and removed together (`-rsr`, `-rsrp`).
 If only one of them exists, or their ids differ, the experiment stops with "remove it (-rsr)".
-Without `-rst` the bucket is removed after the SUT.
+Without `-rst` the bucket is removed after the SUT; see [Object Storage (S3)](Object-Storage.md).
 
 A repetition that skipped loading carries `loading_inherited = True` in its connection and in the loading table of the summary; its loading times are copies, not measurements.
 

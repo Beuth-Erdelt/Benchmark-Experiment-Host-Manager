@@ -84,7 +84,7 @@ Pass `-cx cluster-b` on the command line to run an experiment on the second clus
 
 ### Object Stores
 
-A DBMS that keeps data in object storage (`object_storage` in its [docker entry](DBMS.md)) gets a bucket the way it gets a volume.
+A DBMS that keeps data in object storage (`object_storage` in its [docker entry](DBMS.md)) gets a bucket the way it gets a volume; for an overview see [Object Storage (S3)](Object-Storage.md).
 The stores are declared per context, each under a name of lower-case letters, digits and `-`:
 
 ```python
