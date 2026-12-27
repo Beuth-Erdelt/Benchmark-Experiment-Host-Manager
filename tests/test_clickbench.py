@@ -19,6 +19,7 @@ See LICENSE for details.
 """
 import ast
 import contextlib
+import copy
 import io
 import math
 import os
@@ -35,10 +36,11 @@ from bexhoma import ddl_parameters
 from bexhoma.benchmarks import registry
 from bexhoma.benchmarks.base import Section
 from bexhoma.benchmarks.clickbench.benchmark import (NUM_QUERIES, NUM_RUNS, ClickBench, first_and_hot_runs,
-                                                     resolve_indexing_key, resolve_queryfile, runs_totals,
-                                                     storage_label)
+                                                     resolve_data_sources, resolve_indexing_key, resolve_queryfile,
+                                                     runs_totals, storage_label)
 from bexhoma.benchmarks.clickbench.experiment import ClickBenchExperiment
 from bexhoma.benchmarks.dbmsbenchmarker.benchmark import DBMSBenchmarkerBenchmark
+from bexhoma.configurations.base import SutConfiguration
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.system_descriptors import base_system, compatible_dockers, dialect, load_dockers
 
@@ -364,7 +366,7 @@ class RunsTableTest(unittest.TestCase):
         self.assertEqual([s.heading for s in sections], ["Errors"])
 
 
-class EntryScriptTest(unittest.TestCase):
+class _EntryScriptTestBase(unittest.TestCase):
     """``clickbench.py`` up to ``process()`` against a stub cluster with the real ``volumes.clickbench``."""
 
     def run_script(self, *argv: str):
@@ -388,6 +390,10 @@ class EntryScriptTest(unittest.TestCase):
                     return exit_.code
         self.assertEqual(len(captured), 1)
         return captured[0]
+
+
+class EntryScriptTest(_EntryScriptTestBase):
+    """What the options of ``clickbench.py`` select."""
 
     def test_defaults(self):
         experiment = self.run_script('run')
@@ -472,6 +478,107 @@ class EntryScriptTest(unittest.TestCase):
         self.assertEqual(self.run_script('run', '-mtn', '2', '-mtb', 'schema'), 2)
         self.assertEqual(self.run_script('run', '-xrows', '-1'), 2)
         self.assertEqual(self.run_script('run', '-xbatch', '-1'), 2)
+
+
+#: PgDuckDB's entry as it will look with Parquet sources; no DBMS of the repository declares them yet.
+_PARQUET = {
+    'data_sources': ['table', 'parquet', 'parquet-s3'],
+    'variants': [
+        {'when': "data_source == 'parquet'", 'script_folder': 'PgDuckDB/parquet', 'max_loading_pods': 1,
+         'loading_template': 'job-parquet.yml'},
+        {'when': "data_source == 'parquet-s3'", 'script_folder': 'PgDuckDB/parquet', 'max_loading_pods': 1,
+         'loading_template': 'job-parquet-s3.yml', 'sut_template': 'sut-parquet-s3.yml',
+         'object_storage': {'jobs': True}},
+    ],
+}
+
+
+class DataSourceTest(_EntryScriptTestBase):
+    """``-xsrc``: one configuration per DBMS and data source."""
+
+    def setUp(self) -> None:
+        # the numbers of the names count per process
+        patch = mock.patch.dict(SutConfiguration.configurations, clear=True)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def run_script(self, *argv: str):
+        """As the parent, with PgDuckDB's entry extended by :data:`_PARQUET`."""
+        original = _SweepStubCluster.__init__
+
+        def init(cluster, resultfolder):
+            original(cluster, resultfolder)
+            cluster.dockers = copy.deepcopy(dict(cluster.dockers))
+            cluster.dockers['PgDuckDB']['benchmarks']['clickbench'].update(copy.deepcopy(_PARQUET))
+        with mock.patch.object(_SweepStubCluster, '__init__', init):
+            return super().run_script(*argv)
+
+    def test_without_the_option_nothing_changes(self):
+        for argv in ((), ('-xsrc', 'table')):
+            with self.subTest(argv=argv):
+                SutConfiguration.configurations.clear()
+                experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-nlp', '4', *argv)
+                config = experiment.configurations[0]
+                self.assertEqual(len(experiment.configurations), 1)
+                self.assertEqual(config.configuration, 'PgDuckDB-1')
+                self.assertEqual(config.storage_label, 'clickbench-all')
+                self.assertEqual(config.path_experiment_docker, 'PostgreSQL')
+                self.assertEqual(config.jobtemplate_loading, 'jobtemplate-loading-clickbench-PostgreSQL.yml')
+                self.assertEqual(config.loading_parameters['PODS_TOTAL'], '4')
+                self.assertFalse(config.uses_object_storage())
+                self.assertNotIn('-xsrc', experiment.workload['info'])
+
+    def test_all_sources(self):
+        experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-xsrc', 'table,parquet,parquet-s3',
+                                     '-xrows', '10000000', '-nlp', '4', '-rst', 'shared')
+        table, parquet, s3 = experiment.configurations
+        self.assertEqual([c.configuration for c in (table, parquet, s3)],
+                         ['PgDuckDB-1', 'PgDuckDB-parquet-1', 'PgDuckDB-parquet-s3-1'])
+        self.assertEqual([c.storage_label for c in (table, parquet, s3)],
+                         ['clickbench-10000000', 'clickbench-parquet-10000000', 'clickbench-parquet-s3-10000000'])
+        self.assertEqual([c.path_experiment_docker for c in (table, parquet, s3)],
+                         ['PostgreSQL', 'PgDuckDB/parquet', 'PgDuckDB/parquet'])
+        self.assertEqual([c.jobtemplate_loading for c in (table, parquet, s3)],
+                         ['jobtemplate-loading-clickbench-PostgreSQL.yml', 'job-parquet.yml', 'job-parquet-s3.yml'])
+        self.assertEqual([c.loading_parameters['PODS_TOTAL'] for c in (table, parquet, s3)], ['4', '1', '1'])
+        self.assertEqual(s3.sut_template, 'sut-parquet-s3.yml')
+        # one DBMS: same docker entry and alias, but only one configuration gets a bucket
+        self.assertEqual({c.docker for c in (table, parquet, s3)}, {'PgDuckDB'})
+        self.assertEqual([c.uses_object_storage() for c in (table, parquet, s3)], [False, False, True])
+        self.assertTrue(s3.object_storage_use().jobs)
+        self.assertNotIn('object_storage', experiment.cluster.dockers['PgDuckDB'])
+        # the volumes are named by storage configuration and label: all different, short enough for a label
+        names = {f'bexhoma-storage-{c.get_storage_configuration()}-{c.storage_label}' for c in (table, parquet, s3)}
+        self.assertEqual(len(names), 3)
+        self.assertIn('table, parquet, parquet-s3 (-xsrc)', experiment.workload['info'])
+
+    def test_names_fit_into_a_label(self):
+        """A Kubernetes job name may have 63 characters."""
+        config = self.run_script('run', '-dbms', 'PgDuckDB').configurations[0]
+        for docker in ('PgDuckDB', 'ClickHouse', 'StarRocks'):
+            name = config.generate_component_name(
+                component='benchmarker', configuration=f'{docker}-parquet-s3-1', experiment='1798155310',
+                experiment_run='1', client='1', benchmark_run='1')
+            self.assertLessEqual(len(name), 63, name)
+
+    def test_layouts_and_sources(self):
+        experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-xsrc', 'parquet-s3', '-rr', '16Gi')
+        self.assertEqual([c.configuration for c in experiment.configurations], ['PgDuckDB-parquet-s3-1'])
+
+    def test_refused_sources(self):
+        for argv in (('-xsrc', 'csv'), ('-xsrc', ''), ('-dbms', 'PostgreSQL', '-xsrc', 'parquet'),
+                     ('-dbms', 'PgDuckDB', 'PostgreSQL', '-xsrc', 'table,parquet-s3')):
+            with self.subTest(argv=argv):
+                self.assertEqual(self.run_script('run', *argv), 2)
+
+    def test_resolve_data_sources(self):
+        self.assertEqual(resolve_data_sources('parquet-s3, table,parquet-s3'), ['parquet-s3', 'table'])
+        with self.assertRaisesRegex(ValueError, "'csv'"):
+            resolve_data_sources('table,csv')
+
+    def test_storage_label(self):
+        self.assertEqual(storage_label(0), 'clickbench-all')
+        self.assertEqual(storage_label(0, 'parquet'), 'clickbench-parquet-all')
 
 
 class RegistryTest(unittest.TestCase):

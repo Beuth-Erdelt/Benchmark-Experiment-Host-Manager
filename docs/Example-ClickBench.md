@@ -1877,6 +1877,7 @@ Test successful!
 | Option | Meaning |
 |---|---|
 | `-xrows <n>` | load only the first n rows (0: all rows); a subset gets a database volume of its own |
+| `-xsrc table` | where the queries read their data from, a comma-separated list; one configuration per DBMS and source. `table` (default) is a table the data is loaded into. `parquet` (file on the volume of the SUT) and `parquet-s3` (file in its bucket) need a DBMS that declares them in `cluster.config`; no DBMS does so yet |
 | `-xbatch <n>` | rows per load command of a loading pod, each committed on its own, the same for all DBMS (0: one load command, as upstream) |
 | `-xqr <n>` | runs per query (default 3; run 1 and the hot run need 3) |
 | `-xaq 1,4,7` | run only these queries (1-based: ClickBench Q0 = 1) |
@@ -1912,9 +1913,10 @@ usage: clickbench.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                      [-mtb MULTI_TENANT_BY] [-mtv] [-rp] [-ex EXPORT]
                      [--set SETS]
                      [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksS3,StarRocksCluster} ...]]
-                     [-xqv {fixed}] [-xrows ROWS] [-xbatch BATCH] [-xdt]
-                     [-xqr NUM_RUN] [-xii] [-xis] [-xrd] [-xaq ACTIVE_QUERIES]
-                     [-xve] [-xse] [-xrw RECONNECT_WAIT]
+                     [-xqv {fixed}] [-xrows ROWS] [-xsrc DATA_SOURCES]
+                     [-xbatch BATCH] [-xdt] [-xqr NUM_RUN] [-xii] [-xis]
+                     [-xrd] [-xaq ACTIVE_QUERIES] [-xve] [-xse]
+                     [-xrw RECONNECT_WAIT]
                      {run,start,load,empty,summary}
 
 Run the ClickBench queries against a DBMS in Kubernetes. The hits data set is
@@ -2117,6 +2119,13 @@ options:
                         load only the first N rows of hits, e.g. for tests (0
                         = all 99,997,497 rows); a subset gets a database
                         volume of its own
+  -xsrc DATA_SOURCES, --xdata-source DATA_SOURCES
+                        comma-separated list of where the queries read their
+                        data from (table, parquet, parquet-s3): a table the
+                        data is loaded into, a Parquet file on the volume of
+                        the SUT, or a Parquet file in its S3 bucket; one
+                        configuration per DBMS and source, each with a volume
+                        of its own; only for DBMS that declare the source
   -xbatch BATCH, --xbatch BATCH
                         rows per load command of a loading pod, each committed
                         on its own, the same for all DBMS (0 = one load

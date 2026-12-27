@@ -22,11 +22,12 @@ import numpy as np
 import pandas as pd
 
 from bexhoma.benchmarks.base import Section
-from bexhoma.system_descriptors import notes
+from bexhoma.system_descriptors import DATA_SOURCES, notes
 from bexhoma.benchmarks.dbmsbenchmarker.benchmark import DBMSBenchmarkerBenchmark
 
 __all__ = ["ClickBench", "QUERY_VARIANTS", "DATASET_ROWS", "NUM_QUERIES", "NUM_RUNS",
-           "resolve_queryfile", "resolve_indexing_key", "storage_label", "first_and_hot_runs", "runs_totals"]
+           "resolve_queryfile", "resolve_indexing_key", "resolve_data_sources", "storage_label",
+           "first_and_hot_runs", "runs_totals"]
 
 #: ``-xqv``: the constants of upstream ClickBench, or random parameters (not available yet).
 QUERY_VARIANTS = ('fixed',)
@@ -73,14 +74,30 @@ def resolve_queryfile(query_variant: str) -> str:
     return 'queries-clickbench.config'
 
 
-def storage_label(rows: int) -> str:
-    """Label of the database volume: a subset (``-xrows``) gets a volume of its own.
+def resolve_data_sources(value: str) -> list[str]:
+    """The data sources of ``-xsrc``, each once, in the order given.
+
+    :param value: Comma-separated sources, see :data:`~bexhoma.system_descriptors.DATA_SOURCES`.
+    :rtype: list[str]
+    :raises ValueError: For an unknown source, or none at all.
+    """
+    sources = list(dict.fromkeys(source.strip() for source in value.split(',') if source.strip()))
+    unknown = [source for source in sources if source not in DATA_SOURCES]
+    if unknown or not sources:
+        raise ValueError(f"{', '.join(map(repr, unknown)) or 'no source given'} (allowed: {', '.join(DATA_SOURCES)})")
+    return sources
+
+
+def storage_label(rows: int, source: str = 'table') -> str:
+    """Label of the database volume: a subset (``-xrows``) and a data source (``-xsrc``) get one of their own.
 
     :param rows: Rows to load, 0 = all.
-    :return: e.g. ``clickbench-all`` or ``clickbench-1000000``.
+    :param source: The data source.
+    :return: e.g. ``clickbench-all``, ``clickbench-1000000`` or ``clickbench-parquet-s3-1000000``.
     :rtype: str
     """
-    return 'clickbench-' + (str(int(rows)) if int(rows) > 0 else 'all')
+    prefix = 'clickbench-' if source == 'table' else f'clickbench-{source}-'
+    return prefix + (str(int(rows)) if int(rows) > 0 else 'all')
 
 
 def first_and_hot_runs(times_ms: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
@@ -205,6 +222,9 @@ class ClickBench(DBMSBenchmarkerBenchmark):
         experiment.workload['info'] += "\nData is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log)."
         if rows > 0:
             experiment.workload['info'] += f"\nImport is limited to the first {rows:,} rows (-xrows)."
+        sources = resolve_data_sources(getattr(args, 'data_sources', None) or 'table')
+        if sources != ['table']:
+            experiment.workload['info'] += f"\nQueries read their data from: {', '.join(sources)} (-xsrc)."
         batch = int(getattr(args, 'batch', 0) or 0)
         if batch > 0:
             experiment.workload['info'] += f"\nEach loading pod sends its rows in load commands of {batch:,} rows, each committed on its own (-xbatch)."

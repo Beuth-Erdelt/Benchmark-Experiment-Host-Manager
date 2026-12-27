@@ -16,6 +16,7 @@ See LICENSE for details.
 from bexhoma import configurations
 from bexhoma import system_descriptors as descriptors
 from bexhoma.cli_args import threads_per_pod_error
+from bexhoma.configurations.base import SutConfiguration
 
 __all__ = [
     "context_of",
@@ -344,7 +345,7 @@ def loading_layouts(dockers: dict, benchmark: str, args, splits: list, pods: lis
 def build_configuration(experiment, docker: str, benchmark: str, args,
                         reset_name: str | None = None, loading_parameters: dict | None = None,
                         storage_configuration: str | None = None, context: dict | None = None,
-                        pooling: dict | None = None):
+                        pooling: dict | None = None, name_suffix: str = ''):
     """Create and set up the configuration of ``docker`` for ``benchmark``.
 
     Takes script folder, reset scripts, storage, SUT/loading/evaluation parameters,
@@ -362,6 +363,8 @@ def build_configuration(experiment, docker: str, benchmark: str, args,
     :param context: Values the benchmark adds to the command line for the descriptors' ``{placeholders}``
         (e.g. the suffix of the reset script of the schema variant).
     :param pooling: One of :func:`pooling_variants`: SUT parameters and resources of the connection pooler.
+    :param name_suffix: Added to the name of the DBMS in the configuration's name, before its number
+        (``PgDuckDB-parquet-s3-1``); it still starts with the DBMS, by which query variants are picked.
     :return: The configuration, already attached to the experiment.
     :raises bexhoma.system_descriptors.IncompatibleBenchmark: When the DBMS cannot run the benchmark.
     """
@@ -376,10 +379,17 @@ def build_configuration(experiment, docker: str, benchmark: str, args,
         options['worker'] = descriptors.evaluate(entry['worker_count'], context)
     elif dockers[docker].get('workers', False):
         options['worker'] = context['num_worker']
+    if name_suffix:
+        options['configuration'] = SutConfiguration.numbered_name(f'{config_docker}-{name_suffix}')
     config = configurations.default(
         experiment=experiment, docker=config_docker, **options)
-    if descriptors.base_system(dockers, docker) != config_docker:
+    if entry.get('script_folder'):
+        config.path_experiment_docker = entry['script_folder']
+    elif descriptors.base_system(dockers, docker) != config_docker:
         config.path_experiment_docker = descriptors.base_system(dockers, docker)
+    if entry.get('object_storage'):
+        # the configuration's own copy of the docker entry: other configurations of the DBMS stay without a bucket
+        config.dockertemplate = {**config.dockertemplate, 'object_storage': dict(entry['object_storage'])}
     if entry.get('sut_template'):
         config.sut_template = entry['sut_template']
     # how the SUT is set up: the DBMS's attributes, a selected variant's on top

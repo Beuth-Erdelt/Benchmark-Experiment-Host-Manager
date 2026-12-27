@@ -88,6 +88,40 @@ class EffectiveEntryTest(unittest.TestCase):
         self.assertIn("unknown key 'variants'", problems([{'when': 'n > 0', 'variants': []}])[0])
 
 
+class DataSourcesTest(unittest.TestCase):
+    """``data_sources``, ``script_folder`` and ``object_storage`` of an entry (``-xsrc`` of ClickBench)."""
+
+    def dockers(self, **entry) -> dict:
+        return {'A': {'storage_prefix': 'a', 'template': {'alias': 'a'}, 'benchmarks': {'x': entry}},
+                'B': {'storage_prefix': 'b', 'template': {'alias': 'b'}, 'benchmarks': {'x': {}}}}
+
+    def problems(self, **entry) -> list:
+        return sd.validate_descriptors(self.dockers(**entry), {'x'})
+
+    def test_validation(self) -> None:
+        variant = {'when': "data_source == 'parquet-s3'", 'script_folder': 'A/parquet',
+                   'object_storage': {'jobs': True}}
+        self.assertEqual(self.problems(data_sources=['table', 'parquet-s3'], variants=[variant]), [])
+        self.assertIn("unknown source 'csv'", self.problems(data_sources=['csv'])[0])
+        self.assertIn("unknown keys colour", self.problems(object_storage={'colour': 'red'})[0])
+        self.assertIn('must not be empty', self.problems(object_storage={})[0])
+
+    def test_a_source_needs_a_variant(self) -> None:
+        """Otherwise the table would be loaded and the results would name another source."""
+        variant = {'when': "data_source == 'parquet'", 'script_folder': 'A/parquet'}
+        self.assertIn("no variant for 'parquet-s3'",
+                      self.problems(data_sources=['table', 'parquet', 'parquet-s3'], variants=[variant])[0])
+        self.assertIn("no variant for 'parquet'",
+                      self.problems(data_sources=['parquet'], variants=[{'when': 'n > 0', 'docker': 'B'}])[0])
+
+    def test_unsupported(self) -> None:
+        dockers = self.dockers(data_sources=['table', 'parquet'])
+        self.assertEqual(sd.unsupported_data_source(dockers, 'x', ['A', 'B'], ['table']), '')
+        self.assertEqual(sd.unsupported_data_source(dockers, 'x', ['A'], ['table', 'parquet']), '')
+        self.assertEqual(sd.unsupported_data_source(dockers, 'x', ['A', 'B'], ['parquet']),
+                         'B cannot read parquet in x (all DBMS: table; A: table, parquet)')
+
+
 class KeyValueModesTest(unittest.TestCase):
     """What the key-value systems of YCSB build for the single node, cluster and replica modes."""
 

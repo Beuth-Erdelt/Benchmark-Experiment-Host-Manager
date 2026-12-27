@@ -166,6 +166,9 @@ The keys of an entry of `benchmarks`:
 | `multi_tenancy`, `tenant_parameters` | The tenancy modes the DBMS supports and the parameters it gets, see [Multi-Tenant](Example-Multi-Tenant.md) |
 | `notes` | Lines for the workload info of the experiment |
 | `experiment_yaml` | An `experiment.yaml` may name the DBMS for the benchmark |
+| `data_sources` | Where the queries may read their data from (`-xsrc` of ClickBench): `table`, `parquet`, `parquet-s3`. Without it: `table` only. Every other source needs a variant, e.g. with `'when': "data_source == 'parquet-s3'"` |
+| `script_folder` | Script folder below `experiments/<benchmark>/` when it is not the one of the DBMS |
+| `object_storage` | The benchmark or variant needs a bucket although the DBMS itself does not; a dict as in the [DBMS entry](Object-Storage.md) |
 | `variants` | Changes that depend on the command line, see below |
 
 #### Values
@@ -179,6 +182,7 @@ A selector `{'$by': 'benchmark', 'tpcc': 'false', '*': 'true'}` takes the value 
 A DBMS can look different depending on the options.
 `variants` is a list of `{'when': <expression>, ...}`; every variant whose expression holds for the command line is applied in order, and the keys it names replace those of the entry (dicts are merged).
 An expression may use options of the command line, numbers, strings, `+ - * //`, comparisons, `and`, `or` and `not`; nothing else is allowed.
+In ClickBench, `data_source` is the source (`-xsrc`) of the configuration.
 A variant can also set `docker` (another entry of `dockers` to build the configuration from), `sut_template`, `storage_prefix`, `worker_count` and `sut_attributes`.
 
 The key-value systems use this for their modes.
