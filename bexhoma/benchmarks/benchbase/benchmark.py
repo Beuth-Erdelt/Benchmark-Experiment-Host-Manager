@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from bexhoma.system_descriptors import notes
 from bexhoma.benchmarks.base import Benchmark, Section, _key_metrics_section_from_columns
 from bexhoma.benchmarks.benchbase.evaluator import BenchbaseEvaluator
+from bexhoma.evaluators.pooling import missing_histograms_note
 
 __all__ = ["Benchbase"]
 
@@ -46,6 +47,19 @@ class Benchbase(Benchmark):
             benchmark_run=benchmark_run,
             name=self.name,
         )
+
+    def _results_notes(self, is_empty: bool) -> list[str]:
+        """
+        Name the pods whose missing histogram leaves pooled percentiles empty.
+
+        Pods without a result are left out of the tables and named elsewhere.
+
+        :param is_empty: Whether the table the note is attached to has no rows.
+        :return: Markdown lines, empty when no histogram is missing.
+        """
+        if is_empty:
+            return []
+        return missing_histograms_note(self.evaluator.rows_with_results(self.evaluator.get_df_benchmarking()))
 
     def _build_key_metrics_section(self, df_aggregated_reduced: pd.DataFrame) -> Section | None:
         """

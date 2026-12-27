@@ -19,7 +19,7 @@ from datetime import datetime
 import glob
 from bexhoma.evaluators.base import natural_sort, natural_sort_rows
 from bexhoma.evaluators.logger import LogEvaluator
-from bexhoma.evaluators.pooling import weighted_mean
+from bexhoma.evaluators.pooling import HISTOGRAM_COLUMN, PERCENTILES, pooled_percentiles, weighted_mean
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
 
@@ -44,6 +44,25 @@ def summary_json_from_block(block):
     if start < 0 or end < start:
         raise ValueError("no JSON object between the ####BEXHOMA#### markers")
     return json.loads(block[start:end+1])
+
+
+def _pooled_latencies(grp: pd.DataFrame) -> dict:
+    """
+    Latency percentiles over all transactions of the pods of a group.
+
+    They need the histograms in the logs: the columns are absent when no pod of the experiment has
+    one, and NaN when a pod of the group has none.
+
+    :param grp: Rows of the pods of one group.
+    :return: ``Latency Distribution.pooled 99th Percentile Latency (microseconds)`` etc. over all
+             transactions, and ``Latency Distribution.<type>.pooled ...`` per transaction type.
+    """
+    if HISTOGRAM_COLUMN not in grp.columns:
+        return {}
+    percentiles = {'': {}, **(pooled_percentiles(grp[HISTOGRAM_COLUMN], total='') or {})}
+    return {f"Latency Distribution.{name + '.' if name else ''}pooled {label[1:]}th Percentile Latency (microseconds)":
+            values.get(label, float('nan'))
+            for name, values in percentiles.items() for label in PERCENTILES}
 
 
 class BenchbaseEvaluator(LogEvaluator):
@@ -346,6 +365,7 @@ class BenchbaseEvaluator(LogEvaluator):
             weight = 'Measured Requests' if 'Measured Requests' in grp.columns else 'Throughput (requests/second)'
             average = 'Latency Distribution.Average Latency (microseconds)'
             dict_grp[average] = weighted_mean(grp[average], grp[weight])
+            dict_grp.update(_pooled_latencies(grp))
             key_index = "-".join(map(str, key))
             df_grp = pd.DataFrame(dict_grp, index=[key_index])
             df_aggregated = pd.concat([df_aggregated, df_grp])
@@ -555,7 +575,7 @@ class BenchbaseEvaluator(LogEvaluator):
             df_aggregated = self.benchmarking_aggregate_by_parallel_pods(df_plot)
             df_aggregated = df_aggregated.sort_values(['experiment_run','target','pod_count']).round(2)
             df_aggregated_reduced = df_aggregated[['phase', 'experiment_run',"threads","target","benchmark_run","pod_count","tenant_id"]].copy()
-            columns = ["time", "errors", "Throughput (requests/second)","Goodput (requests/second)","efficiency", "Latency Distribution.95th Percentile Latency (microseconds)","Latency Distribution.Average Latency (microseconds)"]
+            columns = ["time", "errors", "Throughput (requests/second)","Goodput (requests/second)","efficiency", "Latency Distribution.95th Percentile Latency (microseconds)", "Latency Distribution.pooled 95th Percentile Latency (microseconds)", "Latency Distribution.Average Latency (microseconds)"]
             for col in columns:
                 if col in df_aggregated.columns:
                     df_aggregated_reduced[col] = df_aggregated.loc[:,col]
@@ -582,7 +602,7 @@ class BenchbaseEvaluator(LogEvaluator):
             df_aggregated = self.benchmarking_aggregate_by_parallel_pods(df_plot, columns=['phase', 'tenant_id'])
             df_aggregated = df_aggregated.sort_values(['experiment_run', 'tenant_id', 'target', 'pod_count']).round(2)
             df_aggregated_reduced = df_aggregated[['phase', 'experiment_run', "threads", "target", "benchmark_run", "pod_count", "tenant_id"]].copy()
-            columns = ["time", "errors", "Throughput (requests/second)", "Goodput (requests/second)", "efficiency", "Latency Distribution.95th Percentile Latency (microseconds)", "Latency Distribution.Average Latency (microseconds)"]
+            columns = ["time", "errors", "Throughput (requests/second)", "Goodput (requests/second)", "efficiency", "Latency Distribution.95th Percentile Latency (microseconds)", "Latency Distribution.pooled 95th Percentile Latency (microseconds)", "Latency Distribution.Average Latency (microseconds)"]
             for col in columns:
                 if col in df_aggregated.columns:
                     df_aggregated_reduced[col] = df_aggregated.loc[:, col]

@@ -145,11 +145,13 @@ def _has_histograms(value) -> bool:
     return isinstance(value, str) and value != ''
 
 
-def pooled_percentiles(column: pd.Series) -> dict | None:
+def pooled_percentiles(column: pd.Series, total: str | None = None) -> dict | None:
     """
     Percentiles over all operations of a group of pods.
 
     :param column: Column :data:`HISTOGRAM_COLUMN` of the pods.
+    :param total: Name of an additional entry over all operation types together, for a tool that
+                  reports them so; no such entry when no pod ran an operation.
     :return: ``{operation: {'p50': ..., 'p95': ..., 'p99': ..., 'p99.9': ...}}`` in the unit of the tool;
              None when a pod has no histogram (the rest would look complete and is not) or when the
              histograms cannot be added.
@@ -162,6 +164,8 @@ def pooled_percentiles(column: pd.Series) -> dict | None:
             histogram['buckets'] = {float(value): count for value, count in histogram['buckets'].items()}
     try:
         merged = merge_histograms(pods)
+        if total is not None:
+            merged.update(merge_histograms([{total: histogram} for histogram in merged.values()]))
     except ValueError as exc:
         print(f"no pooled percentiles: {exc}")
         return None

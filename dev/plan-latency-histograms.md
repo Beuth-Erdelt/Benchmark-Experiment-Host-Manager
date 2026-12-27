@@ -1,7 +1,7 @@
 # Plan: pooled latency percentiles over parallel pods
 
-Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 and the code of M2
-implemented there; cluster run of M2 done, decision on M3-M6 open, M7 not started, tracked in issue #1140, which is the current state.
+Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1, M2 and the code of
+M3 implemented there; cluster run of M3 and decision on M4-M6 open, M7 not started, tracked in issue #1140, which is the current state.
 
 Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
 output files of a tool are fine, patches are not. HammerDB would need a patch and is out.
@@ -64,8 +64,10 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
 - **Transport:** the benchmarker jobs of these tools do not mount the result volume, so the histogram goes to
   the pod log, one JSON line per operation type between `####BEXHOMA-HISTOGRAM####` markers. The marker differs
   from `####BEXHOMA####`, which BenchBase already uses. Fields: tool, operation, unit, count, buckets.
-- **Bucket size:** tools that give single values (BenchBase, sockperf) are rounded up to 3 significant digits
-  in the pod. That bounds the number of lines and matches the precision of YCSB.
+- **Bucket size:** single values (BenchBase, sockperf) are put into the buckets of HdrHistogram with 3
+  significant digits in the pod: exact below 2048, then 1024 buckets per doubling, named by their largest value.
+  That bounds the size of the log and has the precision of YCSB, 0.1 %. Rounding to 3 decimal digits, as first
+  planned, would be off by up to 1 %.
 - **Percentile:** the first bucket value that covers the rank, with the rank rounded to the nearest operation.
   HdrHistogram 2.1.4 in YCSB 0.17.0 does the same, so one pod gives exactly the values YCSB prints. The
   precision is that of the tool's buckets.
@@ -109,6 +111,13 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
 - **M3: BenchBase.** Reduce `*.raw.csv` with `awk` in the pod, all transactions and per transaction type. Check
   the size of the file for long runs, and whether it leaves out the warmup like the summary does (the count
   must equal `Measured Requests`).
+  Implemented (2026-12-27): column `Latency Distribution.pooled 95th Percentile Latency (microseconds)` next to
+  the maximum in the summary tables, also per tenant; p50, p99, p99.9 and the percentiles per transaction type
+  in the aggregated DataFrame. The pod prints only the types, the evaluator adds them up. Checked in local
+  containers against PostgreSQL (TPC-C with two unequal pods and a warmup, CH-benCHmark, unreachable DBMS): the
+  counts equal `Measured Requests`, and all percentiles are within 0.1 % of those computed from the raw files.
+  The raw file has about 38 bytes per transaction. 10 million transactions take 10 s to reduce, after
+  `BEXHOMA_END`. Open: image rebuild and cluster run, with several pods and with a pod per tenant.
 - **M4: fio**, read and write separately. The bin values are in nanoseconds. Weighted averages for the hardware
   tools, too.
 - **M5: elbencho and sysbench.** Check whether the JSON file of our elbencho version contains the buckets or
