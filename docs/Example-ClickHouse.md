@@ -1517,6 +1517,7 @@ kubectl exec <worker pod> -c dbms -- clickhouse-client --query "SELECT * FROM sy
 `ClickHouseS3` is the single server with its MergeTree tables in object storage, on a ClickHouse disk of type `s3` with a cache on local storage.
 It uses the scripts of `ClickHouse`, so both can run in one experiment.
 It needs an entry in `object_stores` of the cluster context, see [Object Stores](Config.md#object-stores).
+Without S3 in the cluster, a store with the source `garage` is enough to try it out.
 
 ```bash
 bexhoma tpch \

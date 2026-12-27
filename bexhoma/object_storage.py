@@ -2,13 +2,15 @@
 Object storage (S3) of a SUT: configuration of the stores, names, environment, and the pair of bucket and volume.
 
 A DBMS asks for a bucket with ``'object_storage': True`` in its docker entry. The stores are
-declared per cluster context (``object_stores`` in ``cluster.config``) and come from one of two
+declared per cluster context (``object_stores`` in ``cluster.config``) and come from one of three
 sources:
 
 * ``claim``: bexhoma creates an ``ObjectBucketClaim``; the cluster (e.g. Ceph through Rook) creates
   the bucket, a ConfigMap with the endpoint and a Secret with the keys.
 * ``static``: any S3-compatible store with an existing bucket and an existing Secret; every use gets
   its own prefix, marked by an object :data:`MARKER`.
+* ``garage``: a small store that bexhoma starts for the experiment and removes with it, for checks
+  of compatibility (:mod:`bexhoma.cluster.garage`); used like ``static``.
 
 This module holds what needs no cluster: everything here is a pure function of its arguments. The
 calls to the cluster are in :mod:`bexhoma.cluster.object_storage`, the steps of a configuration in
@@ -24,15 +26,16 @@ See LICENSE for details.
 from __future__ import annotations
 
 import copy
+import dataclasses
 import re
 import uuid
 from dataclasses import dataclass
 from typing import Optional
 
 __all__ = [
-    'ObjectStorageError', 'ObjectStore', 'ObjectStorageUse', 'Bucket',
+    'ObjectStorageError', 'DashboardError', 'ObjectStore', 'ObjectStorageUse', 'Bucket',
     'BUCKET_COMPONENT', 'PAIR_LABEL', 'MARKER', 'KEY_VARIABLES', 'LABEL_VOLUME_SIZE',
-    'parse_store', 'parse_stores', 'select_store', 'object_storage_use',
+    'parse_store', 'parse_stores', 'select_store', 'garage_name', 'garage_store', 'object_storage_use',
     'claim_document', 'claim_endpoint', 'static_prefix', 'marker_content', 'new_pair_id',
     'plain_environment', 'apply_object_storage', 'decide_pair',
     'NEEDS_OBJECT_STORAGE', 'NEEDS_CEPH_GATEWAY', 'CEPH_BUCKET_PROVISIONER', 'PROMQL_GATEWAY_CHECK',
@@ -72,8 +75,13 @@ _COMMON_KEYS = {'source', 'region', 'path_style', 'tls_verify', 'ca_secret', 'de
 _KEYS = {
     'claim': _COMMON_KEYS | {'storage_class'},
     'static': _COMMON_KEYS | {'endpoint', 'bucket', 'secret', 'prefix', 'secret_keys'},
+    'garage': (_COMMON_KEYS - {'tls_verify', 'ca_secret'}) | {'storage_class', 'storage_size'},
 }
-_REQUIRED = {'claim': ('storage_class',), 'static': ('endpoint', 'bucket', 'secret')}
+_REQUIRED = {'claim': ('storage_class',), 'static': ('endpoint', 'bucket', 'secret'), 'garage': ('storage_class',)}
+#: Bucket in the Garage of an experiment.
+GARAGE_BUCKET = 'bexhoma'
+#: Port of its S3 API.
+GARAGE_PORT = 3900
 #: Names a key pair could be written under; refused with a message of their own.
 _CREDENTIAL_KEY = re.compile(r'access_?key|secret_?(access_?)?key$|password|token', re.IGNORECASE)
 _STORE_NAME = re.compile(r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?$')
@@ -83,6 +91,10 @@ class ObjectStorageError(ValueError):
     """Object storage is misconfigured, not reachable, or refused for this run."""
 
 
+class DashboardError(ObjectStorageError):
+    """The dashboard pod cannot run S3 operations: no store will work."""
+
+
 @dataclass(frozen=True)
 class ObjectStore:
     """A declared object store (an entry of ``object_stores``)."""
@@ -90,6 +102,8 @@ class ObjectStore:
     name: str
     source: str
     storage_class: str = ''
+    #: Size of the volume of a ``garage`` store.
+    storage_size: str = '100Gi'
     endpoint: str = ''
     bucket: str = ''
     prefix: str = 'bexhoma'
@@ -222,6 +236,25 @@ def select_store(stores: dict, requested: Optional[str], users: list) -> Optiona
     return next(iter(stores.values()))
 
 
+def garage_name(app: str, experiment: str) -> str:
+    """Name of the Garage of an experiment: of its Deployment, Service, Secret and volume."""
+    return f'{app}-garage-{experiment}'
+
+
+def garage_store(store: ObjectStore, app: str, experiment: str, host: str) -> ObjectStore:
+    """A ``garage`` store with the address, bucket and Secret it has in an experiment.
+
+    :param store: The declared store.
+    :param app: Name of the application (``appname``).
+    :param experiment: Code of the experiment.
+    :param host: Host name of a Service, with the placeholder ``{service}``.
+    :rtype: ObjectStore
+    """
+    name = garage_name(app, experiment)
+    return dataclasses.replace(store, endpoint=f'http://{host.format(service=name)}:{GARAGE_PORT}',
+                               bucket=GARAGE_BUCKET, secret=name)
+
+
 def object_storage_use(dockertemplate: Optional[dict]) -> Optional[ObjectStorageUse]:
     """Read ``object_storage`` of a docker entry.
 
@@ -280,7 +313,7 @@ def claim_endpoint(data: dict) -> str:
 
 
 def static_prefix(store: ObjectStore, name: str) -> str:
-    """The prefix of one use of a ``static`` store, without a slash at either end."""
+    """The prefix of one use of a ``static`` or ``garage`` store, without a slash at either end."""
     return f'{store.prefix}/{name}'
 
 

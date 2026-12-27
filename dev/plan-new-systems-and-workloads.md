@@ -570,6 +570,18 @@ MonetDB, pgvector.
 - **Decided 2026-12-24: Garage.** Its documentation lists multipart, LIST v2,
   multi-delete and path-style as implemented. Conditional writes and checksum
   headers are not mentioned there and have to be tested; RustFS is the fallback.
+- Tested 2026-12-26 (v2.5.0, boto3 1.45.8): checksums (CRC32, SHA-1, SHA-256; a
+  wrong one is refused), multipart, range, copy, paged lists, multi-delete and both
+  ways to address a bucket work. **Conditional writes do not**: Garage ignores
+  `If-None-Match` and `If-Match` and reports success. Bexhoma, ClickHouse and
+  StarRocks as used here do not need them; a table format may.
+- Implemented 2026-12-26 (#1068) as a third source `garage` in `object_stores`:
+  one pod per experiment. Its Deployment owns its volume, its Secret and the
+  SUTs' volumes (Kubernetes owner references), so nothing outlives it. CI job
+  `s3-garage` runs `tests/test_garage.py` against the same image and configuration.
+  Cluster runs with TPC-H SF1, `ClickHouseS3` and `StarRocksS3` in one Garage: all 22
+  results identical, a second repetition reuses volumes and prefixes; also with the
+  bucket as host name, and with a kept SUT until `stop -e`. Nothing was left behind.
 - Candidates (images checked 2026-12-08):
 
 | Store | Image | Licence | Fit |
@@ -770,7 +782,7 @@ alongside; S.3 after these; S.4 and S.5 later.
 | S.0b | Generic S3 configuration, buckets from a claim or configured, paired with the PVC (#1067, #1007); implemented 2026-12-24 | M | high (prerequisite) |
 | S.0c | Client-side S3 metrics, store-side metrics as an add-on (#1070); implemented 2026-12-24 | S–M | high (needed to read S.1–S.3) |
 | S.0 | Measure and document the cluster's S3 (#1069): `-xht s3` in the Hardware benchmark; implemented 2026-12-24, larger runs open | S | high (prerequisite) |
-| S.0a | Second S3 implementation (Garage) as a Bexhoma component for compatibility tests, incl. CI | S–M | high (prerequisite for "any S3") |
+| S.0a | Second S3 implementation (Garage) as a Bexhoma component for compatibility tests, incl. CI (#1068): implemented 2026-12-26 | S–M | high (prerequisite for "any S3") |
 | S.1 | StarRocks shared-data vs. shared-nothing (TPC-H, SSB, ClickBench; cache size as factor) (#1071): DBMS `StarRocksS3`, single node; implemented 2026-12-25, cluster of several compute nodes open | M | high |
 | S.2 | ClickHouse on an S3 disk vs. local storage (#1072): DBMS `ClickHouseS3`; implemented 2026-12-24, larger runs open | S–M | high |
 | S.3 | PgDuckDB on Parquet in S3 vs. loaded tables (ClickBench) | S–M | high |

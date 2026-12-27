@@ -67,6 +67,21 @@ jobs:
           { echo '```'; cat diff-cover.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
+  # The S3 operations of bexhoma against a real store: Garage in a container, with the image and
+  # configuration of the store bexhoma starts for 'source': 'garage' (#1068).
+  s3-garage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pytest boto3 -e .
+      - run: python -m pytest tests/test_garage.py -q
+        env:
+          BEXHOMA_TEST_GARAGE: "1"
+
   # On a pull request into master (the release PR): would the merge publish?
   # Same rule as the publish workflow, without the tag. Informational only, the
   # job never fails the workflow.

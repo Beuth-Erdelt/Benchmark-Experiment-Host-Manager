@@ -68,6 +68,15 @@ class StoreTest(unittest.TestCase):
         with self.assertRaises(s3.ObjectStorageError):
             s3.parse_stores(['ceph'])
 
+    def test_garage(self):
+        store = s3.parse_store('garage', STORES['garage'])
+        self.assertEqual((store.storage_size, store.endpoint), ('20Gi', ''))
+        used = s3.garage_store(store, 'bexhoma', '42', '{service}.ns.svc')
+        self.assertEqual((used.endpoint, used.bucket, used.secret, used.prefix),
+                         ('http://bexhoma-garage-42.ns.svc:3900', 'bexhoma', 'bexhoma-garage-42', 'bexhoma'))
+        self.refused({'source': 'garage'}, 'missing', 'storage_class')
+        self.refused({**STORES['garage'], 'tls_verify': False}, 'unknown', 'tls_verify')
+
     def test_keys_in_the_config_are_refused_and_not_repeated(self):
         for key in ('access_key', 'secret_key', 'AWS_SECRET_ACCESS_KEY', 'accessKey', 'password'):
             message = self.refused({**STORES['aws'], key: SECRET_KEY}, key, 'Kubernetes Secret')
@@ -388,6 +397,92 @@ class SutBucketTest(naming.SutManifestPerRunTest):
                     self.start()
                 else:
                     self.refused('only some volumes')
+
+    def test_garage_ephemeral(self):
+        """Started once with the first SUT, used like a static store, removed at the end."""
+        self.use('garage')
+        self.cfg.storage = {}
+        deployment, = [d for d in self.start() if d['kind'] == 'Deployment']
+        name = f'bexhoma-garage-{self.cfg.code}'
+        host = f'{name}.bexhoma.svc.cluster.local'
+        env = {e['name']: e for e in deployment['spec']['template']['spec']['containers'][0]['env']}
+        self.assertEqual(env['BEXHOMA_S3_ENDPOINT']['value'], f'http://{host}:3900')
+        self.assertEqual(env['BEXHOMA_S3_SECRET_KEY']['valueFrom']['secretKeyRef'],
+                         {'name': name, 'key': 'AWS_SECRET_ACCESS_KEY'})
+        self.assertEqual(self.cfg.object_storage.record['source'], 'garage')
+        self.assertIn(f'root_domain = ".{host}"', self.fake.garage.documents['Secret']['stringData']['garage.toml'])
+        self.cfg.lifecycle.stop_sut()
+        self.assertEqual(self.fake.s3.objects, {})
+        self.start()
+        self.assertEqual(self.fake.garage.started, 1)
+        self.cfg.lifecycle.stop_sut()
+        self.experiment_ends()
+        self.assertEqual(self.fake.garage.deployments, {})
+        self.assertEqual(self.fake.log[-1], 'delete garage')
+
+    def experiment_ends(self):
+        """What the experiment does after its main loop."""
+        experiment = self.cfg.experiment
+        experiment.configurations = [self.cfg]
+        experiment.code = self.cfg.code
+        ExperimentBase.stop_object_store(experiment)
+
+    def test_garage_owns_the_volumes(self):
+        """A repetition reuses volume and bucket; both end with the Garage."""
+        for template, workers in (('', 0), ('deploymenttemplate-Citus.yml', 2)):
+            with self.subTest(template=template):
+                self.volumes.clear()
+                self.use('garage')
+                self.persistent()
+                self.cfg.sut_template = template or self.cfg.sut_template
+                self.cfg.num_worker = workers
+                docs = self.start()
+                owner = {'apiVersion': 'apps/v1', 'kind': 'Deployment', 'uid': 'uid-1',
+                         'name': f'bexhoma-garage-{self.cfg.code}'}
+                claims = [d for d in docs if d['kind'] == 'PersistentVolumeClaim'] + [
+                    claim for d in docs for claim in d['spec'].get('volumeClaimTemplates', [])]
+                self.assertEqual(len(claims), 2 if workers else 1)
+                for claim in claims:
+                    self.assertEqual(claim['metadata']['ownerReferences'], [owner])
+                self.experiment_ends()
+                self.assertEqual(len(self.fake.garage.deployments), 1, 'kept with the SUT')
+                self.cfg.lifecycle.stop_sut()
+                self.cfg.reset_sut()
+                self.start()
+                self.assertTrue(self.cfg.object_storage.record['reused'])
+                self.cfg.lifecycle.stop_sut()
+                self.experiment_ends()
+                self.assertEqual(self.fake.garage.deployments, {})
+                # a volume that outlived its Garage is refused, not taken for loaded data
+                self.cfg.reset_sut()
+                self.created_before = list(self.created_objects)
+                self.refused('does not')
+
+    def test_garage_that_fails_is_not_left_behind(self):
+        for error, words in (('put_object', 'does not work'), (None, 'dashboard')):
+            with self.subTest(error=error), mock.patch('bexhoma.cluster.garage.START_TIMEOUT_SECONDS', -1):
+                self.use('garage')
+                if error:
+                    self.fake.s3.fail = {error: 'NoSuchBucket'}
+                else:
+                    self.cfg.experiment.cluster.components.get_dashboard_pod_name = lambda *a, **kw: ''
+                self.refused(words)
+                self.assertEqual(self.fake.garage.deployments, {})
+
+    def test_garage_keys(self):
+        self.use('garage')
+        cluster = self.cfg.experiment.cluster
+        apply, answers = cluster.apply_secret, [False, True]    # an expired token fails the first request
+        cluster.apply_secret = lambda document: answers.pop(0) and apply(document)
+        self.start()
+        secret = self.fake.garage.documents['Secret']['stringData']
+        self.assertRegex(secret['AWS_ACCESS_KEY_ID'], '^GK[0-9a-f]{24}$')
+        self.assertRegex(secret['AWS_SECRET_ACCESS_KEY'], '^[0-9a-f]{64}$')
+        files = [os.path.join(self.tmp_dir.name, name) for name in os.listdir(self.tmp_dir.name)]
+        text = ''.join(open(name, encoding='utf-8').read() for name in files if os.path.isfile(name))
+        text += secret['garage.toml'] + str(self.printed.call_args_list) + str(self.cfg.object_storage.record)
+        for key in ('AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'rpc-secret'):
+            self.assertNotIn(secret[key], text)
 
     def test_labels_only_volume_has_a_fixed_size(self):
         self.use('ceph', declared={'volume': 'labels'})

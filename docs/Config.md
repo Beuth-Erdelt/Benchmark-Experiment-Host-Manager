@@ -102,26 +102,33 @@ The stores are declared per context, each under a name of lower-case letters, di
         'prefix': 'bexhoma',
         'secret': 'my-s3-credentials',
     },
+    'garage': {
+        'source': 'garage',
+        'storage_class': 'shared',
+        'storage_size': '100Gi',
+    },
 },
 ```
 
 * `claim`: bexhoma creates an `ObjectBucketClaim`, and the cluster (e.g. Ceph through Rook) creates the bucket and its keys. Every SUT gets a bucket of its own.
 * `static`: any S3-compatible store with an existing bucket. Every SUT gets a prefix of its own below `prefix`. Bexhoma marks it with an object `.bexhoma.json`, and deletes objects only below a prefix that it marked itself. It never creates or deletes the bucket.
+* `garage`: bexhoma starts a small S3 store, [Garage](https://garagehq.deuxfleurs.fr/), for the experiment and removes it at the end; see [Garage](#garage).
 
 | Key | Source | Description |
 |---|---|---|
-| `source` | both | `claim` or `static`, required |
-| `storage_class` | `claim` | StorageClass of the bucket claims, required |
+| `source` | all | `claim`, `static` or `garage`, required |
+| `storage_class` | `claim`, `garage` | StorageClass of the bucket claims, or of the volume of Garage; required |
+| `storage_size` | `garage` | Size of the volume of Garage. It holds the data of all SUTs of the experiment that use the store. Default: `100Gi` |
 | `endpoint` | `static` | `http(s)://host[:port]`, required; it must be reachable from the pods of the cluster |
 | `bucket` | `static` | Name of an existing bucket, required |
 | `secret` | `static` | Name of a Kubernetes Secret in the namespace that holds the keys, required |
 | `secret_keys` | `static` | The two keys of that Secret: access key, secret key. Default: `['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY']` |
 | `prefix` | `static` | Where bexhoma puts its prefixes. Default: `bexhoma`; must not be empty |
-| `region` | both | Default: `us-east-1` |
-| `path_style` | both | `True` (default): `endpoint/bucket`; `False`: `bucket.endpoint` |
-| `tls_verify` | both | `False` accepts any certificate. Default: `True` |
-| `ca_secret` | both | Name of a Secret with the CA certificate of the endpoint as `ca.crt`; it is mounted at `/etc/bexhoma-s3-ca` |
-| `delete_timeout` | both | Seconds to wait until a deleted bucket, or the objects of a prefix, are gone. Default: `600` |
+| `region` | all | Default: `us-east-1` |
+| `path_style` | all | `True` (default): `endpoint/bucket`; `False`: `bucket.endpoint` |
+| `tls_verify` | `claim`, `static` | `False` accepts any certificate. Default: `True` |
+| `ca_secret` | `claim`, `static` | Name of a Secret with the CA certificate of the endpoint as `ca.crt`; it is mounted at `/etc/bexhoma-s3-ca` |
+| `delete_timeout` | all | Seconds to wait until a deleted bucket, or the objects of a prefix, are gone. Default: `600` |
 
 The keys themselves never belong in `cluster.config`; an entry with a key pair is refused. Create the Secret of a `static` store once per namespace, for example:
 
@@ -134,6 +141,21 @@ where `s3.env` has the lines `AWS_ACCESS_KEY_ID=...` and `AWS_SECRET_ACCESS_KEY=
 If one store is declared, it is used. With several, `-ros <name>` is required.
 Bexhoma tests a store (put, get, list and delete one object) before the first SUT that uses it starts, and stops the experiment if that fails.
 Its own S3 operations run in the dashboard pod, whose image must contain boto3 (`bexhoma/evaluator_dbmsbenchmarker`); an older dashboard has to be restarted with a current image.
+
+#### Garage
+
+A store with the source `garage` is for checks of compatibility: a second implementation of S3 shows whether a DBMS relies on the behaviour of another one.
+Do not use it to compare performance. It is a single pod, and on a volume in Ceph it stacks S3 on block storage.
+
+* The first SUT that uses the store starts it, all SUTs of the experiment share it, and it is removed when the experiment ends. The manifest is [deploymenttemplate-bexhoma-garage.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-bexhoma-garage.yml).
+* Bexhoma generates the keys for each experiment and keeps them in a Kubernetes Secret, which is removed with the store.
+* **The volumes of the SUTs that use it (`-rst`) are removed with it**, because their tables are in the store. They survive a restart of the SUT, so repetitions (`-nc`) reuse the loaded data, but the next experiment has to load again.
+* With a SUT that is kept running (`-ks yes`, modes `load` and `start`), the store and the volumes are kept, too, until `bexhoma stop -e <code>`.
+* With `'path_style': False`, the bucket has a host name of its own in the cluster (`bexhoma.<service>`).
+
+Garage v2.5.0 ignores the conditions of conditional writes (`If-None-Match`, `If-Match`): it writes in any case and reports success.
+Do not use it for a system that relies on them, for example to commit to a table format or to elect a leader. Bexhoma itself does not use them.
+Checksums (CRC32, SHA-1, SHA-256), multipart uploads, paged lists, deletion of many objects in one request and both ways to address a bucket were tested and work.
 
 ---
 

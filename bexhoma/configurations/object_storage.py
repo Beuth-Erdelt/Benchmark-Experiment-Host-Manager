@@ -38,6 +38,9 @@ class ObjectStorageManager:
         self.bucket: Optional[Bucket] = None
         #: What the result folder records about the bucket of this repetition; never a key.
         self.record: dict = {}
+        #: Kubernetes owner of the SUT's volumes: the Garage of the experiment, which holds their
+        #: objects and is removed at its end. ``None`` for a store that stays.
+        self.volume_owner: Optional[dict] = None
         # the bucket is one half of a pair with persistent volumes
         self._persistent = False
 
@@ -86,6 +89,8 @@ class ObjectStorageManager:
             return
         self.bucket = None
         self.record = {}
+        if store.source == 'garage':
+            self.volume_owner = self._cluster.garage.start(store, cfg.code, cfg.experiment.path)
         volumes = self._volume_pairs(start)
         existing = self._pair_of_bucket(store, name)
         if self._persistent:
@@ -180,7 +185,7 @@ class ObjectStorageManager:
 
     @staticmethod
     def _static_bucket(store: ObjectStore, name: str, pair: str = '') -> Bucket:
-        """The prefix of a ``static`` store as a bucket."""
+        """The prefix of a ``static`` or ``garage`` store as a bucket."""
         return Bucket(store=store, name=name, endpoint=store.endpoint, bucket=store.bucket,
                       prefix=static_prefix(store, name), secret=store.secret, pair=pair)
 
@@ -189,7 +194,7 @@ class ObjectStorageManager:
 
         :raises ObjectStorageError: It does not exist, or is not ready.
         """
-        if store.source == 'static':
+        if store.source != 'claim':
             pair = self._pair_of_bucket(store, name)
             if pair is None:
                 raise ObjectStorageError(f'prefix {static_prefix(store, name)} does not exist')
@@ -206,7 +211,7 @@ class ObjectStorageManager:
     def _create(self, store: ObjectStore, name: str, labels: dict) -> Bucket:
         """Create a bucket (or the marker of a prefix) with a new pair id, and check that it works."""
         pair = new_pair_id()
-        if store.source == 'static':
+        if store.source != 'claim':
             bucket = self._static_bucket(store, name, pair)
             self._check(bucket)
             created = datetime.now(timezone.utc).isoformat(timespec='seconds')

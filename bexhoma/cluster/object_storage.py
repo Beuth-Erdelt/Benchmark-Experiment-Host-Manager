@@ -25,9 +25,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 from .. import object_storage_client
-from ..object_storage import (BUCKET_COMPONENT, PAIR_LABEL, Bucket, ObjectStorageError, ObjectStore,
-                              claim_endpoint)
+from ..object_storage import (BUCKET_COMPONENT, PAIR_LABEL, Bucket, DashboardError, ObjectStorageError,
+                              ObjectStore, claim_endpoint)
 from .api import API_NOT_CALLED
+from .garage import ClusterGarage
 from .process import _shorten
 
 if TYPE_CHECKING:
@@ -69,6 +70,8 @@ class ClusterObjectStorage:
 
     def __init__(self, cluster: Kubernetes) -> None:
         self._cluster = cluster
+        #: The Garage of an experiment (source ``garage``).
+        self.garage = ClusterGarage(cluster)
 
     # ------------------------------------------------------------------
     # Claims
@@ -202,6 +205,18 @@ class ClusterObjectStorage:
             raise ObjectStorageError(f"Secret {name} has no {', '.join(missing)}")
         return [base64.b64decode(data[key]).decode('utf-8').strip() for key in keys]
 
+    def apply_secret(self, document: dict) -> bool:
+        """Create a Secret; its content is not logged.
+
+        :meth:`bexhoma.clusters.Kubernetes.apply_secret` gets a new access token after an error, but
+        does not send the request again, so that is done here.
+
+        :param document: The Secret.
+        :return: Whether it was created.
+        """
+        with _quiet_rest_log():
+            return any(self._cluster.apply_secret(document) for _ in range(3))
+
     def run(self, store: ObjectStore, operation: str, *, endpoint: str, bucket: str, secret: str, prefix: str = '',
             **fields) -> dict:
         """Run one S3 operation in the dashboard pod.
@@ -225,7 +240,7 @@ class ClusterObjectStorage:
             request['ca'] = self._read_secret(store.ca_secret, ('ca.crt',))[0]
         pod = self._pod()
         if not pod:
-            raise ObjectStorageError('S3 operations need the dashboard pod, which does not run')
+            raise DashboardError('S3 operations need the dashboard pod, which does not run')
         where = f'object store {store.name}, {operation} at {endpoint}, bucket {bucket}'
         # the program goes along with every request: no upload, which experiments with a common
         # dashboard would do at the same time, and it always fits this version of bexhoma
@@ -240,7 +255,7 @@ class ClusterObjectStorage:
             raise ObjectStorageError(f"{where}: no answer ({_shorten(' '.join(stderr.split()), 300) or 'no output'})")
         if not answer.get('ok'):
             if answer.get('step') == 'boto3':
-                raise ObjectStorageError(
+                raise DashboardError(
                     'the image of the running dashboard pod has no boto3, which S3 operations need: restart the '
                     'dashboard with a current image of bexhoma/evaluator_dbmsbenchmarker')
             raise ObjectStorageError(f"{where} failed at step {answer.get('step')}: "
@@ -269,7 +284,7 @@ class ClusterObjectStorage:
                         secret=bucket.secret, prefix=bucket.prefix, **fields)
 
     def purge(self, bucket: Bucket) -> None:
-        """Delete the objects below the prefix of a bucket of a ``static`` store, and its marker.
+        """Delete the objects below the prefix of a bucket of a ``static`` or ``garage`` store, and its marker.
 
         :param bucket: The bucket; its marker must carry the same name and pair id.
         :raises ObjectStorageError: Refused, failed, or not done in time.

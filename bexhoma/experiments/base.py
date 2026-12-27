@@ -335,7 +335,7 @@ class ExperimentBase():
             start = default_timer()
             start_datetime = str(datetime.now())
             # run workflow
-            self.main_loop.work_benchmark_list(stop_after_benchmarking=True, stop_after_loading=True, stop_after_starting=True)
+            self._work(stop_after_benchmarking=True, stop_after_loading=True, stop_after_starting=True)
             # total time of experiment
             end = default_timer()
             end_datetime = str(datetime.now())
@@ -361,7 +361,7 @@ class ExperimentBase():
             start = default_timer()
             start_datetime = str(datetime.now())
             # run workflow
-            self.main_loop.work_benchmark_list(stop_after_benchmarking=self.keep_sut, stop_after_loading=True)
+            self._work(stop_after_benchmarking=self.keep_sut, stop_after_loading=True)
             # total time of experiment
             end = default_timer()
             end_datetime = str(datetime.now())
@@ -386,7 +386,7 @@ class ExperimentBase():
             # (e.g. during cube building on resume) still leaves it in queries.config
             self.store_workflow_results()
             # run workflow
-            self.main_loop.work_benchmark_list(stop_after_benchmarking=self.keep_sut)
+            self._work(stop_after_benchmarking=self.keep_sut)
             # total time of experiment
             end = default_timer()
             end_datetime = str(datetime.now())
@@ -1166,6 +1166,35 @@ class ExperimentBase():
         """
         self.configurations.append(configuration)
 
+    def _work(self, **kwargs) -> None:
+        """Run the main loop, then remove the object store that was started for this experiment, if any.
+
+        :param kwargs: Arguments of :meth:`~bexhoma.experiments.main_loop.MainLoop.work_benchmark_list`.
+        """
+        try:
+            self.main_loop.work_benchmark_list(**kwargs)
+        finally:
+            self.stop_object_store()
+
+    def stop_object_store(self) -> None:
+        """Remove the Garage of this experiment, unless a SUT that is kept (``-ks``) needs it.
+
+        A failure becomes a failed test of the experiment.
+        """
+        garage = [config for config in self.configurations if config.object_storage.volume_owner is not None]
+        if not garage:
+            return
+        kept = [config.configuration for config in garage if config.object_storage.bucket is not None]
+        if kept:
+            print(f"{'Object storage':30s}: Garage is kept for {', '.join(kept)}; "
+                  f"'bexhoma stop -e {self.code}' removes both, and the volumes")
+            return
+        try:
+            self.cluster.object_storage.garage.stop(self.code)
+        except object_storage.ObjectStorageError as error:
+            print(f"{'Object storage':30s}: {error}")
+            self.results.record_runtime_failure(f'Object storage removed ({error})')
+
     def check_object_storage(self) -> None:
         """
         Refuse an experiment whose object storage (``-ros``) is misconfigured, before anything starts.
@@ -1184,6 +1213,9 @@ class ExperimentBase():
             raise object_storage.ObjectStorageError(
                 f"{', '.join(users)}: a volume per tenant (-mtv) is not possible with object storage")
         self._info(f"\nObject store is {store.name}.")
+        if store.source == 'garage':
+            self._info(" It is a Garage started for this experiment (for compatibility, not for performance) and "
+                       "removed at its end, with the volumes of the SUTs that use it.")
 
     def check_job_name_lengths(self) -> None:
         """Refuse configurations whose loading or benchmarker job names are too long.

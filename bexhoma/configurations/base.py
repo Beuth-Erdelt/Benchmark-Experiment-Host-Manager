@@ -1518,10 +1518,15 @@ class SutConfiguration:
         """
         if not self.uses_object_storage():
             return None
+        cluster = self.experiment.cluster
         # entry scripts with their own parser may not know -ros
-        return object_storage.select_store(
-            getattr(self.experiment.cluster, 'object_stores', None) or {},
+        store = object_storage.select_store(
+            getattr(cluster, 'object_stores', None) or {},
             self.experiment.args_dict.get('request_object_store'), [self.configuration])
+        if store is None or store.source != 'garage':
+            return store
+        host = cluster.contextdata['service_sut'].format(service='{service}', namespace=cluster.namespace)
+        return object_storage.garage_store(store, cluster.appname, self.code, host)
 
     def use_storage(self) -> bool:
         """Return True iff persistent storage is configured for the SUT.

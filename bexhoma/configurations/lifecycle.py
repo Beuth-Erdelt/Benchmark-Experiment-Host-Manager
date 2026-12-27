@@ -863,6 +863,16 @@ scrape_configs:"""
         if dep['metadata']['labels'].get('component') == 'sut':
             dep['spec']['template']['metadata']['labels'][PAIR_LABEL] = bucket.pair
 
+    def _join_pair(self, metadata: dict) -> None:
+        """Mark a volume with the id of the SUT's pair, and give it to the Garage that holds the objects, if any.
+
+        :param metadata: ``metadata`` of a PersistentVolumeClaim or a claim template.
+        """
+        storage = self._config.object_storage
+        metadata['labels'][PAIR_LABEL] = storage.bucket.pair
+        if storage.volume_owner is not None:
+            metadata['ownerReferences'] = [dict(storage.volume_owner)]
+
     def _describe_components(self, start: SutStart, sut_manifest_file: str) -> None:
         """Note the Deployments and StatefulSets of the SUT template in ``deployment_infos``: names, pods, PVCs.
 
@@ -1203,7 +1213,7 @@ scrape_configs:"""
             if len(cfg.storage['storageSize']) > 0:
                 dep['spec']['resources']['requests']['storage'] = cfg.storage['storageSize']
             if cfg.object_storage.bucket is not None:
-                dep['metadata']['labels'][PAIR_LABEL] = cfg.object_storage.bucket.pair
+                self._join_pair(dep['metadata'])
                 if cfg.object_storage_use().label_volume:
                     dep['spec']['resources']['requests']['storage'] = LABEL_VOLUME_SIZE
             pvcs = cfg.experiment.cluster.api.get_pvc(
@@ -1424,7 +1434,7 @@ scrape_configs:"""
                          component=statefulset_type)
         self._set_additional_labels(claim['metadata']['labels'])
         if cfg.object_storage.bucket is not None and statefulset_type not in cfg.object_storage_use().cache:
-            claim['metadata']['labels'][PAIR_LABEL] = cfg.object_storage.bucket.pair
+            self._join_pair(claim['metadata'])
         if (cfg.storage['storageClassName'] is not None
                 and len(cfg.storage['storageClassName']) > 0):
             claim['spec']['storageClassName'] = cfg.storage['storageClassName']
