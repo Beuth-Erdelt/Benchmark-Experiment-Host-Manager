@@ -247,6 +247,8 @@ To see the summary again you can simply call `bexhoma summary -e 1708411664` wit
 
 ### Detailed Evaluation
 
+*Per Phase* combines the results of parallel pods, see [Aggregation over Parallel Pods](Concepts.md#aggregation-over-parallel-pods).
+
 Results are transformed into pandas DataFrames and can be inspected in detail.
 See for example
 * [Jupyter Notebooks](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/notebooks/)

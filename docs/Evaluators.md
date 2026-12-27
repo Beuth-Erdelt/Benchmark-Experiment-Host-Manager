@@ -102,6 +102,8 @@ ev = YcsbEvaluator(code="1777285093", path="/data/benchmarks")
 | `loading_set_datatypes(df)` | `YcsbEvaluator` | Cast loading DataFrame to correct dtypes |
 | `loading_aggregate_by_parallel_pods(df)` | `YcsbEvaluator` | Reduce parallel loading pods → one row per job |
 
+See [Aggregation over Parallel Pods](Concepts.md#aggregation-over-parallel-pods) for how each value is combined.
+
 ### Loading Throughput
 
 | Method | Defined in | Returns |
@@ -276,6 +278,12 @@ and the `job` column holds the job identifier
 
 Throughput and goodput are summed; latency percentiles use `max`; minimum
 latency uses `min`; average latency is weighted by the requests of each pod.
+When the pod logs hold latency histograms, there are also percentiles over all
+transactions of the pods, for 50, 95, 99 and 99.9:
+`Latency Distribution.pooled 95th Percentile Latency (microseconds)`, and per
+transaction type, e.g.
+`Latency Distribution.NewOrder.pooled 95th Percentile Latency (microseconds)`.
+They are NaN when a pod of the group has no complete histogram.
 
 ### `parse_log_file(file_path)`
 
@@ -429,6 +437,10 @@ the phase identifier and the `job` column holds the job identifier.  Default
 `columns=['phase']` produces one row per phase; pass `columns=['job']` for one row
 per job.  Throughput is summed; average latency is weighted by the operations of each
 pod; percentile latency uses max; minimum uses min (over pods with operations).
+When the pod logs hold latency histograms, there are also percentiles over all operations
+of the pods per operation type, for 50, 95, 99 and 99.9, e.g.
+`[READ].pooled99thPercentileLatency(us)`.  They are NaN when a pod of the group has no
+complete histogram.
 
 ### `loading_aggregate_by_parallel_pods(df, columns=['phase'])`
 
