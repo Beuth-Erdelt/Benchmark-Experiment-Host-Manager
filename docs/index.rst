@@ -15,6 +15,7 @@
     ./Concepts.md
     ./Config.md
     ./DBMS.md
+    ./Object-Storage.md
     ./Monitoring.md
     ./Evaluators.md
     ./Collectors.md

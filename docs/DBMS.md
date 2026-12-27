@@ -94,7 +94,7 @@ injection whenever `template.JDBC` is absent.
 
 ### Object storage of a DBMS
 
-A DBMS with `object_storage` in its docker entry gets a bucket of an [object store](Config.md#object-stores) of the cluster.
+A DBMS with `object_storage` in its docker entry gets a bucket of an [object store](Config.md#object-stores) of the cluster; for an overview see [Object Storage (S3)](Object-Storage.md).
 `True` is enough for most; a dict changes the details:
 
 | Key | Default | Description |
@@ -117,7 +117,7 @@ The containers of the SUT and its components get these variables:
 
 How they get into the settings of the DBMS is a matter of its template, for example in the `args` of the container or in a script that writes the configuration file at the start.
 A DBMS must only write below `BEXHOMA_S3_PREFIX`.
-The bucket exists for each SUT, with or without `-rst`; see [Storage management](Concepts.md) for how long it lives.
+The bucket exists for each SUT, with or without `-rst`; see [Lifetime of the Data](Object-Storage.md#lifetime-of-the-data) for how long it lives.
 Monitoring shows the traffic with the bucket, see [Object storage metrics](Monitoring.md#object-storage-metrics); a DBMS with S3 counters of its own gets them as application metrics with `'needs': 'object_storage'`.
 
 ### Benchmarks of a DBMS
