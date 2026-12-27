@@ -1,6 +1,6 @@
 # Plan: PgDuckDB on Parquet in S3 vs. loaded tables (ClickBench)
 
-Status: **planned** (2026-12-27), nothing implemented; D1-D6 decided, D7 open. Issue
+Status: **planned** (2026-12-27), nothing implemented; all decisions made. Issue
 #1073, step S.3 of the S3 track (#1066) in
 [plan-new-systems-and-workloads](plan-new-systems-and-workloads.md) section 4.7.
 Builds on [plan-s3-buckets](plan-s3-buckets.md).
@@ -31,7 +31,7 @@ Not part of this plan:
 | D4 | How does the file get onto the volume? | The SUT copies it from the shared data volume |
 | D5 | What is a "cold" run? | It is called "first run", as today; `duckdb.max_memory` is the cache factor |
 | D6 | ClickHouse and StarRocks on external Parquet? | Both are part of this plan |
-| D7 | Which `-xrows` with Parquet? | **Open**: only 1,000,000 and all, or any number |
+| D7 | Which `-xrows` with Parquet? | Any number, as for `table`; DuckDB in the generator image cuts the file |
 
 **D1.** With D6, new entries would be four more names for the same servers with other data.
 `ClickHouseS3` and `StarRocksS3` stay entries: there the server itself is set up differently
@@ -77,14 +77,21 @@ an addition there.
 If StarRocks can only work with the key in its metadata, it is not implemented without a
 new decision.
 
-**D7.** A Parquet file is compressed and stored by column, so its first N rows cannot be cut
-off like lines.
-- *Only 1,000,000 and all:* upstream also publishes the data as 100 files; the first one has
-  exactly the first 1,000,000 rows of the TSV and is used as a small `hits.parquet`. No
-  further tool, but no 10M runs like the other S3 examples.
-- *Any number:* the generator image gets the DuckDB program and writes the first N rows of
-  the full file to a new one. It needs the full download once. The small file is then
-  written by us and not by upstream, so its internal layout can differ.
+**D7.** The source `table` keeps the first N lines of the TSV for every DBMS. A Parquet file is
+compressed and stored by column, so a program has to write a new, smaller file. The
+generator does it with DuckDB:
+
+```sql
+COPY (SELECT * FROM 'hits.parquet' LIMIT 10000000) TO 'hits-10000000.parquet' (FORMAT parquet);
+```
+
+- Not tested yet. It has to be the same N rows as in the TSV (M2).
+- It needs the full download (13.8 GiB) once.
+- The small file is written by us, so compression and row groups can differ from upstream's
+  file. They are set explicitly to be close to it.
+- The DuckDB version is pinned. DuckDB publishes no build for every C library, so the base
+  image (Alpine) may have to change; to be checked in M2.
+- CI uses upstream's first part file (1,000,000 rows, 120 MB) and does not cut.
 
 ## Facts this plan relies on
 
@@ -196,9 +203,10 @@ volume outside of `PGDATA`.
 
 ### Generator
 
-A Parquet mode in `images/clickbench/generator`: downloads `hits.parquet` (or the smaller file of D7)
-to `/bexhoma-data/clickbench/parquet/`, with the same lock, marker and checksum logic as
-for the TSV. URL and SHA-256 go into the log like today. The TSV mode does not change.
+A Parquet mode in `images/clickbench/generator`: downloads `hits.parquet` and, with
+`-xrows N`, cuts it (D7). Both files go to `/bexhoma-data/clickbench/parquet/`, with the same
+lock, marker and checksum logic as for the TSV. URL and SHA-256 go into the log like today.
+The TSV mode does not change.
 
 ### Loading jobs
 
@@ -222,30 +230,30 @@ for the TSV. URL and SHA-256 go into the log like today. The TSV mode does not c
 
 | | Content | Done when |
 |---|---|---|
-| M0 | Decision D7 | written here, all decisions in #1073 |
+| M0 | Decisions | written here and in #1073 |
 | M1 | `-xsrc`, new entry keys, names and labels | unit tests; runs without `-xsrc` give the same manifests as before |
-| M2 | Generator with Parquet mode; compare the single file with the TSV | row count and sums equal |
+| M2 | Generator with Parquet mode; compare the full file and a cut file with the TSV | row count and sums equal, for all rows and for 10,000,000 |
 | M3 | PgDuckDB `parquet-s3`, S3 loader, scripts | 43 queries at 1,000,000 rows on Garage |
 | M4 | PgDuckDB `parquet` and its copy script | the same |
 | M5 | ClickHouse `parquet-s3` | the same, results as `table` |
 | M6 | StarRocks `parquet-s3` | the same, results as `table` |
-| M7 | CI tests, `test-docs-clickbench.sh` and `.ps1`, small cluster runs, docs | section in `docs/Example-ClickBench.md`, plus `docs/DBMS.md` and `docs/Object-Storage.md` |
-| M8 | Cluster runs with all rows | after the cluster admins agree to larger S3 loads |
+| M7 | CI tests, `test-docs-clickbench.sh` and `.ps1`, cluster runs with 10,000,000 rows, docs | section in `docs/Example-ClickBench.md`, plus `docs/DBMS.md` and `docs/Object-Storage.md` |
+| M8 | Cluster runs with all rows | after a separate go-ahead, with the S3 traffic of M7 known |
 
 M3 and M4 do not depend on each other.
 
 ### Runs of M7 and M8
 
 `-dbms PgDuckDB -xsrc table,parquet,parquet-s3 -xqr 3 -nc 2 -rst nvme -ms 1 -ks no`, with
-`force_execution=on`, in M7 with the small number of rows from D7. `force_execution=on` on
+`force_execution=on`, in M7 with `-xrows 10000000`. `force_execution=on` on
 the view was not tested yet. In M8 also `parquet-s3` with a smaller and a larger
 `duckdb.max_memory`. `-nc 2` shows that volume and bucket are reused.
 
 ## Tests
 
 - Unit: the new entry keys are checked by `validate_descriptors`; the S3 templates export the
-  keys and contain none; existing manifests do not change; unsupported sources, `-xrows`
-  against D7 and `-nlp` above 1 are refused.
+  keys and contain none; existing manifests do not change; unsupported sources, `-nlp`
+  above 1 is refused for the Parquet sources.
 - Schema script against a real server: with and without prefix, `http` and `https`.
 - The `s3-garage` CI job: upload one small Parquet file, query it through the view.
 - No key in the log, the result folder, or the volume (`grep` for the test key).
@@ -260,5 +268,10 @@ the view was not tested yet. In M8 also `parquet-s3` with a smaller and a larger
 - **TLS:** checking the certificate of a private CA (`tls_verify`, `ca_secret`) with
   DuckDB is open. If it does not work, the run must be refused with a clear message and
   not silently go on without the check.
-- **The Ceph store** has only been used with small runs so far; the full data set is
-  about 14 GB per upload.
+- **The Ceph store:** space is no problem. The full file is 13.8 GiB per DBMS, about 41 GiB for
+  three DBMS kept with `-rst`; about 95 TiB were available on 2026-12-27, without a quota on
+  the pool. 10,000,000 rows are about 1.5 GB per DBMS (estimate), like the ClickHouseS3
+  runs before. Open is only the load on the store that a full run causes. Ceph reported a
+  health warning on that day; look at it before M8.
+- **Row order:** if the Parquet file is not in the order of the TSV, the first N rows are
+  different data, and only full runs may be compared.
