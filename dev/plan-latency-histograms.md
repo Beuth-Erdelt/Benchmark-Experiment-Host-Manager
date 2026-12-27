@@ -1,7 +1,7 @@
 # Plan: pooled latency percentiles over parallel pods
 
-Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 to M4
-implemented and run on the cluster; M5 implemented, cluster run open; M6 open; M7: docs pages done,
+Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 to M5
+implemented and run on the cluster; M6 open; M7: docs pages done,
 the result contract is not changed (user, 2026-12-27). Tracked in issue #1140, which is the current state.
 
 Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
@@ -162,6 +162,21 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
   less than the smallest bucket, 0.001 ms. Checked with local containers (sysbench over SSH, S3 against Garage,
   uneven pods, multipart, failing pods): the counts equal the events and objects, and each pod gives the
   percentiles the tool prints. The log of a pod has about 20 KB.
+  Result (2026-12-27, 8 threads in total, 1 pod and 8 pods, 2 repetitions). S3: experiment 1798393364, Ceph
+  object store, objects of 1 MiB, 1600 per round. sysbench: experiment 1798405254, 60 s per test. In all 18 pods
+  of each experiment the percentiles equal those the tool prints. With 8 pods, maximum above pooled:
+
+  | Latency | Repetition 1 | Repetition 2 |
+  |---|---|---|
+  | S3 PUT p99 | 27.1 % | 31.9 % |
+  | S3 GET p99 | 27.0 % | 9.0 % |
+  | S3 HEAD p99 | 73.7 % | 71.8 % |
+  | S3 DELETE p99 | 20.4 % | 8.3 % |
+  | sysbench CPU p95 | 0.0 % | 1.8 % |
+
+  LIST has one request per pod, so its pooled p99 is the maximum. Each pod had only 200 objects, so the p99 of a
+  pod rests on its two or three slowest requests. For sysbench, 1.8 % is one bucket. All pods had the same load.
+  The log of a pod has at most 43 KB for S3 and 10 KB for sysbench.
 - **M6: sockperf and netperf.** Weighted averages, too; the average of a netperf pod is already a maximum over its
   instances. For netperf, check that the histogram is printed together with the `-o` output
   selection. netperf runs several instances per pod, whose histograms are merged in the pod first.
