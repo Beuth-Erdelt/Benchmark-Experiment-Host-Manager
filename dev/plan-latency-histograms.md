@@ -1,7 +1,7 @@
 # Plan: pooled latency percentiles over parallel pods
 
-Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1, M2 and M3
-implemented and run on the cluster; M4 implemented, cluster run open; M5 and M6 open; M7: docs pages done,
+Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 to M4
+implemented and run on the cluster; M5 and M6 open; M7: docs pages done,
 contract open. Tracked in issue #1140, which is the current state.
 
 Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
@@ -140,6 +140,19 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
   the I/Os fio reports, and each pod gives exactly the percentiles fio prints. The buckets of fio are up to
   1.6 % wide. The log of a pod has at most 18 KB. fio reports no average latency to bexhoma, so weighted
   averages belong to the other tools (M5, M6).
+  Result (2026-12-27, experiment 1798382613, volume of class nvme, random reads and writes of 8k, 70 % reads,
+  queue depth 16, 8 jobs in total, 120 s per round, 2 repetitions). In all 18 pods the four percentiles for reads
+  and writes equal those fio prints. With 8 pods, maximum above pooled:
+
+  | Latency | read, rep. 1 | read, rep. 2 | write, rep. 1 | write, rep. 2 |
+  |---|---|---|---|---|
+  | p50 | 0.9 % | 0.8 % | 0.0 % | 1.0 % |
+  | p95 | 1.5 % | 0.0 % | 0.8 % | 0.0 % |
+  | p99 | 2.2 % | 0.0 % | 0.0 % | 1.2 % |
+  | p99.9 | 29.2 % | 7.0 % | 19.3 % | 3.4 % |
+
+  Up to p99, the differences are at most about two buckets wide. The SUT ran on a different node in each
+  repetition. All pods had the same load. The log of a pod has at most 22 KB.
 - **M5: elbencho and sysbench.** Check whether the JSON file of our elbencho version contains the buckets or
   only the console output does.
 - **M6: sockperf and netperf.** Weighted averages, too; the average of a netperf pod is already a maximum over its
