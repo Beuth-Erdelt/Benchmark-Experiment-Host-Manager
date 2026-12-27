@@ -102,6 +102,8 @@ ev = YcsbEvaluator(code="1777285093", path="/data/benchmarks")
 | `loading_set_datatypes(df)` | `YcsbEvaluator` | Cast loading DataFrame to correct dtypes |
 | `loading_aggregate_by_parallel_pods(df)` | `YcsbEvaluator` | Reduce parallel loading pods → one row per job |
 
+See [Aggregation over Parallel Pods](Concepts.md#aggregation-over-parallel-pods) for how each value is combined.
+
 ### Loading Throughput
 
 | Method | Defined in | Returns |
@@ -275,7 +277,13 @@ and the `job` column holds the job identifier
   This is the grouping used by `get_performance_aggregated_per_job()`.
 
 Throughput and goodput are summed; latency percentiles use `max`; minimum
-latency uses `min`; average latency uses `mean`.
+latency uses `min`; average latency is weighted by the requests of each pod.
+When the pod logs hold latency histograms, there are also percentiles over all
+transactions of the pods, for 50, 95, 99 and 99.9:
+`Latency Distribution.pooled 95th Percentile Latency (microseconds)`, and per
+transaction type, e.g.
+`Latency Distribution.NewOrder.pooled 95th Percentile Latency (microseconds)`.
+They are NaN when a pod of the group has no complete histogram.
 
 ### `parse_log_file(file_path)`
 
@@ -360,8 +368,10 @@ Reduces parallel pods to one row per group.  The `phase` column holds the phase
 identifier (`configuration-experiment_run-client`) and the `job` column holds the job
 identifier (`configuration-experiment_run-client-benchmark_run`).  Default
 `columns=['phase']` produces one row per phase; pass `columns=['job']` for one row per
-job.  NOPM and TPM are averaged (not summed) across pods; efficiency is recomputed after
-aggregation.
+job.  NOPM and TPM are averaged (not summed) across pods; `CALLS` and `TOTAL [ms]` are summed;
+`AVG [ms]` is weighted by `CALLS`; `MIN [ms]` uses min; percentiles and `MAX [ms]` use max;
+efficiency is recomputed after aggregation.
+`TOTAL [ms]` is the time of all calls added up over all virtual users and pods, not elapsed time.
 
 ### `parse_log_file(file_path)`
 
@@ -426,8 +436,12 @@ Unknown operation types are handled gracefully by conditional type application.
 Reduces parallel benchmarking pods to one row per group.  The `phase` column holds
 the phase identifier and the `job` column holds the job identifier.  Default
 `columns=['phase']` produces one row per phase; pass `columns=['job']` for one row
-per job.  Throughput is summed; average latency uses mean; percentile latency uses max;
-minimum uses min.
+per job.  Throughput is summed; average latency is weighted by the operations of each
+pod; percentile latency uses max; minimum uses min (over pods with operations).
+When the pod logs hold latency histograms, there are also percentiles over all operations
+of the pods per operation type, for 50, 95, 99 and 99.9, e.g.
+`[READ].pooled99thPercentileLatency(us)`.  They are NaN when a pod of the group has no
+complete histogram.
 
 ### `loading_aggregate_by_parallel_pods(df, columns=['phase'])`
 

@@ -358,5 +358,42 @@ echo "BENCHBASE_YCSB_WORKLOAD:$BENCHBASE_YCSB_WORKLOAD"
 echo "BEXHOMA_TENANT_ID:$BEXHOMA_TENANT_ID"
 echo "FILENAME:$FILENAME"
 
+######################## Latency histograms ###################
+# Benchbase writes one line per measured transaction to *.raw.csv (name and latency in microseconds).
+# They are counted per transaction type and printed as JSON between markers. The buckets are those of
+# HdrHistogram with 3 significant digits: exact below 2048, then 1024 buckets per doubling, each named
+# by its largest value. This comes after BEXHOMA_END, so it is not part of the measured time.
+# Without the file (Benchbase failed before its results) nothing is printed.
+print_benchbase_histograms() {
+    if ! ls /benchbase/results/*.raw.csv >/dev/null 2>&1; then
+        return
+    fi
+    echo "####BEXHOMA-HISTOGRAM####"
+    awk -F, '
+        FNR > 1 {
+            width = 1
+            while ($4 >= 2048 * width) width *= 2
+            count[$2 "," sprintf("%.0f", (int($4 / width) + 1) * width - 1)]++
+        }
+        END { for (key in count) printf "%s,%.0f\n", key, count[key] }' /benchbase/results/*.raw.csv \
+    | sort -t, -k1,1 -k2,2n \
+    | awk -F, '
+        function print_operation() {
+            if (operation != "")
+                printf "{\"tool\": \"benchbase\", \"operation\": \"%s\", \"unit\": \"us\", \"count\": %.0f, \"buckets\": {%s}}\n", operation, count, buckets
+        }
+        {
+            if ($1 != operation) {
+                print_operation()
+                operation = $1; count = 0; buckets = ""
+            }
+            buckets = buckets (buckets == "" ? "" : ", ") "\"" $2 "\": " $3
+            count += $3
+        }
+        END { print_operation() }'
+    echo "####BEXHOMA-HISTOGRAM####"
+}
+print_benchbase_histograms
+
 ######################## Exit successfully ###################
 exit 0

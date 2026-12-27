@@ -250,6 +250,34 @@ Bexhoma structures its evaluation layer in two tiers:
 An **evaluator** parses the raw result files (pod logs, and the DataFrames cached from them as Parquet) for a **single experiment code** and exposes them as pandas DataFrames.
 Each benchmark type has its own evaluator class in `benchmarks/<name>/evaluator.py` (YCSB, Benchbase, HammerDB, Hardware; TPC-H, TPC-DS, SSB and ClickBench share the one of `benchmarks/dbmsbenchmarker/`).
 
+### Aggregation over Parallel Pods
+
+A phase can be run by several benchmarker pods, for example `-nbp 8` or one pod per tenant.
+In the summary, *Per Connection* shows every pod, and *Per Phase* combines the pods of a phase into one row. With several tenants, *Per Phase* has one row per tenant instead, which combines only the pods of that tenant.
+
+| Value | YCSB, Benchbase | HammerDB | Hardware tools |
+|---|---|---|---|
+| Throughput | sum | mean, because every pod measures the whole database | sum |
+| Operations, errors, threads | sum | sum | sum |
+| Average latency | mean, weighted by the operations of each pod | mean, weighted by the calls of each pod | maximum |
+| Minimum latency | minimum | minimum | not reported |
+| Maximum latency | maximum | maximum | maximum |
+| Percentiles of latency | maximum, and pooled | maximum | maximum; for fio also pooled |
+
+A percentile of all operations cannot be computed from the percentiles of the pods.
+For YCSB, Benchbase and fio, bexhoma therefore shows two values:
+
+- **Maximum**, e.g. `[READ].99thPercentileLatency(us)`: the highest percentile of any pod. As a value for all operations it is an upper bound.
+- **Pooled**, e.g. `[READ].pooled99thPercentileLatency(us)`: the percentile of all operations of all pods together. Each pod writes a histogram of its latencies to its log, and bexhoma adds the histograms up. The buckets are at most 0.1 % wide, for fio at most 1.6 %. The fio column is e.g. `hardware_fio_read_lat_pooled_p99_ms`.
+
+If a pod of a phase has no complete histogram, its pooled values are empty and the summary names the pod.
+Results of images without histograms have no pooled columns.
+
+To combine all tenants into one row, use `get_summary_benchmark_per_phase()` of the [evaluator](Evaluators.md). With one pod per tenant, the maximum is then the slowest tenant, and the pooled value covers the operations of all tenants.
+
+The loading phase of YCSB is combined over its loader pods in the same way.
+TPC-H, TPC-DS, SSB and ClickBench keep the time of every query execution: `Power@Size` is the geometric mean over the pods, and `Throughput@Size` is computed from all executions and the longest duration.
+
 ### Collectors
 
 A **collector** aggregates results across **multiple experiment codes** into a single analysis-ready view.

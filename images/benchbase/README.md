@@ -85,6 +85,10 @@ README covers both images in a single file with two sections.
 13. Print `/benchbase/results/*.summary.json` wrapped in `####BEXHOMA####` markers.
 14. Emit `BEXHOMA_DURATION`, `BEXHOMA_START`, `BEXHOMA_END` to stdout for the
     evaluator.
+15. Count the transactions in `/benchbase/results/*.raw.csv` by latency and print one JSON line per
+    transaction type between two `####BEXHOMA-HISTOGRAM####` lines (latency in microseconds: number
+    of transactions). The evaluator adds these over the pods to compute percentiles of all
+    transactions. The latencies are grouped into buckets at most 0.1 % wide, as YCSB does.
 
 ### Generator pod (`generator.sh`)
 

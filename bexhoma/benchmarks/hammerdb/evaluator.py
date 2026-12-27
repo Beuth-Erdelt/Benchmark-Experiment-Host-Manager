@@ -17,6 +17,7 @@ from datetime import datetime
 import glob
 from bexhoma.evaluators.base import natural_sort_rows
 from bexhoma.evaluators.logger import LogEvaluator
+from bexhoma.evaluators.pooling import weighted_mean
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
 
@@ -53,8 +54,12 @@ def _max_all(series):
     return series.max(skipna=False)
 
 
-def _mean_all(series):
-    return series.mean(skipna=False)
+def _min_all(series):
+    return series.min(skipna=False)
+
+
+def _sum_all(series):
+    return series.sum(skipna=False)
 
 
 class HammerdbEvaluator(LogEvaluator):
@@ -264,8 +269,8 @@ class HammerdbEvaluator(LogEvaluator):
         Aggregates parallel-pod TPC-C result rows into one row per group.
 
         Groups by ``columns`` and applies per-metric aggregation (NOPM/TPM averaged
-        across pods, max for latency percentiles, etc.). Also recomputes efficiency for
-        runs where vusers equal 10× the scale factor.
+        across pods, max for latency percentiles, average latency weighted by CALLS,
+        etc.). Also recomputes efficiency for runs where vusers equal 10× the scale factor.
 
         The ``phase`` column holds the phase identifier
         (``configuration-experiment_run-client``) and the ``job`` column holds the
@@ -305,11 +310,10 @@ class HammerdbEvaluator(LogEvaluator):
                     'TPM':'mean',
                     'efficiency':'min',
                     'dbms':'max',
-                    'CALLS':_max_all,
-                    'MIN [ms]':_max_all,
-                    'AVG [ms]':_mean_all,
+                    'CALLS':_sum_all,
+                    'MIN [ms]':_min_all,
                     'MAX [ms]':_max_all,
-                    'TOTAL [ms]':_max_all,
+                    'TOTAL [ms]':_sum_all,
                     'P99 [ms]':_max_all,
                     'P95 [ms]':_max_all,
                     'P50 [ms]':_max_all,
@@ -347,6 +351,8 @@ class HammerdbEvaluator(LogEvaluator):
             dict_grp['phase'] = grp['phase'].iloc[0]
             dict_grp['job'] = grp['job'].iloc[0]
             dict_grp = {**dict_grp, **grp.agg(aggregate)}
+            if 'CALLS' in grp:
+                dict_grp['AVG [ms]'] = weighted_mean(grp['AVG [ms]'], grp['CALLS'])
             df_grp = pd.DataFrame(dict_grp, index=["-".join(map(str, key))])
             df_aggregated = pd.concat([df_aggregated, df_grp])
         # efficiency is only valid with key-and-think time and vusers == 10 × SF (standard TPC-C convention)
