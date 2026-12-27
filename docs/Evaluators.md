@@ -371,6 +371,7 @@ identifier (`configuration-experiment_run-client-benchmark_run`).  Default
 job.  NOPM and TPM are averaged (not summed) across pods; `CALLS` and `TOTAL [ms]` are summed;
 `AVG [ms]` is weighted by `CALLS`; `MIN [ms]` uses min; percentiles and `MAX [ms]` use max;
 efficiency is recomputed after aggregation.
+`TOTAL [ms]` is the time of all calls added up over all virtual users and pods, not elapsed time.
 
 ### `parse_log_file(file_path)`
 
