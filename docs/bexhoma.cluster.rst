@@ -12,6 +12,7 @@ Submodules
    bexhoma.cluster.components
    bexhoma.cluster.exec
    bexhoma.cluster.jobs
+   bexhoma.cluster.object_storage
    bexhoma.cluster.process
    bexhoma.cluster.queue
 

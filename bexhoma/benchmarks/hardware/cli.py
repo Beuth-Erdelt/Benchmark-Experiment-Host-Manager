@@ -14,6 +14,9 @@ sequential round against the same SUT, so a parameter sweep (e.g. queue
 depth, message rate, or protocol) is expressed as a single invocation
 instead of one process per value.
 
+``-xht s3`` measures an object store of the cluster (``-ros``): elbencho runs in the
+benchmarker pods against the bucket bexhoma creates for the SUT, which itself is idle.
+
 netperf concurrency (number of parallel TCP_RR/UDP_RR client instances per
 pod) is controlled by ``-nbt`` via ``HARDWARE_THREADS``, the same flag that
 sets fio's ``numjobs`` and sysbench's ``--threads`` — see
@@ -30,6 +33,7 @@ from bexhoma import clusters, configurations
 from bexhoma.cli_args import make_base_parser, threads_per_pod_error
 import itertools
 import logging
+import re
 import urllib3
 import argparse
 from bexhoma.benchmarks.hardware.experiment import HardwareExperiment
@@ -44,21 +48,25 @@ FIO_OVERWRITE_CHOICES = {'0', '1'}
 SOCKPERF_MODE_CHOICES = {'pp', 'ul'}
 SOCKPERF_PROTOCOL_CHOICES = {'tcp', 'udp'}
 NETPERF_PROTOCOL_CHOICES = {'tcp', 'udp'}
+S3_SIZE_PATTERN = re.compile(r'[1-9]\d*[KMG]')
+#: S3 refuses smaller parts of a multipart upload.
+S3_MIN_PARTSIZE = 5 * 1024 ** 2
 
 def _make_parser() -> argparse.ArgumentParser:
     """The command line of the hardware entry script."""
-    description = """Run Hardware (fio/sysbench/sockperf/netperf) benchmarks against a SUT in Kubernetes.
+    description = """Run Hardware (fio/sysbench/sockperf/netperf/s3) benchmarks against a SUT in Kubernetes.
     Controls fio workload shape (read/write pattern, block size, queue depth, engine),
     selects sysbench for CPU/memory benchmarking, sockperf for single-connection network
     latency/throughput benchmarking under a controlled send rate, or netperf for
-    many-concurrent-connection request/response (TCP_RR/UDP_RR) network benchmarking.
+    many-concurrent-connection request/response (TCP_RR/UDP_RR) network benchmarking,
+    or s3 for an object store (PUT, GET, HEAD, LIST and DELETE with elbencho).
     """
     parser = argparse.ArgumentParser(description=description, parents=[make_base_parser()])
     parser.add_argument('mode', help='experiment phase: start SUT only, run the benchmark, or summarize results', choices=['run', 'start', 'summary'])
     parser.add_argument('-dbms', '--dbms', help='hardware target(s) to test', choices=['Hardware'], default=[], nargs='*')
-    parser.add_argument('-xht',  '--xhardware-type', help='benchmark tool: fio (disk I/O), sysbench (CPU/memory), sockperf (single-connection network latency/throughput), or netperf (many-concurrent-connection request/response)', choices=['fio', 'sysbench', 'sockperf', 'netperf'], default='fio', dest='hardware_type')
+    parser.add_argument('-xht',  '--xhardware-type', help='benchmark tool: fio (disk I/O), sysbench (CPU/memory), sockperf (single-connection network latency/throughput), netperf (many-concurrent-connection request/response), or s3 (object storage, with elbencho)', choices=['fio', 'sysbench', 'sockperf', 'netperf', 's3'], default='fio', dest='hardware_type')
     parser.add_argument('-xts',  '--xtest-size', help='fio test file size (e.g. 1G, 64G)', default='1G', dest='hardware_size')
-    parser.add_argument('-xtd',  '--xtest-duration', help='fio/sysbench/sockperf run duration in seconds', default=60, type=int, dest='hardware_duration')
+    parser.add_argument('-xtd',  '--xtest-duration', help='fio/sysbench/sockperf run duration in seconds; not for s3, whose rounds end when all objects are done', default=60, type=int, dest='hardware_duration')
     parser.add_argument('-xfrw', '--xfio-rw', help='comma-separated fio I/O patterns to sweep, each in {write, read, randwrite, randread, randrw}', default='randrw', dest='fio_rw')
     parser.add_argument('-xfbs', '--xfio-blocksize', help='comma-separated fio block sizes to sweep (e.g. 4k,64k,1M)', default='8k', dest='fio_bs')
     parser.add_argument('-xfid', '--xfio-iodepth', help='comma-separated fio queue depths to sweep', default='1', dest='fio_iodepth')
@@ -72,6 +80,9 @@ def _make_parser() -> argparse.ArgumentParser:
     parser.add_argument('-xsps', '--xsockperf-msgsize', help='comma-separated message payload sizes in bytes to sweep', default='64', dest='sockperf_msgsize')
     parser.add_argument('-xspp', '--xsockperf-protocol', help='comma-separated sockperf protocols to sweep, each in {tcp, udp}', default='udp', dest='sockperf_protocol')
     parser.add_argument('-xnpp', '--xnetperf-protocol', help='comma-separated netperf protocols to sweep, each in {tcp, udp} (selects TCP_RR/UDP_RR)', default='tcp', dest='netperf_protocol')
+    parser.add_argument('-xs3s', '--xs3-size', help='comma-separated S3 object sizes to sweep (e.g. 4K,1M,64M)', default='1M', dest='s3_size')
+    parser.add_argument('-xs3p', '--xs3-partsize', help='comma-separated part sizes to sweep: larger objects are uploaded in parts and read in ranges of this size', default='16M', dest='s3_partsize')
+    parser.add_argument('-xs3n', '--xs3-objects', help='comma-separated numbers of S3 objects per thread to sweep', default='16', dest='s3_objects')
     return parser
 
 
@@ -119,7 +130,48 @@ def _sweep_axes(parser: argparse.ArgumentParser, args: argparse.Namespace, exper
     if invalid_sockperf_mps:
         parser.error(f"-xspr: invalid choice(s) {invalid_sockperf_mps}, must be a positive integer or 'max'")
     axes['netperf_protocol'] = _split_choices(parser, args.netperf_protocol, '-xnpp', NETPERF_PROTOCOL_CHOICES)
+    axes.update(_s3_axes(parser, args))
     return axes
+
+
+def _s3_axes(parser: argparse.ArgumentParser, args: argparse.Namespace) -> dict:
+    """The values of the S3 sweep axes, checked; empty for the other tools."""
+    if args.hardware_type != 's3':
+        return {}
+    axes = {'s3_size': args.s3_size.split(','), 's3_partsize': args.s3_partsize.split(','),
+            's3_objects': args.s3_objects.split(',')}
+    for flag, key in (('-xs3s', 's3_size'), ('-xs3p', 's3_partsize')):
+        invalid = [value for value in axes[key] if not S3_SIZE_PATTERN.fullmatch(value)]
+        if invalid:
+            parser.error(f"{flag}: invalid size(s) {invalid}, must be like 4K, 16M or 1G")
+    invalid = [value for value in axes['s3_objects'] if not value.isdigit() or int(value) == 0]
+    if invalid:
+        parser.error(f"-xs3n: invalid number(s) {invalid}, must be a positive integer")
+    for size, partsize in itertools.product(axes['s3_size'], axes['s3_partsize']):
+        if _s3_bytes(size) > _s3_bytes(partsize) and _s3_bytes(partsize) < S3_MIN_PARTSIZE:
+            parser.error(f"-xs3p: objects of {size} need parts of at least 5M, not {partsize}")
+    return axes
+
+
+def _s3_bytes(size: str) -> int:
+    """Bytes of a size like ``16M``."""
+    return int(size[:-1]) * 1024 ** (' KMG'.index(size[-1]))
+
+
+def _s3_rounds(axes: dict) -> list:
+    """The S3 parameters of every combination of the S3 axes; one empty set for the other tools."""
+    if 's3_size' not in axes:
+        return [{}]
+    return [dict(HARDWARE_S3_SIZE=size, HARDWARE_S3_PARTSIZE=partsize, HARDWARE_S3_OBJECTS=objects)
+            for size, partsize, objects in itertools.product(axes['s3_size'], axes['s3_partsize'], axes['s3_objects'])]
+
+
+def _new_configuration(experiment):
+    """A configuration of the hardware target; it gets a bucket for the S3 benchmark only."""
+    config = configurations.default(experiment=experiment, docker='Hardware', alias='Hardware')
+    if experiment.args.hardware_type == 's3':
+        config.dockertemplate = dict(config.dockertemplate, object_storage={'jobs': True})
+    return config
 
 
 def benchmark_rounds(axes: dict, list_clients: list):
@@ -127,7 +179,8 @@ def benchmark_rounds(axes: dict, list_clients: list):
 
     The combinations come in the order of nested loops over rw, blocksize,
     iodepth, engine, fsync, fdatasync, overwrite, rwmixread, the sockperf
-    mode, protocol, message size and rate, the netperf protocol, the threads,
+    mode, protocol, message size and rate, the netperf protocol, the S3 object
+    size, part size and number of objects, the threads,
     the pods and the executors (the last one changes fastest). rwmixread only
     affects randrw: other patterns run with its first value only.
 
@@ -146,11 +199,11 @@ def benchmark_rounds(axes: dict, list_clients: list):
         axes['fio_rw'], axes['fio_bs'], axes['fio_iodepth'], axes['fio_engine'], axes['fio_fsync'],
         axes['fio_fdatasync'], axes['fio_overwrite'], axes['fio_rwmixread'],
         axes['sockperf_mode'], axes['sockperf_protocol'], axes['sockperf_msgsize'], axes['sockperf_mps'],
-        axes['netperf_protocol'],
+        axes['netperf_protocol'], _s3_rounds(axes),
         axes['num_benchmarking_threads'], axes['num_benchmarking_pods'], list_clients)
     for (fio_rw, fio_bs, fio_iodepth, fio_engine, fio_fsync, fio_fdatasync, fio_overwrite, fio_rwmixread,
          sockperf_mode, sockperf_protocol, sockperf_msgsize, sockperf_mps, netperf_protocol,
-         benchmarking_threads, benchmarking_pods, num_executor) in combinations:
+         s3_parameters, benchmarking_threads, benchmarking_pods, num_executor) in combinations:
         if fio_rw != 'randrw' and fio_rwmixread != axes['fio_rwmixread'][0]:
             continue
         benchmarking_threads_per_pod = int(benchmarking_threads / benchmarking_pods)
@@ -175,6 +228,7 @@ def benchmark_rounds(axes: dict, list_clients: list):
             HARDWARE_SOCKPERF_MSGSIZE=str(sockperf_msgsize),
             HARDWARE_SOCKPERF_MPS=str(sockperf_mps),
             HARDWARE_NETPERF_PROTOCOL=netperf_protocol,
+            **s3_parameters,
         )
 
 
@@ -204,7 +258,7 @@ def _add_configurations(experiment, axes: dict, list_clients: list) -> None:
         # sysbench/fio runs start at the same synchronized instant instead
         # of drifting apart with each pod's own scheduling/startup jitter.
         for tenant in range(experiment.num_tenants):
-            config = configurations.default(experiment=experiment, docker='Hardware', alias='Hardware')
+            config = _new_configuration(experiment)
             # PVC name mirrors the tenant naming used by benchbase.py/ycsb.py
             # ('{docker}-{tenant}-{num_tenants}'), so each tenant's SUT gets
             # its own volume instead of colliding on the shared 'hardware' one.
@@ -215,7 +269,7 @@ def _add_configurations(experiment, axes: dict, list_clients: list) -> None:
                 BEXHOMA_TENANT_ID=tenant,
             ))
         return
-    config = configurations.default(experiment=experiment, docker='Hardware', alias='Hardware')
+    config = _new_configuration(experiment)
     # storageClassName follows -rst as usual (defaults to None — no PVC,
     # /database lives in the SUT container's own ephemeral storage; see
     # images/hardware/sut/Dockerfile, which bakes the directory in so it

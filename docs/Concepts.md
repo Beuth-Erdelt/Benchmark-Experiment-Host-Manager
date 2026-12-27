@@ -137,6 +137,11 @@ The same holds for the repetitions of one experiment (`-nc`): repetition 2 and l
 * `-rsr` deletes an existing volume before the first repetition, so the experiment loads once into a fresh volume.
 * `-rsrp` deletes it before every repetition, so each repetition loads into a fresh volume and measures its own loading, as with ephemeral storage. This costs one load per repetition.
 
+A DBMS that keeps data in object storage gets a bucket besides its volume.
+With `-rst` the two are a pair with a common id (label `s3_pair`): they are reused together and removed together (`-rsr`, `-rsrp`).
+If only one of them exists, or their ids differ, the experiment stops with "remove it (-rsr)".
+Without `-rst` the bucket is removed after the SUT; see [Object Storage (S3)](Object-Storage.md).
+
 A repetition that skipped loading carries `loading_inherited = True` in its connection and in the loading table of the summary; its loading times are copies, not measurements.
 
 ### Loaders
@@ -199,7 +204,7 @@ A volume whose load did not finish or failed (`loaded=False`, `loading_failed=Tr
 | TPC-C | Transactional | HammerDB | [HammerDB](Example-HammerDB.md) |
 | TPC-C | Transactional | Benchbase | [Benchbase](Example-Benchbase.md) |
 | Twitter, CH-benCHmark, YCSB and further Benchbase workloads | Transactional / mixed | Benchbase | [Benchbase's Others](Example-Benchbase-Others.md) |
-| Hardware (fio, sysbench, sockperf, netperf) | Storage, CPU, memory, network | fio, sysbench, sockperf, netperf | [Hardware](Example-Hardware.md) |
+| Hardware (fio, sysbench, sockperf, netperf, elbencho) | Storage, CPU, memory, network, object storage | fio, sysbench, sockperf, netperf, elbencho | [Hardware](Example-Hardware.md) |
 | Custom SQL | Analytical / mixed | DBMSBenchmarker | [Custom SQL](Example-custom.md) |
 
 Further examples show how to run these benchmarks against specific DBMS:

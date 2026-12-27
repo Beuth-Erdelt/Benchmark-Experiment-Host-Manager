@@ -1,11 +1,12 @@
-# Benchmarker for hardware benchmarks (sysbench / fio / sockperf / netperf)
+# Benchmarker for hardware benchmarks (sysbench / fio / sockperf / netperf / S3)
 
 This folder contains the Dockerfile for a benchmarker that connects to a SUT
 container and runs sysbench (CPU and memory) or fio (disk I/O) workloads over
 SSH, a sockperf (single-connection network latency/throughput) workload
-directly against one of the SUT's persistent sockperf server instances, or a
+directly against one of the SUT's persistent sockperf server instances, a
 netperf (many-concurrent-connection TCP_RR/UDP_RR request/response) workload
-directly against the SUT's netserver instance (no SSH for either).
+directly against the SUT's netserver instance (no SSH for either), or an S3 workload
+([elbencho](https://github.com/breuner/elbencho)) against an object store.
 
 ## Environment variables
 
@@ -54,10 +55,10 @@ same synchronized instant — the basis for co-located noisy-neighbor experiment
 
 ### Hardware benchmark parameters
 
-* `HARDWARE_TYPE`: Benchmark to run — `sysbench`, `fio`, `sockperf`, or `netperf`.
+* `HARDWARE_TYPE`: Benchmark to run — `sysbench`, `fio`, `sockperf`, `netperf`, or `s3`.
 * `HARDWARE_THREADS`: Number of threads passed to sysbench (default `4`); also the number
   of concurrent netperf `TCP_RR`/`UDP_RR` client instances `run_netperf.sh` launches
-  per pod (see below). Not used by fio.
+  per pod (see below), and of elbencho threads per pod. Not used by fio.
 * `HARDWARE_TEST_DIR`: Directory on the SUT where fio creates its test files (default `/database/fio-test`). Not used by sysbench. `/database` is always present on the SUT (baked into `images/hardware/sut/Dockerfile`); whether it's backed by a real PVC or is just the SUT container's own ephemeral filesystem depends on `-rst` at deploy time — see [images/hardware/sut/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/hardware/sut/README.md).
 * `HARDWARE_SIZE`: Size of the fio test file (default `1G`). Not used by sysbench.
 * `HARDWARE_DURATION`: Runtime in seconds (default `30`) — fio's `--runtime` (time-based, so actual runtime matches) and, since both sysbench sub-tests pass `--time=$HARDWARE_DURATION`, an upper bound for each of the CPU and memory phases. The memory phase can finish earlier than `HARDWARE_DURATION` if `--memory-total-size` (10G) transfers before the time limit.
@@ -90,6 +91,13 @@ options exposed by `scripts/hardware-benchmark.sh`):
 * `NETPERF_CONTROL_PORT` / `NETPERF_DATA_BASE_PORT` / `NETPERF_DATA_NUM_PORTS`: Must
   stay numerically in sync with the same-named `ENV` in `images/hardware/sut/Dockerfile`
   — used to compute each concurrent client instance's fixed data port (see below).
+
+### S3 workload parameters (`HARDWARE_TYPE=s3` only)
+
+* `HARDWARE_S3_SIZE`: Size of an object, like `4K`, `1M` or `1G` (default `1M`).
+* `HARDWARE_S3_PARTSIZE`: Larger objects are uploaded in parts and read in ranges of this size (default `16M`).
+* `HARDWARE_S3_OBJECTS`: Number of objects per thread (default `16`).
+* `BEXHOMA_S3_ENDPOINT`, `BEXHOMA_S3_REGION`, `BEXHOMA_S3_BUCKET`, `BEXHOMA_S3_PREFIX`, `BEXHOMA_S3_PATH_STYLE`, `BEXHOMA_S3_TLS_VERIFY`, `BEXHOMA_S3_ACCESS_KEY`, `BEXHOMA_S3_SECRET_KEY`: The bucket of the SUT, injected by bexhoma; the keys are references to a Kubernetes Secret. elbencho cannot skip the verification of certificates, so `BEXHOMA_S3_TLS_VERIFY=false` is refused for an `https` endpoint.
 
 ## Workloads
 
@@ -144,6 +152,14 @@ because every pod in one round is launched with the same `HARDWARE_THREADS` valu
 `run_netperf.sh` exits with an error instead of silently colliding if a sweep asks for
 more total concurrent instances than the pool has ports for.
 
+### S3 (`HARDWARE_TYPE=s3`)
+
+`run_s3.sh` runs elbencho in this pod against the bucket; the SUT is idle. A round writes
+`HARDWARE_THREADS` x `HARDWARE_S3_OBJECTS` objects and does five phases one after another:
+PUT, GET, HEAD, LIST, DELETE. The objects lie below a prefix of the pod and the round, so
+several pods do not meet, and nothing is left in the bucket. If a phase fails, the
+objects are deleted and the round reports zeros.
+
 ## Output
 
 All workloads write their raw result(s) to `/results/$BEXHOMA_EXPERIMENT/`, named
@@ -162,6 +178,9 @@ Bexhoma benchmarker images):
   transaction rate, avg/p50/p90/p99 latency in ms — the worst-observed latency across
   instances, same "max across parallel units" convention as sockperf's cross-pod
   aggregation — and how many instances failed).
+* **s3**: `s3.....json` (raw elbencho results, one JSON object per phase) and `s3.....csv`
+  (one-row summary: objects per second, avg/p50/p99 latency in ms per operation, and
+  MiB/s of PUT and GET).
 
 With fio, the log also holds the histogram of completion latencies per direction, one JSON line
 between two `####BEXHOMA-HISTOGRAM####` lines (latency in nanoseconds: number of I/Os). The
@@ -170,5 +189,6 @@ evaluator adds these over the pods to compute percentiles of all I/Os.
 All scripts also echo a `KEY:VALUE` summary of the same metrics to stdout
 (`HARDWARE_FIO_READ_IOPS`, `HARDWARE_FIO_READ_LAT_P99_MS`, `HARDWARE_SYSBENCH_CPU_EVENTS_PER_SEC`,
 `HARDWARE_SOCKPERF_LATENCY_P99_MS`, `HARDWARE_SOCKPERF_MSG_RATE_PER_SEC`,
-`HARDWARE_NETPERF_TRANSACTION_RATE`, `HARDWARE_NETPERF_LATENCY_P99_MS`, etc.), so results
+`HARDWARE_NETPERF_TRANSACTION_RATE`, `HARDWARE_NETPERF_LATENCY_P99_MS`,
+`HARDWARE_S3_PUT_THROUGHPUT_MIBPS`, etc.), so results
 can be scraped from the pod log without opening the result files.

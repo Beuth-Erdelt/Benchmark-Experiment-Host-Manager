@@ -22,7 +22,7 @@ as a Python dict conforming to the dbmsbenchmarker format.
 | `factor` | `"mean"` | Aggregation factor for multi-run results |
 | `connectionmanagement.timeout` | `1200` | Per-query timeout in seconds |
 | `connectionmanagement.numProcesses` | `1` | Parallel benchmark processes |
-| `connectionmanagement.runsPerConnection` | `0` | 0 = new connection per run |
+| `connectionmanagement.runsPerConnection` | `0` | Runs of a query per connection; 0 = all runs of a client in one connection |
 | `connectionmanagement.singleConnection` | `True` | Reuse one connection per DBMS |
 | `stream_ordering` | dict | TPC-H stream orderings 1–40, each a permutation of Q1–Q22 |
 

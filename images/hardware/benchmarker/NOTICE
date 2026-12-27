@@ -12,6 +12,9 @@ sockperf (https://github.com/Mellanox/sockperf), built from the default branch
 netperf (https://github.com/HewlettPackard/netperf), built from the default branch at build time
   Licence: MIT, /licenses/netperf-COPYING
 
+elbencho (https://github.com/breuner/elbencho), unchanged static binary of release v3.4-3
+  Licence: GPL-3.0, /licenses/elbencho-LICENSE; source: the tag v3.4-3 of the repository
+
 Packages installed with apk come from Alpine Linux; their sources are at
 https://gitlab.alpinelinux.org/alpine/aports.
 

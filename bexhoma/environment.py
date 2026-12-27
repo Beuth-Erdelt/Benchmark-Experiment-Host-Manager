@@ -919,7 +919,7 @@ def collect_monitoring_metrics(cluster: Any) -> dict[str, Any]:
             "active": bool(definition.get("active", True)),
             "required": key in REQUIRED_HARDWARE_METRICS,
         }
-        needs = ceph_storage.metric_needs(str(definition.get("query", "")))
+        needs = definition.get("needs") or ceph_storage.metric_needs(str(definition.get("query", "")))
         if needs:
             entry["needs"] = needs
         if available is not None and series_by_metric[key]:

@@ -8,7 +8,7 @@ import os
 import re
 from typing import Optional
 
-from bexhoma import ceph_storage, ddl_parameters
+from bexhoma import ceph_storage, ddl_parameters, object_storage
 from bexhoma.cli_args import abbreviate_storage_name, limit_name, storage_suffix
 from bexhoma.load_durability import (DEFAULT_LEVEL, conflicting_set_args, expand_durability_placeholders,
                                      server_wide_settings)
@@ -19,6 +19,7 @@ from .lifecycle import LifecycleManager
 from .loading import LoadingCoordinator
 from .manifest import ManifestBuilder
 from .metrics import MetricsCollector
+from .object_storage import ObjectStorageManager
 from .status import ComponentStatus
 
 __all__ = ['SutConfiguration']
@@ -30,7 +31,7 @@ class SutConfiguration:
     A configuration object is created for each DBMS variant under test and
     attached to a :class:`~bexhoma.experiments.base` experiment.  It holds
     all deployment parameters, tracks loading and benchmarking state, and
-    provides access to six specialised helper objects:
+    provides access to eight specialised helper objects:
 
     * :attr:`status` — :class:`~.status.ComponentStatus`
     * :attr:`host` — :class:`~.host.HostProbe`
@@ -39,6 +40,7 @@ class SutConfiguration:
     * :attr:`runner` — :class:`~.benchmarking.BenchmarkRunner`
     * :attr:`metrics` — :class:`~.metrics.MetricsCollector`
     * :attr:`manifest` — :class:`~.manifest.ManifestBuilder`
+    * :attr:`object_storage` — :class:`~.object_storage.ObjectStorageManager`
     """
 
     #: Class-level counter used to give each configuration a unique suffix.
@@ -237,6 +239,7 @@ class SutConfiguration:
         self.runner = BenchmarkRunner(self)
         self.metrics = MetricsCollector(self)
         self.manifest = ManifestBuilder(self)
+        self.object_storage = ObjectStorageManager(self)
 
     # ------------------------------------------------------------------
     # jobtemplate_loading property
@@ -1431,6 +1434,34 @@ class SutConfiguration:
         placeholders = (record or {}).get('placeholders', {})
         return {name: placeholders.get(name, '') for name in ceph_storage.STORAGE_PLACEHOLDERS}
 
+    def unserved_metric_needs(self) -> dict:
+        """What this configuration cannot serve of the ``needs`` metric definitions declare for object storage.
+
+        A metric of ``cluster.config`` with ``'needs': 'object_storage'`` (e.g. the DBMS's own S3
+        counters) is only of use for a SUT with a bucket, one with ``'needs': 'ceph_rgw'`` only when
+        that bucket lies on a Ceph whose gateways are in Prometheus. Without a bucket nothing is asked.
+
+        :return: Each need that is not served -> the reason.
+        :rtype: dict[str, str]
+        """
+        if not self.uses_object_storage():
+            reason = 'the SUT uses no object storage'
+            return {object_storage.NEEDS_OBJECT_STORAGE: reason, object_storage.NEEDS_CEPH_GATEWAY: reason}
+        store = self.get_object_store()
+        if store.source != 'claim':
+            return {object_storage.NEEDS_CEPH_GATEWAY: f'store {store.name}: not a bucket claim on Ceph'}
+        api = self.experiment.cluster.api
+        provisioner = api.get_storage_class_info(store.storage_class).get('provisioner', '')
+        if not provisioner.endswith(object_storage.CEPH_BUCKET_PROVISIONER):
+            return {object_storage.NEEDS_CEPH_GATEWAY:
+                    f'{provisioner or "unknown provisioner"} is not the bucket provisioner of Ceph'}
+        support = api.get_ceph_gateway_metrics_support()
+        if support:
+            return {}
+        return {object_storage.NEEDS_CEPH_GATEWAY:
+                'Prometheus could not be asked for metrics of the Ceph object gateways' if support is None
+                else 'Prometheus has no metrics of the Ceph object gateways'}
+
     def use_ramdisk(self) -> bool:
         """Return True iff the storage class is ``'ramdisk'``.
 
@@ -1461,6 +1492,42 @@ class SutConfiguration:
         ssh = (getattr(self, 'dockertemplate', None) or {}).get('ssh') or {}
         return bool(ssh.get('secret', False))
 
+    def object_storage_use(self) -> Optional[object_storage.ObjectStorageUse]:
+        """What the DBMS entry in the cluster config declares with ``object_storage``.
+
+        :return: The declaration, or ``None`` if the DBMS uses no object storage.
+        :rtype: bexhoma.object_storage.ObjectStorageUse or None
+        """
+        return object_storage.object_storage_use(getattr(self, 'dockertemplate', None))
+
+    def uses_object_storage(self) -> bool:
+        """Return True iff the DBMS entry in the cluster config asks for a bucket.
+
+        Set by ``'object_storage': True`` (or a dict) in the docker entry of ``cluster.config``.
+
+        :rtype: bool
+        """
+        return self.object_storage_use() is not None
+
+    def get_object_store(self) -> Optional[object_storage.ObjectStore]:
+        """The object store of the SUT: ``-ros``, or the only one the cluster config declares.
+
+        :return: The store, or ``None`` if the DBMS uses no object storage.
+        :raises bexhoma.object_storage.ObjectStorageError: No, or no unambiguous, store.
+        :rtype: bexhoma.object_storage.ObjectStore or None
+        """
+        if not self.uses_object_storage():
+            return None
+        cluster = self.experiment.cluster
+        # entry scripts with their own parser may not know -ros
+        store = object_storage.select_store(
+            getattr(cluster, 'object_stores', None) or {},
+            self.experiment.args_dict.get('request_object_store'), [self.configuration])
+        if store is None or store.source != 'garage':
+            return store
+        host = cluster.contextdata['service_sut'].format(service='{service}', namespace=cluster.namespace)
+        return object_storage.garage_store(store, cluster.appname, self.code, host)
+
     def use_storage(self) -> bool:
         """Return True iff persistent storage is configured for the SUT.
 
@@ -1487,7 +1554,8 @@ class SutConfiguration:
         class has to be part of it: otherwise data loaded on one backend would
         be reused on another. Ephemeral storage, the cluster's default class
         (``''``) and ``ramdisk`` add nothing. A name that already ends with the
-        class is kept as it is. DDL and other loading values are not part of
+        class is kept as it is. A DBMS with object storage also gets the name
+        of its store, for the same reason. DDL and other loading values are not part of
         the name; the volume stores them as labels
         (:meth:`volume_parameter_labels`).
 
@@ -1499,12 +1567,17 @@ class SutConfiguration:
         storage_configuration = abbreviate_storage_name(
             self.storage.get('storageConfiguration') or self.configuration, dockers)
         storage_class = self.storage.get('storageClassName')
-        if not storage_class or storage_class == 'ramdisk':
+        if storage_class is None or storage_class == 'ramdisk':
             return storage_configuration
-        suffix = storage_suffix(storage_class)
-        if storage_configuration.lower().endswith(f'-{suffix}'):
+        suffixes = [storage_suffix(storage_class)] if storage_class else []
+        if getattr(self, 'uses_object_storage', lambda: False)():
+            suffixes.append(storage_suffix(self.get_object_store().name))
+        if not suffixes or storage_configuration.lower().endswith('-' + '-'.join(suffixes)):
             return storage_configuration
-        return f'{storage_configuration}-{suffix}'
+        for suffix in suffixes:
+            if not storage_configuration.lower().endswith(f'-{suffix}'):
+                storage_configuration = f'{storage_configuration}-{suffix}'
+        return storage_configuration
 
     def load_parameters(self) -> dict:
         """Values that define the loaded data besides the DDL parameters.

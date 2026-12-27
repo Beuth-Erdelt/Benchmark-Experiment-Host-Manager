@@ -16,6 +16,7 @@ from bexhoma.benchmarks import registry
 from bexhoma.cli_args import export_names
 from bexhoma.experiments import call as run_call
 from bexhoma.literal_files import read_config_file
+from bexhoma.object_storage import BUCKET_COMPONENT, PAIR_LABEL, ObjectStorageError
 from bexhoma.scripts.cli import EXPERIMENT_MODES, _find_script
 from bexhoma.scripts.rerun import RerunError, rerun
 from dbmsbenchmarker import benchmarker, inspector
@@ -198,8 +199,15 @@ def _stop(args) -> None:
     experiment.stop_loading()
     experiment.stop_benchmarker()
     cluster.exec.kubectl_checked('delete all -l experiment='+args.experiment, missing_ok=True)
-    # "all" does not include Secrets (TLS material of the SUTs)
+    # "all" does not include Secrets (TLS material and SSH keys of the SUTs)
     cluster.delete_secrets('experiment='+args.experiment+',component=tls')
+    cluster.delete_secrets('experiment='+args.experiment+',component=ssh')
+    # nor buckets; those of persistent storage are not the experiment's and stay
+    failures = cluster.object_storage.remove_of_experiment(args.experiment)
+    for failure in failures:
+        print(f"{'Object storage':30s}: not removed: {failure}")
+    if failures:
+        sys.exit(1)
 
 
 def _experiment_of_result(cluster, code: str, workload_properties: dict):
@@ -458,6 +466,25 @@ def _print_volume_table(volumes: dict, title: str) -> None:
         print(tabulate(df, headers=h, tablefmt="grid", floatfmt=".2f", showindex="always"))
 
 
+def _buckets(cluster) -> dict:
+    """The bucket claims of the cluster; empty unless ``cluster.config`` declares an object store with claims."""
+    if not any(store.source == 'claim' for store in cluster.object_stores.values()):
+        return {}
+    try:
+        claims = cluster.object_storage.list_claims(f'app={cluster.appname},component={BUCKET_COMPONENT}')
+    except ObjectStorageError as error:
+        print(error)
+        return {}
+    buckets = {}
+    for claim in claims:
+        labels = claim['metadata'].get('labels', {})
+        buckets[claim['metadata']['name']] = {
+            'configuration': labels.get('configuration', ''), 'experiment': labels.get('experiment', ''),
+            'dbms': labels.get('dbms', ''), 'store': labels.get('store', ''),
+            'pair': labels.get(PAIR_LABEL, ''), 'status': (claim.get('status') or {}).get('phase', '')}
+    return buckets
+
+
 def _names(objects: list, component: str, experiment: str, configuration: str) -> list:
     """Names of the objects of a component of a configuration."""
     return [o.metadata.name for o in _filter_by_labels(objects, component=component, experiment=experiment, configuration=configuration)]
@@ -603,6 +630,7 @@ def _status(args) -> None:
     _print_volume_table(_storage_volumes(all_pvcs), 'Volumes')
     # every StatefulSet volumeClaimTemplate PVC, whatever its component label (worker, pd, tikv, ...)
     _print_volume_table(_worker_volumes(all_pvcs), 'Volumes of Workers')
+    _print_volume_table(_buckets(cluster), 'Buckets')
     experiment_set = {
         _labels(pod)['experiment'] for pod in all_pods if 'experiment' in _labels(pod)
     }

@@ -9,6 +9,8 @@ Components of the cluster object (:class:`bexhoma.clusters.Kubernetes`).
   the parts of an experiment (``cluster.components``)
 - :mod:`.exec`: kubectl, commands in pods, uploads and downloads, descriptions,
   port forwards (``cluster.exec``)
+- :mod:`.object_storage`: bucket claims, S3 operations in the dashboard pod
+  (``cluster.object_storage``)
 - :mod:`.process`: kubectl as a local process: start, timeouts, an unreachable cluster
 
 Authors: Patrick K. Erdelt

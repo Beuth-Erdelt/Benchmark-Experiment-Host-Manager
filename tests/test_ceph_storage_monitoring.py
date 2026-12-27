@@ -370,7 +370,8 @@ class TemplateMetricsTest(unittest.TestCase):
                 self.assertEqual(metric["query"].format(**self._BASE, **values), metric["query"].format(**self._BASE))
 
     def test_ceph_metrics(self) -> None:
-        metrics = {key: metric for key, metric in _template_metrics()["metrics"].items() if key.startswith("ceph_")}
+        metrics = {key: metric for key, metric in _template_metrics()["metrics"].items()
+                   if key.startswith("ceph_") and not key.startswith("ceph_rgw_")}
         self.assertEqual(len(metrics), 13)
         values = {"storage_class": "nvme", "pool": "nvme", "rbd_images": "csi-vol-a"}
         for key, metric in metrics.items():

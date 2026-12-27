@@ -1,6 +1,7 @@
 # Plan: S3 configuration and buckets paired with the SUT's volume
 
-Status: **planned, nothing implemented** (2026-12-24). Issues #1067 (generic
+Status: **M0-M5 implemented** on `feature/s3-buckets` (2026-12-24), see
+[Cluster runs](#cluster-runs-2026-12-24). Issues #1067 (generic
 configuration, source `static`) and #1007 (source `claim`). First step (S.0b)
 of the S3 track in [plan-new-systems-and-workloads](plan-new-systems-and-workloads.md)
 section 4.7; everything else in the track builds on it.
@@ -18,8 +19,9 @@ A DBMS that needs object storage gets a bucket the way it gets a volume today:
 
 Not part of this plan:
 - ClickHouse and StarRocks on S3 (#1072, #1071), which are the first real users
-- the S3 benchmark (#1069) and S3 metrics (#1070)
-- Garage as a component (#1068); it will be one more `static` store
+- the S3 benchmark (#1069) and S3 metrics (#1070), both implemented 2026-12-24
+- Garage as a component (#1068): done 2026-12-26 as a third source `garage`, which is used like
+  a `static` store
 - snapshots and datasets in S3 (#1074, #1075)
 - the agent's catalog and contract
 
@@ -249,8 +251,9 @@ dashboard pod, which is there in every experiment:
 | `size` | after loading, for the summary | both |
 | `purge` | removal of a prefix | `static` |
 
-- **Program:** one Python file in `bexhoma/`, uploaded to the pod once per
-  experiment, so it always fits the running Bexhoma. It prints one line of JSON;
+- **Program:** one Python file in `bexhoma/`, sent as the first line of standard
+  input with every request, so it always fits the running Bexhoma. (An upload was
+  tried first: parallel experiments share the dashboard and disturbed each other.) It prints one line of JSON;
   errors name the step and the reason.
 - **Library:** boto3 (Apache-2.0) is added to the image
   `bexhoma/evaluator_dbmsbenchmarker`. A dashboard pod with an older image is
@@ -366,6 +369,21 @@ config; its container only has to see the variables and the paired volume.
 
 After every run: search the result folder and `bexhoma.log` (with `-db`) for the
 values of both keys. There must be no hit.
+
+### Cluster runs (2026-12-24)
+
+Runs 1-7 gave the expected results with the Hardware SUT (fio, 1G), and no key was
+found in the result folders and logs. Remarks:
+- In runs 1-7 the S3 operations ran in a separate pod with boto3. After the image
+  `bexhoma/evaluator_dbmsbenchmarker` was rebuilt with boto3, run 1 was repeated with
+  the dashboard pod: same result.
+- Run 3: the volume of the Hardware SUT is never marked `loaded=True`, so its reuse
+  is refused, with or without a bucket. The label was set by hand for this run.
+- Run 5: the process was killed instead of Ctrl-C.
+- Run 6 is refused when the SUT starts, before any of its pods exist.
+- Run 7 ended normally. `bexhoma stop -e` with a leftover prefix of a `static`
+  store was only tested without a cluster.
+- No DBMS has written data to a bucket yet; that starts with #1072.
 
 ## Risks
 

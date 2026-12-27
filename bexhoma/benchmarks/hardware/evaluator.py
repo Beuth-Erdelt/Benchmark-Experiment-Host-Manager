@@ -5,8 +5,9 @@ Provides :class:`HardwareEvaluator`, which extends :class:`LogEvaluator` to pars
 aggregate fio disk I/O results (IOPS, bandwidth, completion-latency percentiles),
 sysbench CPU/memory results (events/sec, throughput, completion latency), sockperf
 single-connection network results (latency percentiles, message rate, dropped-message
-rate), and netperf many-concurrent-connection TCP_RR/UDP_RR results (aggregate
-transaction rate, latency percentiles) produced by ``images/hardware/benchmarker``.
+rate), netperf many-concurrent-connection TCP_RR/UDP_RR results (aggregate
+transaction rate, latency percentiles), and S3 results (rate, throughput and latency
+per operation) produced by ``images/hardware/benchmarker``.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2020 Patrick K. Erdelt
@@ -24,7 +25,7 @@ __all__ = ["HardwareEvaluator"]
 
 # KEY:VALUE lines echoed by benchmarker.sh (identity/scaling) and, depending on
 # HARDWARE_TYPE, exactly one of run_fio.sh/run_sysbench.sh/run_sockperf.sh/
-# run_netperf.sh (that type's parameters/results); see
+# run_netperf.sh/run_s3.sh (that type's parameters/results); see
 # images/hardware/benchmarker/*.sh. A pod only ever runs one tool
 # (benchmarker.sh dispatches on HARDWARE_TYPE), so log_to_df() looks up
 # HARDWARE_TYPE first and then only scans for that type's own keys below —
@@ -52,7 +53,16 @@ _KEYS_TYPE_PARAMETERS = {
         'HARDWARE_SOCKPERF_MSGSIZE', 'HARDWARE_SOCKPERF_MPS', 'HARDWARE_SOCKPERF_PORT',
     ],
     'netperf': ['HARDWARE_NETPERF_PROTOCOL'],
+    's3': ['HARDWARE_S3_SIZE', 'HARDWARE_S3_PARTSIZE', 'HARDWARE_S3_OBJECTS'],
 }
+#: Operations of an S3 round, in their order.
+_S3_OPERATIONS = ['PUT', 'GET', 'HEAD', 'LIST', 'DELETE']
+_KEYS_S3_RESULTS = []
+for _operation in _S3_OPERATIONS:
+    _KEYS_S3_RESULTS.append(f'HARDWARE_S3_{_operation}_OBJECTS_PER_SEC')
+    if _operation in ('PUT', 'GET'):
+        _KEYS_S3_RESULTS.append(f'HARDWARE_S3_{_operation}_THROUGHPUT_MIBPS')
+    _KEYS_S3_RESULTS += [f'HARDWARE_S3_{_operation}_LAT_{_label}_MS' for _label in ('AVG', 'P50', 'P99')]
 _PERCENTILE_LABELS = ['P01', 'P10', 'P50', 'P90', 'P95', 'P99', 'P999', 'P9999']
 _KEYS_FIO_RESULTS = ['HARDWARE_FIO_READ_IOPS', 'HARDWARE_FIO_WRITE_IOPS',
                       'HARDWARE_FIO_READ_BW_KBPS', 'HARDWARE_FIO_WRITE_BW_KBPS']
@@ -76,6 +86,7 @@ _KEYS_TYPE_RESULTS = {
         'HARDWARE_NETPERF_LATENCY_P50_MS', 'HARDWARE_NETPERF_LATENCY_P90_MS',
         'HARDWARE_NETPERF_LATENCY_P99_MS', 'HARDWARE_NETPERF_INSTANCES_FAILED',
     ],
+    's3': _KEYS_S3_RESULTS,
 }
 # Full key set across all types, used where a superset is legitimately needed
 # (dtype casting, aggregation) and then filtered down to columns actually
@@ -84,6 +95,8 @@ _KEYS_PARAMETERS = _KEYS_COMMON_PARAMETERS + [
     key for keys in _KEYS_TYPE_PARAMETERS.values() for key in keys
 ]
 _KEYS_RESULTS = [key for keys in _KEYS_TYPE_RESULTS.values() for key in keys]
+#: S3 columns of the summary tables.
+_S3_COLUMNS = [key.lower() for key in _KEYS_TYPE_PARAMETERS['s3'] + _KEYS_S3_RESULTS]
 
 #: Tools whose pods write latency histograms to their log.
 HISTOGRAM_TYPES = ('fio',)
@@ -291,6 +304,7 @@ class HardwareEvaluator(LogEvaluator):
             # not 'int': the column may hold the literal "max" instead of a rate
             'hardware_sockperf_mps': 'str',
             'hardware_netperf_protocol': 'str',
+            'hardware_s3_size': 'str', 'hardware_s3_partsize': 'str', 'hardware_s3_objects': 'int',
         }
         for key in _KEYS_RESULTS:
             dtype_map[key.lower()] = 'float'
@@ -384,6 +398,9 @@ class HardwareEvaluator(LogEvaluator):
                     dict_grp[sockperf_param] = grp[sockperf_param].iloc[0]
             if 'hardware_netperf_protocol' in grp.columns:
                 dict_grp['hardware_netperf_protocol'] = grp['hardware_netperf_protocol'].iloc[0]
+            for s3_param in [parameter.lower() for parameter in _KEYS_TYPE_PARAMETERS['s3']]:
+                if s3_param in grp.columns:
+                    dict_grp[s3_param] = grp[s3_param].iloc[0]
             dict_grp = {**dict_grp, **grp.agg(aggregate), **_pooled_latencies(grp)}
             df_grp = pd.DataFrame(dict_grp, index=["-".join(map(str, key))])
             df_aggregated = pd.concat([df_aggregated, df_grp])
@@ -421,7 +438,7 @@ class HardwareEvaluator(LogEvaluator):
             'hardware_netperf_protocol', 'hardware_netperf_transaction_rate',
             'hardware_netperf_latency_avg_ms', 'hardware_netperf_latency_p50_ms',
             'hardware_netperf_latency_p90_ms', 'hardware_netperf_latency_p99_ms',
-            'hardware_netperf_instances_failed', 'errors',
+            'hardware_netperf_instances_failed', *_S3_COLUMNS, 'errors',
         ]
         df_plot = self.benchmarking_set_datatypes(df)
         df_plot_filtered = pd.DataFrame()
@@ -476,7 +493,7 @@ class HardwareEvaluator(LogEvaluator):
                 'hardware_netperf_protocol', 'hardware_netperf_transaction_rate',
                 'hardware_netperf_latency_avg_ms', 'hardware_netperf_latency_p50_ms',
                 'hardware_netperf_latency_p90_ms', 'hardware_netperf_latency_p99_ms',
-                'hardware_netperf_instances_failed', 'errors', 'hardware_type',
+                'hardware_netperf_instances_failed', *_S3_COLUMNS, 'errors', 'hardware_type',
             ]
             df_aggregated_reduced = df_aggregated[aggregated_list].copy()
             for col in columns:
@@ -528,7 +545,7 @@ class HardwareEvaluator(LogEvaluator):
                 'hardware_netperf_protocol', 'hardware_netperf_transaction_rate',
                 'hardware_netperf_latency_avg_ms', 'hardware_netperf_latency_p50_ms',
                 'hardware_netperf_latency_p90_ms', 'hardware_netperf_latency_p99_ms',
-                'hardware_netperf_instances_failed', 'errors', 'hardware_type',
+                'hardware_netperf_instances_failed', *_S3_COLUMNS, 'errors', 'hardware_type',
             ]
             df_aggregated_reduced = df_aggregated[aggregated_list].copy()
             for col in columns:
@@ -605,6 +622,15 @@ class HardwareEvaluator(LogEvaluator):
                     passed,
                     "Execution Phase: every round has non-zero netperf transaction rate" if passed
                     else "Execution Phase: at least one round has 0 netperf transaction rate"
+                )
+            df_s3 = self._rows_of_hardware_type(df_reduced, 's3', hardware_type)
+            rates = [f'hardware_s3_{operation.lower()}_objects_per_sec' for operation in _S3_OPERATIONS]
+            if not df_s3.empty and set(rates) <= set(df_s3.columns):
+                passed = not (df_s3[rates] == 0).any().any()
+                experiment._record_test(
+                    passed,
+                    "Execution Phase: every round has non-zero rates of all S3 operations" if passed
+                    else "Execution Phase: at least one round has a rate of 0 for an S3 operation"
                 )
 
     @staticmethod

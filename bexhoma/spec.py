@@ -33,6 +33,8 @@ from typing import Any, Callable, Optional
 
 import yaml
 
+from bexhoma.object_storage import NEEDS_CEPH_GATEWAY, NEEDS_OBJECT_STORAGE
+
 __all__ = [
     "CATALOG_CONTRACT_VERSION",
     "DERIVE_INPUTS",
@@ -1074,6 +1076,8 @@ def _validate_metrics(environment: dict[str, Any], metrics: list[str],
     storage-class sweep the other cells simply report it as not applicable.
     Otherwise bexhoma would switch it off for every configuration, and a
     metric the hypothesis relies on would silently never be collected.
+    For the same reason a metric that needs object storage is refused: no
+    system of an experiment spec uses a bucket yet.
 
     :param environment: Parsed environment descriptor.
     :param metrics: The experiment's ``observe.metrics`` (keys to switch on).
@@ -1100,6 +1104,10 @@ def _validate_metrics(environment: dict[str, Any], metrics: list[str],
                 f"observe.metrics: {key} has no data in Prometheus "
                 "(available: false when environment.yml was generated), so it would only collect empty readings")
         needs = metric.get("needs")
+        if needs in (NEEDS_OBJECT_STORAGE, NEEDS_CEPH_GATEWAY):
+            raise SpecError(
+                f"observe.metrics: {key} needs a system with object storage ({needs}), which an "
+                "experiment.yml cannot select yet. It would be switched off for every configuration")
         if needs and storage_cells is not None:
             reasons = [_storage_misses_need(environment, cell, needs) for cell in storage_cells]
             if all(reasons):
