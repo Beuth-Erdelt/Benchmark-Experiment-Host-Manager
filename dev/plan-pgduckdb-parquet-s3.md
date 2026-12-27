@@ -1,7 +1,7 @@
 # Plan: PgDuckDB on Parquet in S3 vs. loaded tables (ClickBench)
 
-Status: **in progress** (2026-12-27); all decisions made. M1 is implemented (607128db), M2 except
-for the comparison of the full file with the TSV. Issue
+Status: **in progress** (2026-12-27); all decisions made. M1 (607128db) and M2 (479bec97) are
+implemented and checked, M3 is next. Issue
 #1073, step S.3 of the S3 track (#1066) in
 [plan-new-systems-and-workloads](plan-new-systems-and-workloads.md) section 4.7.
 Builds on [plan-s3-buckets](plan-s3-buckets.md).
@@ -87,9 +87,12 @@ generator does it with DuckDB:
 COPY (SELECT * FROM 'hits.parquet' LIMIT 10000000) TO 'hits-10000000.parquet' (FORMAT parquet);
 ```
 
-- Checked with upstream's first part file (2026-12-27): the 700,000 rows of the new file are the first
-  700,000 rows of the source, in the same order, with the same column types. Still open: the same
-  N rows as in the TSV, with `hits.parquet` and 10,000,000 rows (M2).
+- Checked in the cluster (2026-12-27): `hits.parquet` (99,997,497 rows) and the file cut to 10,000,000
+  rows hold the same rows as the TSV, in the same order. Compared were a hash over the row number and
+  all 105 columns, summed per 1,000,000 rows. The strings of the Parquet file were escaped as in the TSV.
+- SHA-256 of `hits.parquet`: `a390f6cb782f6aaef278c72fc1dd86c4f30bc843ebab3c159e9bd4d45ddb079f`.
+- Cutting to 10,000,000 rows took 470 s on the shared data volume (once; the file is reused) and gave
+  1.40 GB.
 - It needs the full download (13.8 GiB) once.
 - The small file is written by us. Codec (Snappy) and row groups (500,000 rows; the part file has
   450,560 and 549,440) are set to be close to upstream's file. DuckDB encodes more compactly: the
