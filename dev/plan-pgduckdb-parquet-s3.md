@@ -1,0 +1,264 @@
+# Plan: PgDuckDB on Parquet in S3 vs. loaded tables (ClickBench)
+
+Status: **planned** (2026-12-27), nothing implemented; D1-D6 decided, D7 open. Issue
+#1073, step S.3 of the S3 track (#1066) in
+[plan-new-systems-and-workloads](plan-new-systems-and-workloads.md) section 4.7.
+Builds on [plan-s3-buckets](plan-s3-buckets.md).
+
+## Goal
+
+Run ClickBench on PgDuckDB with the same data in three places:
+
+| Variant | Data | Read by |
+|---|---|---|
+| loaded table (exists) | PostgreSQL row-store table `hits` | DuckDB through pg_duckdb's PostgreSQL scan (`duckdb.force_execution=on`) |
+| Parquet on the volume | the Parquet file on the SUT's PVC | DuckDB |
+| Parquet in S3 | the same file in the experiment's bucket | DuckDB over HTTP |
+
+Not part of this plan:
+- DuckDB's own storage format, so the comparison says nothing about it
+- fixing `-xdfe` ([plan-pgduckdb-force-execution](plan-pgduckdb-force-execution.md));
+  here `--set` is used, as in the existing ClickBench example
+- snapshots and datasets in S3 (#1074, #1075)
+
+## Decisions
+
+| # | Question | Decision (2026-12-27) |
+|---|---|---|
+| D1 | DBMS entries or an option of PgDuckDB? | Option of ClickBench: `-xsrc table,parquet,parquet-s3` |
+| D2 | 100 part files or the single file? | The single file `hits.parquet` (13.8 GiB), as in the issue and upstream |
+| D3 | Own image with DuckDB's S3 extensions, or download? | Download |
+| D4 | How does the file get onto the volume? | The SUT copies it from the shared data volume |
+| D5 | What is a "cold" run? | It is called "first run", as today; `duckdb.max_memory` is the cache factor |
+| D6 | ClickHouse and StarRocks on external Parquet? | Both are part of this plan |
+| D7 | Which `-xrows` with Parquet? | **Open**: only 1,000,000 and all, or any number |
+
+**D1.** With D6, new entries would be four more names for the same servers with other data.
+`ClickHouseS3` and `StarRocksS3` stay entries: there the server itself is set up differently
+(tables of the DBMS's own format stored in S3).
+
+**D2.** Consequences:
+- The file is above the 5 GB limit of a single S3 upload, so the loader needs a client
+  with multipart upload. `curl` alone is not enough.
+- One loader pod; `-nlp` above 1 is refused for the Parquet sources.
+- `-xrows` cannot simply read the first lines, as it does for the TSV (D7).
+
+**D3.** DuckDB downloads `httpfs` (26 MB) and `aws` (75 MB) from its own server, so the SUT
+needs internet access. This happens in the schema step, not in the first query, so it is
+not measured and a failure stops the run early. The files are stored in `PGDATA` and
+reused with `-rst`. The schema script prints the version of the extensions for the log.
+
+**D4.** Only the variant on the volume needs this. The volume is mounted in the SUT's pod only,
+which already mounts the shared data volume, too. The loading job downloads the file to the
+shared volume; then a post-load shell script in the SUT copies it to the SUT's volume and
+compares the SHA-256, before `checkschema-clickbench.sql`. This is an exception from the rule
+that a loader pod sends the data, and the docs say so. Not chosen: sending pieces through
+PostgreSQL large objects (written several times) and SSH into a sidecar.
+
+**D5.** DuckDB caches file contents in memory, per session, up to `duckdb.max_memory`
+(4 GB in our template). ClickBench runs all queries in one session. So:
+- Runs 2 and 3 of a query are mostly served from memory.
+- Run 1 is **not** cold either: columns read by earlier queries can still be cached.
+- Parquet on the volume also profits from the operating system's page cache.
+
+Recommended: keep the documented name "first run", and vary `duckdb.max_memory` with
+`--set` to change the cache size. It also limits the memory of the queries, so it is not
+a pure cache switch. A true cold run needs the cache switched off per session
+(`duckdb.raw_query('SET enable_external_file_cache=false')`). There is no server setting
+for it, and no hook for SQL per connection was found in DBMSBenchmarker, so that would be
+an addition there.
+
+**D6.** Only the bucket variant, as the last milestones. Not tested yet; to be checked first:
+- how each system reads the key without storing it in its metadata (for ClickHouse a
+  configuration that reads the environment; for StarRocks open)
+- the conversions of times, dates and strings, which upstream's PgDuckDB view needs, too
+- whether the 43 queries run unchanged on a view
+
+If StarRocks can only work with the key in its metadata, it is not implemented without a
+new decision.
+
+**D7.** A Parquet file is compressed and stored by column, so its first N rows cannot be cut
+off like lines.
+- *Only 1,000,000 and all:* upstream also publishes the data as 100 files; the first one has
+  exactly the first 1,000,000 rows of the TSV and is used as a small `hits.parquet`. No
+  further tool, but no 10M runs like the other S3 examples.
+- *Any number:* the generator image gets the DuckDB program and writes the first N rows of
+  the full file to a new one. It needs the full download once. The small file is then
+  written by us and not by upstream, so its internal layout can differ.
+
+## Facts this plan relies on
+
+Tested locally on 2026-12-27 with one part file (1,000,000 rows), PgDuckDB
+`18-v1.2.2` (DuckDB 2.0.1) and Garage 2.5.0. No cluster run yet.
+
+**Data**
+- Part files: `https://datasets.clickhouse.com/hits_compatible/athena_partitioned/hits_{0..99}.parquet`.
+- Part 0 has the same rows as the first 1,000,000 lines of `hits.tsv.gz` (row count, sum
+  of `UserID`, XOR of `WatchID`, rows with `CounterID` 62, first and last `EventTime`).
+  **Not checked for the single file as a whole.**
+- The server refuses Python's `urllib` (403); `wget` and `curl` work. A range request was
+  answered with the whole file.
+
+**Queries**
+- Upstream's `pg_duckdb-parquet` defines a view `hits` over `read_parquet(...)` with casts
+  and uses the same 43 queries. **So the query variant of the issue is not needed, only
+  another schema script.**
+- All 43 queries ran on the table, on local Parquet and on Parquet in Garage. The view does
+  not need `duckdb.force_execution`.
+- Results of the table (with `force_execution=on`) and of Parquet differ only in rows
+  tied at a `LIMIT`. Q31 also differed between the table read by DuckDB and by
+  PostgreSQL; the reason was not examined.
+- Without `force_execution`, PostgreSQL itself gives other results for Q26 (collation) and
+  Q29 (regular expression). So the loaded table is run with `force_execution=on`.
+- `EXPLAIN (VERBOSE, FORMAT JSON)` works on the view and shows `READ_PARQUET`.
+
+**Keys**
+- `duckdb.create_simple_secret` stores the key in plain text in the catalog and WAL, that
+  is on the volume. **Not usable.**
+- Environment variables alone work only with the bucket in the host name; Ceph and Garage
+  need path style.
+- This works and leaves no key on the volume or in the server log:
+
+```sql
+CREATE SERVER bexhoma_s3 TYPE 's3' FOREIGN DATA WRAPPER duckdb OPTIONS (
+  PROVIDER 'credential_chain', CHAIN 'env',
+  REGION '...', ENDPOINT 'host:port', URL_STYLE 'path', USE_SSL 'false');
+```
+
+**Loading**
+- `CREATE VIEW` succeeds before the files exist, so it can stay in the schema step.
+- `psql` can read the pod's variables with `\getenv` and use them in the script.
+- `curl --aws-sigv4` uploads a file, with the key in a config file and not in the command
+  line, but only up to 5 GB.
+- Large objects: 117 MB in 8 s on the laptop, SHA-256 identical.
+
+**Reading**
+- Only the needed columns are read: 1.2 of 116.8 MB for a query on `UserID`.
+- Three runs in one session read 22.5 MB once; a new session reads them again.
+
+## Design
+
+### Option and entries
+
+`-xsrc` takes a comma-separated list, default `table`. There is one configuration per DBMS and
+source. What differs is selected by `variants` of the DBMS's `clickbench` entry in
+`k8s-cluster.config`:
+
+```python
+'data_sources': ['table', 'parquet', 'parquet-s3'],
+'variants': [
+    {'when': "data_source == 'parquet'",
+     'script_folder': 'PgDuckDB/parquet', 'loading_template': '...'},
+    {'when': "data_source == 'parquet-s3'",
+     'script_folder': 'PgDuckDB/parquet', 'loading_template': '...',
+     'sut_template': '...', 'object_storage': {'jobs': True}},
+],
+```
+
+- Exists: `variants` with `loading_template` and `sut_template`; one value per
+  configuration through `context` of `build_configuration`.
+- New entry keys: `script_folder`, `object_storage` (set on the configuration's copy of the
+  docker entry, as the Hardware benchmark does for `s3`) and `data_sources`. A DBMS without
+  `data_sources` supports `table` only; other combinations are refused before the run starts.
+- Each source has its own storage label (as `-xdim distributed`), so volumes and buckets of
+  different sources are never mixed up. The label of `table` does not change.
+- The source is part of the configuration name (`PgDuckDB-parquet-s3-1`) and of the workload
+  info. The name still starts with the DBMS, because query variants are picked by it.
+  Without `-xsrc`, names stay as they are.
+
+| DBMS | Sources |
+|---|---|
+| `PgDuckDB` | `table`, `parquet`, `parquet-s3` |
+| `ClickHouse`, `StarRocks` | `table`, `parquet-s3` |
+| all others | `table` |
+
+### SUT template
+
+For `parquet-s3` a copy of `deploymenttemplate-PgDuckDB.yml` with the same deployment name, so
+`--set` reaches all sources. It exports `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` from
+`BEXHOMA_S3_ACCESS_KEY` and `BEXHOMA_S3_SECRET_KEY` before the server starts. The image is
+the same. For `parquet` the existing template is enough: the file goes to a folder on the
+volume outside of `PGDATA`.
+
+### Scripts (`experiments/clickbench/PgDuckDB/parquet`)
+
+- `initschema-clickbench.sql`: upstream's view. With `BEXHOMA_S3_BUCKET` set it also
+  installs the extensions, creates the server object above and reads
+  `s3://<bucket>/<prefix>/hits.parquet`, otherwise the file on the volume. The prefix can be
+  empty (claims), the scheme of the endpoint decides `USE_SSL`, `BEXHOMA_S3_PATH_STYLE`
+  decides `URL_STYLE`.
+- A post-load shell script for `parquet` only: copy and checksum (D4).
+- `checkschema-clickbench.sql`: row count and file size. `pg_table_size` says
+  nothing about a view.
+- `initindexes`, `initstatistics`: placeholders, as a view has neither.
+- The view is taken from upstream, so the file is CC BY-NC-SA 4.0 and gets a line in the
+  README's licence table.
+
+### Generator
+
+A Parquet mode in `images/clickbench/generator`: downloads `hits.parquet` (or the smaller file of D7)
+to `/bexhoma-data/clickbench/parquet/`, with the same lock, marker and checksum logic as
+for the TSV. URL and SHA-256 go into the log like today. The TSV mode does not change.
+
+### Loading jobs
+
+- **`parquet-s3`:** one pod; multipart upload, then compares the object's size with the source.
+  The key is passed through the environment only. One `BEXHOMA_INGEST` line; a failure
+  fails the pod.
+- **`parquet`:** the job only downloads. A failed copy or checksum in the SUT has to fail the
+  load as well.
+
+### What a user has to know (docs)
+
+- Loading time is the time to upload or copy files, not to build a table.
+- `-xii`, `-xis`, `-xld` and `-xbatch` have no effect on the Parquet sources.
+- PgDuckDB with `parquet-s3` needs internet access at its first start.
+- With `-rst`, bucket and volume are a pair and are reused. Without it, every start
+  uploads the data again.
+- DuckDB offers no S3 counters that we know of. S3 traffic is seen in the network metrics
+  of the pod and, where available, in the store's own metrics (#1070).
+
+## Milestones
+
+| | Content | Done when |
+|---|---|---|
+| M0 | Decision D7 | written here, all decisions in #1073 |
+| M1 | `-xsrc`, new entry keys, names and labels | unit tests; runs without `-xsrc` give the same manifests as before |
+| M2 | Generator with Parquet mode; compare the single file with the TSV | row count and sums equal |
+| M3 | PgDuckDB `parquet-s3`, S3 loader, scripts | 43 queries at 1,000,000 rows on Garage |
+| M4 | PgDuckDB `parquet` and its copy script | the same |
+| M5 | ClickHouse `parquet-s3` | the same, results as `table` |
+| M6 | StarRocks `parquet-s3` | the same, results as `table` |
+| M7 | CI tests, `test-docs-clickbench.sh` and `.ps1`, small cluster runs, docs | section in `docs/Example-ClickBench.md`, plus `docs/DBMS.md` and `docs/Object-Storage.md` |
+| M8 | Cluster runs with all rows | after the cluster admins agree to larger S3 loads |
+
+M3 and M4 do not depend on each other.
+
+### Runs of M7 and M8
+
+`-dbms PgDuckDB -xsrc table,parquet,parquet-s3 -xqr 3 -nc 2 -rst nvme -ms 1 -ks no`, with
+`force_execution=on`, in M7 with the small number of rows from D7. `force_execution=on` on
+the view was not tested yet. In M8 also `parquet-s3` with a smaller and a larger
+`duckdb.max_memory`. `-nc 2` shows that volume and bucket are reused.
+
+## Tests
+
+- Unit: the new entry keys are checked by `validate_descriptors`; the S3 templates export the
+  keys and contain none; existing manifests do not change; unsupported sources, `-xrows`
+  against D7 and `-nlp` above 1 are refused.
+- Schema script against a real server: with and without prefix, `http` and `https`.
+- The `s3-garage` CI job: upload one small Parquet file, query it through the view.
+- No key in the log, the result folder, or the volume (`grep` for the test key).
+
+## Risks
+
+- **Small runs say little** about performance (1,000,000 rows are about 120 MB). Results
+  worth reading come only from M8.
+- **No internet access or a changed extension** on DuckDB's server stops or changes the S3
+  runs; the log shows the version.
+- **StarRocks and the key**, see D6.
+- **TLS:** checking the certificate of a private CA (`tls_verify`, `ca_secret`) with
+  DuckDB is open. If it does not work, the run must be refused with a clear message and
+  not silently go on without the check.
+- **The Ceph store** has only been used with small runs so far; the full data set is
+  about 14 GB per upload.

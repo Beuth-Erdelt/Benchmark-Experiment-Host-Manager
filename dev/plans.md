@@ -19,6 +19,7 @@ State of every `plan-*.md` in `dev/`, checked 2026-11-26 against the plan texts 
 | [explicit-rounds](plan-explicit-rounds.md) | planned | C1-C4, then #925 |
 | [experiment-yaml-source-of-truth](plan-experiment-yaml-source-of-truth.md) | planned | W1-W11, Q1-Q7 |
 | [pgduckdb-force-execution](plan-pgduckdb-force-execution.md) | planned | all (P1, "for later") |
+| [pgduckdb-parquet-s3](plan-pgduckdb-parquet-s3.md) | planned | decision D7, M1-M8 (#1073) |
 | [shorter-phase-gaps](plan-shorter-phase-gaps.md) | planned | G0-G8 |
 | [per-config-overrides](plan-per-config-overrides.md) | planned | M1-M5 (`--set-tenant`) |
 | [tenancy-sweep](plan-tenancy-sweep.md) | planned | runs A, B, D; C needs per-config-overrides |
@@ -83,6 +84,13 @@ deferred by the user.
 - Server setting via a new `option_settings` entry key, `RESET` in the template, catalog knob style, result
   recording, `--set` vs. SUT parameters, tests and a same-volume cluster check.
 - Also: the workload note ignores a system's own `sut_parameters`.
+
+### [pgduckdb-parquet-s3](plan-pgduckdb-parquet-s3.md) (2026-12-27, #1073)
+
+ClickBench on PgDuckDB: loaded table vs. Parquet on the volume vs. Parquet in S3.
+- **M1-M8:** option `-xsrc table,parquet,parquet-s3`, Parquet mode of the generator, PgDuckDB,
+  ClickHouse and StarRocks on Parquet in S3, cluster runs and docs, runs with all rows.
+- Open: decision D7 (`-xrows` with Parquet); D1-D6 decided 2026-12-27.
 
 ### [shorter-phase-gaps](plan-shorter-phase-gaps.md)
 
