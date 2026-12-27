@@ -13,6 +13,7 @@ script is `clickbench.py` (`bexhoma clickbench run ...`), the images are in `ima
 | Queries | `<system>/queries.sql` of that commit: `postgresql` (also the text of `clickhouse`, `monetdb`, `pg_duckdb`), `mariadb-columnstore` (dialect `MySQL`), `cedardb` (dialect `CedarDB`), `starrocks` (key `StarRocks`, picked by the connection name) |
 | Table definitions | `<system>/create.sql` of that commit |
 | Data | <https://datasets.clickhouse.com/hits_compatible/hits.tsv.gz>, downloaded by the generator image |
+| Data as Parquet (`-xsrc parquet`, `parquet-s3`) | <https://datasets.clickhouse.com/hits_compatible/hits.parquet>, downloaded by the same image; with `-xrows N`, DuckDB writes its first N rows to a new file |
 
 Only the data is taken from the source as a download; the queries run through DBMSBenchmarker.
 

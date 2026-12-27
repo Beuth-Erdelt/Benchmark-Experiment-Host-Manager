@@ -195,9 +195,12 @@ class ImagesTest(unittest.TestCase):
     def test_pinned_url(self):
         """The generator pins the URL that the README of the query folder names."""
         with open(os.path.join(_IMAGES, 'generator', 'Dockerfile'), encoding='utf-8') as f:
-            url = re.search(r'^ENV CLICKBENCH_URL=(\S+)$', f.read(), re.M).group(1)
+            text = f.read()
         with open(os.path.join(_EXP, 'README.md'), encoding='utf-8') as f:
-            self.assertIn(f'<{url}>', f.read())
+            readme = f.read()
+        for variable in ('CLICKBENCH_URL', 'CLICKBENCH_PARQUET_URL'):
+            with self.subTest(variable=variable):
+                self.assertIn('<' + re.search(rf'^ENV {variable}=(\S+)$', text, re.M).group(1) + '>', readme)
 
     def test_verification_record(self):
         """A reused download skips hashing only by default and only on an unchanged record."""
@@ -208,8 +211,25 @@ class ImagesTest(unittest.TestCase):
         self.assertIn("stat -c '%s %Y'", script)
         self.assertIn('"${CLICKBENCH_VERIFY:-marker}" != "full"', script)
         # a new download drops the old record with the old file, a failed check drops it too
-        self.assertIn('rm -f $base_raw/.complete $base_raw/hits.tsv.gz.verified', script)
-        self.assertIn('rm -f $base_raw/hits.tsv.gz.verified', script)
+        self.assertIn('rm -f $base_raw/.complete $base_raw/$download_file.verified', script)
+        self.assertIn('rm -f $base_raw/$download_file.verified', script)
+
+    def test_formats(self):
+        """The TSV stays the default; both formats go through the same download and check."""
+        with open(os.path.join(_IMAGES, 'generator', 'Dockerfile'), encoding='utf-8') as f:
+            dockerfile = f.read()
+        self.assertRegex(dockerfile, r'(?m)^ENV CLICKBENCH_FORMAT=tsv$')
+        # DuckDB is pinned by version and checksum
+        self.assertRegex(dockerfile, r'(?m)^ARG DUCKDB_VERSION=\d+\.\d+\.\d+$')
+        self.assertRegex(dockerfile, r'(?m)^ARG DUCKDB_SHA256_amd64=[0-9a-f]{64}$')
+        self.assertIn('sha256sum -c -', dockerfile)
+        with open(os.path.join(_IMAGES, 'generator', 'generator.sh'), encoding='utf-8') as f:
+            script = f.read()
+        self.assertIn('download_file=hits.tsv.gz\n\t\tdata_file=hits.tsv\n', script)
+        self.assertIn('download_file=hits.parquet\n\t\tdata_file=hits.parquet\n', script)
+        self.assertIn('base_raw=/bexhoma-data/clickbench/$CLICKBENCH_FORMAT', script)
+        # the first N rows of the TSV and of the Parquet file are the same only in the order of the source
+        self.assertIn('SET preserve_insertion_order=true;', script)
 
 
 class RunsTest(unittest.TestCase):

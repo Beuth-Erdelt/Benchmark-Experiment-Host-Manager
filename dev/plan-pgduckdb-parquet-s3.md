@@ -1,6 +1,7 @@
 # Plan: PgDuckDB on Parquet in S3 vs. loaded tables (ClickBench)
 
-Status: **planned** (2026-12-27), nothing implemented; all decisions made. Issue
+Status: **in progress** (2026-12-27); all decisions made. M1 is implemented (607128db), M2 except
+for the comparison of the full file with the TSV. Issue
 #1073, step S.3 of the S3 track (#1066) in
 [plan-new-systems-and-workloads](plan-new-systems-and-workloads.md) section 4.7.
 Builds on [plan-s3-buckets](plan-s3-buckets.md).
@@ -40,7 +41,8 @@ Not part of this plan:
 **D2.** Consequences:
 - The file is above the 5 GB limit of a single S3 upload, so the loader needs a client
   with multipart upload. `curl` alone is not enough.
-- One loader pod; `-nlp` above 1 is refused for the Parquet sources.
+- One loader pod: the variant sets `max_loading_pods` to 1, so `-nlp` above 1 is capped for the
+  Parquet sources.
 - `-xrows` cannot simply read the first lines, as it does for the TSV (D7).
 
 **D3.** DuckDB downloads `httpfs` (26 MB) and `aws` (75 MB) from its own server, so the SUT
@@ -85,12 +87,16 @@ generator does it with DuckDB:
 COPY (SELECT * FROM 'hits.parquet' LIMIT 10000000) TO 'hits-10000000.parquet' (FORMAT parquet);
 ```
 
-- Not tested yet. It has to be the same N rows as in the TSV (M2).
+- Checked with upstream's first part file (2026-12-27): the 700,000 rows of the new file are the first
+  700,000 rows of the source, in the same order, with the same column types. Still open: the same
+  N rows as in the TSV, with `hits.parquet` and 10,000,000 rows (M2).
 - It needs the full download (13.8 GiB) once.
-- The small file is written by us, so compression and row groups can differ from upstream's
-  file. They are set explicitly to be close to it.
-- The DuckDB version is pinned. DuckDB publishes no build for every C library, so the base
-  image (Alpine) may have to change; to be checked in M2.
+- The small file is written by us. Codec (Snappy) and row groups (500,000 rows; the part file has
+  450,560 and 549,440) are set to be close to upstream's file. DuckDB encodes more compactly: the
+  same 1,000,000 rows take 98.6 MB instead of 122.4 MB, about 20 % less. So the bytes read per row
+  with `-xrows N` are lower than with all rows, which use upstream's own file.
+- The DuckDB version is pinned (2.0.1, checksum in the Dockerfile). There is a build for Alpine's C
+  library; it needs the package `libstdc++`.
 - CI uses upstream's first part file (1,000,000 rows, 120 MB) and does not cut.
 
 ## Facts this plan relies on
@@ -252,8 +258,8 @@ the view was not tested yet. In M8 also `parquet-s3` with a smaller and a larger
 ## Tests
 
 - Unit: the new entry keys are checked by `validate_descriptors`; the S3 templates export the
-  keys and contain none; existing manifests do not change; unsupported sources, `-nlp`
-  above 1 is refused for the Parquet sources.
+  keys and contain none; existing manifests do not change; unsupported sources are
+  refused, `-nlp` above 1 is capped to 1 for the Parquet sources.
 - Schema script against a real server: with and without prefix, `http` and `https`.
 - The `s3-garage` CI job: upload one small Parquet file, query it through the view.
 - No key in the log, the result folder, or the volume (`grep` for the test key).

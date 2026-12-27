@@ -21,6 +21,13 @@
 # to a staging folder and moved in (atomic rename), the marker comes last, so a
 # killed pod leaves no half file.
 #
+# CLICKBENCH_FORMAT=parquet provides the data as one Parquet file instead (-xsrc parquet,
+# parquet-s3), with the same layout and rules below /bexhoma-data/clickbench/parquet/:
+#   hits.parquet, .sha256, .url, .verified, .complete        the download
+#   <all|rows-N>/hits.parquet, .rows, .sha256, .complete     the file the DBMS reads: the
+#                                             download itself (hard link), or its first N
+#                                             rows, written by DuckDB
+#
 # Authors: Patrick K. Erdelt
 # Copyright (C) 2026 Patrick K. Erdelt
 # SPDX-License-Identifier: AGPL-3.0-or-later
@@ -39,6 +46,24 @@ echo "BEXHOMA_EXPERIMENT_RUN:$BEXHOMA_EXPERIMENT_RUN"
 echo "BEXHOMA_CONFIGURATION:$BEXHOMA_CONFIGURATION"
 echo "BEXHOMA_CLIENT:$BEXHOMA_CLIENT"
 echo "BEXHOMA_BENCHMARK_RUN:$BEXHOMA_BENCHMARK_RUN"
+CLICKBENCH_FORMAT="${CLICKBENCH_FORMAT:-tsv}"
+case "$CLICKBENCH_FORMAT" in
+	tsv)
+		download_file=hits.tsv.gz
+		data_file=hits.tsv
+		;;
+	parquet)
+		download_file=hits.parquet
+		data_file=hits.parquet
+		CLICKBENCH_URL=$CLICKBENCH_PARQUET_URL
+		CLICKBENCH_SHA256=$CLICKBENCH_PARQUET_SHA256
+		;;
+	*)
+		echo "FATAL: unknown CLICKBENCH_FORMAT $CLICKBENCH_FORMAT (tsv or parquet)"
+		exit 1
+		;;
+esac
+echo "CLICKBENCH_FORMAT:$CLICKBENCH_FORMAT"
 echo "CLICKBENCH_URL:$CLICKBENCH_URL"
 echo "CLICKBENCH_ROWS:$CLICKBENCH_ROWS"
 echo "CLICKBENCH_SHA256 (pinned):$CLICKBENCH_SHA256"
@@ -64,9 +89,9 @@ echo "$BEXHOMA_CHILD" > /tmp/clickbench/BEXHOMA_CHILD
 ######################## Destination of raw data ########################
 if test $STORE_RAW_DATA -gt 0
 then
-	base_raw=/bexhoma-data/clickbench/tsv
+	base_raw=/bexhoma-data/clickbench/$CLICKBENCH_FORMAT
 else
-	base_raw=/tmp/clickbench/tsv
+	base_raw=/tmp/clickbench/$CLICKBENCH_FORMAT
 fi
 if test "${CLICKBENCH_ROWS:-0}" -gt 0
 then
@@ -159,27 +184,27 @@ download() {
 	mkdir -p $staging
 	echo "Download $CLICKBENCH_URL"
 	SECONDS_START_DOWNLOAD=$SECONDS
-	time wget --no-verbose --tries=5 --retry-connrefused --waitretry=10 --timeout=120 -O $staging/hits.tsv.gz "$CLICKBENCH_URL"
+	time wget --no-verbose --tries=5 --retry-connrefused --waitretry=10 --timeout=120 -O $staging/$download_file "$CLICKBENCH_URL"
 	if [ $? -ne 0 ]; then
 		echo "FATAL: download of $CLICKBENCH_URL failed"
 		rm -rf $staging
 		return 1
 	fi
 	echo "Downloaded in $((SECONDS-SECONDS_START_DOWNLOAD)) seconds"
-	ls -l $staging/hits.tsv.gz
-	(cd $staging && time sha256sum hits.tsv.gz > hits.tsv.gz.sha256)
+	ls -l $staging/$download_file
+	(cd $staging && time sha256sum $download_file > $download_file.sha256)
 	local sum
-	sum=$(cut -d' ' -f1 $staging/hits.tsv.gz.sha256)
+	sum=$(cut -d' ' -f1 $staging/$download_file.sha256)
 	echo "SHA-256 of the download: $sum"
 	if [ -n "$CLICKBENCH_SHA256" ] && [ "$sum" != "$CLICKBENCH_SHA256" ]; then
 		echo "FATAL: SHA-256 $sum differs from the pinned CLICKBENCH_SHA256 $CLICKBENCH_SHA256"
 		rm -rf $staging
 		return 1
 	fi
-	echo "$CLICKBENCH_URL" > $staging/hits.tsv.gz.url
+	echo "$CLICKBENCH_URL" > $staging/$download_file.url
 	# the markers go first, so a reader never sees a new file with an old marker
-	rm -f $base_raw/.complete $base_raw/hits.tsv.gz.verified
-	mv -f $staging/hits.tsv.gz $staging/hits.tsv.gz.sha256 $staging/hits.tsv.gz.url $base_raw/ || { echo "FATAL: moving the download failed"; return 1; }
+	rm -f $base_raw/.complete $base_raw/$download_file.verified
+	mv -f $staging/$download_file $staging/$download_file.sha256 $staging/$download_file.url $base_raw/ || { echo "FATAL: moving the download failed"; return 1; }
 	# the file was just hashed: record that check (mv keeps size and mtime)
 	write_verified "$sum"
 	touch $base_raw/.complete
@@ -191,14 +216,14 @@ download() {
 
 file_state() {
 	# size in bytes and mtime (epoch seconds) of the download
-	stat -c '%s %Y' $base_raw/hits.tsv.gz
+	stat -c '%s %Y' $base_raw/$download_file
 }
 
 write_verified() {
 	# write_verified <sha256>: record a successful full check; written aside and renamed,
 	# as pods of other experiments may read it at the same time
 	local tmp=$base_raw/.verified-${HOSTNAME:-$$}
-	echo "$1 $(file_state) $(date -u '+%Y-%m-%dT%H:%M:%SZ')" > $tmp && mv -f $tmp $base_raw/hits.tsv.gz.verified
+	echo "$1 $(file_state) $(date -u '+%Y-%m-%dT%H:%M:%SZ')" > $tmp && mv -f $tmp $base_raw/$download_file.verified
 }
 
 verify_download() {
@@ -206,21 +231,21 @@ verify_download() {
 	# hashing is skipped while the record of the last full check names the same
 	# checksum, size and mtime
 	local sum
-	sum=$(cut -d' ' -f1 $base_raw/hits.tsv.gz.sha256)
+	sum=$(cut -d' ' -f1 $base_raw/$download_file.sha256)
 	local verified=""
-	if [ -f $base_raw/hits.tsv.gz.verified ]; then
-		verified=$(cat $base_raw/hits.tsv.gz.verified)
+	if [ -f $base_raw/$download_file.verified ]; then
+		verified=$(cat $base_raw/$download_file.verified)
 	fi
 	if [ "${CLICKBENCH_VERIFY:-marker}" != "full" ] && [ -n "$verified" ] \
 		&& [ "$(echo "$verified" | cut -d' ' -f1-3)" == "$sum $(file_state)" ]
 	then
-		echo "Verify $base_raw/hits.tsv.gz: unchanged since the full check at $(echo "$verified" | cut -d' ' -f4) (size $(echo "$verified" | cut -d' ' -f2), mtime $(echo "$verified" | cut -d' ' -f3)); no hashing"
+		echo "Verify $base_raw/$download_file: unchanged since the full check at $(echo "$verified" | cut -d' ' -f4) (size $(echo "$verified" | cut -d' ' -f2), mtime $(echo "$verified" | cut -d' ' -f3)); no hashing"
 	else
-		echo "Verify $base_raw/hits.tsv.gz against hits.tsv.gz.sha256"
-		(cd $base_raw && time sha256sum --check --status hits.tsv.gz.sha256)
+		echo "Verify $base_raw/$download_file against $download_file.sha256"
+		(cd $base_raw && time sha256sum --check --status $download_file.sha256)
 		if [ $? -ne 0 ]; then
-			rm -f $base_raw/hits.tsv.gz.verified
-			echo "FATAL: $base_raw/hits.tsv.gz does not match $base_raw/hits.tsv.gz.sha256; delete the folder or download again (-xrd)"
+			rm -f $base_raw/$download_file.verified
+			echo "FATAL: $base_raw/$download_file does not match $base_raw/$download_file.sha256; delete the folder or download again (-xrd)"
 			return 1
 		fi
 		write_verified "$sum"
@@ -229,8 +254,8 @@ verify_download() {
 		echo "FATAL: stored SHA-256 $sum differs from the pinned CLICKBENCH_SHA256 $CLICKBENCH_SHA256"
 		return 1
 	fi
-	if [ "$(cat $base_raw/hits.tsv.gz.url)" != "$CLICKBENCH_URL" ]; then
-		echo "FATAL: $base_raw/hits.tsv.gz came from $(cat $base_raw/hits.tsv.gz.url), not from $CLICKBENCH_URL; download again (-xrd)"
+	if [ "$(cat $base_raw/$download_file.url)" != "$CLICKBENCH_URL" ]; then
+		echo "FATAL: $base_raw/$download_file came from $(cat $base_raw/$download_file.url), not from $CLICKBENCH_URL; download again (-xrd)"
 		return 1
 	fi
 	echo "Download verified"
@@ -279,7 +304,63 @@ unpack() {
 	return 0
 }
 
+######################## Parquet: whole file or its first rows ###################
+run_duckdb() {
+	# run_duckdb <sql>: values only, one row per line; stops at the first error
+	duckdb -bail -noheader -list -c "$1"
+}
+
+provide_parquet() {
+	local staging=$rows_folder/.staging-${HOSTNAME:-$$}
+	local source=$base_raw/$download_file
+	rm -rf $staging
+	mkdir -p $staging
+	SECONDS_START_CUT=$SECONDS
+	local expected rows
+	if test "${CLICKBENCH_ROWS:-0}" -gt 0
+	then
+		expected=$CLICKBENCH_ROWS
+		echo "Write the first $CLICKBENCH_ROWS rows of $source to $rows_folder ($(duckdb --version))"
+		# rows keep the order of the source; codec and row groups are close to the ones of the source
+		time run_duckdb "SET memory_limit='$CLICKBENCH_DUCKDB_MEMORY'; SET threads=$CLICKBENCH_DUCKDB_THREADS; SET temp_directory='$staging/tmp'; SET preserve_insertion_order=true; COPY (SELECT * FROM read_parquet('$source') LIMIT $CLICKBENCH_ROWS) TO '$staging/$data_file' (FORMAT parquet, COMPRESSION snappy, ROW_GROUP_SIZE $CLICKBENCH_ROW_GROUP_SIZE);"
+		if [ $? -ne 0 ]; then
+			echo "FATAL: writing the first $CLICKBENCH_ROWS rows failed"
+			rm -rf $staging
+			return 1
+		fi
+		rm -rf $staging/tmp
+		(cd $staging && sha256sum $data_file > $data_file.sha256)
+	else
+		expected=$CLICKBENCH_EXPECTED_ROWS
+		echo "Provide all rows in $rows_folder"
+		# the same file under a second name; a copy only where the volume has no hard links
+		ln $source $staging/$data_file 2> /dev/null || cp $source $staging/$data_file || { echo "FATAL: providing $source failed"; rm -rf $staging; return 1; }
+		cp $source.sha256 $staging/$data_file.sha256
+	fi
+	rows=$(run_duckdb "SELECT num_rows FROM parquet_file_metadata('$staging/$data_file');")
+	echo "Provided $rows rows in $((SECONDS-SECONDS_START_CUT)) seconds"
+	if ! [[ "$rows" =~ ^[0-9]+$ ]] || { [ -n "$expected" ] && test "$rows" -ne "$expected"; }; then
+		echo "FATAL: $rows rows, expected $expected"
+		rm -rf $staging
+		return 1
+	fi
+	echo "$rows" > $staging/$data_file.rows
+	# an old file goes first: mv refuses to replace a file by another hard link to it
+	rm -f $rows_folder/.complete $rows_folder/$data_file
+	mv -f $staging/$data_file $staging/$data_file.rows $staging/$data_file.sha256 $rows_folder/ || { echo "FATAL: moving the file failed"; return 1; }
+	touch $rows_folder/.complete
+	rm -rf $staging
+	ls -l $rows_folder
+	return 0
+}
+
 ######################## Execute ###################
+if [ "$CLICKBENCH_FORMAT" == "parquet" ]
+then
+	provide=provide_parquet
+else
+	provide=unpack
+fi
 SECONDS_START=$SECONDS
 if test $BEXHOMA_CHILD -eq 1
 then
@@ -295,7 +376,7 @@ then
 	then
 		STORE_RAW_DATA_RECREATE=1
 	fi
-	with_lock $rows_folder unpack || finish 1
+	with_lock $rows_folder $provide || finish 1
 else
 	echo "Pod $BEXHOMA_CHILD: waiting for pod 1 to provide $rows_folder"
 	waited=0
@@ -311,10 +392,13 @@ else
 fi
 
 ######################## Provenance ###################
-echo "CLICKBENCH_SOURCE_URL:$(cat $base_raw/hits.tsv.gz.url 2> /dev/null)"
-echo "CLICKBENCH_SOURCE_SHA256:$(cut -d' ' -f1 $base_raw/hits.tsv.gz.sha256 2> /dev/null)"
-echo "CLICKBENCH_FILE:$rows_folder/hits.tsv"
-echo "CLICKBENCH_FILE_ROWS:$(cat $rows_folder/hits.tsv.rows 2> /dev/null)"
+echo "CLICKBENCH_SOURCE_URL:$(cat $base_raw/$download_file.url 2> /dev/null)"
+echo "CLICKBENCH_SOURCE_SHA256:$(cut -d' ' -f1 $base_raw/$download_file.sha256 2> /dev/null)"
+echo "CLICKBENCH_FILE:$rows_folder/$data_file"
+echo "CLICKBENCH_FILE_ROWS:$(cat $rows_folder/$data_file.rows 2> /dev/null)"
+if [ -f $rows_folder/$data_file.sha256 ]; then
+	echo "CLICKBENCH_FILE_SHA256:$(cut -d' ' -f1 $rows_folder/$data_file.sha256)"
+fi
 echo "Duration $((SECONDS-SECONDS_START)) seconds"
 echo "Generating done"
 finish 0
