@@ -149,6 +149,7 @@ function Build-AndPush-Tpcds {
     _BgDockerJob "bexhoma/loader_tpcds_monetdb:$Version"     "images/tpcds/loader_monetdb"    "loader_tpcds_monetdb"     $Version
     _BgDockerJob "bexhoma/loader_tpcds_clickhouse:$Version"  "images/tpcds/loader_clickhouse" "loader_tpcds_clickhouse"  $Version
     _BgDockerJob "bexhoma/loader_tpcds_starrocks:$Version"   "images/tpcds/loader_starrocks"  "loader_tpcds_starrocks"   $Version
+    _BgDockerJob "bexhoma/loader_tpcds_doris:$Version"       "images/tpcds/loader_doris"      "loader_tpcds_doris"       $Version
 }
 
 function Build-AndPush-Ssb {
@@ -159,6 +160,7 @@ function Build-AndPush-Ssb {
     _BgDockerJob "bexhoma/loader_ssb_monetdb:$Version"       "images/ssb/loader_monetdb"      "loader_ssb_monetdb"       $Version
     _BgDockerJob "bexhoma/loader_ssb_clickhouse:$Version"    "images/ssb/loader_clickhouse"   "loader_ssb_clickhouse"    $Version
     _BgDockerJob "bexhoma/loader_ssb_starrocks:$Version"     "images/ssb/loader_starrocks"    "loader_ssb_starrocks"     $Version
+    _BgDockerJob "bexhoma/loader_ssb_doris:$Version"         "images/ssb/loader_doris"        "loader_ssb_doris"         $Version
     _BgDockerJob "bexhoma/loader_ssb_mysql:$Version"         "images/ssb/loader_mysql"        "loader_ssb_mysql"         $Version
     _BgDockerJob "bexhoma/loader_ssb_mariadb:$Version"       "images/ssb/loader_mariadb"      "loader_ssb_mariadb"       $Version
 }
@@ -185,6 +187,7 @@ function Build-AndPush-Tpch {
     _BgDockerJob "bexhoma/loader_tpch_monetdb:$Version"     "images/tpch/loader_monetdb"    "loader_tpch_monetdb"     $Version
     _BgDockerJob "bexhoma/loader_tpch_clickhouse:$Version"  "images/tpch/loader_clickhouse" "loader_tpch_clickhouse"  $Version
     _BgDockerJob "bexhoma/loader_tpch_starrocks:$Version"   "images/tpch/loader_starrocks"  "loader_tpch_starrocks"   $Version
+    _BgDockerJob "bexhoma/loader_tpch_doris:$Version"       "images/tpch/loader_doris"      "loader_tpch_doris"       $Version
     _BgDockerJob "bexhoma/loader_tpch_sqlserver:$Version"   "images/tpch/loader_sqlserver"  "loader_tpch_sqlserver"   $Version
     _BgDockerJob "bexhoma/loader_tpch_oracle:$Version"      "images/tpch/loader_oracle"     "loader_tpch_oracle"      $Version
     _BgDockerJob "bexhoma/loader_tpch_db2:$Version"         "images/tpch/loader_db2"        "loader_tpch_db2"         $Version
@@ -201,6 +204,7 @@ function Build-AndPush-TpchRefresh {
     _BgDockerJob "bexhoma/loader_tpch_refresh_monetdb:$Version"    "images/tpch_refresh/loader_monetdb"    "loader_tpch_refresh_monetdb"    $Version
     _BgDockerJob "bexhoma/loader_tpch_refresh_clickhouse:$Version" "images/tpch_refresh/loader_clickhouse" "loader_tpch_refresh_clickhouse" $Version
     _BgDockerJob "bexhoma/loader_tpch_refresh_starrocks:$Version" "images/tpch_refresh/loader_starrocks" "loader_tpch_refresh_starrocks" $Version
+    _BgDockerJob "bexhoma/loader_tpch_refresh_doris:$Version"      "images/tpch_refresh/loader_doris"      "loader_tpch_refresh_doris"      $Version
     _BgDockerJob "bexhoma/loader_tpch_refresh_sqlserver:$Version"  "images/tpch_refresh/loader_sqlserver"  "loader_tpch_refresh_sqlserver"  $Version
     _BgDockerJob "bexhoma/loader_tpch_refresh_oracle:$Version"     "images/tpch_refresh/loader_oracle"     "loader_tpch_refresh_oracle"     $Version
     _BgDockerJob "bexhoma/loader_tpch_refresh_db2:$Version"        "images/tpch_refresh/loader_db2"        "loader_tpch_refresh_db2"        $Version

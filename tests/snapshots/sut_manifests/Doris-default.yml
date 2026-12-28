@@ -1,0 +1,143 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 9030
+  - name: port-sut-be-http
+    port: 8040
+    protocol: TCP
+    targetPort: 8040
+  - name: port-sut-fe-http
+    port: 8030
+    protocol: TCP
+    targetPort: 8030
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - bash
+        - -ec
+        - "ulimit -S -n \"$(ulimit -H -n)\" || true\nsed -i -E '/^(mem_limit|base_compaction_num_threads_per_disk|cumulative_compaction_num_threads_per_disk) *=/d' /opt/apache-doris/be/conf/be.conf\nfor var in $(compgen -e); do\n  case \"$var\" in\n    DORIS_FE_*) FE_CONFIG_EXTRA+=\"${var#DORIS_FE_} = ${!var}\"$'\\n' ;;\n    DORIS_BE_*) BE_CONFIG_EXTRA+=\"${var#DORIS_BE_} = ${!var}\"$'\\n' ;;\n  esac\ndone\nexport FE_CONFIG_EXTRA BE_CONFIG_EXTRA\necho \"settings of bexhoma:\"\nenv | grep -E '^(DORIS_(FE|BE)_|FE_HEAP|BE_HEAP)' || true\nexec /usr/bin/tini -- /opt/doris-ci/entrypoint.sh\n"
+        env:
+        - name: DORIS_BE_mem_limit
+          value: 80%
+        - name: FE_HEAP
+          value: 8192m
+        - name: BE_HEAP
+          value: 2048m
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        image: apache/doris:all-in-one-4.1.5
+        name: dbms
+        ports:
+        - containerPort: 9030
+          name: query
+        - containerPort: 8030
+          name: fe-http
+        - containerPort: 8040
+          name: be-http
+        readinessProbe:
+          exec:
+            command:
+            - bash
+            - /opt/doris-ci/health_check.sh
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 10
+        resources:
+          limits: {}
+          requests:
+            cpu: '4'
+            memory: 16Gi
+        volumeMounts: []
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      terminationGracePeriodSeconds: 60
+      tolerations: null
+      volumes: []

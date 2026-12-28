@@ -1,0 +1,116 @@
+# Apache Doris, shared-nothing, single node: the all-in-one image runs one frontend (FE: SQL,
+# catalog, planning) and one backend (BE: storage, execution) in one container.
+# - clients use the MySQL protocol of the FE (query port 9030)
+# - loaders send Stream Load straight to the BE (HTTP port 8040): the FE would redirect
+#   to the BE's registered address, which in this image is 127.0.0.1
+# - that address also makes a volume reusable: the catalog finds the BE in a pod with another IP
+# - the image forces one copy per tablet (force_olap_table_replication_num = 1), as one backend needs
+# - the image is tuned for small test machines; the start command takes this back: be.conf
+#   without its mem_limit (40%) and compaction threads (1 per disk), Java heaps of Doris' own
+#   defaults (FE_HEAP, BE_HEAP; the image has 2 GiB and 1 GiB)
+# - the image skips the BE's check of vm.max_map_count >= 2000000 (SKIP_CHECK_ULIMIT): it is a
+#   setting of the node that a pod cannot change
+# - server options: Doris reads them only from fe.conf and be.conf; every env var
+#   DORIS_FE_<key> or DORIS_BE_<key> is appended as "<key> = <value>" to the file before the
+#   start (a later line wins), so --set ...container[dbms].env.DORIS_BE_<key>=<value> works
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: shared
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-service
+spec:
+  ports:
+  # MySQL protocol of the FE (JDBC)
+  - {port: 9091, protocol: TCP, name: port-dbms, targetPort: 9030}
+  # port-sut-* is kept without monitoring: Stream Load of the BE (loaders), HTTP of the FE
+  - {port: 8040, protocol: TCP, name: port-sut-be-http, targetPort: 8040}
+  - {port: 8030, protocol: TCP, name: port-sut-fe-http, targetPort: 8030}
+  selector: {app: bexhoma, component: sut, configuration: default, experiment: default}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-deployment-doris
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  template:
+    metadata:
+      labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - {name: dockerhub}
+      nodeSelector:
+      tolerations:
+      #- key: "nvidia.com/gpu"
+      #  effect: "NoSchedule"
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: dbms
+        image: apache/doris:all-in-one-4.1.5
+        # raise soft nofile limit to the hard limit (Doris wants at least 60000), remove the
+        # image's settings for small machines, pass DORIS_FE_* / DORIS_BE_* to the image's
+        # entrypoint, which appends them to fe.conf / be.conf, and start it
+        command:
+          - bash
+          - -ec
+          - |
+            ulimit -S -n "$(ulimit -H -n)" || true
+            sed -i -E '/^(mem_limit|base_compaction_num_threads_per_disk|cumulative_compaction_num_threads_per_disk) *=/d' /opt/apache-doris/be/conf/be.conf
+            for var in $(compgen -e); do
+              case "$var" in
+                DORIS_FE_*) FE_CONFIG_EXTRA+="${var#DORIS_FE_} = ${!var}"$'\n' ;;
+                DORIS_BE_*) BE_CONFIG_EXTRA+="${var#DORIS_BE_} = ${!var}"$'\n' ;;
+              esac
+            done
+            export FE_CONFIG_EXTRA BE_CONFIG_EXTRA
+            echo "settings of bexhoma:"
+            env | grep -E '^(DORIS_(FE|BE)_|FE_HEAP|BE_HEAP)' || true
+            exec /usr/bin/tini -- /opt/doris-ci/entrypoint.sh
+        env:
+        # the BE takes mem_limit of the container's memory limit (default 90%); the FE (Java
+        # heap 8 GiB) runs in the same container
+        - {name: DORIS_BE_mem_limit, value: '80%'}
+        - {name: FE_HEAP, value: '8192m'}
+        - {name: BE_HEAP, value: '2048m'}
+        ports:
+        - {containerPort: 9030, name: query}
+        - {containerPort: 8030, name: fe-http}
+        - {containerPort: 8040, name: be-http}
+        resources:
+          limits: {cpu: 16000m, memory: 128Gi}
+          requests: {cpu: 1000m, memory: 1Gi}
+        # ready = the entrypoint registered the backend, FE and BE answer /api/health
+        readinessProbe:
+          exec:
+            command: ["bash", "/opt/doris-ci/health_check.sh"]
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 10
+        # one volume for both: the BE's tablets and the FE's catalog (meta), which must survive
+        # together; the BE's mount comes first, bexhoma measures the data size at the first mount
+        volumeMounts:
+        - {mountPath: /opt/apache-doris/be/storage, name: benchmark-storage-volume, subPath: be-storage}
+        - {mountPath: /opt/apache-doris/fe/doris-meta, name: benchmark-storage-volume, subPath: fe-meta}
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
+      volumes:
+      - name: benchmark-storage-volume
+        persistentVolumeClaim: {claimName: bexhoma-storage}
+      - name: benchmark-data-volume
+        persistentVolumeClaim: {claimName: bexhoma-data}
