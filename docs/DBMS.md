@@ -744,6 +744,15 @@ See [Example: Benchmark StarRocks](Example-StarRocks.md) for deployment, server 
 
 `StarRocksS3` is the single node in shared-data mode, with its tables in object storage and a cache on local storage (opt-in, see [Shared-Data](Example-StarRocks.md#shared-data)).
 
+In ClickBench, `StarRocks` can also read the data as one Parquet file from the S3 bucket of the SUT (`-xsrc parquet-s3`), see [Object Storage](Object-Storage.md):
+
+* The loading job uploads `hits.parquet`. After that, `initdata-clickbench.sh` creates the view `hits` on an external table (engine `FILE`); the view converts the times and dates of the file. The loading time is mainly the time of the upload, no StarRocks table is loaded.
+* `-xii`, `-xis`, `-xld`, `-xbatch` and `-xddl` have no effect, and one loading pod is used whatever `-nlp` says.
+* The definition of the table has the address of the bucket, but no keys: StarRocks takes them from the environment of the server. Every user of the database who can create such a table can read the bucket.
+* An object store with `tls_verify: False` is refused, `ca_secret` works.
+* StarRocks keeps what it has read in a data cache on the volume of the SUT (its default). It is emptied at every start of the server. `StarRocksS3` has a cache of a fixed size, this has not.
+* This is not `StarRocksS3`, which stores StarRocks' own tables in the bucket.
+
 `StarRocksCluster` is the configuration key for a shared-nothing StarRocks cluster: one frontend (StatefulSet) and `-nw` backends (worker StatefulSet), each with a volume of its own, registered by their DNS names; the SUT pod is a client that runs the scripts and registers the backends.
 It uses the scripts of StarRocks; tables keep StarRocks' default of 3 copies per tablet, so fewer than 3 backends need `-xddl replication_num=1|2`.
 

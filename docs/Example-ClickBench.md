@@ -1877,7 +1877,7 @@ Test successful!
 | Option | Meaning |
 |---|---|
 | `-xrows <n>` | load only the first n rows (0: all rows); a subset gets a database volume of its own |
-| `-xsrc table` | where the queries read their data from, a comma-separated list; one configuration per DBMS and source. `table` (default) is a table the data is loaded into. `parquet` (file on the volume of the SUT) and `parquet-s3` (file in its bucket) need a DBMS that declares them in `cluster.config`; `PgDuckDB` can read both ([PgDuckDB](DBMS.md#pgduckdb)), `ClickHouse` can read `parquet-s3` ([ClickHouse](DBMS.md#clickhouse)). The summary lists the source of each configuration as `DATA_SOURCE` |
+| `-xsrc table` | where the queries read their data from, a comma-separated list; one configuration per DBMS and source. `table` (default) is a table the data is loaded into. `parquet` (file on the volume of the SUT) and `parquet-s3` (file in its bucket) need a DBMS that declares them in `cluster.config`; `PgDuckDB` can read both ([PgDuckDB](DBMS.md#pgduckdb)), `ClickHouse` and `StarRocks` can read `parquet-s3` ([ClickHouse](DBMS.md#clickhouse), [StarRocks](DBMS.md#starrocks)). The summary lists the source of each configuration as `DATA_SOURCE` |
 | `-xbatch <n>` | rows per load command of a loading pod, each committed on its own, the same for all DBMS (0: one load command, as upstream) |
 | `-xqr <n>` | runs per query (default 3; run 1 and the hot run need 3) |
 | `-xaq 1,4,7` | run only these queries (1-based: ClickBench Q0 = 1) |

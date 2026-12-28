@@ -2,7 +2,7 @@
 
 Status: **in progress** (2026-12-28); all decisions made. M1 (607128db), M2 (479bec97), M3 (c4d8b05e,
 4cb32f65), M4 (7b93fc99) and M5 (01e6148f) are implemented and checked, M3 to M5 with 1,000,000 rows in
-the cluster. Next is M6. Issue
+the cluster. M6 is implemented and checked locally; its cluster run is open. Next is M7. Issue
 #1073, step S.3 of the S3 track (#1066) in
 [plan-new-systems-and-workloads](plan-new-systems-and-workloads.md) section 4.7.
 Builds on [plan-s3-buckets](plan-s3-buckets.md).
@@ -187,6 +187,19 @@ CREATE SERVER bexhoma_s3 TYPE 's3' FOREIGN DATA WRAPPER duckdb OPTIONS (
   Ceph): all tests passed, 43 queries without errors for both sources in both repetitions, the second
   repetition reused volume and bucket, and the keys are in no result file. The rounds are shorter than
   the monitoring interval, so the runs for M7 need more rows.
+
+**Checked for M6** (2026-12-28, locally, StarRocks 4.1.8, Garage 2.5.0, the same 1,000,000 rows)
+- The condition of D6 is met: an external table (engine `FILE`) with `aws.s3.use_aws_sdk_default_behavior`
+  takes the keys from the environment of the server. They are not in the definition, on the volume or in
+  the logs, also after a restart.
+- The address of the bucket has to be in the definition. SQL scripts of StarRocks cannot read the
+  environment, so a shell script creates table and view (`initdata-clickbench.sh`, after the load).
+- The view converts times and dates; text needs no conversion. Row count and a hash over all 105 columns
+  equal the loaded table.
+- All 43 queries run unchanged. Only queries with rows tied at their `LIMIT` differ from the table.
+- A CA of one's own works. `tls_verify: False` is refused at the start of the server.
+- StarRocks caches what it reads on the volume (41 MB after the queries), by default without a fixed size.
+  The cache is emptied at every start of the server, as for `StarRocksS3`.
 
 **TLS** (PgDuckDB)
 - DuckDB checks the certificate of an https endpoint, with the CAs of the image, although its setting

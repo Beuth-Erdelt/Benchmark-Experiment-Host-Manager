@@ -158,8 +158,8 @@ class ScriptListsTest(unittest.TestCase):
         scripts = {s for lst in _volume()['initscripts'].values() for s in lst} - _PLACEHOLDERS
         for docker, entry in _entries():
             folder = entry.get('script_folder') or _folder(docker)
-            # copies a Parquet file to the volume of the SUT: only for the script folders of -xsrc parquet
-            copies = {'initdata-clickbench.sh'} if folder != 'PgDuckDB/parquet' else set()
+            # copies a Parquet file to the volume of the SUT, or defines the view on it: only in these folders
+            copies = {'initdata-clickbench.sh'} if folder not in ('PgDuckDB/parquet', 'StarRocks/parquet') else set()
             for name in sorted((scripts - copies) | set(entry.get('reset_scripts', []))):
                 with self.subTest(folder=folder, script=name):
                     self.assertTrue(os.path.isfile(os.path.join(_EXP, folder, name)))
@@ -680,6 +680,98 @@ class ClickHouseParquetS3Test(_EntryScriptTestBase):
         for name in os.listdir(self.FOLDER):
             with open(os.path.join(self.FOLDER, name), encoding='utf-8') as f:
                 self.assertNotRegex(f.read(), r'ACCESS_KEY|SECRET')
+
+
+class StarRocksParquetS3Test(_EntryScriptTestBase):
+    """``-xsrc parquet-s3`` of StarRocks, as the repository declares it."""
+
+    TEMPLATE = 'deploymenttemplate-StarRocksParquetS3.yml'
+    FOLDER = os.path.join(_EXP, 'StarRocks', 'parquet')
+    ENVIRONMENT = {
+        'BEXHOMA_S3_ENDPOINT': 'http://store:3900', 'BEXHOMA_S3_REGION': 'region-1', 'BEXHOMA_S3_BUCKET': 'b1',
+        'BEXHOMA_S3_PREFIX': '', 'BEXHOMA_S3_PATH_STYLE': 'true', 'BEXHOMA_S3_TLS_VERIFY': 'true',
+        'BEXHOMA_S3_ACCESS_KEY': 'the-access-key', 'BEXHOMA_S3_SECRET_KEY': 'the-secret-key'}
+
+    def setUp(self):
+        super().setUp()
+        self.bash = shutil.which('bash')
+
+    def _run(self, script, **environment):
+        if not self.bash:
+            self.skipTest('bash not available')
+        return subprocess.run([self.bash, '-ec', script], env={**os.environ, **self.ENVIRONMENT, **environment},
+                              capture_output=True, text=True, timeout=60)
+
+    def _script(self):
+        with open(os.path.join(self.FOLDER, 'initdata-clickbench.sh'), encoding='utf-8') as f:
+            return f.read()
+
+    def test_configuration(self):
+        experiment = self.run_script('run', '-dbms', 'StarRocks', '-xsrc', 'table,parquet-s3', '-nlp', '4')
+        table, s3 = experiment.configurations
+        self.assertEqual([c.uses_object_storage() for c in (table, s3)], [False, True])
+        self.assertTrue(s3.object_storage_use().jobs)
+        self.assertEqual([c.path_experiment_docker for c in (table, s3)], ['StarRocks', 'StarRocks/parquet'])
+        self.assertEqual([c.loading_parameters['PODS_TOTAL'] for c in (table, s3)], ['4', '1'])
+        self.assertEqual(s3.sut_template, self.TEMPLATE)
+        self.assertEqual(s3.jobtemplate_loading, 'jobtemplate-loading-clickbench-ParquetS3.yml')
+        # the volume source is PgDuckDB's only
+        self.assertEqual(self.run_script('run', '-dbms', 'StarRocks', '-xsrc', 'parquet'), 2)
+
+    def test_template_differs_in_the_command_only(self):
+        """The same server for every source, and the same names, so that ``--set`` reaches all of them."""
+        mine, other = (_manifest(name, 'Deployment') for name in (self.TEMPLATE, 'deploymenttemplate-StarRocks.yml'))
+        command, plain = (m['spec']['template']['spec']['containers'][0].pop('command')[2] for m in (mine, other))
+        self.assertEqual(mine, other)
+        for kind in ('Service', 'PersistentVolumeClaim'):
+            self.assertEqual(_manifest(self.TEMPLATE, kind), _manifest('deploymenttemplate-StarRocks.yml', kind))
+        end = 'cd /data/deploy\n'
+        self.assertTrue(command.startswith(plain.split(end)[0]))
+        self.assertTrue(command.endswith(end + plain.split(end)[1]))
+
+    def test_start_script(self):
+        command = _manifest(self.TEMPLATE, 'Deployment')['spec']['template']['spec']['containers'][0]['command'][2]
+        command = command[:command.index('cd /data/deploy\n')] + 'echo "$AWS_ACCESS_KEY_ID $AWS_REGION" >&2'
+        with tempfile.TemporaryDirectory() as tmp:
+            root = tmp.replace(os.sep, '/')
+            for sub in ('fe/conf', 'be/conf', 'be/storage/datacache'):
+                os.makedirs(os.path.join(tmp, sub))
+            result = self._run(command, SR_HOME=root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('the-access-key region-1', result.stderr)
+            self.assertNotRegex(result.stdout, 'the-access-key|the-secret-key')
+            self.assertEqual(os.listdir(os.path.join(tmp, 'be', 'storage')), [], 'cache is not emptied')
+            result = self._run(command, SR_HOME=root, BEXHOMA_S3_TLS_VERIFY='false')
+            self.assertEqual(result.returncode, 1)
+            self.assertIn('not supported by StarRocks', result.stderr)
+
+    def test_definition(self):
+        """The script hands mysql the address of the bucket, and no key."""
+        mysql = 'mysql() { cat; }\n'
+        for prefix, path in (('', 's3://b1/hits.parquet'), ('bexhoma/x', 's3://b1/bexhoma/x/hits.parquet'),
+                             ('bexhoma/x/', 's3://b1/bexhoma/x/hits.parquet')):
+            with self.subTest(prefix):
+                result = self._run(mysql + self._script(), BEXHOMA_S3_PREFIX=prefix)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f'"path" = "{path}"', result.stdout)
+                self.assertIn('"aws.s3.endpoint" = "http://store:3900"', result.stdout)
+                self.assertIn('"aws.s3.use_aws_sdk_default_behavior" = "true"', result.stdout)
+                self.assertNotRegex(result.stdout, 'the-access-key|the-secret-key')
+        # a failure of the client ends the script
+        self.assertNotEqual(self._run('mysql() { cat > /dev/null; return 1; }\n' + self._script()).returncode, 0)
+
+    def test_same_columns_as_the_table(self):
+        with open(os.path.join(_EXP, 'StarRocks', 'initschema-clickbench.sql'), encoding='utf-8') as f:
+            table = re.findall(r'(?m)^    (\w+) (.+?) NOT NULL', f.read())
+        self.assertEqual(len(table), 105)
+        external, view = self._script().split('CREATE EXTERNAL TABLE', 1)[1].split('CREATE VIEW', 1)
+        # the file has times as seconds, dates as days
+        types = {'DateTime': 'BIGINT', 'Date': 'INT', 'CHAR': 'STRING'}
+        self.assertEqual(re.findall(r'(?m)^    (\w+) ([A-Z]\S*?),?$', external),
+                         [(name, types.get(kind, kind)) for name, kind in table])
+        self.assertEqual(re.findall(r'(?m)^    (?:.* AS )?(\w+),?$', view), [name for name, _ in table])
+        self.assertEqual(re.findall(r'(?m) AS (\w+),?$', view),
+                         [name for name, kind in table if kind in ('DateTime', 'Date')])
 
 
 class ParquetVolumeTest(_EntryScriptTestBase):
