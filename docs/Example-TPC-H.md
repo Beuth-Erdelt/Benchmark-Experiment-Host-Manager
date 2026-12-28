@@ -286,6 +286,9 @@ This run has no refresh stream (see [Refresh Stream](#refresh-stream)).
 
 To see the summary again you can simply call `bexhoma summary -e 1759316196` with the experiment code.
 
+For a more detailed query-wise evaluation you can call `dbmsbenchmarker read -r ~/benchmarks/1759316196 -e yes`.
+This replaces the reduced evaluation built by Bexhoma (`-e basic`) by the full one, with statistics per query and a report.
+
 ### Detailed Evaluation
 
 Results are transformed into pandas DataFrames and can be inspected in more detail.
