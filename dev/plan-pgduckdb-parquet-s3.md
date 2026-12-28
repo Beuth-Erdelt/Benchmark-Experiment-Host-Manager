@@ -1,7 +1,7 @@
 # Plan: PgDuckDB on Parquet in S3 vs. loaded tables (ClickBench)
 
 Status: **in progress** (2026-12-27); all decisions made. M1 (607128db) and M2 (479bec97) are
-implemented and checked, M3 is next. Issue
+implemented and checked. M3 is implemented and checked locally on Garage, not yet in the cluster. Issue
 #1073, step S.3 of the S3 track (#1066) in
 [plan-new-systems-and-workloads](plan-new-systems-and-workloads.md) section 4.7.
 Builds on [plan-s3-buckets](plan-s3-buckets.md).
@@ -148,6 +148,23 @@ CREATE SERVER bexhoma_s3 TYPE 's3' FOREIGN DATA WRAPPER duckdb OPTIONS (
   line, but only up to 5 GB.
 - Large objects: 117 MB in 8 s on the laptop, SHA-256 identical.
 
+**Checked for M3** (2026-12-28, locally, 1,000,000 rows, template and scripts of the repository)
+- All 43 queries run on the view in Garage, with and without `duckdb.force_execution`, and after a
+  restart on the same volume. Against the table, nine differ, all in rows tied at a `LIMIT` (Q18 has no
+  `ORDER BY`).
+- Works: with and without prefix, bucket in the path and in the host name.
+- The keys are neither on the volume nor in the log of the server. DuckDB shows the access key ID, not
+  the secret key, to a user of the database (`duckdb_secrets()`).
+- The loader uploads in parts (tested with 200 MB) and fails on wrong keys, a missing bucket and an
+  untrusted certificate.
+
+**TLS**
+- DuckDB checks the certificate of an https endpoint, with the CAs of the image, although its setting
+  `enable_server_cert_verification` says `false`.
+- A CA of one's own (`ca_secret`) works with `SET ca_cert_file` per session only; `SSL_CERT_FILE` and
+  `CURL_CA_BUNDLE` have no effect. No way was found to switch the check off (`tls_verify: False`).
+  With either setting, the schema script stops the load with a message.
+
 **Reading**
 - Only the needed columns are read: 1.2 of 116.8 MB for a query on `UserID`.
 - Three runs in one session read 22.5 MB once; a new session reads them again.
@@ -219,7 +236,7 @@ The TSV mode does not change.
 
 ### Loading jobs
 
-- **`parquet-s3`:** one pod; multipart upload, then compares the object's size with the source.
+- **`parquet-s3`:** one pod (`images/clickbench/loader_s3`, rclone); multipart upload, then compares the object's size with the source.
   The key is passed through the environment only. One `BEXHOMA_INGEST` line; a failure
   fails the pod.
 - **`parquet`:** the job only downloads. A failed copy or checksum in the SUT has to fail the
@@ -274,9 +291,7 @@ the view was not tested yet. In M8 also `parquet-s3` with a smaller and a larger
 - **No internet access or a changed extension** on DuckDB's server stops or changes the S3
   runs; the log shows the version.
 - **StarRocks and the key**, see D6.
-- **TLS:** checking the certificate of a private CA (`tls_verify`, `ca_secret`) with
-  DuckDB is open. If it does not work, the run must be refused with a clear message and
-  not silently go on without the check.
+- **TLS:** stores with `ca_secret` or `tls_verify: False` cannot be used, see the facts above.
 - **The Ceph store:** space is no problem. The full file is 13.8 GiB per DBMS, about 41 GiB for
   three DBMS kept with `-rst`; about 95 TiB were available on 2026-12-27, without a quota on
   the pool. 10,000,000 rows are about 1.5 GB per DBMS (estimate), like the ClickHouseS3

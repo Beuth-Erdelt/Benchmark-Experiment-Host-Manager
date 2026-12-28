@@ -31,6 +31,7 @@ import unittest
 from unittest import mock
 
 import pandas as pd
+import yaml
 
 from bexhoma import ddl_parameters
 from bexhoma.benchmarks import registry
@@ -66,6 +67,20 @@ def _volume() -> dict:
 
 def _folder(docker: str) -> str:
     return base_system(_DOCKERS, docker) or docker
+
+
+def _entries() -> list:
+    """``(docker, entry)`` of every DBMS and of each variant of it (``-xsrc``), as declared in the repository."""
+    result = []
+    for docker in compatible_dockers(_DOCKERS, 'clickbench'):
+        entry = _DOCKERS[docker]['benchmarks']['clickbench']
+        result += [(docker, entry)] + [(docker, {**entry, **variant}) for variant in entry.get('variants', [])]
+    return result
+
+
+def _manifest(name: str, kind: str) -> dict:
+    with open(os.path.join(_REPO, 'k8s', name), encoding='utf-8') as f:
+        return next(d for d in yaml.safe_load_all(f) if d and d['kind'] == kind)
 
 
 class QueryFilesTest(unittest.TestCase):
@@ -138,20 +153,20 @@ class ScriptListsTest(unittest.TestCase):
 
     def test_scripts_exist(self):
         scripts = {s for lst in _volume()['initscripts'].values() for s in lst} - _PLACEHOLDERS
-        for docker in compatible_dockers(_DOCKERS, 'clickbench'):
-            folder = _folder(docker)
-            entry = _DOCKERS[docker]['benchmarks']['clickbench']
+        for docker, entry in _entries():
+            folder = entry.get('script_folder') or _folder(docker)
             for name in sorted(scripts | set(entry.get('reset_scripts', []))):
-                with self.subTest(docker=docker, script=name):
+                with self.subTest(folder=folder, script=name):
                     self.assertTrue(os.path.isfile(os.path.join(_EXP, folder, name)))
 
     def test_no_braces_in_scripts(self):
         """Braces only as placeholders of the DDL parameters the folder declares."""
-        for folder in os.listdir(_EXP):
-            if not os.path.isdir(os.path.join(_EXP, folder)):
+        for path, _, names in os.walk(_EXP):
+            folder = os.path.relpath(path, _EXP)
+            if folder == '.' or '__pycache__' in folder:
                 continue
             declared = set(ddl_parameters.load_declarations(_EXP, folder))
-            for name in os.listdir(os.path.join(_EXP, folder)):
+            for name in names:
                 if name == ddl_parameters.FILENAME:
                     continue
                 with self.subTest(folder=folder, name=name):
@@ -165,9 +180,9 @@ class ImagesTest(unittest.TestCase):
     """Loading templates name images that are built from ``images/clickbench``."""
 
     def test_templates_and_images(self):
-        for docker in compatible_dockers(_DOCKERS, 'clickbench'):
-            template = _DOCKERS[docker]['benchmarks']['clickbench']['loading_template']
-            with self.subTest(docker=docker):
+        for _, entry in _entries():
+            template = entry['loading_template']
+            with self.subTest(template=template):
                 with open(os.path.join(_REPO, 'k8s', template), encoding='utf-8') as f:
                     images = re.findall(r'image: bexhoma/(\w+):BEXHOMA_PACKAGE_VERSION', f.read())
                 self.assertEqual(images[0], 'generator_clickbench')
@@ -183,7 +198,7 @@ class ImagesTest(unittest.TestCase):
             ps1 = f.read()
         with open(os.path.join(_REPO, 'scripts', 'build.sh'), encoding='utf-8') as f:
             sh = f.read()
-        loop = re.search(r'for loader in ([a-z ]+); do', sh)
+        loop = re.search(r'for loader in ([a-z0-9 ]+); do', sh)
         self.assertIsNotNone(loop)
         self.assertIn('bexhoma/generator_clickbench:', sh)
         for image in images:
@@ -484,7 +499,8 @@ class EntryScriptTest(_EntryScriptTestBase):
         # every loader sends its rows through the shared clickbench_load, so -xbatch means the same everywhere
         with open(os.path.join(_IMAGES, 'loader-common.sh'), encoding='utf-8') as f:
             self.assertIn('clickbench_load()', f.read())
-        loaders = [d for d in os.listdir(_IMAGES) if d.startswith('loader_')]
+        # loader_s3 uploads a file, it sends no rows
+        loaders = [d for d in os.listdir(_IMAGES) if d.startswith('loader_') and d != 'loader_s3']
         self.assertEqual(len(loaders), 5)
         for loader in loaders:
             with self.subTest(loader=loader):
@@ -500,7 +516,64 @@ class EntryScriptTest(_EntryScriptTestBase):
         self.assertEqual(self.run_script('run', '-xbatch', '-1'), 2)
 
 
-#: PgDuckDB's entry as it will look with Parquet sources; no DBMS of the repository declares them yet.
+class ParquetS3Test(_EntryScriptTestBase):
+    """``-xsrc parquet-s3``, as the repository declares it."""
+
+    TEMPLATE = 'deploymenttemplate-PgDuckDBParquetS3.yml'
+    SCHEMA = os.path.join(_EXP, 'PgDuckDB', 'parquet', 'initschema-clickbench.sql')
+
+    def test_configuration(self):
+        experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-xsrc', 'table,parquet-s3', '-nlp', '4')
+        for config in experiment.configurations:
+            s3 = 'parquet-s3' in config.configuration
+            with self.subTest(configuration=config.configuration):
+                self.assertEqual(config.uses_object_storage(), s3)
+                self.assertEqual(config.loading_parameters['PODS_TOTAL'], '1' if s3 else '4')
+                self.assertEqual(config.path_experiment_docker, 'PgDuckDB/parquet' if s3 else 'PostgreSQL')
+                if s3:
+                    self.assertEqual(config.sut_template, self.TEMPLATE)
+                    self.assertEqual(config.jobtemplate_loading, 'jobtemplate-loading-clickbench-ParquetS3.yml')
+                    self.assertTrue(config.object_storage_use().jobs)
+
+    def test_template_differs_in_the_command_only(self):
+        """The same server for every source, and the same names, so that ``--set`` reaches all of them."""
+        mine, other = (_manifest(name, 'Deployment') for name in (self.TEMPLATE, 'deploymenttemplate-PgDuckDB.yml'))
+        command = mine['spec']['template']['spec']['containers'][0].pop('command')
+        other['spec']['template']['spec']['containers'][0].pop('command')
+        self.assertEqual(mine, other)
+        # the keys are taken from the environment of the pod
+        for name in ('ACCESS_KEY_ID="$BEXHOMA_S3_ACCESS_KEY"', 'SECRET_ACCESS_KEY="$BEXHOMA_S3_SECRET_KEY"'):
+            self.assertIn(f' AWS_{name}', command[2])
+        for kind in ('Service', 'PersistentVolumeClaim'):
+            self.assertEqual(_manifest(self.TEMPLATE, kind), _manifest('deploymenttemplate-PgDuckDB.yml', kind))
+
+    def test_format_of_generator_and_loader(self):
+        spec = _manifest('jobtemplate-loading-clickbench-ParquetS3.yml', 'Job')['spec']['template']['spec']
+        for container in spec['initContainers'] + spec['containers']:
+            self.assertIn({'name': 'CLICKBENCH_FORMAT', 'value': 'parquet'}, container['env'])
+
+    def test_no_key_in_scripts(self):
+        """The SQL scripts never see the keys; the loader does not print them."""
+        folder = os.path.dirname(self.SCHEMA)
+        for name in os.listdir(folder):
+            with open(os.path.join(folder, name), encoding='utf-8') as f:
+                self.assertNotRegex(f.read(), r'ACCESS_KEY|SECRET')
+        with open(os.path.join(_IMAGES, 'loader_s3', 'loader.sh'), encoding='utf-8') as f:
+            for line in f:
+                if re.search(r'S3_(ACCESS|SECRET)_KEY|AWS_', line):
+                    self.assertNotIn('echo', line)
+                    self.assertNotIn('set -x', line)
+
+    def test_view_has_the_columns_of_the_table(self):
+        with open(self.SCHEMA, encoding='utf-8') as f:
+            view = re.findall(r'\bAS (\w+)(?:,|\nfrom read_parquet)', f.read().split('CREATE VIEW')[1])
+        with open(os.path.join(_EXP, 'PostgreSQL', 'initschema-clickbench.sql'), encoding='utf-8') as f:
+            table = re.findall(r'(?m)^    (\w+) .*(?:NOT NULL)', f.read())
+        self.assertEqual(len(table), 105)
+        self.assertEqual(view, table)
+
+
+#: PgDuckDB's entry as it will look with every Parquet source.
 _PARQUET = {
     'data_sources': ['table', 'parquet', 'parquet-s3'],
     'variants': [

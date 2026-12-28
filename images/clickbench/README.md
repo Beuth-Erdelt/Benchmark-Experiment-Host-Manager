@@ -15,6 +15,7 @@ images/clickbench/
 ├── loader_monetdb/       — mclient COPY <n> RECORDS INTO hits FROM STDIN USING DELIMITERS '\t'
 ├── loader_mariadb/       — LOAD DATA LOCAL INFILE '/dev/stdin' (MariaDB ColumnStore)
 ├── loader_starrocks/     — Stream Load (curl, HTTP PUT from stdin) per batch (StarRocks, StarRocksCluster)
+├── loader_s3/            — uploads hits.parquet to the S3 bucket of the SUT (`-xsrc parquet-s3`)
 └── README.md             — this file
 ```
 
@@ -37,8 +38,8 @@ The loaders share `loader-common.sh`, so their build context is this folder:
 | `/bexhoma-data/clickbench/parquet/all/hits.parquet` | the same file (hard link), with `.rows`, `.sha256` and `.complete` |
 | `/bexhoma-data/clickbench/parquet/rows-<N>/hits.parquet` | its first N rows, written by DuckDB, with `.rows`, `.sha256` and `.complete` |
 
-`CLICKBENCH_FORMAT` is `tsv` (default) or `parquet`. The Parquet file is not for the loaders of this
-folder: the DBMS reads it itself. A Parquet file cannot be cut like lines, so DuckDB (pinned
+`CLICKBENCH_FORMAT` is `tsv` (default) or `parquet`. The Parquet file is not sent as rows: the
+DBMS reads it itself, and `loader_s3` only uploads it. A Parquet file cannot be cut like lines, so DuckDB (pinned
 version and checksum in the Dockerfile) writes the first N rows in the order of the source to a new
 file (Snappy, row groups of `CLICKBENCH_ROW_GROUP_SIZE` rows). It is about 20 % smaller than the
 same rows in the original file, as DuckDB encodes them more compactly. `CLICKBENCH_DUCKDB_MEMORY` and
@@ -55,11 +56,12 @@ same rows in the original file, as DuckDB encodes them more compactly. `CLICKBEN
 | Provenance | The generator log (stored with the results) has `CLICKBENCH_SOURCE_URL`, `CLICKBENCH_SOURCE_SHA256`, `CLICKBENCH_FILE` and `CLICKBENCH_FILE_ROWS`; for Parquet also `CLICKBENCH_FILE_SHA256`. |
 | Parts | With several loading pods (`-nlp`), pod k of N loads `split -n l/k/N hits.tsv` (whole lines). |
 | Ingestion check (#848) | Each loader reports `BEXHOMA_INGEST:<part>:<rows>:<loaded>:ok/failed`; ClickHouse's client prints no count, there the exit code decides. StarRocks: each Stream Load must answer `Success` (or `Publish Timeout`) with `NumberLoadedRows` equal to the rows of its batch; the loaded rows are the sum over the batches. |
+| Upload (`loader_s3`) | One pod uploads the file with rclone in parts (`CLICKBENCH_S3_CHUNK_SIZE`, `CLICKBENCH_S3_CONCURRENCY` parts at the same time, both held in memory). The object must have the size of the file, else the pod fails. The keys (`BEXHOMA_S3_ACCESS_KEY`, `BEXHOMA_S3_SECRET_KEY`) stay in the environment: they are neither printed nor on a command line. |
 | Recreate | `-xrd` downloads and unpacks again; the move replaces the files atomically. |
 
 ## Licences
 
 The scripts are AGPL-3.0-or-later. The generator image contains the DuckDB command line client
-(MIT licence). The data set `hits` is published by ClickHouse for ClickBench;
+(MIT licence), the image `loader_clickbench_s3` rclone (MIT licence). The data set `hits` is published by ClickHouse for ClickBench;
 its terms are separate from the licences of the DBMS and of this repository. The images contain
 no data; it is downloaded at run time.

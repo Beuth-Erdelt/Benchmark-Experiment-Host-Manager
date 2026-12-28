@@ -633,6 +633,14 @@ It uses the DDL, durability and reset scripts of [PostgreSQL](#postgresql).
 
 See [Example: Benchmark PgDuckDB](Example-PgDuckDB.md) for configuration, deployment and examples.
 
+In ClickBench, PgDuckDB can also read the data as one Parquet file from the S3 bucket of the SUT (`-xsrc parquet-s3`), see [Object Storage](Object-Storage.md):
+
+* The loading job uploads `hits.parquet`, and `hits` is a view on it. The loading time is the time of the upload, no table is built.
+* `-xii`, `-xis`, `-xld` and `-xbatch` have no effect, and one loading pod is used whatever `-nlp` says.
+* The SUT needs internet access at its first start: DuckDB downloads its extensions `httpfs` and `aws`.
+* DuckDB caches what it has read in memory, per session, up to `duckdb.max_memory` (4 GB in the template). There is no cache on local storage.
+* An endpoint with `https` needs a certificate of a public CA. The settings `ca_secret` and `tls_verify: False` of the object store are not supported: the load stops with a message.
+
 ---
 
 ## OrioleDB
