@@ -1,8 +1,8 @@
 # Plan: pooled latency percentiles over parallel pods
 
-Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 to M6
-implemented and run on the cluster, netperf without pooled percentiles; M7: docs pages done,
-the result contract is not changed (user, 2026-12-27). Tracked in issue #1140, which is the current state.
+Status: **done** (2026-12-28). M0-M7 are merged into `dev` (M0-M4 in #1144, M5-M7 in #1148), and issue #1140 is
+closed. M2-M6 were run on the cluster. netperf has no pooled percentiles, and the result contract is not
+changed (user, 2026-12-27). Not measured: YCSB throughput with and without the histogram.
 
 Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
 output files of a tool are fine, patches are not. HammerDB would need a patch and is out.
