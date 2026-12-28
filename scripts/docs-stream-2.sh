@@ -22,6 +22,7 @@ STREAM_SCRIPTS=(
     test-docs-yugabytedb
     test-docs-ycsb
     test-docs-starrocks
+    test-docs-trino
     test-docs-databaseservice
     test-docs-orioledb
     test-docs-dragonfly

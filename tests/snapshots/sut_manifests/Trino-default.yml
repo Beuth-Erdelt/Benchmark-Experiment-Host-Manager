@@ -1,0 +1,173 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 8080
+  publishNotReadyAddresses: true
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - bash
+        - -ec
+        - "etc=/etc/trino\n# set_property FILE KEY [VALUE]: a key may be in a file only once, without VALUE it is removed.\n# The image has neither sed nor grep\nset_property() {\n  local line lines=\n  while IFS= read -r line; do\n    [[ $line == \"$2=\"* ]] || lines+=\"$line\"$'\\n'\n  done < \"$1\"\n  printf '%s' \"$lines\" > \"$1\"\n  if [ $# -gt 2 ]; then echo \"$2=$3\" >> \"$1\"; fi\n}\nset_property $etc/config.properties coordinator true\nif [ -z \"$BEXHOMA_WORKER_LIST\" ]; then\n  set_property $etc/config.properties node-scheduler.include-coordinator true\nelse\n  # a query waits until all workers have registered, so none runs on fewer\n  IFS=',' read -ra workers <<< \"$BEXHOMA_WORKER_LIST\"\n  set_property $etc/config.properties node-scheduler.include-coordinator false\n  set_property $etc/config.properties query-manager.required-workers \"${#workers[@]}\"\nfi\n# iceberg is the only catalog with a configuration of its own\nrm -f $etc/catalog/*.properties\nprintf '%s\\n' 'connector.name=tpch' 'tpch.column-naming=STANDARD' 'tpch.double-type-mapping=DECIMAL' > $etc/catalog/tpch.properties\nprintf '%s\\n' 'connector.name=tpcds' > $etc/catalog/tpcds.properties\ncat > $etc/catalog/iceberg.properties <<'EOF'\nconnector.name=iceberg\niceberg.catalog.type=jdbc\niceberg.jdbc-catalog.catalog-name=bexhoma\niceberg.jdbc-catalog.driver-class=org.postgresql.Driver\niceberg.jdbc-catalog.connection-url=jdbc:postgresql://127.0.0.1:5432/iceberg\niceberg.jdbc-catalog.connection-user=iceberg\niceberg.jdbc-catalog.connection-password=iceberg\nfs.s3.enabled=true\ns3.endpoint=${ENV:BEXHOMA_S3_ENDPOINT}\ns3.region=${ENV:BEXHOMA_S3_REGION}\ns3.path-style-access=${ENV:BEXHOMA_S3_PATH_STYLE}\nEOF\necho \"iceberg.jdbc-catalog.default-warehouse-dir=s3://$BEXHOMA_S3_BUCKET/${BEXHOMA_S3_PREFIX:+$BEXHOMA_S3_PREFIX/}trino\" >> $etc/catalog/iceberg.properties\nif [ \"$BEXHOMA_S3_CACHE_SIZE\" != \"0\" ]; then\n  # 10Gi -> 10GB, which means GiB for Trino; the disk cache is a second cache manager next to the one of\n  # the image, which caches metadata files in the memory of the coordinator\n  mkdir -p /tmp/bexhoma-cache\n  printf '%s\\n' 'cache-manager.name=alluxio' 'fs.cache.directories=/tmp/bexhoma-cache' \"fs.cache.max-sizes=${BEXHOMA_S3_CACHE_SIZE%i}B\" > $etc/cache-manager-alluxio.properties\n  set_property $etc/config.properties cache-manager.config-files \"$etc/cache-manager-alluxio.properties,$etc/cache-manager-memory.properties\"\n  echo 'fs.cache.enabled=true' >> $etc/catalog/iceberg.properties\nfi\nif [ \"$BEXHOMA_S3_TLS_VERIFY\" = \"false\" ]; then\n  echo \"tls_verify = False is not supported by Trino: use ca_secret\" >&2\n  exit 1\nfi\nif [ -f /etc/bexhoma-s3-ca/ca.crt ]; then\n  # Java has a trust store of its own, which only root can change\n  cp \"$JAVA_HOME/lib/security/cacerts\" /tmp/bexhoma-cacerts\n  chmod u+w /tmp/bexhoma-cacerts\n  \"$JAVA_HOME/bin/keytool\" -importcert -noprompt -keystore /tmp/bexhoma-cacerts -storepass changeit -alias bexhoma-s3 -file /etc/bexhoma-s3-ca/ca.crt\n  echo '-Djavax.net.ssl.trustStore=/tmp/bexhoma-cacerts' >> $etc/jvm.config\nfi\nwhile IFS='=' read -r name value; do\n  case $name in\n    TRINO_CONFIG_*) set_property $etc/config.properties \"${name#TRINO_CONFIG_}\" \"$value\" ;;\n    TRINO_ICEBERG_*) set_property $etc/catalog/iceberg.properties \"${name#TRINO_ICEBERG_}\" \"$value\" ;;\n    *) continue ;;\n  esac\n  echo \"option of bexhoma: $name=$value\"\ndone < <(env)\n# not as properties: Trino prints s3.aws-access-key to its log\nexport AWS_ACCESS_KEY_ID=\"$BEXHOMA_S3_ACCESS_KEY\" AWS_SECRET_ACCESS_KEY=\"$BEXHOMA_S3_SECRET_KEY\"\nexec /usr/lib/trino/bin/launcher run --etc-dir $etc\n"
+        env:
+        - name: BEXHOMA_S3_CACHE_SIZE
+          value: '0'
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '0'
+        image: trinodb/trino:484
+        name: dbms
+        ports:
+        - containerPort: 8080
+          name: http
+        readinessProbe:
+          exec:
+            command:
+            - /usr/lib/trino/bin/health-check
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 10
+        resources:
+          limits: {}
+          requests:
+            cpu: '4'
+            memory: 16Gi
+      - command:
+        - sh
+        - -ec
+        - "cat > /docker-entrypoint-initdb.d/iceberg.sql <<'EOF'\nCREATE TABLE iceberg_tables (\n  catalog_name VARCHAR(255) NOT NULL, table_namespace VARCHAR(255) NOT NULL, table_name VARCHAR(255) NOT NULL,\n  metadata_location VARCHAR(1000), previous_metadata_location VARCHAR(1000), iceberg_type VARCHAR(5),\n  PRIMARY KEY (catalog_name, table_namespace, table_name));\nCREATE TABLE iceberg_namespace_properties (\n  catalog_name VARCHAR(255) NOT NULL, namespace VARCHAR(255) NOT NULL, property_key VARCHAR(255) NOT NULL,\n  property_value VARCHAR(1000), PRIMARY KEY (catalog_name, namespace, property_key));\nEOF\nexec docker-entrypoint.sh postgres -c listen_addresses=127.0.0.1 -c max_wal_size=128MB\n"
+        env:
+        - name: POSTGRES_USER
+          value: iceberg
+        - name: POSTGRES_PASSWORD
+          value: iceberg
+        - name: POSTGRES_DB
+          value: iceberg
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '0'
+        image: postgres:18.7-alpine
+        name: catalog
+        readinessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -h
+            - 127.0.0.1
+            - -U
+            - iceberg
+            - -d
+            - iceberg
+          periodSeconds: 5
+          timeoutSeconds: 5
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        volumeMounts: []
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      terminationGracePeriodSeconds: 60
+      tolerations: null
+      volumes: []

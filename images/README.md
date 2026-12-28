@@ -94,6 +94,7 @@ The `dsdgen` binary and `tpcds.idx` index file must be present in
 | [`tpch/loader_monetdb/`](tpch/loader_monetdb/) | Loader | Loads TPC-H flat files into MonetDB. |
 | [`tpch/loader_clickhouse/`](tpch/loader_clickhouse/) | Loader | Loads TPC-H flat files into ClickHouse (also ClickHouseCluster) via `clickhouse-client INSERT ... FORMAT CSV`. |
 | [`tpch/loader_starrocks/`](tpch/loader_starrocks/) | Loader | Loads TPC-H flat files into StarRocks via Stream Load (`curl`). |
+| [`trino/loader/`](trino/loader/) | Loader | TPC-H and TPC-DS: fills the tables of Trino from its built-in generators with `INSERT ... SELECT` (`curl`). |
 | [`tpch/loader_sqlserver/`](tpch/loader_sqlserver/) | Loader | Loads TPC-H flat files into SQL Server via `bcp`. |
 | [`tpch/loader_oracle/`](tpch/loader_oracle/) | Loader | Loads TPC-H flat files into Oracle Database via SQL*Loader (`sqlldr`). |
 | [`tpch/loader_db2/`](tpch/loader_db2/) | Loader | Loads TPC-H flat files into IBM Db2 as remote external tables (`ibm_db`). |

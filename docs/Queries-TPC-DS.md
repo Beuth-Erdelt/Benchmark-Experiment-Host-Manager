@@ -59,12 +59,14 @@ or when the connection's `dialect` equals it. MariaDB and MySQL connections both
 `mariadb-…` connection also matches the `MariaDB` key, so the two can run different SQL.
 A `mariadbcs-…` connection (MariaDB ColumnStore) matches the keys `MariaDB` and `MariaDBCS`; the last key in the query wins, so `MariaDBCS` comes last.
 StarRocks and StarRocksCluster have the dialect `PostgreSQL`, and their connections (`starrocks-…`, `starrockscluster-…`) also match the key `StarRocks`.
+Trino has the dialect `PostgreSQL`, too, and its connections (`trino-…`) also match the key `Trino`.
 
-52 queries carry a `'DBMS'` key with dialect-specific SQL for one or more systems:
+54 queries carry a `'DBMS'` key with dialect-specific SQL for one or more systems:
 
 | Query | DBMS overrides | Reason |
 |-------|---------------|--------|
 | Q1 | ClickHouse | Correlated scalar subquery rewritten as a joined CTE (`store_limit`) |
+| Q3 | Trino | `GROUP BY` the columns instead of their aliases |
 | Q5 | MariaDB, MemSQL, MonetDB, PostgreSQL | Nested CTE workaround (MariaDB <10.4); `GROUP BY ROLLUP` syntax differences |
 | Q6 | ClickHouse, MariaDBCS, MySQL | Correlated scalar subquery rewritten as a join with the per-category average; MariaDBCS: scalar subqueries as derived tables; MySQL (and MariaDB, same dialect): the same text as MariaDBCS (MySQL runs the subquery for every joined row: 63 s at SF 1, 242 s at SF 3, timeout of 1200 s at SF 10; rewritten 11 s at SF 10) |
 | Q7 | MonetDB | Averages computed as `double` (MonetDB averages `DECIMAL` columns with two decimals) |
@@ -72,7 +74,7 @@ StarRocks and StarRocksCluster have the dialect `PostgreSQL`, and their connecti
 | Q9 | MariaDBCS | All buckets as conditional aggregates of one scan |
 | Q10 | ClickHouse, MariaDBCS | `EXISTS` rewritten as `IN`; MariaDBCS: `EXISTS ... OR EXISTS` as a join with a `UNION` |
 | Q14a+b | MariaDB, MariaDBCS, MemSQL, MonetDB, PostgreSQL | Nested CTE workaround + `INTERSECT` substitute (MariaDB); dialect-specific SQL for the others; MariaDBCS: `INTERSECT` as `GROUP BY ... HAVING count(*) = 3`, rollup by a join with one row per level |
-| Q16 | ClickHouse | `EXISTS` on another warehouse rewritten as `IN` over `GROUP BY … HAVING` |
+| Q16 | ClickHouse, Trino | `EXISTS` on another warehouse rewritten as `IN` over `GROUP BY … HAVING`; Trino: dates cast explicitly |
 | Q18 | MariaDB, MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; MariaDBCS emulates the rollup with `UNION ALL` |
 | Q22 | MariaDB, MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; MariaDBCS emulates the rollup with `UNION ALL` |
 | Q23a+b | MariaDBCS | Scalar subquery in `HAVING` as a join |
@@ -81,13 +83,13 @@ StarRocks and StarRocksCluster have the dialect `PostgreSQL`, and their connecti
 | Q28 | MariaDBCS | Cross join as a join on a constant key |
 | Q30 | ClickHouse | Correlated scalar subquery rewritten as a joined CTE (`state_limit`) |
 | Q31 | ClickHouse | Numerators of the quarterly ratios converted with `toFloat64` (ClickHouse truncates `Decimal` division) |
-| Q32 | ClickHouse | Correlated scalar subquery rewritten as a join (`limit_item_sk`) |
+| Q32 | ClickHouse, Trino | Correlated scalar subquery rewritten as a join (`limit_item_sk`); Trino: dates cast explicitly |
 | Q33 | ClickHouse, PostgreSQL | `NULLS FIRST`, as these two sort NULL last |
 | Q35 | ClickHouse, MariaDBCS | `EXISTS` rewritten as `IN`; MariaDBCS: `EXISTS ... OR EXISTS` as a join with a `UNION` |
-| Q36 | MariaDB, MariaDBCS, MonetDB, PostgreSQL, StarRocks | `GROUP BY ROLLUP` syntax differences; MariaDB maps real NULLs to a sentinel because it has no `GROUPING()`; MariaDBCS emulates the rollup with `UNION ALL` |
+| Q36 | MariaDB, MariaDBCS, MonetDB, PostgreSQL, StarRocks, Trino | `GROUP BY ROLLUP` syntax differences; MariaDB maps real NULLs to a sentinel because it has no `GROUPING()`; MariaDBCS emulates the rollup with `UNION ALL` |
 | Q38 | MariaDBCS | `INTERSECT` as `GROUP BY ... HAVING count(*) = 3` |
 | Q41 | ClickHouse | Correlated count rewritten as `IN` over `i_manufact` |
-| Q44 | MariaDBCS, MonetDB | Averages computed as `double` (MonetDB averages `DECIMAL` columns with two decimals); MariaDBCS: scalar subquery in `HAVING` as a join |
+| Q44 | MariaDBCS, MonetDB, Trino | Averages computed as `double` (MonetDB averages `DECIMAL` columns with two decimals); MariaDBCS: scalar subquery in `HAVING` as a join; Trino as MonetDB |
 | Q45 | MariaDBCS | `IN` subquery in `OR` as a `LEFT JOIN` |
 | Q47 | ClickHouse, MariaDBCS | Alias and CTE qualification adjusted (ClickHouse); `lag()`/`lead()` instead of self joins, filter as `HAVING` (MariaDBCS) |
 | Q49 | ClickHouse | Union wrapped as a derived table |
@@ -95,25 +97,26 @@ StarRocks and StarRocksCluster have the dialect `PostgreSQL`, and their connecti
 | Q54 | MySQL | `CAST(… AS INT)` not supported; replaced by `CAST(… AS SIGNED)` |
 | Q56 | ClickHouse, PostgreSQL | `NULLS FIRST`, as these two sort NULL last |
 | Q57 | ClickHouse, MariaDBCS | Alias and CTE qualification adjusted (ClickHouse); `lag()`/`lead()` instead of self joins, filter as `HAVING` (MariaDBCS) |
-| Q58 | ClickHouse, MonetDB | Alias adjusted (ClickHouse); numerators converted with `+ 0.0e0` (MonetDB, which rounds `DECIMAL` division) |
+| Q58 | ClickHouse, MonetDB, Trino | Alias adjusted (ClickHouse); numerators converted with `+ 0.0e0` (MonetDB, which rounds `DECIMAL` division); Trino: dates cast explicitly |
 | Q61 | MariaDBCS | Cross join as a join on a constant key |
 | Q66 | ClickHouse, MonetDB, PostgreSQL | String concatenation `\|\|` → `CONCAT()`; derived-table qualification (ClickHouse) |
 | Q67 | MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; MariaDBCS emulates the rollup with `UNION ALL` |
 | Q69 | ClickHouse | `EXISTS` / `NOT EXISTS` rewritten as `IN` / `NOT IN` |
-| Q70 | MariaDB, MariaDBCS, MemSQL, MonetDB, PostgreSQL, StarRocks | `GROUP BY ROLLUP` syntax differences; MonetDB emulates the rollup with `UNION ALL` (grand-total rank 1, subtotal ranks across all states); MariaDBCS emulates it too and ranks the levels afterwards |
+| Q70 | MariaDB, MariaDBCS, MemSQL, MonetDB, PostgreSQL, StarRocks, Trino | `GROUP BY ROLLUP` syntax differences; MonetDB emulates the rollup with `UNION ALL` (grand-total rank 1, subtotal ranks across all states); MariaDBCS emulates it too and ranks the levels afterwards |
 | Q72 | MariaDB, MariaDBCS | MariaDBCS: the days of a week as CTE `date_pairs`. MariaDB: `STRAIGHT_JOIN`; the days of the same week are reached as primary-key lookups (`d_date_sk` ±6 with the same `d_week_seq`) instead of a full scan of `date_dim`, then `inventory` by its primary key (default plan over 15 minutes, now seconds). Assumes the days of a week lie within 6 `d_date_sk` values of each other |
 | Q77 | MariaDB, MariaDBCS, MemSQL, MonetDB, PostgreSQL | Nested CTE workaround + `GROUP BY ROLLUP` syntax differences; MariaDBCS: cross join as a join on a constant key, rollup by a join with one row per level |
 | Q80 | MariaDB, MemSQL, MonetDB, MySQL, PostgreSQL | Nested CTE workaround + `GROUP BY ROLLUP`; MariaDB/MySQL use `concat()` because `\|\|` is logical OR there |
 | Q81 | ClickHouse | Correlated scalar subquery rewritten as a joined CTE (`state_limit`) |
+| Q83 | Trino | Dates cast explicitly |
 | Q84 | MonetDB, PostgreSQL | String concatenation `\|\|` → `CONCAT()` |
-| Q86 | MariaDB, MariaDBCS, MemSQL, MonetDB, PostgreSQL, StarRocks | `GROUP BY ROLLUP` syntax differences; MariaDB maps real NULLs to a sentinel because it has no `GROUPING()`; MariaDBCS emulates the rollup with `UNION ALL` |
+| Q86 | MariaDB, MariaDBCS, MemSQL, MonetDB, PostgreSQL, StarRocks, Trino | `GROUP BY ROLLUP` syntax differences; MariaDB maps real NULLs to a sentinel because it has no `GROUPING()`; MariaDBCS emulates the rollup with `UNION ALL` |
 | Q87 | MariaDBCS | `EXCEPT` as `GROUP BY ... HAVING` |
 | Q88 | MariaDBCS | Cross join as a join on a constant key |
 | Q90 | MariaDBCS | Cross join as a join on a constant key |
-| Q92 | ClickHouse | Correlated scalar subquery rewritten as a join (`limit_item_sk`) |
+| Q92 | ClickHouse, Trino | Correlated scalar subquery rewritten as a join (`limit_item_sk`); Trino: dates cast explicitly |
 | Q93 | MariaDBCS | `LEFT JOIN` with a filter on the outer table in `WHERE` written as inner joins |
-| Q94 | ClickHouse, MariaDB | `EXISTS` / `NOT EXISTS` on another warehouse rewritten as `IN` over `GROUP BY … HAVING count(distinct ws_warehouse_sk) > 1` (ClickHouse does not decorrelate; MariaDB took over 15 minutes) |
-| Q95 | MariaDB | The `web_sales` self join is replaced by the orders with more than one warehouse (`GROUP BY … HAVING count(distinct ws_warehouse_sk) > 1`) |
+| Q94 | ClickHouse, MariaDB, Trino | `EXISTS` / `NOT EXISTS` on another warehouse rewritten as `IN` over `GROUP BY … HAVING count(distinct ws_warehouse_sk) > 1` (ClickHouse does not decorrelate; MariaDB took over 15 minutes); Trino: dates cast explicitly |
+| Q95 | MariaDB, Trino | The `web_sales` self join is replaced by the orders with more than one warehouse (`GROUP BY … HAVING count(distinct ws_warehouse_sk) > 1`); Trino: dates cast explicitly |
 | Q97 | MySQL | `FULL OUTER JOIN` not supported; rewritten with `UNION ALL + GROUP BY` |
 | Q99 | MonetDB | Plain `ORDER BY substr(…)`; the default query orders a derived table instead, which MonetDB cannot resolve |
 ---
@@ -169,6 +172,10 @@ overrides above; the reasons are:
 | MariaDBCS | Q45 | `IN` subquery in `OR` is refused: a `LEFT JOIN` with the items, `IS NOT NULL` in the `OR` |
 | MariaDBCS | Q6, Q23, Q44 | Scalar subqueries in a function or in `HAVING` are refused: derived tables, joined |
 | MariaDBCS | Q9 | A subquery in `SELECT` is refused: all buckets as conditional aggregates of one scan of `store_sales`. **Remark:** the row of `reason` is left out, it only gives the one row of the result |
+| Trino | Q3 | `GROUP BY` takes no alias of a column |
+| Trino | Q16, Q32, Q58, Q83, Q92, Q94, Q95 | A string is not converted to a date: `cast('...' as date)` |
+| Trino | Q36, Q70, Q86 | The text of StarRocks, for the same reason |
+| Trino | Q44 | Averages as `double`: the average of a `DECIMAL` has only the decimals of its column, too coarse to rank by |
 | StarRocks | Q36, Q70, Q86 | `grouping()` is not allowed in `ORDER BY`: the rollup is a derived table, sorted by its columns `lochierarchy` and the grouped columns, with the same order of NULLs as the PostgreSQL variant |
 | ClickHouse, PostgreSQL | Q33, Q56 | `ORDER BY total_sales NULLS FIRST`. The main text is the reference query, MySQL, MariaDB, MariaDBCS and MonetDB sort NULL first by default. `ORDER BY total_sales IS NOT NULL, total_sales` does not work here: `total_sales` in an expression means the column of the inner query. PostgreSQL refuses that, MySQL and MariaDB sort by the wrong value |
 | MariaDBCS | Q14, Q77 | Rollup by a join with one row per level, grouped by the level and the kept columns, so the expensive input is read once (a `UNION ALL` per level took more than 280 s for Q14, and the server died at 32 GiB) |
