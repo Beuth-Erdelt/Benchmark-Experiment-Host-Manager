@@ -4,7 +4,7 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**433 passed, 0 failed, 8 warn, 0 unchecked** (441 runs)
+**441 passed, 0 failed, 8 warn, 0 unchecked** (449 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
@@ -214,6 +214,8 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_ssb_clickhouse.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 343s |  |
 | passed | docs_ssb_clickhousecluster.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 348s |  |
 | passed | docs_ssb_clickhousecluster_distributed.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 307s |  |
+| passed | docs_ssb_doris.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 432s |  |
+| passed | docs_ssb_doris_flat.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 464s |  |
 | passed | docs_ssb_flat.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 469s |  |
 | passed | docs_ssb_load.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 328s |  |
 | passed | docs_ssb_mariadb.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 474s |  |
@@ -238,6 +240,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpcds_clickhouse_cluster.log | Example-ClickHouse.md | 2026-11-04 | 0.11.12 | 554s |  |
 | passed | docs_tpcds_clickhouse_cluster_keeper.log | Example-ClickHouse.md | 2026-12-07 | 0.13.5 | 562s |  |
 | passed | docs_tpcds_compare.log | TestCases.md | 2026-11-07 | 0.11.13 | 1308s |  |
+| passed | docs_tpcds_doris.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 520s |  |
 | passed | docs_tpcds_mariadb.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 813s |  |
 | passed | docs_tpcds_mariadb_monitoring.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 1069s |  |
 | passed | docs_tpcds_mariadb_storage.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 2306s |  |
@@ -284,6 +287,11 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpch_databaseservice_refresh.log | Example-CloudDatabase.md | 2026-11-23 | 0.12.3 | 457s |  |
 | passed | docs_tpch_databaseservice_storage.log | Example-CloudDatabase.md | 2026-11-23 | 0.12.3 | 599s |  |
 | passed | docs_tpch_databaseservice_storage_execution.log | Example-CloudDatabase.md | 2026-11-23 | 0.12.3 | 331s |  |
+| passed | docs_tpch_doris.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 430s |  |
+| passed | docs_tpch_doris_ddl.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 530s |  |
+| passed | docs_tpch_doris_monitoring.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 609s |  |
+| passed | docs_tpch_doris_refresh.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 412s |  |
+| passed | docs_tpch_doris_storage.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 717s |  |
 | passed | docs_tpch_mariadb.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 518s |  |
 | passed | docs_tpch_mariadb_monitoring.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 493s |  |
 | passed | docs_tpch_mariadb_ramdisk.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 1852s |  |
