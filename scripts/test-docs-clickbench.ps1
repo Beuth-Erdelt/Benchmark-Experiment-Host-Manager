@@ -10,6 +10,8 @@
 # (MariaDBCS at ClickBench Q18, MonetDB at ClickBench Q29).
 # Each query runs once (-xqr 1, upstream: 3), ClickHouse three times (-xqr 3) to show the hot run:
 # the runs illustrate, they do not compare.
+# The runs of the data sources (-xsrc) use 10M rows, two repetitions and persistent volumes. They need an
+# object store in cluster.config (object_stores).
 # CedarDB runs ClickBench in test-docs-cedardb.sh (results are kept internal).
 #
 # Author: Patrick K. Erdelt
@@ -207,6 +209,103 @@ bexhoma clickbench `
   run 2>&1 | Out-File "$LOG_DIR\docs_clickbench_postgresql.log" -Encoding utf8
 
 Write-ExperimentResult $LASTEXITCODE "ClickBench PostgreSQL"
+
+
+#### ClickBench PgDuckDB, data sources (Example-ClickBench.md)
+bexhoma clickbench `
+  -dbms PgDuckDB                <# DBMS under test #> `
+  -xsrc table,parquet,parquet-s3 <# one configuration per source: loaded table, Parquet file on the volume of the SUT, Parquet file in its bucket #> `
+  -xrows 10000000               <# the first 10M rows of hits #> `
+  -xqr 3                        <# each query runs three times (as upstream) #> `
+  -nlp 4                        <# 4 loading pods in parallel for the table; one pod provides the Parquet file #> `
+  -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -xis                          <# VACUUM ANALYZE after data load (as upstream), no effect on the Parquet file #> `
+  -nc 2                         <# run twice; the second repetition reuses volume and bucket #> `
+  -m                            <# monitor the SUT #> `
+  -ma                           <# application metrics of the DBMS #> `
+  -ms 1                         <# one SUT at a time #> `
+  -t 1800                       <# query timeout in seconds #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 32Gi                      <# RAM limit for the SUT container (upstream: 32 GiB) #> `
+  -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
+  -rr 32Gi                      <# RAM requested for the SUT container #> `
+  -rst $BEXHOMA_STORAGE_CLASS   <# storage class of the persistent volume claim #> `
+  -rss 50Gi                     <# size of the persistent volume claim #> `
+  -rsr                          <# start with new volumes and buckets #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -ks no                        <# remove the SUT at the end #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].duckdb.force_execution=on <# queries run in DuckDB's engine (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].duckdb.max_memory=8GB <# DuckDB memory, a quarter of the RAM (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].shared_buffers=8GB <# a quarter of the RAM (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].effective_cache_size=24GB <# three quarters of the RAM (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].max_worker_processes=31 <# threads + 15 (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].max_parallel_workers=16 <# threads (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].max_parallel_workers_per_gather=8 <# threads / 2 (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].max_parallel_maintenance_workers=8 <# threads / 2 (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].work_mem=64MB <# per-operation sort/hash memory (as upstream) #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_clickbench_pgduckdb_sources.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "ClickBench PgDuckDB, data sources"
+
+
+#### ClickBench ClickHouse, data sources (Example-ClickBench.md)
+bexhoma clickbench `
+  -dbms ClickHouse              <# DBMS under test #> `
+  -xsrc table,parquet-s3        <# one configuration per source: loaded table, Parquet file in its bucket #> `
+  -xrows 10000000               <# the first 10M rows of hits #> `
+  -xqr 3                        <# each query runs three times (as upstream) #> `
+  -nlp 4                        <# 4 loading pods in parallel for the table; one pod provides the Parquet file #> `
+  -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -nc 2                         <# run twice; the second repetition reuses volume and bucket #> `
+  -m                            <# monitor the SUT #> `
+  -ma                           <# application metrics of the DBMS #> `
+  -ms 1                         <# one SUT at a time #> `
+  -t 1800                       <# query timeout in seconds #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 32Gi                      <# RAM limit for the SUT container (upstream: 32 GiB) #> `
+  -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
+  -rr 32Gi                      <# RAM requested for the SUT container #> `
+  -rst $BEXHOMA_STORAGE_CLASS   <# storage class of the persistent volume claim #> `
+  -rss 50Gi                     <# size of the persistent volume claim #> `
+  -rsr                          <# start with new volumes and buckets #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_clickbench_clickhouse_sources.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "ClickBench ClickHouse, data sources"
+
+
+#### ClickBench StarRocks, data sources (Example-ClickBench.md)
+# without -ma: some S3 metrics of StarRocks are missing with -xsrc parquet-s3 (#1153)
+bexhoma clickbench `
+  -dbms StarRocks               <# DBMS under test #> `
+  -xsrc table,parquet-s3        <# one configuration per source: loaded table, Parquet file in its bucket #> `
+  -xrows 10000000               <# the first 10M rows of hits #> `
+  -xqr 3                        <# each query runs three times (as upstream) #> `
+  -nlp 4                        <# 4 loading pods in parallel for the table; one pod provides the Parquet file #> `
+  -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -nc 2                         <# run twice; the second repetition reuses volume and bucket #> `
+  -m                            <# monitor the SUT #> `
+  -ms 1                         <# one SUT at a time #> `
+  -t 1800                       <# query timeout in seconds #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 32Gi                      <# RAM limit for the SUT container (upstream: 32 GiB) #> `
+  -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
+  -rr 32Gi                      <# RAM requested for the SUT container #> `
+  -rst $BEXHOMA_STORAGE_CLASS   <# storage class of the persistent volume claim #> `
+  -rss 50Gi                     <# size of the persistent volume claim #> `
+  -rsr                          <# start with new volumes and buckets #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_clickbench_starrocks_sources.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "ClickBench StarRocks, data sources"
 
 
 ###########################################

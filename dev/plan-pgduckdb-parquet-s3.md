@@ -2,7 +2,9 @@
 
 Status: **in progress** (2026-12-28); all decisions made. M1 (607128db), M2 (479bec97), M3 (c4d8b05e,
 4cb32f65), M4 (7b93fc99) and M5 (01e6148f) are implemented and checked, M3 to M5 with 1,000,000 rows in
-the cluster. M6 is implemented and checked locally; its cluster run is open. Next is M7. Issue
+the cluster. M6 (6899c518) works in the cluster, too, but with `-ma` a monitoring test fails (#1153, not
+decided yet). M7 is done, its cluster runs with 10,000,000 rows passed all tests. Open is M8, after a
+separate go-ahead. Issue
 #1073, step S.3 of the S3 track (#1066) in
 [plan-new-systems-and-workloads](plan-new-systems-and-workloads.md) section 4.7.
 Builds on [plan-s3-buckets](plan-s3-buckets.md).
@@ -200,6 +202,24 @@ CREATE SERVER bexhoma_s3 TYPE 's3' FOREIGN DATA WRAPPER duckdb OPTIONS (
 - A CA of one's own works. `tls_verify: False` is refused at the start of the server.
 - StarRocks caches what it reads on the volume (41 MB after the queries), by default without a fixed size.
   The cache is emptied at every start of the server, as for `StarRocksS3`.
+- Cluster run 1798468416 (as for M5, with `-ma`): 43 queries without errors or result mismatch for both
+  sources in both repetitions, volume and bucket reused, the keys in no result file. One test failed:
+  `Monitoring metrics missing`, because four S3 metrics exist in shared-data mode only (#1153). Until that
+  is decided, StarRocks runs without `-ma`.
+
+**Checked for M7** (2026-12-28, Ceph, `-xrows 10000000 -xqr 3 -nc 2 -rst nvme`, 16 CPU, 32 GiB)
+- Runs 1798473662 (PgDuckDB, three sources, `force_execution=on`), 1798477489 (ClickHouse) and 1798478889
+  (StarRocks, without `-ma`): all tests passed, 43 queries without errors or result mismatch for every
+  source in both repetitions, the second repetition reused volume and bucket, the keys in no result file
+  or log. `hits.parquet` has 1,397,136,564 bytes.
+- Network received by the SUT per repetition (43 queries, three runs each): StarRocks 5.3 GiB in both,
+  ClickHouse 5.3 GiB and 1.8 GiB, PgDuckDB `n/a` (its round takes 28 to 30 s, too short for monitoring).
+  ClickHouse's second value is probably incomplete, as its rounds take only 36 s.
+- Estimate for M8, if the traffic grows with the file (13.8 GiB, about ten times): 50 to 60 GiB per DBMS and
+  repetition for StarRocks and ClickHouse. PgDuckDB is not known.
+- The logs in `logs_tests/` have the address of the store and the names of the buckets replaced by
+  `<redacted>`, as `bexhoma publish` does.
+- The CI job `parquet-s3` passed locally for all three DBMS; it has not run on GitHub yet.
 
 **TLS** (PgDuckDB)
 - DuckDB checks the certificate of an https endpoint, with the CAs of the image, although its setting
@@ -319,8 +339,7 @@ M3 and M4 do not depend on each other.
 ### Runs of M7 and M8
 
 `-dbms PgDuckDB -xsrc table,parquet,parquet-s3 -xqr 3 -nc 2 -rst nvme -ms 1 -ks no`, with
-`force_execution=on`, in M7 with `-xrows 10000000`. `force_execution=on` on
-the view was not tested yet. In M8 also `parquet-s3` with a smaller and a larger
+`force_execution=on`, in M7 with `-xrows 10000000`. In M8 also `parquet-s3` with a smaller and a larger
 `duckdb.max_memory`. `-nc 2` shows that volume and bucket are reused.
 
 ## Tests
@@ -329,7 +348,8 @@ the view was not tested yet. In M8 also `parquet-s3` with a smaller and a larger
   keys and contain none; existing manifests do not change; unsupported sources are
   refused, `-nlp` above 1 is capped to 1 for the Parquet sources.
 - Schema script against a real server: with and without prefix, `http` and `https`.
-- The `s3-garage` CI job: upload one small Parquet file, query it through the view.
+- The `parquet-s3` CI job (`tests/test_parquet_s3.py`): the servers of the templates and the scripts of
+  PgDuckDB, ClickHouse and StarRocks with one small Parquet file on Garage.
 - No key in the log, the result folder, or the volume (`grep` for the test key).
 
 ## Risks

@@ -751,6 +751,7 @@ In ClickBench, `StarRocks` can also read the data as one Parquet file from the S
 * The definition of the table has the address of the bucket, but no keys: StarRocks takes them from the environment of the server. Every user of the database who can create such a table can read the bucket.
 * An object store with `tls_verify: False` is refused, `ca_secret` works.
 * StarRocks keeps what it has read in a data cache on the volume of the SUT (its default). It is emptied at every start of the server. `StarRocksS3` has a cache of a fixed size, this has not.
+* With application metrics (`-ma`), the test `Monitoring metrics missing` fails: four S3 metrics exist only for `StarRocksS3` ([#1153](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/issues/1153)). Run it without `-ma`.
 * This is not `StarRocksS3`, which stores StarRocks' own tables in the bucket.
 
 `StarRocksCluster` is the configuration key for a shared-nothing StarRocks cluster: one frontend (StatefulSet) and `-nw` backends (worker StatefulSet), each with a volume of its own, registered by their DNS names; the SUT pod is a client that runs the scripts and registers the backends.
