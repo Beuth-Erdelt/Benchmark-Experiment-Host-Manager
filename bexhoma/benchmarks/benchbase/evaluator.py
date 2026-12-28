@@ -65,6 +65,21 @@ def _pooled_latencies(grp: pd.DataFrame) -> dict:
             for name, values in percentiles.items() for label in PERCENTILES}
 
 
+def ran_with_warmup(df: pd.DataFrame) -> pd.Series:
+    """
+    Whether the pod of each row ran with a warmup (``-xwu``).
+
+    The goodput of Benchbase is then too high: it divides all successful transactions, including those
+    of the warmup, by the measured time. The logs do not hold the number without the warmup.
+
+    :param df: Per-pod benchmarking rows; without the column ``warmup`` (older results) there was none.
+    :return: One boolean per row.
+    """
+    if 'warmup' not in df.columns:
+        return pd.Series(False, index=df.index)
+    return pd.to_numeric(df['warmup'], errors='coerce') > 0
+
+
 class BenchbaseEvaluator(LogEvaluator):
     """
     Evaluator for a Benchbase experiment.
@@ -238,6 +253,8 @@ class BenchbaseEvaluator(LogEvaluator):
         Adds a ``tenant_id`` column (value ``-1``) and a ``warmup`` column (value ``0``)
         when absent so that DataFrames of older result folders remain compatible.
 
+        Goodput and efficiency of pods with a warmup become NaN, see :func:`ran_with_warmup`.
+
         :param df: DataFrame of raw benchmarking results.
         :type df: pandas.DataFrame
         :return: DataFrame with columns cast to correct types.
@@ -289,6 +306,7 @@ class BenchbaseEvaluator(LogEvaluator):
             'child': 'int',
             'tenant_id': 'int',
         })
+        df_typed.loc[ran_with_warmup(df_typed), ['Goodput (requests/second)', 'efficiency']] = float('nan')
         return df_typed
     def benchmarking_aggregate_by_parallel_pods(self, df, columns=None):
         """
@@ -361,6 +379,8 @@ class BenchbaseEvaluator(LogEvaluator):
             dict_grp['configuration'] = grp['configuration'].iloc[0]
             dict_grp['experiment_run'] = grp['experiment_run'].iloc[0]
             dict_grp = {**dict_grp, **grp.agg(aggregate)}
+            # sum of pandas takes NaN as 0: without the goodput of a pod there is none for the group
+            dict_grp['Goodput (requests/second)'] = grp['Goodput (requests/second)'].sum(skipna=False)
             # all pods run equally long, so the throughput stands in for a missing request count
             weight = 'Measured Requests' if 'Measured Requests' in grp.columns else 'Throughput (requests/second)'
             average = 'Latency Distribution.Average Latency (microseconds)'
@@ -375,6 +395,7 @@ class BenchbaseEvaluator(LogEvaluator):
         df_aggregated.loc[tpcc_mask, 'efficiency'] = (
             0.45 * 60. * 100. * df_aggregated['Goodput (requests/second)'] / 12.86 / df_aggregated['SF']
         )
+        df_aggregated.loc[df_aggregated['Goodput (requests/second)'].isna(), 'efficiency'] = float('nan')
         return df_aggregated
     def parse_log_file(self, file_path):
         """
@@ -658,10 +679,13 @@ class BenchbaseEvaluator(LogEvaluator):
             # log_to_df and benchmarking_aggregate_by_parallel_pods compute efficiency only for these settings
             keyandthink = str(experiment.default_benchmarking_parameters.get('BENCHBASE_KEY_AND_THINK', 'false')) == "true"
             bench = getattr(experiment, 'benchmark_type', '')
+            computed = keyandthink and bench == "tpcc"
+            warmup = ran_with_warmup(self.get_df_benchmarking()).any()
             BenchbaseEvaluator.test_efficiency(
                 experiment, df_reduced,
-                computed=keyandthink and bench == "tpcc",
-                reason="needs key-and-think time (-xkey) and the tpcc benchmark")
+                computed=computed and not warmup,
+                reason="goodput includes the warmup (-xwu)" if computed
+                else "needs key-and-think time (-xkey) and the tpcc benchmark")
             experiment._record_workflow_test(workflow_actual, workflow_planned)
             self._test_duration_complete(experiment)
         else:
