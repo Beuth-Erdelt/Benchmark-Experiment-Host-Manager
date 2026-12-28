@@ -1,7 +1,7 @@
 # Plan: pooled latency percentiles over parallel pods
 
-Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 to M5
-implemented and run on the cluster; M6 implemented without percentiles for netperf, cluster run open; M7: docs pages done,
+Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 to M6
+implemented and run on the cluster, netperf without pooled percentiles; M7: docs pages done,
 the result contract is not changed (user, 2026-12-27). Tracked in issue #1140, which is the current state.
 
 Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
@@ -190,6 +190,20 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
   which it does not print. In 84 local runs, percentiles from the printed buckets differed from its own by up to
   18 % for p99 and 29 % for p90. With 16 instances, the maximum p99 was 1.3 to 2.6 times the one from the added
   printed buckets. Exact values need a patch.
+  Result (2026-12-28, TCP, 60 s per round, 1 pod and 8 pods, 2 repetitions; the pods ran on the node of the SUT, so
+  no network between nodes is measured). sockperf: experiment 1798449726, ping-pong at the maximum rate, one
+  connection per pod. In all 18 pods the counts and percentiles equal those sockperf prints. With 8 pods, maximum
+  above pooled:
+
+  | Latency | Repetition 1 | Repetition 2 |
+  |---|---|---|
+  | p50 | 0.2 % | 0.5 % |
+  | p99 | 3.9 % | 6.4 % |
+  | p99.9 | 15.7 % | 11.2 % |
+
+  The log of a pod has at most 32 KB. netperf: experiment 1798450576, 8 connections in total. With 8 pods, the
+  highest average of a pod is up to 1.0 % above the weighted average. All latencies are 0.01 to 0.03 ms, so the two
+  decimals of the summary tables do not show the differences; the DataFrames of the evaluator do.
 - **M7: documentation.** `docs/Concepts.md` and `docs/Evaluators.md` (done for M2 and M3, 2026-12-27), the README files of the images. `contract_result.yml` stays as it is: no
   changes to what the agent reads without the user's consent, except for the report.
 
