@@ -22,7 +22,7 @@
 #   Notebook server (port 8888, password = admin) for experiment evaluation.
 #   The build stage installs DBMSBenchmarker, Bexhoma (for the collector notebooks)
 #   and Jupyter into one venv and clones the
-#   repository; the final stage copies both and adds git (bexhoma runs git pull in the
+#   repository; the final stage copies both and adds git (bexhoma before 0.14.4 runs git pull in the
 #   repository) and curl (bexhoma queries Prometheus from the dashboard container).
 #   No Java runtime: the evaluator reads result folders and never opens a JDBC
 #   connection, and JPype imports without a JVM.

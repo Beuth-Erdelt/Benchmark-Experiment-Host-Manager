@@ -383,6 +383,7 @@ The data maintenance functions are not included.
 To see the summary again you can simply call `bexhoma summary -e 1750150367` with the experiment code.
 
 For a more detailed query-wise evaluation you can call `dbmsbenchmarker read -r ~/benchmarks/1750150367 -e yes`.
+This replaces the reduced evaluation built by Bexhoma (`-e basic`) by the full one, with statistics per query and a report.
 
 To inspect result sets you can call `python evaluate.py -r ~/benchmarks/ -e 1750150367 -q 4 resultsets` (here: for query 4).
 
