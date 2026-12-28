@@ -195,7 +195,8 @@ source. What differs is selected by `variants` of the DBMS's `clickbench` entry 
   `data_sources` supports `table` only; other combinations are refused before the run starts.
 - Each source has its own storage label (as `-xdim distributed`), so volumes and buckets of
   different sources are never mixed up. The label of `table` does not change.
-- The source is part of the configuration name (`PgDuckDB-parquet-s3-1`) and of the workload
+- The configurations are numbered as always (`PgDuckDB-1`, `PgDuckDB-2`, in the order of `-xsrc`). The
+  source is an evaluation parameter (`DATA_SOURCE:parquet-s3` in the summary) and part of the workload
   info. The name still starts with the DBMS, because query variants are picked by it.
   Without `-xsrc`, names stay as they are.
 

@@ -152,11 +152,13 @@ def main() -> None:
             config = build_configuration(
                 experiment, docker, 'clickbench', args, context=context,
                 loading_parameters={**loading_parameters,
-                                    'PODS_TOTAL': str(pods_total), 'PODS_PARALLEL': str(pods_parallel)},
-                name_suffix='' if source == 'table' else source)
+                                    'PODS_TOTAL': str(pods_total), 'PODS_PARALLEL': str(pods_parallel)})
             config.set_benchmarking_parameters(
                 **entry_parameters(cluster.dockers, docker, 'clickbench', 'benchmarking_parameters', args, context))
             config.set_loading(parallel=pods_parallel, num_pods=pods_total)
+            if data_sources != ['table']:
+                # tells the configurations of a DBMS apart in the results
+                config.set_eval_parameters(DATA_SOURCE=source)
             # data of another source must not be reused
             config.storage_label = storage_label(args.rows, source)
     ##############

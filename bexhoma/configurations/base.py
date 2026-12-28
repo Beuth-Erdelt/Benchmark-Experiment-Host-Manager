@@ -81,7 +81,12 @@ class SutConfiguration:
         self.experiment = experiment                                             #: Parent experiment object.
         self.docker = docker                                                     #: Name of the Docker image.
         if len(configuration) == 0:
-            configuration = SutConfiguration.numbered_name(docker)
+            configuration = docker
+            if configuration not in SutConfiguration.configurations:
+                SutConfiguration.configurations[configuration] = 1
+            else:
+                SutConfiguration.configurations[configuration] += 1
+            configuration = configuration + '-' + str(SutConfiguration.configurations[configuration])
         self.configuration = configuration                                       #: Name of the configuration; default: docker image name with counter suffix.
         self.volume = self.experiment.volume                                     #: Name of the persistent volume used by this configuration.
         if docker is not None:
@@ -1486,16 +1491,6 @@ class SutConfiguration:
         """
         ssh = (getattr(self, 'dockertemplate', None) or {}).get('ssh') or {}
         return bool(ssh.get('secret', False))
-
-    @staticmethod
-    def numbered_name(prefix: str) -> str:
-        """The next free default name ``<prefix>-<number>``, counted per prefix from 1.
-
-        :param prefix: The DBMS, with a suffix if configurations of it are told apart by one.
-        :rtype: str
-        """
-        SutConfiguration.configurations[prefix] = SutConfiguration.configurations.get(prefix, 0) + 1
-        return f'{prefix}-{SutConfiguration.configurations[prefix]}'
 
     def object_storage_use(self) -> Optional[object_storage.ObjectStorageUse]:
         """What the DBMS entry in the cluster config declares with ``object_storage``.

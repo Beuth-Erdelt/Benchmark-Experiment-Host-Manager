@@ -525,7 +525,7 @@ class ParquetS3Test(_EntryScriptTestBase):
     def test_configuration(self):
         experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-xsrc', 'table,parquet-s3', '-nlp', '4')
         for config in experiment.configurations:
-            s3 = 'parquet-s3' in config.configuration
+            s3 = config.eval_parameters['DATA_SOURCE'] == 'parquet-s3'
             with self.subTest(configuration=config.configuration):
                 self.assertEqual(config.uses_object_storage(), s3)
                 self.assertEqual(config.loading_parameters['PODS_TOTAL'], '1' if s3 else '4')
@@ -620,13 +620,16 @@ class DataSourceTest(_EntryScriptTestBase):
                 self.assertEqual(config.loading_parameters['PODS_TOTAL'], '4')
                 self.assertFalse(config.uses_object_storage())
                 self.assertNotIn('-xsrc', experiment.workload['info'])
+                self.assertNotIn('DATA_SOURCE', config.eval_parameters)
 
     def test_all_sources(self):
         experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-xsrc', 'table,parquet,parquet-s3',
                                      '-xrows', '10000000', '-nlp', '4', '-rst', 'shared')
         table, parquet, s3 = experiment.configurations
         self.assertEqual([c.configuration for c in (table, parquet, s3)],
-                         ['PgDuckDB-1', 'PgDuckDB-parquet-1', 'PgDuckDB-parquet-s3-1'])
+                         ['PgDuckDB-1', 'PgDuckDB-2', 'PgDuckDB-3'])
+        self.assertEqual([c.eval_parameters['DATA_SOURCE'] for c in (table, parquet, s3)],
+                         ['table', 'parquet', 'parquet-s3'])
         self.assertEqual([c.storage_label for c in (table, parquet, s3)],
                          ['clickbench-10000000', 'clickbench-parquet-10000000', 'clickbench-parquet-s3-10000000'])
         self.assertEqual([c.path_experiment_docker for c in (table, parquet, s3)],
@@ -645,18 +648,15 @@ class DataSourceTest(_EntryScriptTestBase):
         self.assertEqual(len(names), 3)
         self.assertIn('table, parquet, parquet-s3 (-xsrc)', experiment.workload['info'])
 
-    def test_names_fit_into_a_label(self):
-        """A Kubernetes job name may have 63 characters."""
-        config = self.run_script('run', '-dbms', 'PgDuckDB').configurations[0]
-        for docker in ('PgDuckDB', 'ClickHouse', 'StarRocks'):
-            name = config.generate_component_name(
-                component='benchmarker', configuration=f'{docker}-parquet-s3-1', experiment='1798155310',
-                experiment_run='1', client='1', benchmark_run='1')
-            self.assertLessEqual(len(name), 63, name)
+    def test_every_source_passes_the_check_of_a_run(self):
+        """``process()`` starts with the check of the job names."""
+        experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-xsrc', 'table,parquet,parquet-s3', '-nc', '2')
+        for config in experiment.configurations:
+            config.check_job_name_lengths()
 
     def test_layouts_and_sources(self):
         experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-xsrc', 'parquet-s3', '-rr', '16Gi')
-        self.assertEqual([c.configuration for c in experiment.configurations], ['PgDuckDB-parquet-s3-1'])
+        self.assertEqual([c.configuration for c in experiment.configurations], ['PgDuckDB-1'])
 
     def test_refused_sources(self):
         for argv in (('-xsrc', 'csv'), ('-xsrc', ''), ('-dbms', 'PostgreSQL', '-xsrc', 'parquet'),
