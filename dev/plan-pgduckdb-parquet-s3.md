@@ -1,7 +1,7 @@
 # Plan: PgDuckDB on Parquet in S3 vs. loaded tables (ClickBench)
 
-Status: **in progress** (2026-12-27); all decisions made. M1 (607128db) and M2 (479bec97) are
-implemented and checked. M3 is implemented and checked locally on Garage, not yet in the cluster. Issue
+Status: **in progress** (2026-12-28); all decisions made. M1 (607128db), M2 (479bec97) and M3 (c4d8b05e,
+4cb32f65) are implemented and checked, M3 with 1,000,000 rows in the cluster. Next is M4. Issue
 #1073, step S.3 of the S3 track (#1066) in
 [plan-new-systems-and-workloads](plan-new-systems-and-workloads.md) section 4.7.
 Builds on [plan-s3-buckets](plan-s3-buckets.md).
@@ -157,6 +157,11 @@ CREATE SERVER bexhoma_s3 TYPE 's3' FOREIGN DATA WRAPPER duckdb OPTIONS (
   the secret key, to a user of the database (`duckdb_secrets()`).
 - The loader uploads in parts (tested with 200 MB) and fails on wrong keys, a missing bucket and an
   untrusted certificate.
+- Cluster run 1798451478 (Ceph, `-xsrc table,parquet-s3 -xrows 1000000 -xqr 3 -nc 2 -rst nvme`): all
+  tests passed, 43 queries without errors or result mismatch in both repetitions. The second repetition
+  reused volume and bucket. The keys are in none of the result files or logs.
+- With 1,000,000 rows, a round on S3 takes 16 to 17 s. This is too short for monitoring: CPU, network and
+  filesystem of the benchmarking phase are `n/a`. The runs for M7 need more rows.
 
 **TLS**
 - DuckDB checks the certificate of an https endpoint, with the CAs of the image, although its setting
