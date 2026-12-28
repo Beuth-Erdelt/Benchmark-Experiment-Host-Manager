@@ -1,8 +1,8 @@
 # Plan: pooled latency percentiles over parallel pods
 
-Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 to M4
-implemented and run on the cluster; M5 and M6 open; M7: docs pages done,
-contract open. Tracked in issue #1140, which is the current state.
+Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 to M6
+implemented and run on the cluster, netperf without pooled percentiles; M7: docs pages done,
+the result contract is not changed (user, 2026-12-27). Tracked in issue #1140, which is the current state.
 
 Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
 output files of a tool are fine, patches are not. HammerDB would need a patch and is out.
@@ -37,7 +37,7 @@ A HammerDB phase still has no latency when one pod wrote no time profile. Code:
 `bexhoma/evaluators/pooling.py`; tests: `tests/test_latency_pooling.py`.
 
 The hardware tools also take the maximum of the averages (`*_AVG_MS`). That is left to M5 and M6, where the
-operation counts become available.
+operation counts become available (S3: done in M5; sockperf and netperf: done in M6).
 
 ## What each tool can write
 
@@ -52,7 +52,7 @@ our image can differ, so each milestone starts by checking the output of the ima
 | elbencho | `--lathisto` | `run_s3.sh` | M5 |
 | sysbench | `--histogram`: value and count, logarithmic buckets | `run_sysbench.sh` | M5 |
 | sockperf | `--full-log`, already written in the pod: one line per message | `run_sockperf.sh` | M6 |
-| netperf | histogram only when compiled with `WANT_HISTOGRAM` | build flag, `run_netperf.sh` | M6 |
+| netperf | `-v 2`, buckets much coarser than those of its own percentiles | patch needed for percentiles | M6: average only |
 | HammerDB | none: percentiles come from sampled timings inside the virtual users | patch needed | out |
 
 DBMS-Benchmarker is not affected: it keeps the time of every query execution.
@@ -70,8 +70,8 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
   That bounds the size of the log and has the precision of YCSB, 0.1 %. Rounding to 3 decimal digits, as first
   planned, would be off by up to 1 %.
 - **Percentile:** the first bucket value that covers the rank, with the rank rounded to the nearest operation.
-  HdrHistogram 2.1.4 in YCSB 0.17.0 does the same, so one pod gives exactly the values YCSB prints. fio rounds
-  the rank up, so its evaluator does too (`round_up`). The precision is that of the tool's buckets.
+  HdrHistogram 2.1.4 in YCSB 0.17.0 does the same, so one pod gives exactly the values YCSB prints. fio and
+  elbencho round the rank up, so their evaluator does too (`round_up`). The precision is that of the tool's buckets.
 - **Same buckets only:** histograms are added only for the same tool and unit. All pods of a phase run the same
   image, so their buckets agree.
 - **Storage:** the evaluator keeps the histograms of a pod as JSON in the column `latency_histograms` of its
@@ -155,11 +155,57 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
   repetition. All pods had the same load. The log of a pod has at most 22 KB.
 - **M5: elbencho and sysbench.** Check whether the JSON file of our elbencho version contains the buckets or
   only the console output does.
+  Implemented (2026-12-27): columns `hardware_s3_put_lat_pooled_p99_ms` etc. for all five S3 operations and
+  `hardware_sysbench_cpu_lat_pooled_p95_ms`; the average latency of S3 is weighted by the objects of each pod.
+  With `--lathisto`, elbencho 3.4-3 also writes the buckets to the JSON file, up to 1.6 % wide. The buckets of
+  sysbench are 1.8 % wide and printed with three decimals. Its memory test has no histogram: its operations take
+  less than the smallest bucket, 0.001 ms. Checked with local containers (sysbench over SSH, S3 against Garage,
+  uneven pods, multipart, failing pods): the counts equal the events and objects, and each pod gives the
+  percentiles the tool prints. The log of a pod has about 20 KB.
+  Result (2026-12-27, 8 threads in total, 1 pod and 8 pods, 2 repetitions). S3: experiment 1798393364, Ceph
+  object store, objects of 1 MiB, 1600 per round. sysbench: experiment 1798405254, 60 s per test. In all 18 pods
+  of each experiment the percentiles equal those the tool prints. With 8 pods, maximum above pooled:
+
+  | Latency | Repetition 1 | Repetition 2 |
+  |---|---|---|
+  | S3 PUT p99 | 27.1 % | 31.9 % |
+  | S3 GET p99 | 27.0 % | 9.0 % |
+  | S3 HEAD p99 | 73.7 % | 71.8 % |
+  | S3 DELETE p99 | 20.4 % | 8.3 % |
+  | sysbench CPU p95 | 0.0 % | 1.8 % |
+
+  LIST has one request per pod, so its pooled p99 is the maximum. Each pod had only 200 objects, so the p99 of a
+  pod rests on its two or three slowest requests. For sysbench, 1.8 % is one bucket. All pods had the same load.
+  The log of a pod has at most 43 KB for S3 and 10 KB for sysbench.
 - **M6: sockperf and netperf.** Weighted averages, too; the average of a netperf pod is already a maximum over its
   instances. For netperf, check that the histogram is printed together with the `-o` output
   selection. netperf runs several instances per pod, whose histograms are merged in the pod first.
-- **M7: documentation.** `docs/Concepts.md` and `docs/Evaluators.md` (done for M2 and M3, 2026-12-27), the README files of the images, and `contract_result.yml` for the
-  new columns (with a version bump).
+  Implemented (2026-12-28): columns `hardware_sockperf_latency_pooled_p99_ms` etc. for p50, p95, p99 and p99.9, from
+  the buckets of HdrHistogram, 0.1 % wide. The averages of sockperf and netperf are weighted by the rate of each
+  pod, for netperf also by the rate of each instance in the pod. Checked with local containers (uneven pods, UDP
+  and TCP, a failing pod): the counts equal the messages, each pod gives the percentiles sockperf prints, and the
+  pooled values equal those of all messages of all pods. The log of a pod has up to 50 KB.
+  netperf has no pooled percentiles. Our image is built with the histogram, and `-v 2` prints it together with the
+  `-o` output, but with 10 buckets per power of ten, up to 100 % wide. Its own percentiles come from 100 buckets,
+  which it does not print. In 84 local runs, percentiles from the printed buckets differed from its own by up to
+  18 % for p99 and 29 % for p90. With 16 instances, the maximum p99 was 1.3 to 2.6 times the one from the added
+  printed buckets. Exact values need a patch.
+  Result (2026-12-28, TCP, 60 s per round, 1 pod and 8 pods, 2 repetitions; the pods ran on the node of the SUT, so
+  no network between nodes is measured). sockperf: experiment 1798449726, ping-pong at the maximum rate, one
+  connection per pod. In all 18 pods the counts and percentiles equal those sockperf prints. With 8 pods, maximum
+  above pooled:
+
+  | Latency | Repetition 1 | Repetition 2 |
+  |---|---|---|
+  | p50 | 0.2 % | 0.5 % |
+  | p99 | 3.9 % | 6.4 % |
+  | p99.9 | 15.7 % | 11.2 % |
+
+  The log of a pod has at most 32 KB. netperf: experiment 1798450576, 8 connections in total. With 8 pods, the
+  highest average of a pod is up to 1.0 % above the weighted average. All latencies are 0.01 to 0.03 ms, so the two
+  decimals of the summary tables do not show the differences; the DataFrames of the evaluator do.
+- **M7: documentation.** `docs/Concepts.md` and `docs/Evaluators.md` (done for M2 and M3, 2026-12-27), the README files of the images. `contract_result.yml` stays as it is: no
+  changes to what the agent reads without the user's consent, except for the report.
 
 Later, not planned: p99 over time from one YCSB histogram per status interval (needs the `.hdr` files).
 

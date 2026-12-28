@@ -261,6 +261,9 @@ DataFrame whose columns include:
 ### `benchmarking_set_datatypes(df)`
 
 Casts a benchmarking DataFrame to the correct column types.
+For pods with a warmup (`-xwu`), `Goodput (requests/second)` and `efficiency` become NaN,
+because Benchbase counts the transactions of the warmup in its goodput.
+The DataFrame of `log_to_df` keeps the values Benchbase reports.
 
 ### `benchmarking_aggregate_by_parallel_pods(df, columns=['phase'])`
 

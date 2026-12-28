@@ -1,5 +1,5 @@
 """
-Pooled latency percentiles of fio: from the pod logs to the summary tables.
+Pooled latency percentiles of the hardware tools: from the pod logs to the summary tables.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -30,8 +30,8 @@ def _log(child: int, directions: dict, histograms: bool = True, client: int = 1,
     lines = [f'BEXHOMA_CONNECTION:hw-1-1-{client}-1', 'BEXHOMA_CONFIGURATION:hw-1', 'BEXHOMA_EXPERIMENT:1',
              'BEXHOMA_EXPERIMENT_RUN:1', f'BEXHOMA_CLIENT:{client}', 'BEXHOMA_BENCHMARK_RUN:1',
              f'BEXHOMA_CHILD:{child}', 'BEXHOMA_NUM_PODS:2', f'BEXHOMA_TENANT_ID:{tenant}', f'HARDWARE_TYPE:{tool}']
-    if tool == 'sysbench':
-        lines.append('HARDWARE_SYSBENCH_CPU_EVENTS_PER_SEC:100')
+    if tool == 'netperf':
+        lines.append('HARDWARE_NETPERF_TRANSACTION_RATE:100')
     for direction, buckets in directions.items():
         lines += [f'HARDWARE_FIO_{direction.upper()}_IOPS:{sum(buckets.values())}',
                   f'HARDWARE_FIO_{direction.upper()}_LAT_P99_MS:{histogram_percentile(buckets, 990) / 1e6}']
@@ -40,6 +40,15 @@ def _log(child: int, directions: dict, histograms: bool = True, client: int = 1,
             'tool': 'fio', 'operation': direction, 'unit': 'ns', 'count': sum(buckets.values()), 'buckets': buckets})
             for direction, buckets in directions.items()), HISTOGRAM_MARKER]
     return '\n'.join(lines) + '\n'
+
+
+def _log_of(tool: str, child: int, values: dict, histograms: list[tuple]) -> str:
+    """Log of a pod of another tool: its result lines, and (tool, operation, unit, buckets) per histogram."""
+    lines = [*(f'HARDWARE_{key}:{value}' for key, value in values.items()), HISTOGRAM_MARKER]
+    for name, operation, unit, buckets in histograms:
+        lines.append(json.dumps({'tool': name, 'operation': operation, 'unit': unit,
+                                 'count': sum(buckets.values()), 'buckets': buckets}))
+    return _log(child, {}, histograms=False, tool=tool) + '\n'.join([*lines, HISTOGRAM_MARKER]) + '\n'
 
 
 class SummaryTest(unittest.TestCase):
@@ -94,8 +103,8 @@ class SummaryTest(unittest.TestCase):
         self.assertNotIn('`hw-1-1-1-1-1`', note[0])
 
     def test_other_tools_need_no_histogram(self) -> None:
-        # an experiment can run fio and sysbench rounds
-        evaluator = self._evaluate(_log(1, {'read': _FAST}), _log(1, {}, histograms=False, client=2, tool='sysbench'))
+        # an experiment can mix tools
+        evaluator = self._evaluate(_log(1, {'read': _FAST}), _log(1, {}, histograms=False, client=2, tool='netperf'))
         self.assertEqual(self._notes(evaluator), [])
         df = evaluator.get_summary_benchmark_per_phase()
         self.assertEqual(df[_POOLED.format('read', 'p99')].iloc[0], 1.)
@@ -104,6 +113,52 @@ class SummaryTest(unittest.TestCase):
         # 160 I/Os: the rank of p99 is 158.4
         df = self._evaluate(_log(1, {'read': {1_000_000: 158, 5_000_000: 2}})).get_summary_benchmark_per_phase()
         self.assertEqual(df[_POOLED.format('read', 'p99')].iloc[0], 5.)
+
+    def test_sysbench(self) -> None:
+        # milliseconds; 31 events: the rank of p95 is 29.45, which sysbench rounds down
+        df = self._evaluate(
+            _log_of('sysbench', 1, {'SYSBENCH_CPU_LAT_P95_MS': 1.0}, [('sysbench', 'cpu', 'ms', {'0.997': 28})]),
+            _log_of('sysbench', 2, {'SYSBENCH_CPU_LAT_P95_MS': 7.0},
+                    [('sysbench', 'cpu', 'ms', {'2.507': 1, '7.0': 2})])).get_summary_benchmark_per_phase()
+        self.assertEqual(df['hardware_sysbench_cpu_lat_p95_ms'].iloc[0], 7.)
+        self.assertEqual(df['hardware_sysbench_cpu_lat_pooled_p95_ms'].iloc[0], 2.51)
+        self.assertFalse([column for column in df.columns if 'fio' in column])
+
+    def test_s3(self) -> None:
+        # microseconds; 160 requests: the rank of p99 is 158.4, which elbencho rounds up
+        def pod(child: int, put: dict) -> str:
+            return _log_of('s3', child, {'S3_PUT_LAT_P99_MS': histogram_percentile(put, 990) / 1e3},
+                           [('elbencho', 'PUT', 'us', put), ('elbencho', 'LIST', 'us', {2368: 1})])
+        df = self._evaluate(pod(1, {1000: 150}), pod(2, {1000: 8, 5000: 1, 90000: 1})).get_summary_benchmark_per_phase()
+        self.assertEqual(df['hardware_s3_put_lat_p99_ms'].iloc[0], 90.)
+        self.assertEqual(df['hardware_s3_put_lat_pooled_p99_ms'].iloc[0], 5.)
+        self.assertEqual(df['hardware_s3_list_lat_pooled_p99_ms'].iloc[0], 2.37)
+        columns = list(df.columns)
+        self.assertEqual(columns.index('hardware_s3_put_lat_pooled_p99_ms'),
+                         columns.index('hardware_s3_put_lat_p99_ms') + 1)
+
+    def test_sockperf(self) -> None:
+        # nanoseconds; 160 messages: the rank of p99 is 158.4, which sockperf rounds to the nearest
+        def pod(child: int, average: float, rate: float, buckets: dict) -> str:
+            return _log_of('sockperf', child, {
+                'SOCKPERF_LATENCY_AVG_MS': average, 'SOCKPERF_MSG_RATE_PER_SEC': rate,
+                'SOCKPERF_LATENCY_P99_MS': histogram_percentile(buckets, 990) / 1e6},
+                [('sockperf', 'message', 'ns', buckets)])
+        df = self._evaluate(pod(1, 1., 300, {1_000_000: 150}), pod(2, 5., 100, {1_000_000: 8, 9_000_000: 2}),
+                            ).get_summary_benchmark_per_phase()
+        self.assertEqual(df['hardware_sockperf_latency_p99_ms'].iloc[0], 9.)
+        self.assertEqual(df['hardware_sockperf_latency_pooled_p99_ms'].iloc[0], 1.)
+        self.assertEqual(df['hardware_sockperf_latency_pooled_p999_ms'].iloc[0], 9.)
+        self.assertEqual(df['hardware_sockperf_latency_avg_ms'].iloc[0], 2.)
+
+    def test_average_of_netperf(self) -> None:
+        # the third pod failed: its 0 is no latency
+        df = self._evaluate(*(
+            _log(child, {}, histograms=False).replace('HARDWARE_TYPE:fio', 'HARDWARE_TYPE:netperf')
+            + f'HARDWARE_NETPERF_TRANSACTION_RATE:{rate}\nHARDWARE_NETPERF_LATENCY_AVG_MS:{average}\n'
+            for child, rate, average in ((1, 300, 1.), (2, 100, 5.), (3, 0, 0.)))).get_summary_benchmark_per_phase()
+        self.assertEqual(df['hardware_netperf_latency_avg_ms'].iloc[0], 2.)
+        self.assertFalse([column for column in df.columns if 'pooled' in column])
 
     def test_logs_of_old_images(self) -> None:
         evaluator = self._evaluate(*(_log(child, {'read': _FAST}, histograms=False) for child in (1, 2)))

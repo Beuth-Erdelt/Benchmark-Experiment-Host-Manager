@@ -259,16 +259,16 @@ In the summary, *Per Connection* shows every pod, and *Per Phase* combines the p
 |---|---|---|---|
 | Throughput | sum | mean, because every pod measures the whole database | sum |
 | Operations, errors, threads | sum | sum | sum |
-| Average latency | mean, weighted by the operations of each pod | mean, weighted by the calls of each pod | maximum |
+| Average latency | mean, weighted by the operations of each pod | mean, weighted by the calls of each pod | mean, weighted by the objects (S3) or the rate (sockperf, netperf) of each pod; fio and sysbench report none |
 | Minimum latency | minimum | minimum | not reported |
 | Maximum latency | maximum | maximum | maximum |
-| Percentiles of latency | maximum, and pooled | maximum | maximum; for fio also pooled |
+| Percentiles of latency | maximum, and pooled | maximum | maximum; for fio, sysbench (CPU), S3 and sockperf also pooled |
 
 A percentile of all operations cannot be computed from the percentiles of the pods.
-For YCSB, Benchbase and fio, bexhoma therefore shows two values:
+For YCSB, Benchbase, fio, sysbench (CPU), S3 and sockperf, bexhoma therefore shows two values:
 
 - **Maximum**, e.g. `[READ].99thPercentileLatency(us)`: the highest percentile of any pod. As a value for all operations it is an upper bound.
-- **Pooled**, e.g. `[READ].pooled99thPercentileLatency(us)`: the percentile of all operations of all pods together. Each pod writes a histogram of its latencies to its log, and bexhoma adds the histograms up. The buckets are at most 0.1 % wide, for fio at most 1.6 %. The fio column is e.g. `hardware_fio_read_lat_pooled_p99_ms`.
+- **Pooled**, e.g. `[READ].pooled99thPercentileLatency(us)`: the percentile of all operations of all pods together. Each pod writes a histogram of its latencies to its log, and bexhoma adds the histograms up. The buckets are at most 0.1 % wide, for the hardware tools at most 2 %. Their columns are named like `hardware_fio_read_lat_pooled_p99_ms`.
 
 If a pod of a phase has no complete histogram, its pooled values are empty and the summary names the pod.
 Results of images without histograms have no pooled columns.

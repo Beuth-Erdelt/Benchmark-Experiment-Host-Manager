@@ -73,7 +73,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_benchbase_postgresql_tenants_schema.log | Example-Multi-Tenant.md | 2026-12-06 | 0.13.5 | 1084s |  |
 | passed | docs_benchbase_postgresql_twitter_scale.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 5266s |  |
 | passed | docs_benchbase_postgresql_twitter_simple.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 624s |  |
-| passed | docs_benchbase_postgresql_unlimited.log | Example-Benchbase.md | 2026-12-06 | 0.13.5 | 678s |  |
+| passed | docs_benchbase_postgresql_unlimited.log | Example-Benchbase.md | 2026-12-28 | 0.14.4 | 793s |  |
 | passed | docs_benchbase_postgresql_voter_simple.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 427s |  |
 | passed | docs_benchbase_postgresql_wikipedia_simple.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 426s |  |
 | passed | docs_benchbase_postgresql_ycsb_a.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 959s |  |

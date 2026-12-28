@@ -29,7 +29,7 @@ export AWS_SECRET_ACCESS_KEY="$BEXHOMA_S3_SECRET_KEY"
 export AWS_EC2_METADATA_DISABLED=true
 ELBENCHO_ARGS=(--s3endpoints "$BEXHOMA_S3_ENDPOINT" --s3region "$BEXHOMA_S3_REGION" --s3objprefix "$S3_PREFIX"
                -t "$HARDWARE_THREADS" -n 1 -N "$HARDWARE_S3_OBJECTS" -s "$HARDWARE_S3_SIZE" -b "$HARDWARE_S3_PARTSIZE"
-               --lat --latpercent --nolive --jsonfile "$RESULT_JSON")
+               --lat --latpercent --lathisto --nolive --jsonfile "$RESULT_JSON")
 if [ "$BEXHOMA_S3_PATH_STYLE" = "false" ]; then
     ELBENCHO_ARGS+=(--s3virtaddr)
 fi
@@ -109,3 +109,19 @@ echo "$ROW" >> "$RESULT_CSV"
 echo "$RESULT_JSON"
 echo "$RESULT_CSV"
 cat "$RESULT_CSV"
+
+######################## Latency histograms ########################
+# The buckets elbencho computes the percentiles above from, named by their upper bound in
+# microseconds. The evaluator adds them over the pods to compute percentiles of all requests.
+# Nothing is printed for a round without results.
+if [ "$S3_VALID" = "1" ]; then
+    echo "####BEXHOMA-HISTOGRAM####"
+    for operation in PUT GET HEAD LIST DELETE; do
+        jq -cs --arg phase "${PHASES[$operation]}" --arg operation "$operation" '
+            [.[] | select(.phase_type == $phase) | .last_done] | last
+            | .latency.entries.histogram.buckets // [] | select(length > 0)
+            | {tool: "elbencho", operation: $operation, unit: "us", count: (map(.count | tonumber) | add),
+               buckets: (map({(.range | capture("-(?<upper>[0-9]+)us$").upper): (.count | tonumber)}) | add)}' "$RESULT_JSON"
+    done
+    echo "####BEXHOMA-HISTOGRAM####"
+fi
