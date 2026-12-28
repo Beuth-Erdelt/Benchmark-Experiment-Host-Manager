@@ -155,7 +155,9 @@ class ScriptListsTest(unittest.TestCase):
         scripts = {s for lst in _volume()['initscripts'].values() for s in lst} - _PLACEHOLDERS
         for docker, entry in _entries():
             folder = entry.get('script_folder') or _folder(docker)
-            for name in sorted(scripts | set(entry.get('reset_scripts', []))):
+            # copies a Parquet file to the volume of the SUT: only for the script folders of -xsrc parquet
+            copies = {'initdata-clickbench.sh'} if not folder.endswith('/parquet') else set()
+            for name in sorted((scripts - copies) | set(entry.get('reset_scripts', []))):
                 with self.subTest(folder=folder, script=name):
                     self.assertTrue(os.path.isfile(os.path.join(_EXP, folder, name)))
 
@@ -186,6 +188,10 @@ class ImagesTest(unittest.TestCase):
                 with open(os.path.join(_REPO, 'k8s', template), encoding='utf-8') as f:
                     images = re.findall(r'image: bexhoma/(\w+):BEXHOMA_PACKAGE_VERSION', f.read())
                 self.assertEqual(images[0], 'generator_clickbench')
+                if template == 'jobtemplate-loading-clickbench-Parquet.yml':
+                    # provides the file only, the SUT copies it
+                    self.assertEqual(images, ['generator_clickbench'] * 2)
+                    continue
                 self.assertTrue(images[1].startswith('loader_clickbench_'))
                 loader = images[1][len('loader_clickbench_'):]
                 self.assertTrue(os.path.isfile(os.path.join(_IMAGES, f'loader_{loader}', 'Dockerfile')))
@@ -573,7 +579,62 @@ class ParquetS3Test(_EntryScriptTestBase):
         self.assertEqual(view, table)
 
 
-#: PgDuckDB's entry as it will look with every Parquet source.
+class ParquetVolumeTest(_EntryScriptTestBase):
+    """``-xsrc parquet``, as the repository declares it: the SUT copies the file to its volume."""
+
+    FOLDER = os.path.join(_EXP, 'PgDuckDB', 'parquet')
+
+    def _script(self, name: str) -> str:
+        with open(os.path.join(self.FOLDER, name), encoding='utf-8') as f:
+            return f.read()
+
+    def test_configuration(self):
+        for rows in ('0', '1000000'):
+            experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-xsrc', 'table,parquet,parquet-s3',
+                                         '-xrows', rows, '-nlp', '4')
+            table, parquet, s3 = experiment.configurations
+            with self.subTest(rows=rows):
+                self.assertFalse(parquet.uses_object_storage())
+                self.assertEqual(str(parquet.sut_parameters['CLICKBENCH_ROWS']), rows)
+                self.assertEqual(parquet.loading_parameters['PODS_TOTAL'], '1')
+                self.assertEqual(parquet.path_experiment_docker, 'PgDuckDB/parquet')
+                self.assertEqual(parquet.jobtemplate_loading, 'jobtemplate-loading-clickbench-Parquet.yml')
+                # the server is set up as for the table
+                self.assertEqual(parquet.sut_template, table.sut_template)
+                # the scripts take it as the sign of a file on the volume
+                for config in (table, s3):
+                    self.assertNotIn('CLICKBENCH_ROWS', config.sut_parameters)
+
+    def test_file_is_copied_before_every_other_post_load_script(self):
+        for key, scripts in _volume()['initscripts'].items():
+            if key != 'Schema':
+                self.assertEqual(scripts[0], 'initdata-clickbench.sh', key)
+
+    def test_same_file_in_schema_and_copy(self):
+        copy_script = self._script('initdata-clickbench.sh')
+        folder = re.search(r'(?m)^target_folder=(\S+)$', copy_script).group(1)
+        self.assertIn('target_file=$target_folder/hits.parquet', copy_script)
+        self.assertIn(f'\\set url {folder}/hits.parquet\n', self._script('initschema-clickbench.sql'))
+        # on the volume of the SUT, but not among the files of PostgreSQL
+        pod = _manifest('deploymenttemplate-PgDuckDB.yml', 'Deployment')['spec']['template']['spec']
+        dbms = pod['containers'][0]
+        mount = next(m['mountPath'] for m in dbms['volumeMounts'] if m['name'] == 'benchmark-storage-volume')
+        pgdata = next(e['value'] for e in dbms['env'] if e['name'] == 'PGDATA')
+        self.assertTrue(folder.startswith(mount + '/'))
+        self.assertFalse((folder + '/').startswith(pgdata + '/'))
+        self.assertIn('/bexhoma-data', [m['mountPath'] for m in dbms['volumeMounts']])
+
+    def test_job_provides_the_file(self):
+        spec = _manifest('jobtemplate-loading-clickbench-Parquet.yml', 'Job')['spec']['template']['spec']
+        generator, sensor = spec['initContainers'][0], spec['containers'][0]
+        self.assertIn({'name': 'CLICKBENCH_FORMAT', 'value': 'parquet'}, generator['env'])
+        # bexhoma reads the times of the container with this name
+        self.assertEqual(sensor['name'], 'sensor')
+        for name in ('BEXHOMA_START', 'BEXHOMA_END'):
+            self.assertIn(name, sensor['command'][2])
+
+
+#: PgDuckDB's Parquet sources with template names of the test.
 _PARQUET = {
     'data_sources': ['table', 'parquet', 'parquet-s3'],
     'variants': [

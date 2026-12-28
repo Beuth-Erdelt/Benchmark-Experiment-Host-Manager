@@ -8,8 +8,9 @@
 -- Unlike the rest of Bexhoma (AGPL-3.0-or-later), this file is licensed under CC BY-NC-SA 4.0,
 -- as upstream ClickBench. See LICENSES/CC-BY-NC-SA-4.0.txt for details.
 -- Purpose: View hits on the Parquet file, read by DuckDB. The file is in the bucket of the SUT
---          (-xsrc parquet-s3; BEXHOMA_S3_* are set in the pod). The file may still be missing here:
---          it is loaded after this script.
+--          (-xsrc parquet-s3; BEXHOMA_S3_* are set in the pod) or on its volume (-xsrc parquet;
+--          CLICKBENCH_ROWS is set in the pod). The file is still missing here: it is loaded after
+--          this script.
 
 \set ON_ERROR_STOP on
 -- a variable that is not set in the pod keeps its default
@@ -19,12 +20,17 @@
 \set prefix ''
 \set path_style true
 \set tls_verify true
+\set rows ''
 \getenv bucket BEXHOMA_S3_BUCKET
-SELECT :'bucket' = '' AS no_bucket
+\getenv rows CLICKBENCH_ROWS
+SELECT :'bucket' <> '' AS from_s3, :'bucket' = '' AND :'rows' = '' AS no_source
 \gset
-\if :no_bucket
-    DO $$ BEGIN RAISE EXCEPTION 'this SUT has no bucket (BEXHOMA_S3_BUCKET is not set)'; END $$;
+\if :no_source
+    DO $$ BEGIN RAISE EXCEPTION 'this SUT has no data source (neither BEXHOMA_S3_BUCKET nor CLICKBENCH_ROWS is set)'; END $$;
 \endif
+
+\if :from_s3
+
 \getenv endpoint BEXHOMA_S3_ENDPOINT
 \getenv region BEXHOMA_S3_REGION
 \getenv prefix BEXHOMA_S3_PREFIX
@@ -55,6 +61,13 @@ SELECT duckdb.install_extension('aws');
 CREATE SERVER bexhoma_s3 TYPE 's3' FOREIGN DATA WRAPPER duckdb OPTIONS (
     PROVIDER 'credential_chain', CHAIN 'env',
     REGION :'region', ENDPOINT :'host', URL_STYLE :'url_style', USE_SSL :'use_ssl');
+
+\else
+
+-- copied by initdata-clickbench.sh; outside of PGDATA
+\set url /var/lib/postgresql/data/clickbench/hits.parquet
+
+\endif
 
 SELECT :'url' AS file;
 

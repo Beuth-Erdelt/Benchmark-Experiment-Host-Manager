@@ -633,12 +633,24 @@ It uses the DDL, durability and reset scripts of [PostgreSQL](#postgresql).
 
 See [Example: Benchmark PgDuckDB](Example-PgDuckDB.md) for configuration, deployment and examples.
 
-In ClickBench, PgDuckDB can also read the data as one Parquet file from the S3 bucket of the SUT (`-xsrc parquet-s3`), see [Object Storage](Object-Storage.md):
+In ClickBench, PgDuckDB can also read the data as one Parquet file, from the volume of the SUT (`-xsrc parquet`) or from its S3 bucket (`-xsrc parquet-s3`, see [Object Storage](Object-Storage.md)). `hits` is then a view on the file, no table is built.
 
-* The loading job uploads `hits.parquet`, and `hits` is a view on it. The loading time is the time of the upload, no table is built.
+Both sources:
+
 * `-xii`, `-xis`, `-xld` and `-xbatch` have no effect, and one loading pod is used whatever `-nlp` says.
+* DuckDB caches what it has read in memory, per session, up to `duckdb.max_memory` (4 GB in the template).
+
+`-xsrc parquet`:
+
+* The loading job only provides `hits.parquet` on the shared data volume. The SUT then copies it to its own volume and compares the SHA-256 (`initdata-clickbench.sh`). This is an exception from the rule that a loading pod sends the data: only the pod of the SUT has its volume mounted.
+* The time of the copy is part of `time_postload`, and `time_ingest` is 0.
+* DuckDB reads through the page cache of the operating system. Right after the copy, the file can still be in it.
+
+`-xsrc parquet-s3`:
+
+* The loading job uploads `hits.parquet`. The loading time is the time of the upload.
 * The SUT needs internet access at its first start: DuckDB downloads its extensions `httpfs` and `aws`.
-* DuckDB caches what it has read in memory, per session, up to `duckdb.max_memory` (4 GB in the template). There is no cache on local storage.
+* There is no cache on local storage.
 * An endpoint with `https` needs a certificate of a public CA. The settings `ca_secret` and `tls_verify: False` of the object store are not supported: the load stops with a message.
 
 ---

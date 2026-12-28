@@ -1,7 +1,8 @@
 # Plan: PgDuckDB on Parquet in S3 vs. loaded tables (ClickBench)
 
 Status: **in progress** (2026-12-28); all decisions made. M1 (607128db), M2 (479bec97) and M3 (c4d8b05e,
-4cb32f65) are implemented and checked, M3 with 1,000,000 rows in the cluster. Next is M4. Issue
+4cb32f65) are implemented and checked, M3 with 1,000,000 rows in the cluster.
+M4 is implemented and checked locally, not yet in the cluster. Issue
 #1073, step S.3 of the S3 track (#1066) in
 [plan-new-systems-and-workloads](plan-new-systems-and-workloads.md) section 4.7.
 Builds on [plan-s3-buckets](plan-s3-buckets.md).
@@ -163,6 +164,11 @@ CREATE SERVER bexhoma_s3 TYPE 's3' FOREIGN DATA WRAPPER duckdb OPTIONS (
 - With 1,000,000 rows, a round on S3 takes 16 to 17 s. This is too short for monitoring: CPU, network and
   filesystem of the benchmarking phase are `n/a`. The runs for M7 need more rows.
 
+**Checked for M4** (2026-12-28, locally, 1,000,000 rows of upstream's first part file)
+- All 43 queries run on the view on the volume, with and without `duckdb.force_execution`, and after a
+  restart. Against the table, only queries with rows tied at their `LIMIT` differ.
+- The copy script fails, and leaves no file, on missing data, a wrong or empty checksum and a full volume.
+
 **TLS**
 - DuckDB checks the certificate of an https endpoint, with the CAs of the image, although its setting
   `enable_server_cert_verification` says `false`.
@@ -226,7 +232,9 @@ volume outside of `PGDATA`.
   `s3://<bucket>/<prefix>/hits.parquet`, otherwise the file on the volume. The prefix can be
   empty (claims), the scheme of the endpoint decides `USE_SSL`, `BEXHOMA_S3_PATH_STYLE`
   decides `URL_STYLE`.
-- A post-load shell script for `parquet` only: copy and checksum (D4).
+- `initdata-clickbench.sh`, first in the post-load lists: copy and checksum (D4). It works for `parquet`
+  only, which it knows from `CLICKBENCH_ROWS` in the SUT's environment (`sut_parameters` of the variant).
+  Without this variable and without a bucket, the schema script stops the load.
 - `checkschema-clickbench.sql`: row count and file size. `pg_table_size` says
   nothing about a view.
 - `initindexes`, `initstatistics`: placeholders, as a view has neither.
@@ -245,8 +253,9 @@ The TSV mode does not change.
 - **`parquet-s3`:** one pod (`images/clickbench/loader_s3`, rclone); multipart upload, then compares the object's size with the source.
   The key is passed through the environment only. One `BEXHOMA_INGEST` line; a failure
   fails the pod.
-- **`parquet`:** the job only downloads. A failed copy or checksum in the SUT has to fail the
-  load as well.
+- **`parquet`:** the job only downloads; its container `sensor` reports the times, so `time_ingest` is 0
+  and the copy is part of `time_postload`. A failed copy or checksum in the SUT fails the test
+  `Init scripts without errors`.
 
 ### What a user has to know (docs)
 

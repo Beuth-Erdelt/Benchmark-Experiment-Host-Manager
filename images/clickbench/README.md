@@ -39,7 +39,8 @@ The loaders share `loader-common.sh`, so their build context is this folder:
 | `/bexhoma-data/clickbench/parquet/rows-<N>/hits.parquet` | its first N rows, written by DuckDB, with `.rows`, `.sha256` and `.complete` |
 
 `CLICKBENCH_FORMAT` is `tsv` (default) or `parquet`. The Parquet file is not sent as rows: the
-DBMS reads it itself, and `loader_s3` only uploads it. A Parquet file cannot be cut like lines, so DuckDB (pinned
+DBMS reads it itself. For `-xsrc parquet-s3`, `loader_s3` uploads it; for `-xsrc parquet`, the job only
+provides it and the SUT copies it to its volume. A Parquet file cannot be cut like lines, so DuckDB (pinned
 version and checksum in the Dockerfile) writes the first N rows in the order of the source to a new
 file (Snappy, row groups of `CLICKBENCH_ROW_GROUP_SIZE` rows). It is about 20 % smaller than the
 same rows in the original file, as DuckDB encodes them more compactly. `CLICKBENCH_DUCKDB_MEMORY` and
