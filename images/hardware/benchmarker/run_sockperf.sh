@@ -107,3 +107,27 @@ $HARDWARE_DURATION,$latency_avg_ms,$latency_p50_ms,$latency_p99_ms,$latency_p999
 
 echo "$RESULT_CSV"
 cat "$RESULT_CSV"
+
+######################## Latency histogram ########################
+# The full log has one line per measured message; its last field is the latency in microseconds,
+# with three decimals. The evaluator adds the histograms over the pods to compute percentiles of
+# all messages. The buckets are those of HdrHistogram with 3 significant digits, in nanoseconds:
+# exact below 2048, then 1024 buckets per doubling, each named by its largest value.
+if [ "$SOCKPERF_VALID" = "1" ]; then
+    echo "####BEXHOMA-HISTOGRAM####"
+    awk -F, '
+        NF == 4 && /^[0-9]/ { latencies[$4]++; messages++ }
+        END {
+            # far fewer different latencies than messages
+            for (latency in latencies) {
+                value = int(latency * 1000 + 0.5)
+                width = 1
+                while (value >= 2048 * width) width *= 2
+                buckets[(int(value / width) + 1) * width - 1] += latencies[latency]
+            }
+            printf "{\"tool\":\"sockperf\",\"operation\":\"message\",\"unit\":\"ns\",\"count\":%.0f,\"buckets\":{", messages
+            for (value in buckets) { printf "%s\"%.0f\":%.0f", separator, value, buckets[value]; separator = "," }
+            print "}}"
+        }' "$RESULT_LOG"
+    echo "####BEXHOMA-HISTOGRAM####"
+fi

@@ -106,8 +106,18 @@ class ResultTest(unittest.TestCase):
         self.assertEqual(row['hardware_s3_put_throughput_mibps'], 30)
         self.assertEqual(row['hardware_s3_list_objects_per_sec'], 30)
         self.assertEqual(row['hardware_s3_get_lat_p99_ms'], 20)
+        self.assertEqual(row['hardware_s3_get_lat_avg_ms'], 15)
         self.assertEqual(self.record(evaluator, df),
                          {'Execution Phase: every round has non-zero rates of all S3 operations': True})
+
+    def test_average_is_weighted_by_objects(self):
+        _, df = self.evaluate(log_of_pod(1), log_of_pod(2, HARDWARE_S3_OBJECTS=24))
+        self.assertEqual(df['hardware_s3_put_lat_avg_ms'].iloc[0], 17.5)
+
+    def test_a_failed_pod_has_no_influence_on_the_average(self):
+        failed = dict.fromkeys(_KEYS_TYPE_RESULTS['s3'], 0)
+        _, df = self.evaluate(log_of_pod(1), log_of_pod(2, **failed))
+        self.assertEqual(df['hardware_s3_put_lat_avg_ms'].iloc[0], 10)
 
     def test_a_failed_operation_fails_the_test(self):
         evaluator, df = self.evaluate(log_of_pod(1, HARDWARE_S3_LIST_OBJECTS_PER_SEC=0))

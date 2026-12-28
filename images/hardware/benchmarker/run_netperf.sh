@@ -55,7 +55,7 @@ wait
 # last line as the data row, same convention as run_sockperf.sh's SOCKPERF_VALID check
 # (a connection failure/refused port never prints that banner).
 sum_transaction_rate=0
-max_mean_latency_usec=0
+sum_weighted_latency_usec=0
 max_p50_latency_usec=0
 max_p90_latency_usec=0
 max_p99_latency_usec=0
@@ -75,7 +75,7 @@ while [ "$i" -lt "$HARDWARE_THREADS" ]; do
         p90_latency_usec=$(echo "$data_line" | cut -d',' -f4)
         p99_latency_usec=$(echo "$data_line" | cut -d',' -f5)
         sum_transaction_rate=$(awk "BEGIN{printf \"%.6f\", $sum_transaction_rate + ${transaction_rate:-0}}")
-        max_mean_latency_usec=$(awk "BEGIN{print (${mean_latency_usec:-0} > $max_mean_latency_usec) ? ${mean_latency_usec:-0} : $max_mean_latency_usec}")
+        sum_weighted_latency_usec=$(awk "BEGIN{printf \"%.6f\", $sum_weighted_latency_usec + ${mean_latency_usec:-0} * ${transaction_rate:-0}}")
         max_p50_latency_usec=$(awk "BEGIN{print (${p50_latency_usec:-0} > $max_p50_latency_usec) ? ${p50_latency_usec:-0} : $max_p50_latency_usec}")
         max_p90_latency_usec=$(awk "BEGIN{print (${p90_latency_usec:-0} > $max_p90_latency_usec) ? ${p90_latency_usec:-0} : $max_p90_latency_usec}")
         max_p99_latency_usec=$(awk "BEGIN{print (${p99_latency_usec:-0} > $max_p99_latency_usec) ? ${p99_latency_usec:-0} : $max_p99_latency_usec}")
@@ -90,7 +90,9 @@ rm -rf "$OUT_DIR"
 usec_to_ms() {
     awk "BEGIN{printf \"%.6f\", $1 / 1000}"
 }
-latency_avg_ms=$(usec_to_ms "$max_mean_latency_usec")
+# mean over all transactions: all instances run equally long, so the rates are the weights
+mean_latency_usec=$(awk "BEGIN{if ($sum_transaction_rate == 0) print 0; else printf \"%.6f\", $sum_weighted_latency_usec / $sum_transaction_rate}")
+latency_avg_ms=$(usec_to_ms "$mean_latency_usec")
 latency_p50_ms=$(usec_to_ms "$max_p50_latency_usec")
 latency_p90_ms=$(usec_to_ms "$max_p90_latency_usec")
 latency_p99_ms=$(usec_to_ms "$max_p99_latency_usec")
