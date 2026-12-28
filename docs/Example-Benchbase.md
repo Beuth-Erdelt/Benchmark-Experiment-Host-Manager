@@ -562,7 +562,8 @@ options:
                         to get per-pod target (0 = unlimited)
   -xwu WARMUP, --xwarmup WARMUP
                         warmup in seconds before the measured benchmark
-                        duration (not part of the results)
+                        duration (not part of the results; goodput and
+                        efficiency are not shown then)
 ```
 
 ## Monitoring
@@ -1145,8 +1146,9 @@ With `-xtb 0` there is no target: each pod sends transactions as fast as its ter
 A factor of 0 in `-xnbf` does the same for a single entry of the sweep, e.g. `-xnbf 0,1,2` compares an unlimited run with two throttled ones.
 
 `-xwu` sets a warmup in seconds before the measured duration (`-xsd`).
+Each benchmarker pod runs for about warmup + `-xsd`.
 Benchbase runs the workload during the warmup, but does not count these transactions in throughput and latency.
-Each benchmarker pod therefore runs for about warmup + `-xsd`.
+It does count them in its goodput, so bexhoma shows `nan` for `Goodput (requests/second)` and `efficiency` when there is a warmup.
 Note that hardware metrics of the benchmarking phase (`-m`, `-mc`) cover the complete pod runtime, including the warmup, and so does a status log (`-xli`).
 
 Example:
@@ -1304,6 +1306,8 @@ Test successful!
 ```
 
 </details>
+
+This result was created with bexhoma 0.13.5, which still showed the goodput including the warmup.
 
 The workload description says `Target is unlimited.` and mentions the warmup.
 In `#### Per Connection` the column `target` is 0 for both pod counts, and `time` is the measured duration (`-xsd`) without the warmup.
