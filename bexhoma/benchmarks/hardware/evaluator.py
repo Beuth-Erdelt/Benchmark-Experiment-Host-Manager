@@ -108,6 +108,7 @@ HISTOGRAM_TYPES = {
     'fio': (1e6, True, {_direction: f'hardware_fio_{_direction}_lat' for _direction in ('read', 'write')}),
     'sysbench': (1., False, {'cpu': 'hardware_sysbench_cpu_lat'}),
     's3': (1e3, True, {_operation: f'hardware_s3_{_operation.lower()}_lat' for _operation in _S3_OPERATIONS}),
+    'sockperf': (1e6, False, {'message': 'hardware_sockperf_latency'}),
 }
 
 _NATURAL_SORT_DIGIT_WIDTH = 10  # zero-pad width; comfortably covers phase strings like "Hardware-1-1-128"
@@ -150,21 +151,24 @@ def _pooled_latencies(grp: pd.DataFrame) -> dict:
             for operation, prefix in prefixes.items() for label in PERCENTILES}
 
 
-def _s3_averages(grp: pd.DataFrame) -> dict:
+def _averages(grp: pd.DataFrame) -> dict:
     """
-    Average latency over all requests of the pods of a group, per S3 operation.
+    Average latency over all operations of the pods of a group, for the tools that report one.
 
-    A failed pod reports 0, which is no latency.
+    The weights are the objects of a pod for S3, and its rate for sockperf and netperf, where all pods
+    run equally long. A failed pod reports 0, which is no latency.
 
     :param grp: Rows of the pods of one group.
-    :return: ``hardware_s3_put_lat_avg_ms`` etc.; empty for another tool.
+    :return: ``hardware_s3_put_lat_avg_ms``, ``hardware_sockperf_latency_avg_ms`` etc., for the columns present.
     """
-    if not {'hardware_s3_objects', 'threads'}.issubset(grp.columns):
-        return {}
-    objects = grp['hardware_s3_objects'] * grp['threads']
-    columns = [f'hardware_s3_{operation.lower()}_lat_avg_ms' for operation in _S3_OPERATIONS]
-    return {column: weighted_mean(grp[column], objects.where(grp[column] > 0, 0))
-            for column in columns if column in grp.columns}
+    weights = {f'hardware_{tool}_latency_avg_ms': grp[f'hardware_{tool}_{rate}']
+               for tool, rate in (('sockperf', 'msg_rate_per_sec'), ('netperf', 'transaction_rate'))
+               if f'hardware_{tool}_{rate}' in grp.columns}
+    if {'hardware_s3_objects', 'threads'}.issubset(grp.columns):
+        objects = grp['hardware_s3_objects'] * grp['threads']
+        weights.update({f'hardware_s3_{operation.lower()}_lat_avg_ms': objects for operation in _S3_OPERATIONS})
+    return {column: weighted_mean(grp[column], weight.where(grp[column] > 0, 0))
+            for column, weight in weights.items() if column in grp.columns}
 
 
 class HardwareEvaluator(LogEvaluator):
@@ -366,9 +370,9 @@ class HardwareEvaluator(LogEvaluator):
         Groups by ``columns``; IOPS, bandwidth, events/sec and throughput
         columns are summed across pods (aggregate throughput), latency
         percentile columns take the max across pods (worst observed tail
-        latency). Pods with latency histograms (fio, sysbench CPU, S3) also give the
+        latency). Pods with latency histograms (fio, sysbench CPU, S3, sockperf) also give the
         percentiles over all operations (``hardware_fio_read_lat_pooled_p99_ms``, ...).
-        The average latency of S3 is weighted by the objects of each pod.
+        Average latencies are weighted by the objects (S3) or the rate (sockperf, netperf) of each pod.
 
         :param df: Typed Hardware benchmarking DataFrame.
         :type df: pandas.DataFrame
@@ -430,7 +434,7 @@ class HardwareEvaluator(LogEvaluator):
             for s3_param in [parameter.lower() for parameter in _KEYS_TYPE_PARAMETERS['s3']]:
                 if s3_param in grp.columns:
                     dict_grp[s3_param] = grp[s3_param].iloc[0]
-            dict_grp = {**dict_grp, **grp.agg(aggregate), **_s3_averages(grp), **_pooled_latencies(grp)}
+            dict_grp = {**dict_grp, **grp.agg(aggregate), **_averages(grp), **_pooled_latencies(grp)}
             df_grp = pd.DataFrame(dict_grp, index=["-".join(map(str, key))])
             df_aggregated = pd.concat([df_aggregated, df_grp])
         return df_aggregated
@@ -518,7 +522,8 @@ class HardwareEvaluator(LogEvaluator):
                 'hardware_sockperf_mode', 'hardware_sockperf_protocol', 'hardware_sockperf_msgsize',
                 'hardware_sockperf_mps',
                 'hardware_sockperf_latency_avg_ms', 'hardware_sockperf_latency_p50_ms',
-                'hardware_sockperf_latency_p99_ms', 'hardware_sockperf_latency_p999_ms',
+                'hardware_sockperf_latency_p99_ms', 'hardware_sockperf_latency_pooled_p99_ms',
+                'hardware_sockperf_latency_p999_ms', 'hardware_sockperf_latency_pooled_p999_ms',
                 'hardware_sockperf_msg_rate_per_sec', 'hardware_sockperf_dropped_per_sec',
                 'hardware_netperf_protocol', 'hardware_netperf_transaction_rate',
                 'hardware_netperf_latency_avg_ms', 'hardware_netperf_latency_p50_ms',
@@ -571,7 +576,8 @@ class HardwareEvaluator(LogEvaluator):
                 'hardware_sockperf_mode', 'hardware_sockperf_protocol', 'hardware_sockperf_msgsize',
                 'hardware_sockperf_mps',
                 'hardware_sockperf_latency_avg_ms', 'hardware_sockperf_latency_p50_ms',
-                'hardware_sockperf_latency_p99_ms', 'hardware_sockperf_latency_p999_ms',
+                'hardware_sockperf_latency_p99_ms', 'hardware_sockperf_latency_pooled_p99_ms',
+                'hardware_sockperf_latency_p999_ms', 'hardware_sockperf_latency_pooled_p999_ms',
                 'hardware_sockperf_msg_rate_per_sec', 'hardware_sockperf_dropped_per_sec',
                 'hardware_netperf_protocol', 'hardware_netperf_transaction_rate',
                 'hardware_netperf_latency_avg_ms', 'hardware_netperf_latency_p50_ms',

@@ -1,7 +1,7 @@
 # Plan: pooled latency percentiles over parallel pods
 
 Status: **M0 implemented** on `feature/latency-histograms` (2026-12-26), M1 to M5
-implemented and run on the cluster; M6 open; M7: docs pages done,
+implemented and run on the cluster; M6 implemented without percentiles for netperf, cluster run open; M7: docs pages done,
 the result contract is not changed (user, 2026-12-27). Tracked in issue #1140, which is the current state.
 
 Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
@@ -37,7 +37,7 @@ A HammerDB phase still has no latency when one pod wrote no time profile. Code:
 `bexhoma/evaluators/pooling.py`; tests: `tests/test_latency_pooling.py`.
 
 The hardware tools also take the maximum of the averages (`*_AVG_MS`). That is left to M5 and M6, where the
-operation counts become available (S3: done in M5).
+operation counts become available (S3: done in M5; sockperf and netperf: done in M6).
 
 ## What each tool can write
 
@@ -52,7 +52,7 @@ our image can differ, so each milestone starts by checking the output of the ima
 | elbencho | `--lathisto` | `run_s3.sh` | M5 |
 | sysbench | `--histogram`: value and count, logarithmic buckets | `run_sysbench.sh` | M5 |
 | sockperf | `--full-log`, already written in the pod: one line per message | `run_sockperf.sh` | M6 |
-| netperf | histogram only when compiled with `WANT_HISTOGRAM` | build flag, `run_netperf.sh` | M6 |
+| netperf | `-v 2`, buckets much coarser than those of its own percentiles | patch needed for percentiles | M6: average only |
 | HammerDB | none: percentiles come from sampled timings inside the virtual users | patch needed | out |
 
 DBMS-Benchmarker is not affected: it keeps the time of every query execution.
@@ -180,6 +180,16 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
 - **M6: sockperf and netperf.** Weighted averages, too; the average of a netperf pod is already a maximum over its
   instances. For netperf, check that the histogram is printed together with the `-o` output
   selection. netperf runs several instances per pod, whose histograms are merged in the pod first.
+  Implemented (2026-12-28): columns `hardware_sockperf_latency_pooled_p99_ms` etc. for p50, p95, p99 and p99.9, from
+  the buckets of HdrHistogram, 0.1 % wide. The averages of sockperf and netperf are weighted by the rate of each
+  pod, for netperf also by the rate of each instance in the pod. Checked with local containers (uneven pods, UDP
+  and TCP, a failing pod): the counts equal the messages, each pod gives the percentiles sockperf prints, and the
+  pooled values equal those of all messages of all pods. The log of a pod has up to 50 KB.
+  netperf has no pooled percentiles. Our image is built with the histogram, and `-v 2` prints it together with the
+  `-o` output, but with 10 buckets per power of ten, up to 100 % wide. Its own percentiles come from 100 buckets,
+  which it does not print. In 84 local runs, percentiles from the printed buckets differed from its own by up to
+  18 % for p99 and 29 % for p90. With 16 instances, the maximum p99 was 1.3 to 2.6 times the one from the added
+  printed buckets. Exact values need a patch.
 - **M7: documentation.** `docs/Concepts.md` and `docs/Evaluators.md` (done for M2 and M3, 2026-12-27), the README files of the images. `contract_result.yml` stays as it is: no
   changes to what the agent reads without the user's consent, except for the report.
 

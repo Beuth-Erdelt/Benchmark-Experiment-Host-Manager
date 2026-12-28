@@ -30,8 +30,8 @@ def _log(child: int, directions: dict, histograms: bool = True, client: int = 1,
     lines = [f'BEXHOMA_CONNECTION:hw-1-1-{client}-1', 'BEXHOMA_CONFIGURATION:hw-1', 'BEXHOMA_EXPERIMENT:1',
              'BEXHOMA_EXPERIMENT_RUN:1', f'BEXHOMA_CLIENT:{client}', 'BEXHOMA_BENCHMARK_RUN:1',
              f'BEXHOMA_CHILD:{child}', 'BEXHOMA_NUM_PODS:2', f'BEXHOMA_TENANT_ID:{tenant}', f'HARDWARE_TYPE:{tool}']
-    if tool == 'sockperf':
-        lines.append('HARDWARE_SOCKPERF_MSG_RATE_PER_SEC:100')
+    if tool == 'netperf':
+        lines.append('HARDWARE_NETPERF_TRANSACTION_RATE:100')
     for direction, buckets in directions.items():
         lines += [f'HARDWARE_FIO_{direction.upper()}_IOPS:{sum(buckets.values())}',
                   f'HARDWARE_FIO_{direction.upper()}_LAT_P99_MS:{histogram_percentile(buckets, 990) / 1e6}']
@@ -104,7 +104,7 @@ class SummaryTest(unittest.TestCase):
 
     def test_other_tools_need_no_histogram(self) -> None:
         # an experiment can mix tools
-        evaluator = self._evaluate(_log(1, {'read': _FAST}), _log(1, {}, histograms=False, client=2, tool='sockperf'))
+        evaluator = self._evaluate(_log(1, {'read': _FAST}), _log(1, {}, histograms=False, client=2, tool='netperf'))
         self.assertEqual(self._notes(evaluator), [])
         df = evaluator.get_summary_benchmark_per_phase()
         self.assertEqual(df[_POOLED.format('read', 'p99')].iloc[0], 1.)
@@ -136,6 +136,29 @@ class SummaryTest(unittest.TestCase):
         columns = list(df.columns)
         self.assertEqual(columns.index('hardware_s3_put_lat_pooled_p99_ms'),
                          columns.index('hardware_s3_put_lat_p99_ms') + 1)
+
+    def test_sockperf(self) -> None:
+        # nanoseconds; 160 messages: the rank of p99 is 158.4, which sockperf rounds to the nearest
+        def pod(child: int, average: float, rate: float, buckets: dict) -> str:
+            return _log_of('sockperf', child, {
+                'SOCKPERF_LATENCY_AVG_MS': average, 'SOCKPERF_MSG_RATE_PER_SEC': rate,
+                'SOCKPERF_LATENCY_P99_MS': histogram_percentile(buckets, 990) / 1e6},
+                [('sockperf', 'message', 'ns', buckets)])
+        df = self._evaluate(pod(1, 1., 300, {1_000_000: 150}), pod(2, 5., 100, {1_000_000: 8, 9_000_000: 2}),
+                            ).get_summary_benchmark_per_phase()
+        self.assertEqual(df['hardware_sockperf_latency_p99_ms'].iloc[0], 9.)
+        self.assertEqual(df['hardware_sockperf_latency_pooled_p99_ms'].iloc[0], 1.)
+        self.assertEqual(df['hardware_sockperf_latency_pooled_p999_ms'].iloc[0], 9.)
+        self.assertEqual(df['hardware_sockperf_latency_avg_ms'].iloc[0], 2.)
+
+    def test_average_of_netperf(self) -> None:
+        # the third pod failed: its 0 is no latency
+        df = self._evaluate(*(
+            _log(child, {}, histograms=False).replace('HARDWARE_TYPE:fio', 'HARDWARE_TYPE:netperf')
+            + f'HARDWARE_NETPERF_TRANSACTION_RATE:{rate}\nHARDWARE_NETPERF_LATENCY_AVG_MS:{average}\n'
+            for child, rate, average in ((1, 300, 1.), (2, 100, 5.), (3, 0, 0.)))).get_summary_benchmark_per_phase()
+        self.assertEqual(df['hardware_netperf_latency_avg_ms'].iloc[0], 2.)
+        self.assertFalse([column for column in df.columns if 'pooled' in column])
 
     def test_logs_of_old_images(self) -> None:
         evaluator = self._evaluate(*(_log(child, {'read': _FAST}, histograms=False) for child in (1, 2)))

@@ -35,6 +35,7 @@ _SUMMARY_COLS = [
     'hardware_sysbench_memory_throughput_mibps', 'hardware_sysbench_memory_lat_p95_ms',
     'hardware_sockperf_mode', 'hardware_sockperf_protocol', 'hardware_sockperf_mps',
     'hardware_sockperf_latency_avg_ms', 'hardware_sockperf_latency_p99_ms',
+    'hardware_sockperf_latency_pooled_p99_ms',
     'hardware_sockperf_msg_rate_per_sec', 'hardware_sockperf_dropped_per_sec',
     'hardware_netperf_protocol', 'hardware_netperf_transaction_rate',
     'hardware_netperf_latency_avg_ms', 'hardware_netperf_latency_p99_ms',
