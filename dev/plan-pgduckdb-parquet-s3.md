@@ -1,8 +1,8 @@
 # Plan: PgDuckDB on Parquet in S3 vs. loaded tables (ClickBench)
 
 Status: **in progress** (2026-12-28); all decisions made. M1 (607128db), M2 (479bec97), M3 (c4d8b05e,
-4cb32f65) and M4 (7b93fc99) are implemented and checked, M3 and M4 with 1,000,000 rows in the cluster.
-M5 is implemented and checked locally; its cluster run is open. Next is M6. Issue
+4cb32f65), M4 (7b93fc99) and M5 (01e6148f) are implemented and checked, M3 to M5 with 1,000,000 rows in
+the cluster. Next is M6. Issue
 #1073, step S.3 of the S3 track (#1066) in
 [plan-new-systems-and-workloads](plan-new-systems-and-workloads.md) section 4.7.
 Builds on [plan-s3-buckets](plan-s3-buckets.md).
@@ -183,6 +183,10 @@ CREATE SERVER bexhoma_s3 TYPE 's3' FOREIGN DATA WRAPPER duckdb OPTIONS (
 - The region is honoured. A CA of one's own and `tls_verify: False` both work.
 - With an untrusted certificate, a query had not failed after 4 minutes, probably because ClickHouse
   retries (`s3_retry_attempts`, default 500). The setting is not changed.
+- Cluster run 1798462622 (`-dbms ClickHouse -xsrc table,parquet-s3 -xrows 1000000 -xqr 3 -nc 2 -rst nvme`,
+  Ceph): all tests passed, 43 queries without errors for both sources in both repetitions, the second
+  repetition reused volume and bucket, and the keys are in no result file. The rounds are shorter than
+  the monitoring interval, so the runs for M7 need more rows.
 
 **TLS** (PgDuckDB)
 - DuckDB checks the certificate of an https endpoint, with the CAs of the image, although its setting
