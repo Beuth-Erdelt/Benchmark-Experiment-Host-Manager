@@ -327,6 +327,7 @@ DIALECTS = {
     'CedarDB': 'CedarDB',        # own variants: date '...' instead of date('...')
     'MariaDBCS': 'MySQL',        # the MySQL variants, plus four of its own on top
     'StarRocks': 'PostgreSQL',   # with PIPES_AS_CONCAT, plus variants of its own
+    'Doris': 'PostgreSQL',       # with PIPES_AS_CONCAT
 }
 
 #: DBMS that run a benchmark only when -dbms names them (no ``default``), per benchmark.
@@ -334,6 +335,7 @@ OPT_IN = {
     'MariaDBCS': ('tpch', 'tpcds', 'ssb'),
     'StarRocks': ('tpch', 'tpcds', 'ssb', 'clickbench'),
     'StarRocksCluster': ('tpch', 'tpcds', 'ssb', 'clickbench'),
+    'Doris': ('tpch', 'tpcds', 'ssb'),
 }
 
 

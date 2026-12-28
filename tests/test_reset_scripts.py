@@ -109,6 +109,7 @@ EXPECTED = {
         'StarRocks': [_FLUSH],
         'StarRocksS3': [_FLUSH],
         'StarRocksCluster': [_FLUSH],
+        'Doris': [_FLUSH],
         'Trino': [_FLUSH],
     },
     'tpcds.py': {
@@ -125,6 +126,7 @@ EXPECTED = {
         'StarRocks': [_FLUSH],
         'StarRocksS3': [_FLUSH],
         'StarRocksCluster': [_FLUSH],
+        'Doris': [_FLUSH],
         'Trino': [_FLUSH],
     },
     'ssb.py': {
@@ -143,6 +145,7 @@ EXPECTED = {
         'StarRocks': [_FLUSH],
         'StarRocksS3': [_FLUSH],
         'StarRocksCluster': [_FLUSH],
+        'Doris': [_FLUSH],
     },
 }
 

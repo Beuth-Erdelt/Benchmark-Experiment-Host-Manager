@@ -45,6 +45,7 @@
     ./Example-MonetDB.md
     ./Example-ClickHouse.md
     ./Example-StarRocks.md
+    ./Example-Doris.md
     ./Example-Trino.md
     ./Example-Citus.md
     ./Example-YugaByteDB.md

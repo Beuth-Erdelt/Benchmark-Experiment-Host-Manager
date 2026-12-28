@@ -37,7 +37,7 @@ It lets you configure hardware and software setups and repeat tests across varyi
 
 **Benchmarks:** YCSB · TPC-H · TPC-DS · TPC-C (HammerDB and Benchbase) · SSB (star and flat) · ClickBench
 
-**Tested DBMSs:** Aerospike, Apache Cassandra, CedarDB, Citus, ClickHouse, CockroachDB, Dragonfly, Garnet, IBM Db2, MariaDB, MariaDB ColumnStore, MonetDB, MySQL, Oracle Database, OrioleDB, PgDuckDB, PostgreSQL, Redis, ScyllaDB, SQL Server, StarRocks, TiDB, Trino, Valkey, YugabyteDB
+**Tested DBMSs:** Aerospike, Apache Cassandra, Apache Doris, CedarDB, Citus, ClickHouse, CockroachDB, Dragonfly, Garnet, IBM Db2, MariaDB, MariaDB ColumnStore, MonetDB, MySQL, Oracle Database, OrioleDB, PgDuckDB, PostgreSQL, Redis, ScyllaDB, SQL Server, StarRocks, TiDB, Trino, Valkey, YugabyteDB
 
 **Tested cloud platforms:** Amazon Web Services · Google Cloud · Microsoft Azure · IBM Cloud · Oracle Cloud · Minikube
 

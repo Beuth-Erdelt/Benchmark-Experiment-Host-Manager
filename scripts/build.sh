@@ -222,6 +222,14 @@ build_and_push_tpcds() {
   ) >"$(_next_log)" 2>&1 &
   _bg "bexhoma/loader_tpcds_starrocks:$version"
 
+  (
+    set -e
+    cd images/tpcds/loader_doris
+    _build -f Dockerfile -t "bexhoma/loader_tpcds_doris:$version" .
+    _push "bexhoma/loader_tpcds_doris:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_tpcds_doris:$version"
+
   # also for TPC-H
   (
     set -e
@@ -280,6 +288,14 @@ build_and_push_ssb() {
     _push "bexhoma/loader_ssb_starrocks:$version"
   ) >"$(_next_log)" 2>&1 &
   _bg "bexhoma/loader_ssb_starrocks:$version"
+
+  (
+    set -e
+    cd images/ssb/loader_doris
+    _build -f Dockerfile -t "bexhoma/loader_ssb_doris:$version" .
+    _push "bexhoma/loader_ssb_doris:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_ssb_doris:$version"
 
   (
     set -e
@@ -393,6 +409,14 @@ build_and_push_tpch() {
     _push "bexhoma/loader_tpch_starrocks:$version"
   ) >"$(_next_log)" 2>&1 &
   _bg "bexhoma/loader_tpch_starrocks:$version"
+
+  (
+    set -e
+    cd images/tpch/loader_doris
+    _build -f Dockerfile -t "bexhoma/loader_tpch_doris:$version" .
+    _push "bexhoma/loader_tpch_doris:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_tpch_doris:$version"
 
   (
     set -e
@@ -549,6 +573,14 @@ build_and_push_tpch_refresh() {
     _push "bexhoma/loader_tpch_refresh_starrocks:$version"
   ) >"$(_next_log)" 2>&1 &
   _bg "bexhoma/loader_tpch_refresh_starrocks:$version"
+
+  (
+    set -e
+    cd images/tpch_refresh/loader_doris
+    _build -f Dockerfile -t "bexhoma/loader_tpch_refresh_doris:$version" .
+    _push "bexhoma/loader_tpch_refresh_doris:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_tpch_refresh_doris:$version"
 
   (
     set -e
