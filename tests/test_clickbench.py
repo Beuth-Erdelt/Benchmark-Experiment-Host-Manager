@@ -25,9 +25,12 @@ import math
 import os
 import re
 import runpy
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from unittest import mock
 
 import pandas as pd
@@ -156,7 +159,7 @@ class ScriptListsTest(unittest.TestCase):
         for docker, entry in _entries():
             folder = entry.get('script_folder') or _folder(docker)
             # copies a Parquet file to the volume of the SUT: only for the script folders of -xsrc parquet
-            copies = {'initdata-clickbench.sh'} if not folder.endswith('/parquet') else set()
+            copies = {'initdata-clickbench.sh'} if folder != 'PgDuckDB/parquet' else set()
             for name in sorted((scripts - copies) | set(entry.get('reset_scripts', []))):
                 with self.subTest(folder=folder, script=name):
                     self.assertTrue(os.path.isfile(os.path.join(_EXP, folder, name)))
@@ -577,6 +580,106 @@ class ParquetS3Test(_EntryScriptTestBase):
             table = re.findall(r'(?m)^    (\w+) .*(?:NOT NULL)', f.read())
         self.assertEqual(len(table), 105)
         self.assertEqual(view, table)
+
+
+class ClickHouseParquetS3Test(_EntryScriptTestBase):
+    """``-xsrc parquet-s3`` of ClickHouse, as the repository declares it."""
+
+    TEMPLATE = 'deploymenttemplate-ClickHouseParquetS3.yml'
+    FOLDER = os.path.join(_EXP, 'ClickHouse', 'parquet')
+
+    def test_configuration(self):
+        experiment = self.run_script('run', '-dbms', 'ClickHouse', '-xsrc', 'table,parquet-s3', '-nlp', '4')
+        table, s3 = experiment.configurations
+        self.assertEqual([c.uses_object_storage() for c in (table, s3)], [False, True])
+        self.assertTrue(s3.object_storage_use().jobs)
+        self.assertEqual([c.path_experiment_docker for c in (table, s3)], ['ClickHouse', 'ClickHouse/parquet'])
+        self.assertEqual([c.loading_parameters['PODS_TOTAL'] for c in (table, s3)], ['4', '1'])
+        self.assertEqual(s3.sut_template, self.TEMPLATE)
+        self.assertEqual(s3.jobtemplate_loading, 'jobtemplate-loading-clickbench-ParquetS3.yml')
+        # the volume source is PgDuckDB's only
+        self.assertEqual(self.run_script('run', '-dbms', 'ClickHouse', '-xsrc', 'parquet'), 2)
+
+    def test_template_differs_in_the_command_only(self):
+        """The same server for every source, and the same names, so that ``--set`` reaches all of them."""
+        mine, other = (_manifest(name, 'Deployment') for name in (self.TEMPLATE, 'deploymenttemplate-ClickHouse.yml'))
+        command, plain = (m['spec']['template']['spec']['containers'][0].pop('command')[2] for m in (mine, other))
+        self.assertEqual(mine, other)
+        for kind in ('Service', 'PersistentVolumeClaim'):
+            self.assertEqual(_manifest(self.TEMPLATE, kind), _manifest('deploymenttemplate-ClickHouse.yml', kind))
+        # every line of the plain server is kept
+        lines = [line.strip() for line in command.splitlines()]
+        self.assertEqual([line.strip() for line in plain.splitlines()
+                          if line.strip() not in lines and not line.strip().startswith('#')], [])
+        # the keys only go to the environment, never to a file
+        keys = [line for line in lines if re.search(r'BEXHOMA_S3_(ACCESS|SECRET)_KEY', line)]
+        self.assertEqual(keys, ['export AWS_ACCESS_KEY_ID="$BEXHOMA_S3_ACCESS_KEY" '
+                                'AWS_SECRET_ACCESS_KEY="$BEXHOMA_S3_SECRET_KEY"'])
+
+    def test_same_columns_as_the_table(self):
+        columns = {}
+        for folder in (self.FOLDER, os.path.join(_EXP, 'ClickHouse')):
+            with open(os.path.join(folder, 'initschema-clickbench.sql'), encoding='utf-8') as f:
+                text = f.read()
+            columns[folder] = re.findall(r'(?m)^    (\w+ .*? NOT NULL)', text)
+        mine, table = columns.values()
+        self.assertEqual(len(mine), 105)
+        self.assertEqual(mine, table)
+
+    def test_collection_of_the_server(self):
+        with open(os.path.join(self.FOLDER, 'initschema-clickbench.sql'), encoding='utf-8') as f:
+            name = re.search(r'ENGINE = S3\((\w+)\);', f.read()).group(1)
+        command = _manifest(self.TEMPLATE, 'Deployment')['spec']['template']['spec']['containers'][0]['command'][2]
+        self.assertIn(f'<{name}>', command)
+        self.assertIn('<url>${url}hits.parquet</url>', command)
+
+    def _start(self, **environment):
+        """Run the start script up to the server start.
+
+        :return: The configuration of the bucket as XML and as text.
+        """
+        bash = shutil.which('bash')
+        if not bash:
+            self.skipTest('bash not available')
+        script = _manifest(self.TEMPLATE, 'Deployment')['spec']['template']['spec']['containers'][0]['command'][2]
+        variables = {'ENDPOINT': 'http://store:3900', 'REGION': 'region-1', 'BUCKET': 'b1', 'PREFIX': '',
+                     'PATH_STYLE': 'true', 'TLS_VERIFY': 'true', 'ACCESS_KEY': 'the-access-key',
+                     'SECRET_KEY': 'the-secret-key', **environment}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = tmp.replace(os.sep, '/')
+            for sub in ('config.d', 'users.d'):
+                os.makedirs(os.path.join(tmp, sub))
+            with open(os.path.join(tmp, 'ca.crt'), 'w', encoding='utf-8') as f:
+                f.write('certificate')
+            script = script.replace('/etc/clickhouse-server/', root + '/').replace('/etc/bexhoma-s3-ca/', root + '/')
+            script = script.replace('exec /entrypoint.sh', 'echo "$AWS_ACCESS_KEY_ID $AWS_SECRET_ACCESS_KEY"')
+            result = subprocess.run([bash, '-c', script], capture_output=True, text=True, timeout=60,
+                                    env={**os.environ, **{f'BEXHOMA_S3_{k}': v for k, v in variables.items()}})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.split(), ['the-access-key', 'the-secret-key'])
+            with open(os.path.join(tmp, 'config.d', 'bexhoma-s3.xml'), encoding='utf-8') as f:
+                text = f.read()
+        return ET.fromstring(text), text
+
+    def test_start_script(self):
+        url = 'named_collections/bexhoma_s3/url'
+        root, text = self._start()
+        self.assertEqual(root.findtext(url), 'http://store:3900/b1/hits.parquet')
+        self.assertEqual(root.findtext('s3/bexhoma/endpoint'), 'http://store:3900/b1/')
+        self.assertEqual(root.findtext('s3/bexhoma/region'), 'region-1')
+        self.assertTrue(root.findtext('openSSL/client/caConfig').endswith('/ca.crt'))
+        # ClickHouse writes its merged configuration to the volume
+        self.assertNotRegex(text, 'the-access-key|the-secret-key')
+        root, _ = self._start(PREFIX='bexhoma/x', TLS_VERIFY='false')
+        self.assertEqual(root.findtext(url), 'http://store:3900/b1/bexhoma/x/hits.parquet')
+        self.assertEqual(root.findtext('openSSL/client/verificationMode'), 'none')
+        root, _ = self._start(PATH_STYLE='false', ENDPOINT='https://s3.example.org')
+        self.assertEqual(root.findtext(url), 'https://b1.s3.example.org/hits.parquet')
+
+    def test_no_key_in_scripts(self):
+        for name in os.listdir(self.FOLDER):
+            with open(os.path.join(self.FOLDER, name), encoding='utf-8') as f:
+                self.assertNotRegex(f.read(), r'ACCESS_KEY|SECRET')
 
 
 class ParquetVolumeTest(_EntryScriptTestBase):

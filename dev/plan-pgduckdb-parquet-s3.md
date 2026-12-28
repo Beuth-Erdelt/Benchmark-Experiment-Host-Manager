@@ -2,7 +2,7 @@
 
 Status: **in progress** (2026-12-28); all decisions made. M1 (607128db), M2 (479bec97), M3 (c4d8b05e,
 4cb32f65) and M4 (7b93fc99) are implemented and checked, M3 and M4 with 1,000,000 rows in the cluster.
-Next is M5. Issue
+M5 is implemented and checked locally; its cluster run is open. Next is M6. Issue
 #1073, step S.3 of the S3 track (#1066) in
 [plan-new-systems-and-workloads](plan-new-systems-and-workloads.md) section 4.7.
 Builds on [plan-s3-buckets](plan-s3-buckets.md).
@@ -172,7 +172,19 @@ CREATE SERVER bexhoma_s3 TYPE 's3' FOREIGN DATA WRAPPER duckdb OPTIONS (
   without errors or result mismatch for all three sources in both repetitions. The copy took 2 s, its
   checksum matched, and the second repetition reused the volume.
 
-**TLS**
+**Checked for M5** (2026-12-28, locally, ClickHouse 26.8.34.13, Garage 2.5.0, the same 1,000,000 rows)
+- `hits` is a table with engine `S3` and upstream's columns, so no conversions are needed. Row count and
+  a hash over all 105 columns equal the loaded table.
+- All 43 queries run unchanged. Only queries with rows tied at their `LIMIT` differ from the table;
+  without `LIMIT` their results are equal.
+- The keys are only in the environment of the server: not on the volume, in the logs, in the query log or
+  in `system.named_collections`. This needs `use_environment_credentials` in the named collection and
+  `s3_allow_server_credentials_in_user_queries` in the profile.
+- The region is honoured. A CA of one's own and `tls_verify: False` both work.
+- With an untrusted certificate, a query had not failed after 4 minutes, probably because ClickHouse
+  retries (`s3_retry_attempts`, default 500). The setting is not changed.
+
+**TLS** (PgDuckDB)
 - DuckDB checks the certificate of an https endpoint, with the CAs of the image, although its setting
   `enable_server_cert_verification` says `false`.
 - A CA of one's own (`ca_secret`) works with `SET ca_cert_file` per session only; `SSL_CERT_FILE` and

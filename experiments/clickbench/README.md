@@ -32,6 +32,7 @@ CC BY-NC-SA 4.0 as well ([licence text](../../LICENSES/CC-BY-NC-SA-4.0.txt)):
 | `<DBMS>/initschema-clickbench.sql` | `<system>/create.sql` | header comments; MariaDBCS: table name qualified with the database; StarRocks: `"replication_num" = "1"` is the DDL parameter `replication_num`, by default left out |
 
 | `PgDuckDB/parquet/initschema-clickbench.sql` | `pg_duckdb-parquet/create.sql` | header comments; before the view: extensions, access to the bucket; the view reads the file in the bucket or on the volume of the SUT |
+| `ClickHouse/parquet/initschema-clickbench.sql` | `clickhouse-parquet/create.sql` | header comments; engine `S3` with a named collection of the server instead of `File` |
 
 Each file names the upstream commit and carries `SPDX-License-Identifier: CC-BY-NC-SA-4.0`. The
 NonCommercial term applies to these files only: they may not be used primarily for commercial
@@ -72,6 +73,7 @@ cannot hold one load command of all rows at 32 GiB RAM (CedarDB runs out of work
 | `PostgreSQL/durability-*.sql`, `restoredurability-*` | `-xld`, as for SSB |
 | `PgDuckDB/parquet/` | scripts for `-xsrc parquet` and `parquet-s3`: `hits` is a view on `hits.parquet`; index, statistics and durability options have no effect |
 | `PgDuckDB/parquet/initdata-clickbench.sh` | first post-load script, `-xsrc parquet` only: the SUT copies `hits.parquet` from the shared data volume to its own volume and compares the SHA-256 |
+| `ClickHouse/parquet/` | scripts for `-xsrc parquet-s3`: `hits` is a table on `hits.parquet`; index, statistics and durability options have no effect |
 
 Upstream numbers the queries Q0 to Q42; DBMSBenchmarker numbers them Q1 to Q43. The title of each
 query names both, e.g. `Q30 (ClickBench Q29)`.

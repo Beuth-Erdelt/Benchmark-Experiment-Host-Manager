@@ -712,6 +712,14 @@ Queries run over JDBC (HTTP interface), loaders and init scripts use `clickhouse
 
 See [Example: Benchmark ClickHouse](Example-ClickHouse.md) for configuration, deployment, SQL settings, schema, DDL parameters, query variants and examples.
 
+In ClickBench, ClickHouse can also read the data as one Parquet file from the S3 bucket of the SUT (`-xsrc parquet-s3`), see [Object Storage](Object-Storage.md):
+
+* The loading job uploads `hits.parquet`, and `hits` is a table on it (engine `S3`). The loading time is the time of the upload, no MergeTree table is built.
+* `-xii`, `-xis`, `-xld` and `-xbatch` have no effect, and one loading pod is used whatever `-nlp` says.
+* The table names the collection `bexhoma_s3` of the server's configuration, which holds the address. The keys are only in the environment of the server, which may use them in queries (`s3_allow_server_credentials_in_user_queries`): every user of the database can read the bucket.
+* There is no cache of the data on local storage. ClickHouse keeps the metadata of the Parquet file and the results of filter conditions in memory (`use_parquet_metadata_cache`, `use_query_condition_cache`).
+* This is not `ClickHouseS3`, which stores ClickHouse's own MergeTree format in the bucket.
+
 ---
 
 ## ClickHouseCluster
