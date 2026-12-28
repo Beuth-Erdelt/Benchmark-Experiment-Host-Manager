@@ -177,7 +177,7 @@ SUT_SETTERS = {
 
 #: Keys of ``sut_attributes`` that are set as attributes of the configuration.
 SUT_ATTRIBUTES = ('monitoring_sut', 'resource_sweep', 'statefulset_name', 'sut_container_name', 'sut_has_pool',
-                  'sut_pod_name', 'sut_service_name', 'worker_metric_strip_container')
+                  'sut_pod_name', 'sut_service_name', 'use_distributed_datasource', 'worker_metric_strip_container')
 
 #: Key of ``sut_attributes`` that records stateful sets something else manages (``{name: pods}``).
 SUT_STATEFULSETS = 'statefulsets'

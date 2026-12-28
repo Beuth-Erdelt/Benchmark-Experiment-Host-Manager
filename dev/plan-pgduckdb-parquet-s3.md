@@ -1,8 +1,8 @@
 # Plan: PgDuckDB on Parquet in S3 vs. loaded tables (ClickBench)
 
-Status: **in progress** (2026-12-28); all decisions made. M1 (607128db), M2 (479bec97) and M3 (c4d8b05e,
-4cb32f65) are implemented and checked, M3 with 1,000,000 rows in the cluster.
-M4 is implemented and checked locally, not yet in the cluster. Issue
+Status: **in progress** (2026-12-28); all decisions made. M1 (607128db), M2 (479bec97), M3 (c4d8b05e,
+4cb32f65) and M4 (7b93fc99) are implemented and checked, M3 and M4 with 1,000,000 rows in the cluster.
+Next is M5. Issue
 #1073, step S.3 of the S3 track (#1066) in
 [plan-new-systems-and-workloads](plan-new-systems-and-workloads.md) section 4.7.
 Builds on [plan-s3-buckets](plan-s3-buckets.md).
@@ -52,7 +52,7 @@ not measured and a failure stops the run early. The files are stored in `PGDATA`
 reused with `-rst`. The schema script prints the version of the extensions for the log.
 
 **D4.** Only the variant on the volume needs this. The volume is mounted in the SUT's pod only,
-which already mounts the shared data volume, too. The loading job downloads the file to the
+which can mount the shared data volume, too. The loading job downloads the file to the
 shared volume; then a post-load shell script in the SUT copies it to the SUT's volume and
 compares the SHA-256, before `checkschema-clickbench.sql`. This is an exception from the rule
 that a loader pod sends the data, and the docs say so. Not chosen: sending pieces through
@@ -168,6 +168,9 @@ CREATE SERVER bexhoma_s3 TYPE 's3' FOREIGN DATA WRAPPER duckdb OPTIONS (
 - All 43 queries run on the view on the volume, with and without `duckdb.force_execution`, and after a
   restart. Against the table, only queries with rows tied at their `LIMIT` differ.
 - The copy script fails, and leaves no file, on missing data, a wrong or empty checksum and a full volume.
+- Cluster run 1798458002 (as above, `-xsrc table,parquet,parquet-s3`): all tests passed, 43 queries
+  without errors or result mismatch for all three sources in both repetitions. The copy took 2 s, its
+  checksum matched, and the second repetition reused the volume.
 
 **TLS**
 - DuckDB checks the certificate of an https endpoint, with the CAs of the image, although its setting
@@ -223,7 +226,8 @@ For `parquet-s3` a copy of `deploymenttemplate-PgDuckDB.yml` with the same deplo
 `--set` reaches all sources. It exports `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` from
 `BEXHOMA_S3_ACCESS_KEY` and `BEXHOMA_S3_SECRET_KEY` before the server starts. The image is
 the same. For `parquet` the existing template is enough: the file goes to a folder on the
-volume outside of `PGDATA`.
+volume outside of `PGDATA`. The variant sets `use_distributed_datasource`: otherwise bexhoma removes the
+shared data volume from the SUT's pod (found in the first cluster run, 1798456985).
 
 ### Scripts (`experiments/clickbench/PgDuckDB/parquet`)
 

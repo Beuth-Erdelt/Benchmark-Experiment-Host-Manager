@@ -601,6 +601,8 @@ class ParquetVolumeTest(_EntryScriptTestBase):
                 self.assertEqual(parquet.jobtemplate_loading, 'jobtemplate-loading-clickbench-Parquet.yml')
                 # the server is set up as for the table
                 self.assertEqual(parquet.sut_template, table.sut_template)
+                # without it, bexhoma removes the shared data volume from the pod of the SUT
+                self.assertEqual([c.use_distributed_datasource for c in (table, parquet, s3)], [False, True, False])
                 # the scripts take it as the sign of a file on the volume
                 for config in (table, s3):
                     self.assertNotIn('CLICKBENCH_ROWS', config.sut_parameters)

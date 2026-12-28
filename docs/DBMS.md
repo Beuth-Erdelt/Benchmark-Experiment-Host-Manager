@@ -206,7 +206,7 @@ Redis, Valkey and Garnet use `'worker_count': 'num_worker * (1 + num_worker_repl
 #### How the SUT is set up (`sut_attributes`)
 
 `sut_attributes` is a dict that is applied to the configuration of the DBMS.
-`sut_role`, `pvc_selector`, `script_target`, `data_components` and `resources` call the setter of that name, `statefulsets` (`{name: pods}`) records stateful sets that something else manages (the Helm chart of YugabyteDB), and `monitoring_sut`, `resource_sweep`, `statefulset_name`, `sut_container_name`, `sut_has_pool`, `sut_pod_name`, `sut_service_name` and `worker_metric_strip_container` are attributes of the configuration.
+`sut_role`, `pvc_selector`, `script_target`, `data_components` and `resources` call the setter of that name, `statefulsets` (`{name: pods}`) records stateful sets that something else manages (the Helm chart of YugabyteDB), and `monitoring_sut`, `resource_sweep`, `statefulset_name`, `sut_container_name`, `sut_has_pool`, `sut_pod_name`, `sut_service_name`, `use_distributed_datasource` (`True`: the SUT mounts the shared data volume) and `worker_metric_strip_container` are attributes of the configuration.
 Any other key is refused, so a typo does not go unnoticed.
 For example, DatabaseService runs outside of Kubernetes: `{'sut_role': 'placeholder', 'monitoring_sut': False, 'resource_sweep': False}`.
 
