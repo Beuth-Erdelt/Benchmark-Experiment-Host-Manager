@@ -17,8 +17,57 @@ from datetime import datetime
 import glob
 from bexhoma.evaluators.base import natural_sort, natural_sort_rows
 from bexhoma.evaluators.logger import LogEvaluator
+from bexhoma.evaluators.pooling import (HISTOGRAM_COLUMN, PERCENTILES, min_of_active, pooled_percentiles,
+                                        weighted_mean)
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
+
+
+def _pool_by_operations(grp):
+    """
+    Average, minimum and percentiles of latency per operation type over the pods of a group.
+
+    Pods are weighted by their number of operations; a pod without operations of a type
+    (its missing columns are filled with 0) does not count.
+
+    The percentiles (``pooled99thPercentileLatency(us)``, ...) are over all operations of the
+    pods. They need the histograms in the logs: the columns are absent when no pod of the
+    experiment has one, and NaN when a pod of the group has none.
+
+    :param grp: Rows of the pods of one group.
+    :type grp: pandas.DataFrame
+    :return: Pooled value per ``AverageLatency``/``MinLatency``/``pooled...PercentileLatency`` column.
+    :rtype: dict
+    """
+    pooled = {}
+    has_histograms = HISTOGRAM_COLUMN in grp.columns
+    percentiles = (pooled_percentiles(grp[HISTOGRAM_COLUMN]) or {}) if has_histograms else {}
+    for column in grp.columns:
+        if column.endswith('.Operations'):
+            prefix = column[:-len('Operations')]
+            pooled[prefix + 'AverageLatency(us)'] = weighted_mean(grp[prefix + 'AverageLatency(us)'], grp[column])
+            pooled[prefix + 'MinLatency(us)'] = min_of_active(grp[prefix + 'MinLatency(us)'], grp[column])
+            if has_histograms:
+                operation = percentiles.get(prefix[1:-len('].')], {})
+                for label in PERCENTILES:
+                    pooled[f"{prefix}pooled{label[1:]}thPercentileLatency(us)"] = operation.get(label, float('nan'))
+    return pooled
+
+
+def _with_pooled(columns):
+    """
+    Column list of a summary with the pooled p99 after each p99.
+
+    :param columns: Column names.
+    :type columns: list[str]
+    :rtype: list[str]
+    """
+    result = []
+    for column in columns:
+        result.append(column)
+        if column.endswith('].99thPercentileLatency(us)'):
+            result.append(column.replace('].99th', '].pooled99th'))
+    return result
 
 __all__ = ["YcsbEvaluator"]
 
@@ -289,8 +338,8 @@ class YcsbEvaluator(LogEvaluator):
         """
         Aggregates parallel-pod YCSB benchmarking rows into one row per group.
 
-        Groups by ``columns`` and sums counts/throughput, takes mean for average
-        latencies, and max for percentile/max latencies.
+        Groups by ``columns`` and sums counts/throughput, weights average latencies
+        by the operations of each pod, and takes max for percentile/max latencies.
 
         The ``phase`` column holds the phase identifier
         (``configuration-experiment_run-client``) and the ``job`` column holds the
@@ -445,7 +494,7 @@ class YcsbEvaluator(LogEvaluator):
             dict_grp['job'] = grp['job'].iloc[0]
             dict_grp['configuration'] = grp['configuration'].iloc[0]
             dict_grp['experiment_run'] = grp['experiment_run'].iloc[0]
-            dict_grp = {**dict_grp, **grp.agg(aggregate)}
+            dict_grp = {**dict_grp, **grp.agg(aggregate), **_pool_by_operations(grp)}
             key_index = "-".join(map(str, key))
             df_grp = pd.DataFrame(dict_grp, index=[key_index])
             #df_grp = pd.DataFrame(dict_grp, index=[key[0]])
@@ -534,21 +583,21 @@ class YcsbEvaluator(LogEvaluator):
                 '[CLEANUP].AverageLatency(us)':'mean',
                 '[CLEANUP].MinLatency(us)':'min',
                 '[CLEANUP].MaxLatency(us)':'max',
-                '[CLEANUP].95thPercentileLatency(us)':'mean',
-                '[CLEANUP].99thPercentileLatency(us)':'mean',
+                '[CLEANUP].95thPercentileLatency(us)':'max',
+                '[CLEANUP].99thPercentileLatency(us)':'max',
                 '[INSERT].Operations':'sum',
                 '[INSERT].AverageLatency(us)':'mean',
                 '[INSERT].MinLatency(us)':'min',
                 '[INSERT].MaxLatency(us)':'max',
-                '[INSERT].95thPercentileLatency(us)':'mean',
-                '[INSERT].99thPercentileLatency(us)':'mean',
+                '[INSERT].95thPercentileLatency(us)':'max',
+                '[INSERT].99thPercentileLatency(us)':'max',
                 '[INSERT].Return=OK':'sum',
             }
             dict_grp = dict()
             dict_grp['connection'] = key[0]
             dict_grp['configuration'] = grp['configuration'].iloc[0]
             dict_grp['experiment_run'] = grp['experiment_run'].iloc[0]
-            dict_grp = {**dict_grp, **grp.agg(aggregate)}
+            dict_grp = {**dict_grp, **grp.agg(aggregate), **_pool_by_operations(grp)}
             key_index = "-".join(map(str, key))
             df_grp = pd.DataFrame(dict_grp, index=[key_index])
             #df_grp = pd.DataFrame(dict_grp, index=[key[0]])
@@ -995,7 +1044,7 @@ class YcsbEvaluator(LogEvaluator):
             "[SCAN-FAILED].Operations","[SCAN-FAILED].99thPercentileLatency(us)","[SCAN-FAILED].99thPercentileLatency(us)",
             "[READ-MODIFY-WRITE-FAILED].Operations","[READ-MODIFY-WRITE-FAILED].99thPercentileLatency(us)","[READ-MODIFY-WRITE-FAILED].99thPercentileLatency(us)",
             ]
-            for col in columns:
+            for col in _with_pooled(columns):
                 if col in df_aggregated.columns:
                     df_aggregated_reduced[col] = df_aggregated.loc[:,col]
             df_aggregated_reduced = df_aggregated_reduced.reindex(index=natural_sort(df_aggregated_reduced.index))
@@ -1035,7 +1084,7 @@ class YcsbEvaluator(LogEvaluator):
                 "[SCAN-FAILED].Operations",
                 "[READ-MODIFY-WRITE-FAILED].Operations",
             ]
-            for col in columns:
+            for col in _with_pooled(columns):
                 if col in df_aggregated.columns:
                     df_aggregated_reduced[col] = df_aggregated.loc[:, col]
             df_aggregated_reduced = df_aggregated_reduced.reindex(index=natural_sort(df_aggregated_reduced.index))
@@ -1094,7 +1143,7 @@ class YcsbEvaluator(LogEvaluator):
             if 'SF' in df_aggregated.columns and '[OVERALL].RunTime(ms)' in df_aggregated.columns:
                 df_aggregated['Throughput [SF/h]'] = df_aggregated['SF'] * 3_600_000.0 / df_aggregated['[OVERALL].RunTime(ms)']
             select_cols = ['experiment_run',"threads","target","pod_count","errors","SF","Throughput [SF/h]","[OVERALL].Throughput(ops/sec)","[OVERALL].RunTime(ms)","[INSERT].Return=OK","[INSERT].99thPercentileLatency(us)"]
-            df_plot_filtered = df_aggregated[[c for c in select_cols if c in df_aggregated.columns]]
+            df_plot_filtered = df_aggregated[[c for c in _with_pooled(select_cols) if c in df_aggregated.columns]]
             df_plot_filtered = df_plot_filtered.rename_axis(index="DBMS").sort_values(by=['DBMS', 'experiment_run'], key=natural_sort) #sort_values(['experiment_run'])
             df_plot_filtered = df_plot_filtered.reindex(index=natural_sort(df_plot_filtered.index))
             df_plot_filtered.drop('connection', axis=1, inplace=True, errors='ignore')

@@ -247,6 +247,8 @@ To see the summary again you can simply call `bexhoma summary -e 1708411664` wit
 
 ### Detailed Evaluation
 
+*Per Phase* combines the results of parallel pods, see [Aggregation over Parallel Pods](Concepts.md#aggregation-over-parallel-pods).
+
 Results are transformed into pandas DataFrames and can be inspected in detail.
 See for example
 * [Jupyter Notebooks](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/notebooks/)
@@ -560,7 +562,8 @@ options:
                         to get per-pod target (0 = unlimited)
   -xwu WARMUP, --xwarmup WARMUP
                         warmup in seconds before the measured benchmark
-                        duration (not part of the results)
+                        duration (not part of the results; goodput and
+                        efficiency are not shown then)
 ```
 
 ## Monitoring
@@ -1143,8 +1146,9 @@ With `-xtb 0` there is no target: each pod sends transactions as fast as its ter
 A factor of 0 in `-xnbf` does the same for a single entry of the sweep, e.g. `-xnbf 0,1,2` compares an unlimited run with two throttled ones.
 
 `-xwu` sets a warmup in seconds before the measured duration (`-xsd`).
+Each benchmarker pod runs for about warmup + `-xsd`.
 Benchbase runs the workload during the warmup, but does not count these transactions in throughput and latency.
-Each benchmarker pod therefore runs for about warmup + `-xsd`.
+It does count them in its goodput, so bexhoma shows `nan` for `Goodput (requests/second)` and `efficiency` when there is a warmup.
 Note that hardware metrics of the benchmarking phase (`-m`, `-mc`) cover the complete pod runtime, including the warmup, and so does a status log (`-xli`).
 
 Example:
@@ -1174,14 +1178,14 @@ The result looks something like
 ### Workload
 Benchbase Workload tpcc SF=4
 * Type: benchbase
-* Duration: 678s 
-* Code: 1796539477
+* Duration: 793s 
+* Code: 1798456069
 * Benchbase runs a TPC-C experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
   * Benchmark is 'tpcc'. Scaling factor is 4. Target is unlimited. Factors for benchmarking are [1]. Benchmarking runs for 2 minutes. Each benchmarker has a warmup of 60 seconds before that, which is not part of the results.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.14.4.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 1 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -1192,6 +1196,7 @@ Benchbase Workload tpcc SF=4
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * Distributed DBMS uses 1 worker nodes, 0 replicas and 0 shards per node.
   * SUT requests 4 CPU and 16Gi RAM.
@@ -1203,10 +1208,10 @@ Benchbase Workload tpcc SF=4
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:940668
+  * disk:654290
   * datadisk:1132
   * volume_size:1.8T
-  * volume_used:919G
+  * volume_used:639G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1215,7 +1220,7 @@ Benchbase Workload tpcc SF=4
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796539477
+    * code:1798456069
     * TENANT_VOL:False
 * postgresql-1-1-2-1 uses docker image postgres:18.6
   * RAM:2164173156352
@@ -1223,10 +1228,10 @@ Benchbase Workload tpcc SF=4
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:932937
-  * datadisk:3281
+  * disk:656426
+  * datadisk:3266
   * volume_size:1.8T
-  * volume_used:912G
+  * volume_used:642G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1235,14 +1240,14 @@ Benchbase Workload tpcc SF=4
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796539477
+    * code:1798456069
     * TENANT_VOL:False
 
 ### Ingestion
 * PostgreSQL-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796539477-74df8468d7-8wzst: 0
+* bexhoma-sut-postgresql-1-1798456069-785db86bcd-4ts5c: 0
 
 ### Workflow
 
@@ -1262,24 +1267,37 @@ Benchbase Workload tpcc SF=4
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    4 |       41.00 |           7.00 |            0.00 |         28.00 |            6.00 |              1 |         0 |             |                |             0 | False         |              351.22 | False               |
+| PostgreSQL-1-1 |                1 |    4 |       52.00 |          11.00 |            0.00 |         31.00 |           10.00 |              1 |         0 |             |                |             0 | False         |              276.92 | False               |
 
 ### Benchmarking
+
+#### Phase Factors
+
+| phase            | configuration   |   client |   pods |   benchmarking_parameters_BENCHBASE_TERMINALS |
+|:-----------------|:----------------|---------:|-------:|----------------------------------------------:|
+| postgresql-1-1-1 | PostgreSQL-1    |        1 |      1 |                                            40 |
+| postgresql-1-1-2 | PostgreSQL-1    |        2 |      2 |                                            20 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
 
 #### Per Connection
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        40 |        0 |           0 | 120.00 |       14 |                        3009.22 |                     5143.65 |         0.00 |                                                      44312.00 |                                              13276.00 |
-| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |        20 |        0 |           0 | 120.00 |        6 |                        1714.95 |                     2565.35 |         0.00 |                                                      37527.00 |                                              11642.00 |
-| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |        20 |        0 |           0 | 120.00 |        4 |                        1595.58 |                     2407.74 |         0.00 |                                                      42107.00 |                                              12520.00 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        40 |        0 |           0 | 120.00 |       20 |                        3259.77 |                         nan |          nan |                                                      39235.00 |                                              12256.00 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |        20 |        0 |           0 | 120.00 |        4 |                        2045.07 |                         nan |          nan |                                                      29423.00 |                                               9767.00 |
+| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |        20 |        0 |           0 | 120.00 |        5 |                        1760.50 |                         nan |          nan |                                                      36177.00 |                                              11343.00 |
+
+Goodput and efficiency are empty for runs with a warmup (`-xwu`): Benchbase counts the transactions of the warmup in its goodput.
 
 #### Per Phase
 
-| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
-|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        40 |        0 |           0 | 120.00 |       14 |                        3009.22 |                     5143.65 |         0.00 |                                                      44312.00 |                                              13276.00 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |        40 |        0 |           0 | 120.00 |       10 |                        3310.53 |                     4973.09 |         0.00 |                                                      42107.00 |                                              12081.00 |
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.pooled 95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|---------------------------------------------------------------------:|------------------------------------------------------:|
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        40 |        0 |           0 | 120.00 |       20 |                        3259.77 |                         nan |          nan |                                                      39235.00 |                                                             39263.00 |                                              12256.00 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |        40 |        0 |           0 | 120.00 |        9 |                        3805.57 |                         nan |          nan |                                                      36177.00 |                                                             32287.00 |                                              10496.08 |
+
+Goodput and efficiency are empty for runs with a warmup (`-xwu`): Benchbase counts the transactions of the warmup in its goodput.
 
 ### Tests
 * TEST passed: Loading measured in this experiment

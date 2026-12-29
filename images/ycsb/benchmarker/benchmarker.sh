@@ -301,49 +301,85 @@ else
     YCSB_MAXEXECTIME_FLAG=""
 fi
 
+######################## Latency histograms ###################
+# YCSB writes its results to a file, with one line per histogram bucket ([READ], 250, 2.0).
+# Bucket lines go to the log as JSON between markers, all other lines as YCSB prints them.
+# Without the file (YCSB failed before its results) nothing is printed.
+YCSB_EXPORT_FILE=/tmp/ycsb_export.txt
+YCSB_EXPORT_FLAGS=""
+if [ "$YCSB_MEASUREMENT_TYPE" == "hdrhistogram" ]; then
+    YCSB_EXPORT_FLAGS="-p measurement.histogram.verbose=true -p exportfile=$YCSB_EXPORT_FILE"
+fi
+
+print_ycsb_export() {
+    if [ ! -f "$YCSB_EXPORT_FILE" ]; then
+        return
+    fi
+    grep -vE '^\[[^]]+\], [0-9]+, ' "$YCSB_EXPORT_FILE"
+    echo "####BEXHOMA-HISTOGRAM####"
+    awk -F', ' '
+        function print_operation() {
+            if (operation != "")
+                printf "{\"tool\": \"ycsb\", \"operation\": \"%s\", \"unit\": \"us\", \"count\": %.0f, \"buckets\": {%s}}\n", operation, count, buckets
+        }
+        /^\[[^]]+\], [0-9]+, / {
+            name = substr($1, 2, length($1) - 2)
+            if (name != operation) {
+                print_operation()
+                operation = name; count = 0; buckets = ""
+            }
+            buckets = buckets (buckets == "" ? "" : ", ") "\"" $2 "\": " sprintf("%.0f", $3)
+            count += $3
+        }
+        END { print_operation() }' "$YCSB_EXPORT_FILE"
+    echo "####BEXHOMA-HISTOGRAM####"
+}
+
 ######################## Execute workload ###################
 # to force "new" method of measurement: -p measurementtype=hdrhistogram
 if [[ "$BEXHOMA_DBMS_TYPE" == "redis" ]]; then
     if test $YCSB_STATUS -ne 0
     then
         # report status
-        time bin/ycsb run redis -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG -s
+        time bin/ycsb run redis -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG $YCSB_EXPORT_FLAGS -s
     else
-        time bin/ycsb run redis -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG
+        time bin/ycsb run redis -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG $YCSB_EXPORT_FLAGS
     fi
 elif [[ "$BEXHOMA_DBMS_TYPE" == "redis-cluster" ]]; then
     if test $YCSB_STATUS -ne 0
     then
         # report status
-        time bin/ycsb run redis -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR -p redis.cluster=true $YCSB_MAXEXECTIME_FLAG -s
+        time bin/ycsb run redis -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR -p redis.cluster=true $YCSB_MAXEXECTIME_FLAG $YCSB_EXPORT_FLAGS -s
     else
-        time bin/ycsb run redis -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR -p redis.cluster=true $YCSB_MAXEXECTIME_FLAG
+        time bin/ycsb run redis -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR -p redis.cluster=true $YCSB_MAXEXECTIME_FLAG $YCSB_EXPORT_FLAGS
     fi
 elif [[ "$BEXHOMA_DBMS_TYPE" == "cassandra" ]]; then
     if test $YCSB_STATUS -ne 0
     then
         # report status
-        time bin/ycsb run cassandra-cql -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG -s
+        time bin/ycsb run cassandra-cql -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG $YCSB_EXPORT_FLAGS -s
     else
-        time bin/ycsb run cassandra-cql -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG
+        time bin/ycsb run cassandra-cql -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG $YCSB_EXPORT_FLAGS
     fi
 elif [[ "$BEXHOMA_DBMS_TYPE" == "aerospike" ]]; then
     if test $YCSB_STATUS -ne 0
     then
         # report status
-        time bin/ycsb run aerospike -P $FILENAME -P db.properties $YCSB_MAXEXECTIME_FLAG -s
+        time bin/ycsb run aerospike -P $FILENAME -P db.properties $YCSB_MAXEXECTIME_FLAG $YCSB_EXPORT_FLAGS -s
     else
-        time bin/ycsb run aerospike -P $FILENAME -P db.properties $YCSB_MAXEXECTIME_FLAG
+        time bin/ycsb run aerospike -P $FILENAME -P db.properties $YCSB_MAXEXECTIME_FLAG $YCSB_EXPORT_FLAGS
     fi
 else
     if test $YCSB_STATUS -ne 0
     then
         # report status
-        time bin/ycsb run jdbc -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG -s
+        time bin/ycsb run jdbc -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG $YCSB_EXPORT_FLAGS -s
     else
-        time bin/ycsb run jdbc -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG
+        time bin/ycsb run jdbc -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG $YCSB_EXPORT_FLAGS
     fi
 fi
+
+print_ycsb_export
 
 ######################## End time measurement ###################
 SECONDS_END=$SECONDS

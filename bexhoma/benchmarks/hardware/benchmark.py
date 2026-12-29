@@ -9,7 +9,8 @@ See LICENSE for details.
 from types import SimpleNamespace
 
 from bexhoma.benchmarks.base import Benchmark
-from bexhoma.benchmarks.hardware.evaluator import HardwareEvaluator
+from bexhoma.benchmarks.hardware.evaluator import HISTOGRAM_TYPES, HardwareEvaluator
+from bexhoma.evaluators.pooling import missing_histograms_note
 
 __all__ = ["Hardware"]
 
@@ -40,6 +41,20 @@ class Hardware(Benchmark):
             benchmark_run=benchmark_run,
             name=self.name,
         )
+
+    def _results_notes(self, is_empty: bool) -> list[str]:
+        """
+        Name the pods whose missing histogram leaves pooled percentiles empty.
+
+        Only pods of tools that write histograms: an experiment can mix tools.
+
+        :param is_empty: Whether the table the note is attached to has no rows.
+        :return: Markdown lines, empty when no histogram is missing.
+        """
+        df = self.evaluator.get_df_benchmarking()
+        if is_empty or 'hardware_type' not in df.columns:
+            return []
+        return missing_histograms_note(df[df['hardware_type'].isin(HISTOGRAM_TYPES)])
 
     def configure_workload(self, experiment, parameter: dict) -> None:
         """

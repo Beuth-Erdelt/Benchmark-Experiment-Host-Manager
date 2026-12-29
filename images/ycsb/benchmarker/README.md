@@ -23,8 +23,13 @@ drivers, and the workload template placeholder reference.
 7. Copy workload template → `/tmp/workload`; substitute placeholder tokens via
    `sed`.
 8. Run `ycsb run` (redis / redis-cluster / cassandra / aerospike / jdbc branch, with or without `-s`).
-9. Emit `BEXHOMA_DURATION`, `BEXHOMA_START`, `BEXHOMA_END` to stdout for the
-   evaluator.
+9. Print the results. With `YCSB_MEASUREMENT_TYPE=hdrhistogram`, YCSB writes them to a file
+   (`exportfile`) together with its histograms (`measurement.histogram.verbose`). The script
+   prints the results as YCSB does, then one JSON line per operation type between two
+   `####BEXHOMA-HISTOGRAM####` lines (latency in microseconds: number of operations). The
+   evaluator adds these over the pods to compute percentiles of all operations.
+10. Emit `BEXHOMA_DURATION`, `BEXHOMA_START`, `BEXHOMA_END` to stdout for the
+    evaluator.
 
 ## Environment variables
 

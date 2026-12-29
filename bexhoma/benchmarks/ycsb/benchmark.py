@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from bexhoma.system_descriptors import notes
 from bexhoma.benchmarks.base import Benchmark, Section, _key_metrics_section_from_columns
 from bexhoma.benchmarks.ycsb.evaluator import YcsbEvaluator
+from bexhoma.evaluators.pooling import missing_histograms_note
 
 __all__ = ["YCSB"]
 
@@ -137,15 +138,27 @@ class YCSB(Benchmark):
                 df_aggregated_loaded = self.evaluator.get_summary_loading_per_run_multitenant()
             else:
                 df_aggregated_loaded = self.evaluator.get_summary_loading_per_run()
+            note = missing_histograms_note(self.evaluator.get_df_loading())
             section = Section(
                 heading="Loading", level=3, blank_after_heading=False,
                 children=[
                     Section(heading="Per Connection", level=4, dataframe=df_loading, link_connections=True),
-                    Section(heading="Per Run", level=4, dataframe=df_aggregated_loaded),
+                    Section(heading="Per Run", level=4, dataframe=df_aggregated_loaded,
+                            lines=[""] + note if note else None),
                 ],
             )
             return section, df_aggregated_loaded
         return None, pd.DataFrame()
+
+    def _results_notes(self, is_empty: bool) -> list[str]:
+        """
+        Name the pods whose missing histogram leaves pooled percentiles empty.
+
+        :param is_empty: Whether the table the note is attached to has no rows.
+        :return: Markdown lines, empty when no histogram is missing.
+        :rtype: list[str]
+        """
+        return [] if is_empty else missing_histograms_note(self.evaluator.get_df_benchmarking())
 
     def _build_key_metrics_section(self, df_aggregated_reduced: pd.DataFrame) -> Section | None:
         """

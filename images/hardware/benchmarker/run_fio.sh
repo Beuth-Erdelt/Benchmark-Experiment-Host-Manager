@@ -48,7 +48,7 @@ FIO_ARGS="--name=hardware_fio --directory=${HARDWARE_TEST_DIR} --rw=${HARDWARE_F
 --bs=${HARDWARE_FIO_BS} --size=${HARDWARE_SIZE} --numjobs=${HARDWARE_FIO_NUMJOBS} \
 --iodepth=${HARDWARE_FIO_IODEPTH} --ioengine=${HARDWARE_FIO_ENGINE} \
 --runtime=${HARDWARE_DURATION} --time_based --direct=1 --group_reporting \
---output-format=json"
+--output-format=json+"
 
 if [ "$HARDWARE_FIO_FSYNC" != "0" ]; then
     FIO_ARGS="$FIO_ARGS --fsync=${HARDWARE_FIO_FSYNC}"
@@ -210,3 +210,15 @@ $HARDWARE_FIO_FSYNC,$HARDWARE_FIO_FDATASYNC,$HARDWARE_FIO_OVERWRITE,$HARDWARE_SI
 
 echo "$RESULT_CSV"
 cat "$RESULT_CSV"
+
+######################## Latency histograms ########################
+# json+ adds the buckets of fio's completion latencies (nanoseconds: number of I/Os), which
+# give the percentiles above. One line per direction that ran I/Os. The evaluator adds them
+# over the pods to compute percentiles of all I/Os. Nothing is printed without a valid report.
+if [ "$FIO_VALID" = "1" ]; then
+    echo "####BEXHOMA-HISTOGRAM####"
+    jq -c '.jobs[0] as $job | ("read", "write") as $direction
+        | $job[$direction].clat_ns.bins // {} | select(length > 0)
+        | {tool: "fio", operation: $direction, unit: "ns", count: add, buckets: .}' "$RESULT_JSON"
+    echo "####BEXHOMA-HISTOGRAM####"
+fi

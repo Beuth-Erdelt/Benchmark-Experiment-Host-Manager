@@ -4,7 +4,7 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**433 passed, 0 failed, 8 warn, 0 unchecked** (441 runs)
+**444 passed, 0 failed, 8 warn, 0 unchecked** (452 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
@@ -73,7 +73,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_benchbase_postgresql_tenants_schema.log | Example-Multi-Tenant.md | 2026-12-06 | 0.13.5 | 1084s |  |
 | passed | docs_benchbase_postgresql_twitter_scale.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 5266s |  |
 | passed | docs_benchbase_postgresql_twitter_simple.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 624s |  |
-| passed | docs_benchbase_postgresql_unlimited.log | Example-Benchbase.md | 2026-12-06 | 0.13.5 | 678s |  |
+| passed | docs_benchbase_postgresql_unlimited.log | Example-Benchbase.md | 2026-12-28 | 0.14.4 | 793s |  |
 | passed | docs_benchbase_postgresql_voter_simple.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 427s |  |
 | passed | docs_benchbase_postgresql_wikipedia_simple.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 426s |  |
 | passed | docs_benchbase_postgresql_ycsb_a.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 959s |  |
@@ -91,11 +91,14 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_benchbase_yugabytedb_keytime.log | Example-YugaByteDB.md | 2026-11-26 | 0.12.4 | 7849s |  |
 | passed | docs_clickbench_clickhouse.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 765s |  |
 | passed | docs_clickbench_clickhouse_clients.log | Example-Clients.md | 2026-12-23 | 0.14.3 | 2136s |  |
+| passed | docs_clickbench_clickhouse_sources.log | Example-ClickBench.md | 2026-12-28 | 0.14.4 | 1288s |  |
 | passed | docs_clickbench_mariadbcs.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 3246s |  |
 | passed | docs_clickbench_monetdb.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 3514s |  |
 | passed | docs_clickbench_pgduckdb.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 3909s |  |
+| passed | docs_clickbench_pgduckdb_sources.log | Example-ClickBench.md | 2026-12-28 | 0.14.4 | 3689s |  |
 | passed | docs_clickbench_postgresql.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 2783s |  |
 | passed | docs_clickbench_starrocks.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 698s |  |
+| passed | docs_clickbench_starrocks_sources.log | Example-ClickBench.md | 2026-12-28 | 0.14.4 | 1333s |  |
 | passed | docs_clickbench_starrockscluster.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 801s |  |
 | passed | docs_durability_benchbase_citus_relaxed.log | Test-Durability.md | 2026-12-06 | 0.13.5 | 824s |  |
 | passed | docs_durability_benchbase_mysql_relaxed.log | Test-Durability.md | 2026-12-06 | 0.13.5 | 567s |  |
@@ -214,6 +217,8 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_ssb_clickhouse.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 343s |  |
 | passed | docs_ssb_clickhousecluster.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 348s |  |
 | passed | docs_ssb_clickhousecluster_distributed.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 307s |  |
+| passed | docs_ssb_doris.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 432s |  |
+| passed | docs_ssb_doris_flat.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 464s |  |
 | passed | docs_ssb_flat.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 469s |  |
 | passed | docs_ssb_load.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 328s |  |
 | passed | docs_ssb_mariadb.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 474s |  |
@@ -238,6 +243,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpcds_clickhouse_cluster.log | Example-ClickHouse.md | 2026-11-04 | 0.11.12 | 554s |  |
 | passed | docs_tpcds_clickhouse_cluster_keeper.log | Example-ClickHouse.md | 2026-12-07 | 0.13.5 | 562s |  |
 | passed | docs_tpcds_compare.log | TestCases.md | 2026-11-07 | 0.11.13 | 1308s |  |
+| passed | docs_tpcds_doris.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 520s |  |
 | passed | docs_tpcds_mariadb.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 813s |  |
 | passed | docs_tpcds_mariadb_monitoring.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 1069s |  |
 | passed | docs_tpcds_mariadb_storage.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 2306s |  |
@@ -284,6 +290,11 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpch_databaseservice_refresh.log | Example-CloudDatabase.md | 2026-11-23 | 0.12.3 | 457s |  |
 | passed | docs_tpch_databaseservice_storage.log | Example-CloudDatabase.md | 2026-11-23 | 0.12.3 | 599s |  |
 | passed | docs_tpch_databaseservice_storage_execution.log | Example-CloudDatabase.md | 2026-11-23 | 0.12.3 | 331s |  |
+| passed | docs_tpch_doris.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 430s |  |
+| passed | docs_tpch_doris_ddl.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 530s |  |
+| passed | docs_tpch_doris_monitoring.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 609s |  |
+| passed | docs_tpch_doris_refresh.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 412s |  |
+| passed | docs_tpch_doris_storage.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 717s |  |
 | passed | docs_tpch_mariadb.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 518s |  |
 | passed | docs_tpch_mariadb_monitoring.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 493s |  |
 | passed | docs_tpch_mariadb_ramdisk.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 1852s |  |

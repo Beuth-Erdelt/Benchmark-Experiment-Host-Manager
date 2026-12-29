@@ -286,6 +286,9 @@ This run has no refresh stream (see [Refresh Stream](#refresh-stream)).
 
 To see the summary again you can simply call `bexhoma summary -e 1759316196` with the experiment code.
 
+For a more detailed query-wise evaluation you can call `dbmsbenchmarker read -r ~/benchmarks/1759316196 -e yes`.
+This replaces the reduced evaluation built by Bexhoma (`-e basic`) by the full one, with statistics per query and a report.
+
 ### Detailed Evaluation
 
 Results are transformed into pandas DataFrames and can be inspected in more detail.
@@ -355,7 +358,7 @@ usage: tpch.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                [-rnp [REQUEST_NODE_POOLING]] [-rnw [REQUEST_NODE_WORKER]]
                [-mtn MULTI_TENANT_NUM] [-mtb MULTI_TENANT_BY] [-mtv] [-rp]
                [-ex EXPORT] [--set SETS]
-               [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,Citus,SQLServer,OracleDB,DB2,DatabaseService} ...]]
+               [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,Doris,Citus,SQLServer,OracleDB,DB2,DatabaseService} ...]]
                [-xlit LIMIT_IMPORT_TABLE] [-xdt] [-xqr NUM_RUN]
                [-xnls NUM_LOADING_SPLIT] [-xii] [-xic] [-xis] [-xcol]
                [-xdim {replicated,distributed}] [-xrcp] [-xrd] [-xshq]
@@ -556,7 +559,7 @@ options:
                         of the SUT via
                         deployment[NAME].volume[VOLUME].sizeLimit=64Gi or
                         .medium=Memory (empty: node disk)
-  -dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,Citus,SQLServer,OracleDB,DB2,DatabaseService} ...], --dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,Citus,SQLServer,OracleDB,DB2,DatabaseService} ...]
+  -dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,Doris,Citus,SQLServer,OracleDB,DB2,DatabaseService} ...], --dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,Doris,Citus,SQLServer,OracleDB,DB2,DatabaseService} ...]
                         one or more DBMS engines to test
   -xlit LIMIT_IMPORT_TABLE, --xlimit-import-table LIMIT_IMPORT_TABLE
                         import only this table (useful for partial re-loads)
