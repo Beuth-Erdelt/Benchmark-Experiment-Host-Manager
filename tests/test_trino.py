@@ -84,7 +84,8 @@ class StartScriptTest(unittest.TestCase):
             with open(os.path.join(tmp, 'config.properties'), 'w', encoding='utf-8') as file:
                 file.write('#single node install config\ncoordinator=true\nnode-scheduler.include-coordinator=true\n'
                            'discovery.uri=http://localhost:8080\ncatalog.management=${ENV:CATALOG_MANAGEMENT}\n')
-            script = script.replace('/etc/trino', root).replace('/tmp/', root + '/')
+            # /tmp/ first: on Linux the directory of the test is in /tmp, too
+            script = script.replace('/tmp/', root + '/').replace('/etc/trino', root)
             script = script.replace('exec /usr/lib/trino/bin/launcher', 'true')
             result = subprocess.run([self.bash, '-c', script], env={**os.environ, **_ENVIRONMENT, **environment},
                                     capture_output=True, text=True, timeout=60)
