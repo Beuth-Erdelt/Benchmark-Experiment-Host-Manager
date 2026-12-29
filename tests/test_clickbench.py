@@ -642,7 +642,7 @@ class ClickHouseParquetS3Test(_EntryScriptTestBase):
         if not bash:
             self.skipTest('bash not available')
         script = _manifest(self.TEMPLATE, 'Deployment')['spec']['template']['spec']['containers'][0]['command'][2]
-        variables = {'ENDPOINT': 'http://store:3900', 'REGION': 'region-1', 'BUCKET': 'b1', 'PREFIX': '',
+        variables = {'ENDPOINT': 'http://store:3900', 'REGION': 'region-1', 'BUCKET': 'b1', 'PREFIX': 'data',
                      'PATH_STYLE': 'true', 'TLS_VERIFY': 'true', 'ACCESS_KEY': 'the-access-key',
                      'SECRET_KEY': 'the-secret-key', **environment}
         with tempfile.TemporaryDirectory() as tmp:
@@ -664,8 +664,8 @@ class ClickHouseParquetS3Test(_EntryScriptTestBase):
     def test_start_script(self):
         url = 'named_collections/bexhoma_s3/url'
         root, text = self._start()
-        self.assertEqual(root.findtext(url), 'http://store:3900/b1/hits.parquet')
-        self.assertEqual(root.findtext('s3/bexhoma/endpoint'), 'http://store:3900/b1/')
+        self.assertEqual(root.findtext(url), 'http://store:3900/b1/data/hits.parquet')
+        self.assertEqual(root.findtext('s3/bexhoma/endpoint'), 'http://store:3900/b1/data/')
         self.assertEqual(root.findtext('s3/bexhoma/region'), 'region-1')
         self.assertTrue(root.findtext('openSSL/client/caConfig').endswith('/ca.crt'))
         # ClickHouse writes its merged configuration to the volume
@@ -674,7 +674,7 @@ class ClickHouseParquetS3Test(_EntryScriptTestBase):
         self.assertEqual(root.findtext(url), 'http://store:3900/b1/bexhoma/x/hits.parquet')
         self.assertEqual(root.findtext('openSSL/client/verificationMode'), 'none')
         root, _ = self._start(PATH_STYLE='false', ENDPOINT='https://s3.example.org')
-        self.assertEqual(root.findtext(url), 'https://b1.s3.example.org/hits.parquet')
+        self.assertEqual(root.findtext(url), 'https://b1.s3.example.org/data/hits.parquet')
 
     def test_no_key_in_scripts(self):
         for name in os.listdir(self.FOLDER):
@@ -689,7 +689,7 @@ class StarRocksParquetS3Test(_EntryScriptTestBase):
     FOLDER = os.path.join(_EXP, 'StarRocks', 'parquet')
     ENVIRONMENT = {
         'BEXHOMA_S3_ENDPOINT': 'http://store:3900', 'BEXHOMA_S3_REGION': 'region-1', 'BEXHOMA_S3_BUCKET': 'b1',
-        'BEXHOMA_S3_PREFIX': '', 'BEXHOMA_S3_PATH_STYLE': 'true', 'BEXHOMA_S3_TLS_VERIFY': 'true',
+        'BEXHOMA_S3_PREFIX': 'data', 'BEXHOMA_S3_PATH_STYLE': 'true', 'BEXHOMA_S3_TLS_VERIFY': 'true',
         'BEXHOMA_S3_ACCESS_KEY': 'the-access-key', 'BEXHOMA_S3_SECRET_KEY': 'the-secret-key'}
 
     def setUp(self):
@@ -748,8 +748,7 @@ class StarRocksParquetS3Test(_EntryScriptTestBase):
     def test_definition(self):
         """The script hands mysql the address of the bucket, and no key."""
         mysql = 'mysql() { cat; }\n'
-        for prefix, path in (('', 's3://b1/hits.parquet'), ('bexhoma/x', 's3://b1/bexhoma/x/hits.parquet'),
-                             ('bexhoma/x/', 's3://b1/bexhoma/x/hits.parquet')):
+        for prefix, path in (('data', 's3://b1/data/hits.parquet'), ('bexhoma/x', 's3://b1/bexhoma/x/hits.parquet')):
             with self.subTest(prefix):
                 result = self._run(mysql + self._script(), BEXHOMA_S3_PREFIX=prefix)
                 self.assertEqual(result.returncode, 0, result.stderr)

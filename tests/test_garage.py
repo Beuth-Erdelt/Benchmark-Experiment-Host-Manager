@@ -104,7 +104,7 @@ class GarageTest(unittest.TestCase):
                 prefix, other = f'bexhoma/a-{path_style}', f'bexhoma/a-{path_style}-b'
                 fields = {'prefix': prefix, 'path_style': path_style}
                 self.assertEqual(self.ok('read', **fields)['marker'], None)
-                marker = object_storage.marker_content('a', 'pair1', '42', 'now')
+                marker = object_storage.marker_content('a', 'pair1', {'experiment': '42'}, 'now')
                 self.ok('create', marker=marker, **fields)
                 self.ok('create', marker=marker, **fields)
                 client = self.client()
@@ -148,7 +148,7 @@ class GarageTest(unittest.TestCase):
         bucket = object_storage.Bucket(store=store, name='b', endpoint=self.endpoint, bucket='bexhoma',
                                        prefix='bexhoma/b', secret='s', pair='p')
         storage.run_in(bucket, 'check')
-        storage.run_in(bucket, 'create', marker=object_storage.marker_content('b', 'p', '1', 'now'))
+        storage.run_in(bucket, 'create', marker=object_storage.marker_content('b', 'p', {'experiment': '1'}, 'now'))
         storage.purge(bucket)
         self.assertIsNone(storage.run_in(bucket, 'read')['marker'])
 

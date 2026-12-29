@@ -165,6 +165,16 @@ cd $destination_raw
 echo "Found these files:"
 ls $destination_raw/*tbl* -lh
 
+######################## Fail if there is nothing to load ########################
+# Before waiting for the other pods, so no pod loads a part of the data
+shopt -s nullglob
+raw_files=("$destination_raw"/*tbl*)
+shopt -u nullglob
+if [ ${#raw_files[@]} -eq 0 ]; then
+    echo "FATAL: no files to load in $destination_raw"
+    exit 1
+fi
+
 ######################## Multi-Tenant parameters ########################
 BEXHOMA_NUM_PODS=$BEXHOMA_NUM_PODS_TMP
 

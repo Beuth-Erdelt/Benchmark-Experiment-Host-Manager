@@ -6,7 +6,8 @@ declared per cluster context (``object_stores`` in ``cluster.config``) and come 
 sources:
 
 * ``claim``: bexhoma creates an ``ObjectBucketClaim``; the cluster (e.g. Ceph through Rook) creates
-  the bucket, a ConfigMap with the endpoint and a Secret with the keys.
+  the bucket, a ConfigMap with the endpoint and a Secret with the keys. The data is below the fixed
+  prefix :data:`CLAIM_PREFIX`, so that a SUT sees a bucket and a prefix whatever the source.
 * ``static``: any S3-compatible store with an existing bucket and an existing Secret; every use gets
   its own prefix, marked by an object :data:`MARKER`.
 * ``garage``: a small store that bexhoma starts for the experiment and removes with it, for checks
@@ -34,7 +35,7 @@ from typing import Optional
 
 __all__ = [
     'ObjectStorageError', 'DashboardError', 'ObjectStore', 'ObjectStorageUse', 'Bucket',
-    'BUCKET_COMPONENT', 'PAIR_LABEL', 'MARKER', 'KEY_VARIABLES', 'LABEL_VOLUME_SIZE',
+    'BUCKET_COMPONENT', 'PAIR_LABEL', 'PREFIX_LABEL', 'CLAIM_PREFIX', 'MARKER', 'KEY_VARIABLES', 'LABEL_VOLUME_SIZE',
     'parse_store', 'parse_stores', 'select_store', 'garage_name', 'garage_store', 'object_storage_use',
     'claim_document', 'claim_endpoint', 'static_prefix', 'marker_content', 'new_pair_id',
     'plain_environment', 'apply_object_storage', 'decide_pair',
@@ -45,6 +46,12 @@ __all__ = [
 BUCKET_COMPONENT = 'bucket'
 #: Label of a bucket claim, its volumes and its SUT pods that says which belong together.
 PAIR_LABEL = 's3_pair'
+#: Label of a bucket claim with the prefix of the data in its bucket. Claims of bexhoma up to 0.14.4
+#: have no such label: their data is at the root of the bucket.
+PREFIX_LABEL = 's3_prefix'
+#: The prefix in the bucket of a claim. Shorter than ``publish.MIN_BUCKET_TERM``: it identifies
+#: nobody and must not be replaced in published results.
+CLAIM_PREFIX = 'data'
 #: Object below the prefix of a ``static`` store that stands for "the bucket exists".
 MARKER = '.bexhoma.json'
 #: Start of the generated bucket name. The cluster appends 37 characters and a bucket name may
@@ -131,12 +138,13 @@ class ObjectStorageUse:
 
 @dataclass(frozen=True)
 class Bucket:
-    """The bucket (or prefix) a SUT uses. Holds the name of the Secret, never the keys."""
+    """The bucket and the prefix in it that a SUT uses. Holds the name of the Secret, never the keys."""
 
     store: ObjectStore
     name: str
     endpoint: str
     bucket: str
+    #: Never empty, without a slash at either end.
     prefix: str
     secret: str
     pair: str
@@ -296,7 +304,7 @@ def claim_document(name: str, store: ObjectStore, labels: dict, pair: str) -> di
     return {
         'apiVersion': 'objectbucket.io/v1alpha1',
         'kind': 'ObjectBucketClaim',
-        'metadata': {'name': name, 'labels': {**labels, PAIR_LABEL: pair}},
+        'metadata': {'name': name, 'labels': {**labels, PAIR_LABEL: pair, PREFIX_LABEL: CLAIM_PREFIX}},
         'spec': {'generateBucketName': CLAIM_BUCKET_NAME, 'storageClassName': store.storage_class},
     }
 
@@ -317,9 +325,17 @@ def static_prefix(store: ObjectStore, name: str) -> str:
     return f'{store.prefix}/{name}'
 
 
-def marker_content(name: str, pair: str, experiment: str, created: str) -> dict:
-    """Content of the marker object of a prefix: what the labels are for a claim."""
-    return {'name': name, 'pair': pair, 'experiment': experiment, 'created': created}
+def marker_content(name: str, pair: str, labels: dict, created: str) -> dict:
+    """Content of the marker object of a prefix: what the labels are for a claim.
+
+    :param name: Name of the use, the last part of the prefix.
+    :param pair: Id of the pair.
+    :param labels: Labels, like those of a claim; ``experiment`` decides what ``bexhoma stop -e`` removes.
+    :param created: Time of the creation.
+    :rtype: dict
+    """
+    return {'name': name, 'pair': pair, 'experiment': labels['experiment'],
+            'configuration': labels.get('configuration', ''), 'dbms': labels.get('dbms', ''), 'created': created}
 
 
 def plain_environment(bucket: Bucket) -> dict:

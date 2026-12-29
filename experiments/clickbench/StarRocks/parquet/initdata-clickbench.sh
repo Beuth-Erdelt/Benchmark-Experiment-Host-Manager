@@ -15,10 +15,7 @@
 #          (BEXHOMA_S3_* are set in the pod). The definition has no keys: StarRocks takes them from
 #          the environment of the server (k8s/deploymenttemplate-StarRocksParquetS3.yml).
 
-folder=$BEXHOMA_S3_BUCKET
-if [ -n "$BEXHOMA_S3_PREFIX" ]; then
-    folder=$BEXHOMA_S3_BUCKET/$(dirname "$BEXHOMA_S3_PREFIX/hits.parquet")
-fi
+folder=$BEXHOMA_S3_BUCKET/$BEXHOMA_S3_PREFIX
 echo "hits.parquet is read from s3://$folder"
 
 # the database is created by initschema-clickbench.sql

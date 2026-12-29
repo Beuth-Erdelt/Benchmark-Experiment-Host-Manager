@@ -56,7 +56,7 @@ printed:
 - '<configuration>: name of worker pods = bx-w-<configuration>-nvme-ceph-tpch-1'
 - '<configuration>: name of worker service headless = bx-w-<configuration>-nvme-ceph-tpch-1'
 - '<configuration>: object store ceph works'
-- '<configuration>: object storage bexhoma-bucket-<configuration>-nvme-ceph-tpch-1 (new, store ceph, bucket bexhoma-of-bexhoma-bucket-<configuration>-nvme-ceph-tpch-1)'
+- '<configuration>: object storage bexhoma-bucket-<configuration>-nvme-ceph-tpch-1 (new, store ceph, bucket bexhoma-of-bexhoma-bucket-<configuration>-nvme-ceph-tpch-1/data)'
 resources_total:
   components:
     sut:
@@ -72,7 +72,7 @@ sut_parameters:
   BEXHOMA_S3_BUCKET: bexhoma-of-bexhoma-bucket-<configuration>-nvme-ceph-tpch-1
   BEXHOMA_S3_ENDPOINT: http://rgw.store.svc:80
   BEXHOMA_S3_PATH_STYLE: 'true'
-  BEXHOMA_S3_PREFIX: ''
+  BEXHOMA_S3_PREFIX: data
   BEXHOMA_S3_REGION: us-east-1
   BEXHOMA_S3_TLS_VERIFY: 'true'
   BEXHOMA_STORE_FIRST: bx-store-<configuration>-nvme-ceph-tpch-1-0.bx-store-<configuration>-nvme-ceph-tpch-1
