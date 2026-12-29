@@ -415,6 +415,21 @@ class SutManifestGoldenTest(naming.SutManifestPerRunTest):
             with open(path, encoding='utf-8') as f:
                 self.assertEqual(f.read(), text, f'{what} of {case} changed')
 
+    def test_components_are_the_deployed_statefulsets(self) -> None:
+        """Without workers no StatefulSet is deployed, and none may be left to monitor (#832)."""
+        if UPDATE:
+            self.skipTest('compares the written snapshots')
+        for template in TEMPLATES:
+            name = re.sub(r'^deploymenttemplate-|\.yml$', '', template)
+            for case in TEMPLATE_CASES:
+                with self.subTest(template=name, case=case):
+                    with open(os.path.join(SNAPSHOT_DIR, f'{name}-{case}.yml'), encoding='utf-8') as f:
+                        deployed = {dep['metadata']['labels']['component'] for dep in yaml.safe_load_all(f)
+                                    if dep['kind'] == 'StatefulSet'}
+                    with open(os.path.join(STATE_DIR, f'{name}-{case}.yml'), encoding='utf-8') as f:
+                        infos = yaml.safe_load(f)['configuration']['deployment_infos']
+                    self.assertEqual(set(infos['statefulset']), deployed)
+
     def test_every_template(self) -> None:
         self.assertGreater(len(TEMPLATES), 30)
         for template in TEMPLATES:

@@ -5,6 +5,7 @@ import copy
 import json
 import logging
 import os
+import re
 from collections import Counter
 from typing import TYPE_CHECKING, Optional, Tuple
 
@@ -78,6 +79,23 @@ class HostProbe:
         :return: ``("", stdout, stderr)``.
         """
         return self._config.execute_command_in_pod_sut(command=command, pod=pod, api=True)
+
+    def _proc_value(self, command: str, key: str) -> str:
+        """Return the value of the first ``key: value`` line of a file in /proc.
+
+        The lines are searched here, not in the pod: some images (e.g.
+        trinodb/trino) have neither grep nor awk.
+
+        :param command: Command that prints the file.
+        :param key: Text before the colon.
+        :return: The value without surrounding whitespace, ``''`` if there is no such line.
+        """
+        _, stdout, _ = self._run(command)
+        for line in stdout.splitlines():
+            name, _, value = line.partition(':')
+            if name.strip() == key:
+                return value.strip()
+        return ''
 
     def _read_pod(self):
         """Read the current SUT pod through the API, if the cluster can.
@@ -174,10 +192,8 @@ class HostProbe:
                 logging.error(exc)
                 return None, None
         try:
-            command = "df -hP | grep volumes"
-            _, stdout, _ = self._run(command, pod=pod)
-            parts = stdout.split(" ")
-            parts = [x for x in parts if x != '']
+            _, stdout, _ = self._run("df -hP", pod=pod)
+            parts = next((line.split() for line in stdout.splitlines() if 'volumes' in line), [])
             if len(parts) > 2:
                 size = parts[1]
                 used = parts[2]
@@ -196,10 +212,7 @@ class HostProbe:
         """
         self._config.logger.debug('HostProbe.get_host_hugepages_total()')
         try:
-            command = "cat /proc/meminfo | grep HugePages_Total"
-            _, stdout, _ = self._run(command)
-            mem = int(stdout.replace(" ", "").replace("HugePages_Total:", ""))
-            return mem
+            return int(self._proc_value('cat /proc/meminfo', 'HugePages_Total'))
         except Exception as exc:
             logging.error(exc)
             return None
@@ -212,10 +225,7 @@ class HostProbe:
         """
         self._config.logger.debug('HostProbe.get_host_hugepages_free()')
         try:
-            command = "cat /proc/meminfo | grep HugePages_Free"
-            _, stdout, _ = self._run(command)
-            mem = int(stdout.replace(" ", "").replace("HugePages_Free:", ""))
-            return mem
+            return int(self._proc_value('cat /proc/meminfo', 'HugePages_Free'))
         except Exception as exc:
             logging.error(exc)
             return None
@@ -228,10 +238,7 @@ class HostProbe:
         """
         self._config.logger.debug('HostProbe.get_host_cpulist()')
         try:
-            command = "grep ^Cpus_allowed_list /proc/self/status | awk '{print $2}'"
-            _, stdout, _ = self._run(command)
-            result = stdout.replace('Cpus_allowed_list:\t', '').replace('\n', '')
-            return result or None
+            return self._proc_value('cat /proc/self/status', 'Cpus_allowed_list') or None
         except Exception as exc:
             logging.error(exc)
             return None
@@ -244,10 +251,7 @@ class HostProbe:
         """
         self._config.logger.debug('HostProbe.get_host_memory()')
         try:
-            command = "grep MemTotal /proc/meminfo | awk '{print $2}'"
-            _, stdout, _ = self._run(command)
-            mem = int(stdout.replace(" ", "").replace("MemTotal:", "").replace("kB", "")) * 1024
-            return mem
+            return int(self._proc_value('cat /proc/meminfo', 'MemTotal').replace('kB', '')) * 1024
         except Exception as exc:
             logging.error(exc)
             return None
@@ -259,24 +263,20 @@ class HostProbe:
         :rtype: str
         """
         self._config.logger.debug('HostProbe.get_host_cpu()')
-        # not "more": images such as mysql:8.4 have no more, the CPU was then empty
-        command = "grep -m1 'model name' /proc/cpuinfo"
-        _, stdout, _ = self._run(command)
-        cpu = stdout
-        cpu = cpu.replace('model name\t: ', '')
-        return cpu.replace('\n', '')
+        # not "more": images such as mysql:8.4 have no more, the CPU was then empty;
+        # the first core is enough, the whole file has hundreds of kB on a large node
+        return self._proc_value('head -n 30 /proc/cpuinfo', 'model name')
 
     def get_host_cores(self) -> Optional[int]:
-        """Return the number of CPU cores from /proc/cpuinfo.
+        """Return the number of CPU cores from /proc/stat, which lists the same cores as /proc/cpuinfo.
 
         :return: Core count, or ``None`` if the probe failed.
         :rtype: int | None
         """
         self._config.logger.debug('HostProbe.get_host_cores()')
-        command = 'grep -c ^processor /proc/cpuinfo'
         try:
-            _, stdout, _ = self._run(command)
-            return int(stdout)
+            _, stdout, _ = self._run('cat /proc/stat')
+            return len(re.findall(r'^cpu\d+ ', stdout, re.M)) or None
         except Exception as exc:
             logging.error(exc)
             return None

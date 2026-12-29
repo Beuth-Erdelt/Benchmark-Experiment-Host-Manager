@@ -936,6 +936,7 @@ scrape_configs:"""
         cfg.connection_parameter['resources_total'] = sum_requested_resources(result)
         # init containers and Jobs as deployed, so their logs get stored too
         record_manifest_containers(cfg.deployment_infos, result)
+        self._forget_undeployed_statefulsets(sut_manifest_file, result)
         with open(deployment_experiment, "w+") as stream:
             try:
                 stream.write(yaml.dump_all(result))
@@ -1007,6 +1008,21 @@ scrape_configs:"""
                 info['pvc'] = [f"bxw-{worker_name}-{worker}" for worker in range(num_worker_component)]
             cfg.deployment_infos['statefulset'][stateful_set] = info
         cfg.logger.debug(cfg.deployment_infos)
+
+    def _forget_undeployed_statefulsets(self, sut_manifest_file: str, result: list) -> None:
+        """Remove the StatefulSets that are not deployed (no workers) from ``deployment_infos``.
+
+        They have no pods; monitoring would report the numbers of the SUT for them.
+        Only after patching: until then the Services and variables of the workers need the entries.
+
+        :param sut_manifest_file: The SUT template.
+        :param result: All documents of the patched manifest.
+        """
+        deployed = {dep['metadata']['labels'].get('component') for dep in result
+                    if isinstance(dep, dict) and dep.get('kind') == 'StatefulSet'}
+        for component in component_labels_of_manifest(sut_manifest_file)[1]:
+            if component not in deployed:
+                self._config.deployment_infos['statefulset'].pop(component, None)
 
     def _remove_pvc(self, configuration: str, pvc: str) -> None:
         """Remove a PVC of the SUT and wait until it is gone, if storage is to be removed now (``-rsr``).
