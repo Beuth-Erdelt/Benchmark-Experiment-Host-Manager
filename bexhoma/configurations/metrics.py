@@ -12,8 +12,8 @@ from bexhoma.monitoring_math import JOB_QUERY_SETS
 if TYPE_CHECKING:
     from .base import SutConfiguration
 
-__all__ = ['MetricsCollector', 'apply_metric_override', 'switch_off_unresolved', 'switch_off_unserved',
-           'uses_storage_placeholders', 'worker_host_values']
+__all__ = ['MetricsCollector', 'application_metrics', 'apply_metric_override', 'switch_off_unresolved',
+           'switch_off_unserved', 'uses_storage_placeholders', 'worker_host_values']
 
 
 def apply_metric_override(metricname: str, metricdata: dict, overrides: dict) -> dict:
@@ -69,6 +69,24 @@ def switch_off_unserved(metric: dict, unserved: dict) -> dict:
         metric['active'] = False
         metric['inactive_reason'] = unserved[metric['needs']]
     return metric
+
+
+def application_metrics(names, monitor: dict) -> tuple:
+    """The metrics of the sets a DBMS names for a component (``monitor.<component>.metrics``).
+
+    :param names: Name of a set in ``credentials.k8s.monitor``, or a list of names. A metric that is
+        in several sets is taken from the last one.
+    :param monitor: ``credentials.k8s.monitor`` of the cluster config.
+    :return: The metric definitions by key, and the names of sets that do not exist.
+    :rtype: tuple[dict, list]
+    """
+    metrics, unknown = {}, []
+    for name in [names] if isinstance(names, str) else names:
+        if name in monitor:
+            metrics.update(monitor[name]['metrics'])
+        else:
+            unknown.append(name)
+    return metrics, unknown
 
 
 def worker_host_values(workers: list, node: str, gpuid: str) -> tuple:
@@ -431,14 +449,12 @@ class MetricsCollector:
         schema, database = target['schema'], target['database']
         for component, application_monitoring in cfg.dockertemplate['monitor'].items():
             print(f"{cfg.configuration:30s}: need application metrics for {component}")
-            application_metrics_name = application_monitoring['metrics']
-            print(f"{cfg.configuration:30s}: load application metrics of type {application_metrics_name}")
-            if application_metrics_name not in monitor:
-                print("{:30s}: application metrics of type {} not found!".format(
-                    cfg.configuration,
-                    cfg.dockertemplate['monitor']['metrics']))
-                continue
-            metrics_template = monitor[application_metrics_name]['metrics'].copy()
+            names = application_monitoring['metrics']
+            listed = names if isinstance(names, str) else ', '.join(names)
+            print(f"{cfg.configuration:30s}: load application metrics of type {listed}")
+            metrics_template, unknown = application_metrics(names, monitor)
+            for name in unknown:
+                print(f"{cfg.configuration:30s}: application metrics of type {name} not found!")
             for metricname, metricdata in metrics_template.items():
                 c['monitoring']['metrics'][metricname] = switch_off_unserved(
                     switch_off_unresolved(metricdata.copy(), storage_values), unserved)
