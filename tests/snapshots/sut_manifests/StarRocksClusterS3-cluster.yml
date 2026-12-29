@@ -1,0 +1,551 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: storage
+    configuration: <configuration>-nvme
+    dbms: PostgreSQL
+    experiment: tpch-1
+    experiment_design: parallel-loading
+    loaded: 'False'
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-storage-<configuration>-nvme-tpch-1
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: nvme
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 9030
+  - name: port-sut-fe-http
+    port: 8030
+    protocol: TCP
+    targetPort: 8030
+  - name: port-sut-stream-load
+    port: 8040
+    protocol: TCP
+    targetPort: 8030
+  selector:
+    app: bexhoma
+    component: fe
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: fe
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-fe-<configuration>-nvme-tpch-1
+spec:
+  clusterIP: None
+  ports:
+  - name: port-dbms
+    port: 9030
+    protocol: TCP
+    targetPort: 9030
+  - name: port-sut-http
+    port: 8030
+    protocol: TCP
+    targetPort: 8030
+  - name: port-sut-edit-log
+    port: 9010
+    protocol: TCP
+    targetPort: 9010
+  - name: port-sut-rpc
+    port: 9020
+    protocol: TCP
+    targetPort: 9020
+  publishNotReadyAddresses: true
+  selector:
+    app: bexhoma
+    component: fe
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: fe
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-fe-<configuration>-nvme-tpch-1
+spec:
+  podManagementPolicy: Parallel
+  replicas: 3
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: fe
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      usecase: tpc-h
+      volume: tpch
+  serviceName: bx-fe-<configuration>-nvme-tpch-1
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: fe
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - bash
+        - -ec
+        - "printf '\\n%s\\n' 'run_mode = shared_data' 'cloud_native_meta_port = 6090' 'enable_load_volume_from_conf = false' >> /opt/starrocks/fe/conf/fe.conf\nfor var in $(compgen -e); do\n  case \"$var\" in\n    SR_FE_*) echo \"${var#SR_FE_} = ${!var}\" >> /opt/starrocks/fe/conf/fe.conf ;;\n  esac\ndone\necho \"settings of bexhoma:\"\nenv | grep -E '^SR_FE_' || true\n# the keys stay in the environment\nexport AWS_ACCESS_KEY_ID=\"$BEXHOMA_S3_ACCESS_KEY\" AWS_SECRET_ACCESS_KEY=\"$BEXHOMA_S3_SECRET_KEY\"\nexport AWS_REGION=\"$BEXHOMA_S3_REGION\" AWS_EC2_METADATA_DISABLED=true\nif [ \"$BEXHOMA_S3_TLS_VERIFY\" = \"false\" ]; then\n  echo \"tls_verify = False is not supported by StarRocks: use ca_secret\" >&2\n  exit 1\nfi\nif [ -f /etc/bexhoma-s3-ca/ca.crt ]; then\n  cat /etc/bexhoma-s3-ca/ca.crt >> /etc/ssl/certs/ca-certificates.crt\n  # the FE is Java, with a trust store of its own\n  keytool -importcert -noprompt -cacerts -storepass changeit -alias bexhoma-s3 -file /etc/bexhoma-s3-ca/ca.crt\nfi\ncat > /tmp/bexhoma-s3.sql <<EOF\nCREATE STORAGE VOLUME IF NOT EXISTS bexhoma TYPE = S3\n  LOCATIONS = (\"s3://$BEXHOMA_S3_BUCKET/${BEXHOMA_S3_PREFIX:+$BEXHOMA_S3_PREFIX/}starrocks\")\n  PROPERTIES (\"enabled\" = \"true\", \"aws.s3.endpoint\" = \"$BEXHOMA_S3_ENDPOINT\", \"aws.s3.region\" = \"$BEXHOMA_S3_REGION\",\n    \"aws.s3.enable_path_style_access\" = \"$BEXHOMA_S3_PATH_STYLE\", \"aws.s3.use_aws_sdk_default_behavior\" = \"true\");\nSET bexhoma AS DEFAULT STORAGE VOLUME;\nEOF\nself=\"$(hostname -f)\"\nfor i in $(seq 1 60); do\n  getent -s dns hosts \"$self\" > /dev/null && break\n  echo \"waiting for DNS of $self\"\n  sleep 2\ndone\n# the pod is ready when this is done (readinessProbe)\nrm -f /tmp/bexhoma-s3.done\n(\n  until mysql -h127.0.0.1 -P9030 -uroot < /tmp/bexhoma-s3.sql; do sleep 5; done\n  touch /tmp/bexhoma-s3.done\n  echo \"storage volume is ready\"\n) &\nexec /opt/starrocks/fe/bin/start_fe.sh --host_type FQDN --logconsole\n"
+        env:
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_FE_LIST
+          value: bx-fe-<configuration>-nvme-tpch-1-0.bx-fe-<configuration>-nvme-tpch-1,bx-fe-<configuration>-nvme-tpch-1-1.bx-fe-<configuration>-nvme-tpch-1,bx-fe-<configuration>-nvme-tpch-1-2.bx-fe-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_FE_LIST_SPACE
+          value: bx-fe-<configuration>-nvme-tpch-1-0.bx-fe-<configuration>-nvme-tpch-1 bx-fe-<configuration>-nvme-tpch-1-1.bx-fe-<configuration>-nvme-tpch-1 bx-fe-<configuration>-nvme-tpch-1-2.bx-fe-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_FE_NAME
+          value: bx-fe-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_FE_REPLICAS
+          value: '3'
+        - name: BEXHOMA_FE_SERVICE
+          value: bx-fe-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        image: starrocks/fe-ubuntu:4.1.8
+        name: dbms
+        ports:
+        - containerPort: 9030
+          name: query
+        - containerPort: 8030
+          name: http
+        - containerPort: 9010
+          name: edit-log
+        - containerPort: 9020
+          name: rpc
+        readinessProbe:
+          exec:
+            command:
+            - bash
+            - -c
+            - curl -sf http://127.0.0.1:8030/api/health > /dev/null && test -f /tmp/bexhoma-s3.done
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        volumeMounts:
+        - mountPath: /opt/starrocks/fe/meta
+          name: bxw
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: null
+      terminationGracePeriodSeconds: 60
+      tolerations: null
+      volumes:
+      - name: bxw
+        persistentVolumeClaim:
+          claimName: bxw
+  volumeClaimTemplates:
+  - metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: fe
+        configuration: <configuration>-nvme
+        dbms: PostgreSQL
+        experiment: tpch-1
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+      name: bxw
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 50Gi
+      storageClassName: nvme
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  clusterIP: None
+  ports:
+  - name: port-dbms
+    port: 9050
+    protocol: TCP
+    targetPort: 9050
+  - name: port-sut-http
+    port: 8040
+    protocol: TCP
+    targetPort: 8040
+  - name: port-sut-be
+    port: 9060
+    protocol: TCP
+    targetPort: 9060
+  - name: port-sut-brpc
+    port: 8060
+    protocol: TCP
+    targetPort: 8060
+  - name: port-sut-starlet
+    port: 9070
+    protocol: TCP
+    targetPort: 9070
+  publishNotReadyAddresses: true
+  selector:
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  podManagementPolicy: Parallel
+  replicas: 3
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: worker
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      usecase: tpc-h
+      volume: tpch
+  serviceName: bx-w-<configuration>-nvme-tpch-1
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: worker
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - bash
+        - -ec
+        - "ulimit -S -n \"$(ulimit -H -n)\" || true\n# size of the cache on the volume; without the second line StarRocks adapts it to the free space\nprintf '\\n%s\\n' \"datacache_disk_size = ${BEXHOMA_S3_CACHE_SIZE%i}\" 'enable_datacache_disk_auto_adjust = false' >> /opt/starrocks/be/conf/cn.conf\n# an empty volume at every start: each repetition starts with a cold cache, and a volume left\n# by another cluster (its cluster_id) does not keep the CN from joining\nfind /opt/starrocks/be/storage -mindepth 1 -delete\nfor var in $(compgen -e); do\n  case \"$var\" in\n    SR_BE_*) echo \"${var#SR_BE_} = ${!var}\" >> /opt/starrocks/be/conf/cn.conf ;;\n  esac\ndone\necho \"settings of bexhoma:\"\nenv | grep -E '^SR_BE_' || true\n# the keys stay in the environment\nexport AWS_ACCESS_KEY_ID=\"$BEXHOMA_S3_ACCESS_KEY\" AWS_SECRET_ACCESS_KEY=\"$BEXHOMA_S3_SECRET_KEY\"\nexport AWS_REGION=\"$BEXHOMA_S3_REGION\" AWS_EC2_METADATA_DISABLED=true\nif [ \"$BEXHOMA_S3_TLS_VERIFY\" = \"false\" ]; then\n  echo \"tls_verify = False is not supported by StarRocks: use ca_secret\" >&2\n  exit 1\nfi\nif [ -f /etc/bexhoma-s3-ca/ca.crt ]; then\n  cat /etc/bexhoma-s3-ca/ca.crt >> /etc/ssl/certs/ca-certificates.crt\nfi\nexec /opt/starrocks/be/bin/start_cn.sh --logconsole\n"
+        env:
+        - name: BEXHOMA_S3_CACHE_SIZE
+          value: 10Gi
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_FE_LIST
+          value: bx-fe-<configuration>-nvme-tpch-1-0.bx-fe-<configuration>-nvme-tpch-1,bx-fe-<configuration>-nvme-tpch-1-1.bx-fe-<configuration>-nvme-tpch-1,bx-fe-<configuration>-nvme-tpch-1-2.bx-fe-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_FE_LIST_SPACE
+          value: bx-fe-<configuration>-nvme-tpch-1-0.bx-fe-<configuration>-nvme-tpch-1 bx-fe-<configuration>-nvme-tpch-1-1.bx-fe-<configuration>-nvme-tpch-1 bx-fe-<configuration>-nvme-tpch-1-2.bx-fe-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_FE_NAME
+          value: bx-fe-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_FE_REPLICAS
+          value: '3'
+        - name: BEXHOMA_FE_SERVICE
+          value: bx-fe-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        image: starrocks/be-ubuntu:4.1.8
+        name: dbms
+        ports:
+        - containerPort: 9050
+          name: heartbeat
+        - containerPort: 8040
+          name: http
+        - containerPort: 9060
+          name: be
+        - containerPort: 8060
+          name: brpc
+        - containerPort: 9070
+          name: starlet
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        volumeMounts:
+        - mountPath: /opt/starrocks/be/storage
+          name: bxw
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: null
+      terminationGracePeriodSeconds: 60
+      tolerations: null
+      volumes:
+      - name: bxw
+        persistentVolumeClaim:
+          claimName: bxw
+  volumeClaimTemplates:
+  - metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: worker
+        configuration: <configuration>-nvme
+        dbms: PostgreSQL
+        experiment: tpch-1
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+      name: bxw
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 50Gi
+      storageClassName: nvme
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - bash
+        - -ec
+        - "cat > /tmp/bexhoma-attach-cn.sh <<'EOF'\n#!/bin/bash\nhost=\"$1\"\nfe=\"mysql -h $BEXHOMA_SUT_NAME -P 9091 -uroot -N --batch\"\nfor i in $(seq 1 60); do\n  nodes=$($fe -e \"SHOW COMPUTE NODES\" 2>/dev/null) && break\n  echo \"waiting for the FE\"\n  sleep 2\ndone\nhosts=$(echo \"$nodes\" | awk -F'\\t' '{print $2}')\nfor old in $hosts; do\n  case \" $BEXHOMA_WORKER_LIST_SPACE \" in\n    *\" $old \"*) ;;\n    *) $fe -e \"ALTER SYSTEM DROP COMPUTE NODE '$old:9050'\" || exit 1\n       echo \"compute node $old of an earlier run dropped\" ;;\n  esac\ndone\nif echo \"$hosts\" | grep -qxF \"$host\"; then\n  echo \"compute node $host is registered already\"\nelse\n  $fe -e \"ALTER SYSTEM ADD COMPUTE NODE '$host:9050'\" || exit 1\n  echo \"compute node $host registered\"\nfi\nalive=\nfor i in $(seq 1 60); do\n  alive=$($fe -e \"SHOW COMPUTE NODES\" | awk -F'\\t' -v h=\"$host\" '$2 == h {print $9}')\n  [ \"$alive\" = \"true\" ] && break\n  sleep 2\ndone\nif [ \"$alive\" != \"true\" ]; then\n  echo \"compute node $host is not alive\"\n  exit 1\nfi\necho \"compute node $host is alive\"\n[ \"$($fe -e \"SHOW COMPUTE NODES\" | awk -F'\\t' '$9 == \"true\"' | wc -l)\" = \"$(echo $BEXHOMA_WORKER_LIST_SPACE | wc -w)\" ] || exit 0\nuncached=$($fe -e \"SELECT count(*) FROM information_schema.be_configs WHERE name = 'datacache_disk_size' AND value = '0'\") || exit 1\nskip=false\n[ \"$uncached\" = \"0\" ] || skip=true\n$fe -e \"SET GLOBAL skip_local_disk_cache = $skip\" || exit 1\necho \"all compute nodes are alive, skip_local_disk_cache = $skip\"\nfor i in $(seq 1 60); do\n  # the last column is TabletNum; StarRocks itself accepts a difference of 15 % of the average\n  tablets=$($fe -e \"SHOW COMPUTE NODES\" | awk -F'\\t' '{print $NF}')\n  if echo \"$tablets\" | awk 'NR == 1 {min = max = $1} {sum += $1; if ($1 < min) min = $1; if ($1 > max) max = $1}\n      END {limit = 0.2 * sum / NR; if (limit < 2) limit = 2; exit !(max - min <= limit)}'; then\n    echo \"tablets per compute node:\" $tablets\n    exit 0\n  fi\n  sleep 2\ndone\necho \"WARNING: tablets are not spread evenly over the compute nodes:\" $tablets\nEOF\nchmod +x /tmp/bexhoma-attach-cn.sh\nwhile true; do sleep 10; done\n"
+        env:
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_FE_LIST
+          value: bx-fe-<configuration>-nvme-tpch-1-0.bx-fe-<configuration>-nvme-tpch-1,bx-fe-<configuration>-nvme-tpch-1-1.bx-fe-<configuration>-nvme-tpch-1,bx-fe-<configuration>-nvme-tpch-1-2.bx-fe-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_FE_LIST_SPACE
+          value: bx-fe-<configuration>-nvme-tpch-1-0.bx-fe-<configuration>-nvme-tpch-1 bx-fe-<configuration>-nvme-tpch-1-1.bx-fe-<configuration>-nvme-tpch-1 bx-fe-<configuration>-nvme-tpch-1-2.bx-fe-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_FE_NAME
+          value: bx-fe-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_FE_REPLICAS
+          value: '3'
+        - name: BEXHOMA_FE_SERVICE
+          value: bx-fe-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        image: starrocks/fe-ubuntu:4.1.8
+        name: dbms
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        volumeMounts:
+        - mountPath: /bexhoma-labels
+          name: benchmark-storage-volume
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      tolerations: null
+      volumes:
+      - name: benchmark-storage-volume
+        persistentVolumeClaim:
+          claimName: bexhoma-storage-<configuration>-nvme-tpch-1

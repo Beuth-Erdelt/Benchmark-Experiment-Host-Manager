@@ -748,6 +748,257 @@ bexhoma tpch \
 report_result $? "TPC-H StarRocksS3 without cache  sf=3"
 
 
+#### TPC-H Shared-Data Cluster (Example-StarRocks.md)
+# -dbms StarRocksCluster StarRocksClusterS3 shared-nothing and shared-data cluster
+# -sf 3                         scaling factor (controls database size in GB)
+# -xqr 2                        run each query twice in a row (shared-data: 2nd run reads from the cache)
+# -nc 2                         repetitions: 2nd run restarts the SUT on the same volume and bucket, with an empty cache
+# -ne 1                         parallel client counts to sweep
+# -nlp 8                        number of data loader pods
+# -nw 3                         number of workers (backends or compute nodes)
+# -xdt                          also measure data transfer volume per query
+# -m                            hardware metrics of the SUT
+# -ma                           application metrics (S3 counters of StarRocks)
+# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -lc 16                        CPU limit for the SUT container
+# -lr 64Gi                      RAM limit for the SUT container
+# -rc 16                        CPU requested for the SUT container
+# -rr 64Gi                      RAM requested for the SUT container
+# -rsr                          delete any existing PVC (and bucket) for the SUT before starting
+# -rss 50Gi                     size of the persistent volume claim
+# -rst $BEXHOMA_STORAGE_CLASS   storage class for persistent volumes
+# -rnn $BEXHOMA_NODE_SUT
+# -rnl $BEXHOMA_NODE_LOAD
+# -rnb $BEXHOMA_NODE_BENCHMARK
+# -rnw $BEXHOMA_NODES_WORKER    schedule frontend and workers on these nodes, one pod per node
+# -ks no                        remove the SUT at the end
+bexhoma tpch \
+  -dbms StarRocksCluster StarRocksClusterS3 \
+  -sf 3 \
+  -xqr 2 \
+  -nc 2 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_starrocksclusters3.log
+
+report_result $? "TPC-H StarRocksCluster vs StarRocksClusterS3  sf=3  nw=3"
+
+
+#### TPC-H Shared-Data Cluster, same Bucket with 2 Compute Nodes (Example-StarRocks.md)
+# -dbms StarRocksClusterS3      shared-data cluster
+# -sf 3                         scaling factor (controls database size in GB)
+# -xqr 2                        run each query twice in a row (shared-data: 2nd run reads from the cache)
+# -nc 1                         number of repeated runs per configuration
+# -ne 1                         parallel client counts to sweep
+# -nlp 8                        number of data loader pods
+# -nw 2                         number of workers (backends or compute nodes): the bucket was loaded with 3
+# -xdt                          also measure data transfer volume per query
+# -m                            hardware metrics of the SUT
+# -ma                           application metrics (S3 counters of StarRocks)
+# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -lc 16                        CPU limit for the SUT container
+# -lr 64Gi                      RAM limit for the SUT container
+# -rc 16                        CPU requested for the SUT container
+# -rr 64Gi                      RAM requested for the SUT container
+# -rss 50Gi                     size of the persistent volume claim
+# -rst $BEXHOMA_STORAGE_CLASS   storage class for persistent volumes
+# -rnn $BEXHOMA_NODE_SUT
+# -rnl $BEXHOMA_NODE_LOAD
+# -rnb $BEXHOMA_NODE_BENCHMARK
+# -rnw $BEXHOMA_NODES_WORKER    schedule frontend and workers on these nodes, one pod per node
+# -ks no                        remove the SUT at the end
+bexhoma tpch \
+  -dbms StarRocksClusterS3 \
+  -sf 3 \
+  -xqr 2 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 2 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_starrocksclusters3_nw2.log
+
+report_result $? "TPC-H StarRocksClusterS3 on the bucket of the run before  sf=3  nw=2"
+
+
+#### TPC-H Shared-Data Cluster without Cache (Example-StarRocks.md)
+# -dbms StarRocksClusterS3      shared-data cluster
+# -sf 3                         scaling factor (controls database size in GB)
+# -xqr 2                        run each query twice in a row
+# -nc 1                         number of repeated runs per configuration
+# -ne 1                         parallel client counts to sweep
+# -nlp 8                        number of data loader pods
+# -nw 3                         number of workers (backends or compute nodes)
+# --set 'statefulset[bexhoma-worker].container[dbms].env.BEXHOMA_S3_CACHE_SIZE=0' size of the local cache; 0: no cache
+# -xdt                          also measure data transfer volume per query
+# -m                            hardware metrics of the SUT
+# -ma                           application metrics (S3 counters of StarRocks)
+# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -lc 16                        CPU limit for the SUT container
+# -lr 64Gi                      RAM limit for the SUT container
+# -rc 16                        CPU requested for the SUT container
+# -rr 64Gi                      RAM requested for the SUT container
+# -rsr                          delete any existing PVC (and bucket) for the SUT before starting
+# -rss 50Gi                     size of the persistent volume claim
+# -rst $BEXHOMA_STORAGE_CLASS   storage class for persistent volumes
+# -rnn $BEXHOMA_NODE_SUT
+# -rnl $BEXHOMA_NODE_LOAD
+# -rnb $BEXHOMA_NODE_BENCHMARK
+# -rnw $BEXHOMA_NODES_WORKER    schedule frontend and workers on these nodes, one pod per node
+# -ks no                        remove the SUT at the end
+bexhoma tpch \
+  -dbms StarRocksClusterS3 \
+  -sf 3 \
+  -xqr 2 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  --set 'statefulset[bexhoma-worker].container[dbms].env.BEXHOMA_S3_CACHE_SIZE=0' \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_starrocksclusters3_nocache.log
+
+report_result $? "TPC-H StarRocksClusterS3 without cache  sf=3  nw=3"
+
+
+#### SSB Shared-Data Cluster (Example-StarRocks.md)
+# -dbms StarRocksCluster StarRocksClusterS3 shared-nothing and shared-data cluster
+# -sf 3                         scaling factor (controls database size in GB)
+# -xqr 2                        run each query twice in a row (shared-data: 2nd run reads from the cache)
+# -nc 1                         number of repeated runs per configuration
+# -ne 1                         parallel client counts to sweep
+# -nlp 8                        number of data loader pods
+# -nw 3                         number of workers (backends or compute nodes)
+# -xdt                          also measure data transfer volume per query
+# -m                            hardware metrics of the SUT
+# -ma                           application metrics (S3 counters of StarRocks)
+# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -lc 16                        CPU limit for the SUT container
+# -lr 64Gi                      RAM limit for the SUT container
+# -rc 16                        CPU requested for the SUT container
+# -rr 64Gi                      RAM requested for the SUT container
+# -rsr                          delete any existing PVC (and bucket) for the SUT before starting
+# -rss 50Gi                     size of the persistent volume claim
+# -rst $BEXHOMA_STORAGE_CLASS   storage class for persistent volumes
+# -rnn $BEXHOMA_NODE_SUT
+# -rnl $BEXHOMA_NODE_LOAD
+# -rnb $BEXHOMA_NODE_BENCHMARK
+# -rnw $BEXHOMA_NODES_WORKER    schedule frontend and workers on these nodes, one pod per node
+# -ks no                        remove the SUT at the end
+bexhoma ssb \
+  -dbms StarRocksCluster StarRocksClusterS3 \
+  -sf 3 \
+  -xqr 2 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_ssb_starrocksclusters3.log
+
+report_result $? "SSB StarRocksCluster vs StarRocksClusterS3  sf=3  nw=3"
+
+
+#### ClickBench Shared-Data Cluster (Example-StarRocks.md)
+# -dbms StarRocksCluster StarRocksClusterS3 shared-nothing and shared-data cluster
+# -xrows 10000000               load the first 10 million rows only
+# -xqr 3                        run each query three times in a row
+# -nlp 4                        number of data loader pods
+# -nw 3                         number of workers (backends or compute nodes)
+# -xdt                          also measure data transfer volume per query
+# -m                            hardware metrics of the SUT
+# -ma                           application metrics (S3 counters of StarRocks)
+# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -lc 16                        CPU limit for the SUT container
+# -lr 64Gi                      RAM limit for the SUT container
+# -rc 16                        CPU requested for the SUT container
+# -rr 64Gi                      RAM requested for the SUT container
+# -rsr                          delete any existing PVC (and bucket) for the SUT before starting
+# -rss 50Gi                     size of the persistent volume claim
+# -rst $BEXHOMA_STORAGE_CLASS   storage class for persistent volumes
+# -rnn $BEXHOMA_NODE_SUT
+# -rnl $BEXHOMA_NODE_LOAD
+# -rnb $BEXHOMA_NODE_BENCHMARK
+# -rnw $BEXHOMA_NODES_WORKER    schedule frontend and workers on these nodes, one pod per node
+# -ks no                        remove the SUT at the end
+bexhoma clickbench \
+  -dbms StarRocksCluster StarRocksClusterS3 \
+  -xrows 10000000 \
+  -xqr 3 \
+  -nlp 4 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_clickbench_starrocksclusters3.log
+
+report_result $? "ClickBench StarRocksCluster vs StarRocksClusterS3  10M rows  nw=3"
+
+
 ###########################################
 ############## Clean Folder ###############
 ###########################################

@@ -1617,7 +1617,8 @@ class SutConfiguration:
         The run cannot take the volume's shape: its workers are deployed from
         ``-nw``, and data of a volume set loaded for fewer or more workers is
         incomplete or misplaced. A volume without the label (loaded before the
-        label existed) passes.
+        label existed) passes. So does another number when the workers' volumes are only a cache of
+        tables in object storage (``cache`` of ``object_storage``).
 
         :param volume: Name of the volume, for the message.
         :param labels: Labels of the volume.
@@ -1631,6 +1632,11 @@ class SutConfiguration:
                 f"(its workers were being changed); remove it (-rsr)")
         found = labels.get('shape_num_worker')
         if found is not None and found != str(self.num_worker):
+            use = getattr(self, 'object_storage_use', lambda: None)()
+            if use is not None and 'worker' in use.cache:
+                print(f"{self.configuration:30s}: loaded with {found} workers, used with {self.num_worker}: "
+                      f"the tables are in object storage")
+                return
             raise ValueError(
                 f"{self.configuration}: existing storage {volume} was loaded with {found} workers, "
                 f"but {self.num_worker} are requested; remove it (-rsr) or request -nw {found}")

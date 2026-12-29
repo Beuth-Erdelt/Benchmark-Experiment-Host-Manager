@@ -10,7 +10,7 @@ This page explains what to know before running such an experiment, and where to 
 | How does a DBMS template use the bucket? | [Object storage of a DBMS](DBMS.md#object-storage-of-a-dbms) |
 | Which metrics show the traffic? | [Object Storage Metrics](Monitoring.md#object-storage-metrics) |
 | How fast is the store itself? | [S3 benchmark](Example-Hardware.md#s3) |
-| Which DBMS can use it? | `ClickHouseS3` ([S3 Disk](Example-ClickHouse.md#s3-disk)), `StarRocksS3` ([Shared-Data](Example-StarRocks.md#shared-data)), `PgDuckDB`, `ClickHouse` and `StarRocks` in ClickBench with `-xsrc parquet-s3` ([PgDuckDB](DBMS.md#pgduckdb), [ClickHouse](DBMS.md#clickhouse), [StarRocks](DBMS.md#starrocks)); `Trino` ([Object Storage](Example-Trino.md#object-storage)) always does |
+| Which DBMS can use it? | `ClickHouseS3` ([S3 Disk](Example-ClickHouse.md#s3-disk)), `StarRocksS3` ([Shared-Data](Example-StarRocks.md#shared-data)), `StarRocksClusterS3` ([Shared-Data Cluster](Example-StarRocks.md#shared-data-cluster)), `PgDuckDB`, `ClickHouse` and `StarRocks` in ClickBench with `-xsrc parquet-s3` ([PgDuckDB](DBMS.md#pgduckdb), [ClickHouse](DBMS.md#clickhouse), [StarRocks](DBMS.md#starrocks)); `Trino` ([Object Storage](Example-Trino.md#object-storage)) always does |
 
 ## Getting Started
 
@@ -87,6 +87,7 @@ It does not know the hardware behind the endpoint: when you publish results, des
 ### The cache decides what is read
 
 `ClickHouseS3` and `StarRocksS3` keep a cache of the bucket on local storage, `Trino` does so on request.
+`StarRocksClusterS3` behaves as `StarRocksS3`, with a cache on each compute node.
 A query is *cold* if it reads from the bucket, and *hot* if it finds its data in the cache.
 In this documentation, a cold run is the first run after a restart of the SUT, with an empty cache.
 

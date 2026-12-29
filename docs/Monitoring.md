@@ -236,7 +236,7 @@ These DBMS have S3 metrics:
 | DBMS | Metrics |
 |---|---|
 | ClickHouse | `clickhouse_s3_read`, `clickhouse_s3_write` MiB, `clickhouse_s3_read_requests`, `clickhouse_s3_write_requests`, `clickhouse_s3_cache_read` MiB read from the local cache of the S3 disk |
-| StarRocks with its tables in the bucket (`StarRocksS3`) | `starrocks_s3_read`, `starrocks_s3_write` MiB, `starrocks_s3_read_requests`, `starrocks_s3_objects_written` (the backend does not count its write requests), `starrocks_s3_cache_read` MiB read from the local cache |
+| StarRocks with its tables in the bucket (`StarRocksS3`, `StarRocksClusterS3`) | `starrocks_s3_read`, `starrocks_s3_write` MiB, `starrocks_s3_read_requests`, `starrocks_s3_objects_written` (the backend does not count its write requests), `starrocks_s3_cache_read` MiB read from the local cache |
 | StarRocks that reads files in the bucket (ClickBench with `-xsrc parquet-s3`) | `starrocks_s3_files_read` MiB, `starrocks_s3_cache_read` MiB read from the local cache |
 
 A metric says with `needs` in its definition that it is only of use with object storage, and is switched off for every other configuration:
@@ -322,8 +322,8 @@ Each DBMS configuration in `dockers` references the relevant set by component (`
 | `aerospike` | Aerospike (SUT), AerospikeCluster (worker nodes) |
 | `clickhouse` | ClickHouse and ClickHouseS3 (SUT), ClickHouseCluster and ClickHouseKeeper (coordinator and shards, summed) |
 | `trino` | Trino (coordinator and workers, summed) |
-| `starrocks` | StarRocks and StarRocksS3 (SUT), StarRocksCluster (frontend and backends, summed) |
-| `starrocks_shared_data` | StarRocksS3, in addition to `starrocks`: traffic with the bucket that holds the tables |
+| `starrocks` | StarRocks and StarRocksS3 (SUT), StarRocksCluster and StarRocksClusterS3 (frontend and workers, summed) |
+| `starrocks_shared_data` | StarRocksS3 and StarRocksClusterS3, in addition to `starrocks`: traffic with the bucket that holds the tables |
 | `starrocks_external_files` | StarRocks, in addition to `starrocks`: traffic with a bucket whose files are only read |
 
 Each named set follows the same metric schema as the hardware metrics (`type`, `active`, `metric`, `query`, `title`, optional `sparse`).
