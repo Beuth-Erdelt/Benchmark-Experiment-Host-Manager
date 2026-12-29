@@ -481,7 +481,7 @@ class Kubernetes():
     @bounded_api_retry
     def delete_stateful_set(self, name):
         """
-        Delete a StatefulSet by name.
+        Delete a StatefulSet by name.  A 404 (already gone) counts as success.
 
         :param name: Name of the StatefulSet to delete.
         """
@@ -490,8 +490,9 @@ class Kubernetes():
         try:
             self.v1apps.delete_namespaced_stateful_set(name, self.namespace, body=body)
         except ApiException as e:
-            self._retry_after_api_error("delete_namespaced_stateful_set", e, 'delete_stateful_set')
-            return self.delete_stateful_set(name=name)
+            if e.status != 404:
+                self._retry_after_api_error("delete_namespaced_stateful_set", e, 'delete_stateful_set')
+                return self.delete_stateful_set(name=name)
 
     @bounded_api_retry
     def delete_pod(self, name):
@@ -579,7 +580,7 @@ class Kubernetes():
     @bounded_api_retry
     def delete_service(self, name):
         """
-        Delete a Service by name.
+        Delete a Service by name.  A 404 (already gone) counts as success.
 
         :param name: Name of the Service to delete.
         """
@@ -588,8 +589,9 @@ class Kubernetes():
         try:
             self.v1core.delete_namespaced_service(name, self.namespace, body=body)
         except ApiException as e:
-            self._retry_after_api_error("delete_namespaced_service", e, 'delete_service')
-            return self.delete_service(name=name)
+            if e.status != 404:
+                self._retry_after_api_error("delete_namespaced_service", e, 'delete_service')
+                return self.delete_service(name=name)
 
     def create_object_from_file(self, filename_source):
         """
@@ -601,16 +603,16 @@ class Kubernetes():
         :param filename_source: Path to the source manifest template file.
         :return: Whether the object was created; a failure is recorded
             (see :meth:`~bexhoma.cluster.exec.ClusterExec.kubectl_checked`).
+        :raises FileNotFoundError: The template does not exist.
         """
-        if os.path.isfile(filename_source):
-            filename_replaced = self.archive.copy_manifest(filename_source)
-            created = self.exec.kubectl_checked('create -f ' + filename_replaced.as_posix())
-            self.logger.debug(
-                f"Copied manifest from {filename_source} to {filename_replaced.as_posix()}"
-                + (" and run it" if created else ", but could not create it"))
-            return created
-        print(f"Manifest not found: {filename_source}")
-        exit()
+        if not os.path.isfile(filename_source):
+            raise FileNotFoundError(f"Manifest not found: {filename_source}")
+        filename_replaced = self.archive.copy_manifest(filename_source)
+        created = self.exec.kubectl_checked('create -f ' + filename_replaced.as_posix())
+        self.logger.debug(
+            f"Copied manifest from {filename_source} to {filename_replaced.as_posix()}"
+            + (" and run it" if created else ", but could not create it"))
+        return created
 
     def check_dbms_connection(self, ip, port):
         """

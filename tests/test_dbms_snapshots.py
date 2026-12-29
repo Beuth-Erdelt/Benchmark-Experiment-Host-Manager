@@ -31,6 +31,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+from bexhoma.__version__ import __version__
 from bexhoma.configurations.base import SutConfiguration
 from bexhoma.experiments.base import ExperimentBase
 
@@ -165,9 +166,8 @@ EXPERIMENT_KEYS = frozenset({
 
 
 def _installed_version() -> str:
-    """The version prepare_testbed() writes into workload['info'] (of the installed package)."""
-    from importlib.metadata import version
-    return version('bexhoma')
+    """The version prepare_testbed() writes into workload['info']."""
+    return __version__
 
 
 def _is_json(value) -> bool:
@@ -252,7 +252,7 @@ def build_snapshot(script: str, extra_argv: list, dbms: list = None, mode: str =
             # what prepare_testbed() sets on the experiment (workload info, flags, timeouts, cells)
             'experiment': dump_experiment(experiment),
         }, indent=1, sort_keys=True)
-        # the version of the installed package, in workload['info']
+        # the version of bexhoma, in workload['info']
         text = text.replace(f'bexhoma version {_installed_version()}', 'bexhoma version <VERSION>')
         # mask what varies between runs
         text = text.replace(str(experiment.code), '<CODE>').replace(tmp_dir.replace('\\', '\\\\'), '<TMP>')

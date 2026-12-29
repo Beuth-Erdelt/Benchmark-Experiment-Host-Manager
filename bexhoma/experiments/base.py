@@ -22,12 +22,12 @@ import pandas as pd
 import copy
 from collections import Counter
 from types import SimpleNamespace
-from importlib.metadata import version
 from pathlib import Path
 import math
 from typing import Tuple, Optional
 
 from bexhoma import evaluators
+from bexhoma.__version__ import __version__
 from bexhoma.benchmarks.base import MONITORING_KEY_PREFIX, Section, render_stdout, text_section
 from bexhoma import expected_metrics
 from bexhoma import missing_metrics
@@ -659,7 +659,7 @@ class ExperimentBase():
         self.cluster.components.start_resultdir()
         self.cluster.components.start_dashboard()
         self.cluster.components.start_messagequeue()
-        self._info(f"\nExperiment uses bexhoma version {version('bexhoma')}.")
+        self._info(f"\nExperiment uses bexhoma version {__version__}.")
 
     def _set_monitoring(self, args: SimpleNamespace, num_run: int, datatransfer) -> None:
         """System and application metrics (-m/-mc/-ma) (step of :meth:`prepare_testbed`).

@@ -8,6 +8,7 @@ import io
 import subprocess
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from kubernetes.client.rest import ApiException
@@ -19,6 +20,7 @@ from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.jobs import ClusterJobs
 from bexhoma.clusters import ClusterUnreachable, Kubernetes
+from bexhoma.configurations.metrics import MetricsCollector
 
 __all__ = []
 
@@ -104,6 +106,38 @@ class BoundedRetryTest(unittest.TestCase):
         self.assertEqual(result, [])
         self.assertEqual(cluster.cluster_access.call_count, 5)
         self.assertEqual(clusters._api_retry_deadlines(), {})
+
+    def test_deleting_what_is_gone_is_a_success(self) -> None:
+        """A 404 on deleting a StatefulSet or Service is not retried."""
+        gone = ApiException(status=404, reason='Not Found')
+        for method, client, call in (
+                ('delete_stateful_set', 'v1apps', 'delete_namespaced_stateful_set'),
+                ('delete_service', 'v1core', 'delete_namespaced_service')):
+            with self.subTest(method):
+                cluster = _bare_cluster()
+                setattr(cluster, client, mock.Mock())
+                request = getattr(getattr(cluster, client), call)
+                request.side_effect = gone
+                _, printed = _printed(getattr(cluster, method), 'x')
+                self.assertEqual(printed, '')
+                request.assert_called_once()
+                cluster.cluster_access.assert_not_called()
+
+    def test_get_pvc_keeps_the_name_on_a_retry(self) -> None:
+        """The filter by name survives a failed request."""
+        cluster = _bare_cluster()
+        cluster.v1core = mock.Mock()
+        items = [mock.Mock(), mock.Mock()]
+        items[0].metadata.name, items[1].metadata.name = 'a', 'b'
+        cluster.v1core.list_namespaced_persistent_volume_claim.side_effect = [
+            ApiException(status=500, reason='Internal'), mock.Mock(items=items)]
+        result, _ = _printed(cluster.api.get_pvc, pvc='a')
+        self.assertEqual(result, ['a'])
+
+    def test_missing_manifest_raises(self) -> None:
+        """A missing template is an error, not a clean end of the program."""
+        with self.assertRaisesRegex(FileNotFoundError, 'no-such.yml'):
+            _bare_cluster().create_object_from_file('k8s/no-such.yml')
 
     def test_not_found_is_an_answer(self) -> None:
         """A 404 is returned without a new access token or a message."""
@@ -279,6 +313,19 @@ class KubectlFailureTest(unittest.TestCase):
         result, printed = _printed(cluster.api.get_service_endpoints, 'svc')
         self.assertEqual(result, [])
         self.assertIn('failure in reading endpoints of svc', printed)
+
+class ApplicationMetricsTest(unittest.TestCase):
+    """Application metrics of a type the cluster config does not know."""
+
+    def test_unknown_type_is_printed(self) -> None:
+        """The message names the type and loading of the others goes on."""
+        config = SimpleNamespace(
+            configuration='PG-1', dockertemplate={'monitor': {'sut': {'metrics': 'unknown'}}})
+        metrics = MetricsCollector.__new__(MetricsCollector)
+        metrics._config = config
+        target = {'host': '', 'gpuid': '', 'schema': '', 'database': ''}
+        _, printed = _printed(metrics._add_application_metrics, {}, {}, target, {}, {})
+        self.assertIn('application metrics of type unknown not found!', printed)
 
 
 if __name__ == '__main__':

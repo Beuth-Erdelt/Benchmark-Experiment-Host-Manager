@@ -435,9 +435,7 @@ class MetricsCollector:
             application_metrics_name = application_monitoring['metrics']
             print(f"{cfg.configuration:30s}: load application metrics of type {application_metrics_name}")
             if application_metrics_name not in monitor:
-                print("{:30s}: application metrics of type {} not found!".format(
-                    cfg.configuration,
-                    cfg.dockertemplate['monitor']['metrics']))
+                print(f"{cfg.configuration:30s}: application metrics of type {application_metrics_name} not found!")
                 continue
             metrics_template = monitor[application_metrics_name]['metrics'].copy()
             for metricname, metricdata in metrics_template.items():

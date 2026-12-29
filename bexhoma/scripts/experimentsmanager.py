@@ -190,7 +190,7 @@ def _stop(args) -> None:
         connection = args.connection if args.connection is not None else ''
         cluster.components.stop_sut(configuration=connection)
         cluster.components.stop_monitoring(configuration=connection)
-        cluster.components.stop_loading()
+        cluster.components.stop_loading(configuration=connection)
         cluster.components.stop_benchmarker(configuration=connection)
         return
     experiment = experiments.ExperimentBase(cluster=cluster, code=args.experiment)

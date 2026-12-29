@@ -441,7 +441,7 @@ class ClusterApi:
         except ApiException as e:
             self._cluster._retry_after_api_error("list_namespaced_persistent_volume_claim", e, 'get_pvc')
             return self.get_pvc(
-                app=app, component=component, experiment=experiment, configuration=configuration
+                app=app, component=component, experiment=experiment, configuration=configuration, pvc=pvc
             )
 
     @bounded_api_retry

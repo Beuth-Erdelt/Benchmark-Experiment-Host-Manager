@@ -188,7 +188,6 @@
   answers left: 0
 - step: get_pvc after an error
   result:
-  - pvc-a
   - pvc-b
   printed:
   - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling list_namespaced_persistent_volume_claim, new access token'
