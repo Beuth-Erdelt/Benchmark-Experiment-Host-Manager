@@ -183,8 +183,7 @@ class ClusterGarage:
         secret = {'apiVersion': 'v1', 'kind': 'Secret', 'type': 'Opaque',
                   'metadata': {**volume['metadata']},
                   'stringData': {**garage_keys(), 'garage.toml': garage_config(host, store.region)}}
-        if not self._cluster.object_storage.apply_secret(secret):
-            raise ObjectStorageError(f'Garage: Secret {name} was not created')
+        self._cluster.object_storage.apply_secret(secret)
         self._wait_until_it_works(store)
         return owner
 

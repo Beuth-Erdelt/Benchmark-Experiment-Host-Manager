@@ -1179,9 +1179,10 @@ class MainLoop:
                 config_tmp.loader.load_data(scripts=config_tmp.indexscript, time_offset=config_tmp.time_loading,
                                             time_start_int=config_tmp.time_loading_start, script_type='index')
             except RuntimeError as exc:
-                print(f"{config_tmp.configuration:30s}: index script upload failed: {exc}")
-                config_tmp.loading_finished = True
-                config_tmp.loading_active = False
+                # no 'index' label will come: the experiment aborts with diagnostics
+                reason = f"index scripts could not be uploaded: {exc}"
+                print(f"{config_tmp.configuration:30s}: {reason}")
+                config_tmp.loader.fail_loading_fatally(reason)
 
     def _print_loading_progress(self, config) -> None:
         """Print that a configuration is loading, with the parallel loading jobs done if it has several.

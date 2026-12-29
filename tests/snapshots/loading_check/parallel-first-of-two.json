@@ -84,13 +84,6 @@
    {}
   ],
   [
-   "jobs.delete_job",
-   [
-    "bexhoma-loading-postgresql-1-42-1"
-   ],
-   {}
-  ],
-  [
    "api.get_pods",
    [],
    {
@@ -112,6 +105,13 @@
      "time_loading_start": 0,
      "time_schema": 0
     }
+   ],
+   {}
+  ],
+  [
+   "jobs.delete_job",
+   [
+    "bexhoma-loading-postgresql-1-42-1"
    ],
    {}
   ],

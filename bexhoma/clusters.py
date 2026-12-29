@@ -37,6 +37,9 @@ from .object_storage import parse_stores
 #: Hard ceiling on one eksctl call, in seconds; scaling a nodegroup waits for the nodes.
 EKSCTL_TIMEOUT_SECONDS = 1800
 
+#: Attempts at writing a Secret (:meth:`Kubernetes.apply_secret`).
+SECRET_ATTEMPTS = 3
+
 
 #: Retries of the Kubernetes Python client on connection errors. urllib3 waits
 #: 0, 2, 4, 8, 16 and then 30 seconds between attempts, so 14 retries wait
@@ -535,28 +538,32 @@ class Kubernetes():
         Create a Secret, or replace it when one of that name exists.
 
         The Secret is sent through the API, not through a manifest file, so its
-        keys never land in the result folder.
+        keys never land in the result folder. A failed request is sent again with
+        a new access token, :data:`SECRET_ATTEMPTS` times in all.
 
         :param body: Secret document (dict) with ``metadata.name``.
-        :return: ``True`` on success, ``False`` on error.
+        :raises RuntimeError: The Secret could not be written; pods that mount it would never start.
         """
         name = body['metadata']['name']
         self.logger.debug(f'Kubernetes.apply_secret({name})')
-        try:
-            self.v1core.create_namespaced_secret(self.namespace, body)
-            return True
-        except ApiException as e:
-            if e.status != 409:
-                self._report_api_error("create_namespaced_secret", e)
+        for attempt in range(1, SECRET_ATTEMPTS + 1):
+            call = "create_namespaced_secret"
+            try:
+                try:
+                    self.v1core.create_namespaced_secret(self.namespace, body)
+                except ApiException as e:
+                    if e.status != 409:
+                        raise
+                    call = "replace_namespaced_secret"
+                    self.v1core.replace_namespaced_secret(name, self.namespace, body)
+                return
+            except ApiException as e:
+                self._report_api_error(call, e)
+                if attempt == SECRET_ATTEMPTS:
+                    raise RuntimeError(
+                        f"Secret {name} could not be written ({call}: {e.status} {e.reason})") from e
                 self.cluster_access()
-                return False
-        try:
-            self.v1core.replace_namespaced_secret(name, self.namespace, body)
-            return True
-        except ApiException as e:
-            self._report_api_error("replace_namespaced_secret", e)
-            self.cluster_access()
-            return False
+                self.wait(2)
 
     def delete_secret(self, name):
         """

@@ -205,17 +205,17 @@ class ClusterObjectStorage:
             raise ObjectStorageError(f"Secret {name} has no {', '.join(missing)}")
         return [base64.b64decode(data[key]).decode('utf-8').strip() for key in keys]
 
-    def apply_secret(self, document: dict) -> bool:
-        """Create a Secret; its content is not logged.
-
-        :meth:`bexhoma.clusters.Kubernetes.apply_secret` gets a new access token after an error, but
-        does not send the request again, so that is done here.
+    def apply_secret(self, document: dict) -> None:
+        """Create a Secret (:meth:`bexhoma.clusters.Kubernetes.apply_secret`); its content is not logged.
 
         :param document: The Secret.
-        :return: Whether it was created.
+        :raises ObjectStorageError: It could not be created.
         """
         with _quiet_rest_log():
-            return any(self._cluster.apply_secret(document) for _ in range(3))
+            try:
+                self._cluster.apply_secret(document)
+            except RuntimeError as error:
+                raise ObjectStorageError(str(error)) from error
 
     def run(self, store: ObjectStore, operation: str, *, endpoint: str, bucket: str, secret: str, prefix: str = '',
             **fields) -> dict:

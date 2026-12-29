@@ -151,7 +151,7 @@ class LabelLoadingTimesTest(unittest.TestCase):
             get_job_timing_loading=lambda name: logs.get(name, ([], [], [])))
         cfg = types.SimpleNamespace(
             experiment=experiment, configuration='PostgreSQL-1', experiment_dict={'loader': [{}] * loaders},
-            time_loading=time_loading, time_loading_start=50, use_storage=lambda: False)
+            time_loading=time_loading, time_loading_start=50, use_storage=lambda: False, loading_failed_fatal='')
         with mock.patch('builtins.print'):
             LoadingCoordinator(cfg)._label_loading_times(job, 'sut', '', last, labels)
         return written

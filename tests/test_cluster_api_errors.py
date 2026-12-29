@@ -246,18 +246,24 @@ class FailedWriteTest(unittest.TestCase):
     def test_apply_secret_create_fails(self) -> None:
         cluster = self._cluster()
         cluster.v1core.create_namespaced_secret.side_effect = ApiException(status=403)
-        result, printed = _printed(cluster.apply_secret, {'metadata': {'name': 's'}})
-        self.assertFalse(result)
-        self.assertIn('create_namespaced_secret', printed)
+        with self.assertRaisesRegex(RuntimeError, 'Secret s could not be written .create_namespaced_secret: 403'):
+            _printed(cluster.apply_secret, {'metadata': {'name': 's'}})
+        self.assertEqual(cluster.v1core.create_namespaced_secret.call_count, clusters.SECRET_ATTEMPTS)
         cluster.v1core.replace_namespaced_secret.assert_not_called()
 
     def test_apply_secret_replace_fails(self) -> None:
         cluster = self._cluster()
         cluster.v1core.create_namespaced_secret.side_effect = ApiException(status=409)
         cluster.v1core.replace_namespaced_secret.side_effect = ApiException(status=500)
-        result, printed = _printed(cluster.apply_secret, {'metadata': {'name': 's'}})
-        self.assertFalse(result)
-        self.assertIn('replace_namespaced_secret', printed)
+        with self.assertRaisesRegex(RuntimeError, 'replace_namespaced_secret: 500'):
+            _printed(cluster.apply_secret, {'metadata': {'name': 's'}})
+
+    def test_apply_secret_is_sent_again_with_a_new_token(self) -> None:
+        cluster = self._cluster()
+        cluster.v1core.create_namespaced_secret.side_effect = [ApiException(status=401), None]
+        _printed(cluster.apply_secret, {'metadata': {'name': 's'}})
+        self.assertEqual(cluster.v1core.create_namespaced_secret.call_count, 2)
+        cluster.cluster_access.assert_called_once()
 
     def test_delete_secret(self) -> None:
         cluster = self._cluster()

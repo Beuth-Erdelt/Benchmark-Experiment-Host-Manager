@@ -163,13 +163,6 @@
    }
   ],
   [
-   "delete_pod",
-   [
-    "loader-a"
-   ],
-   {}
-  ],
-  [
    "archive.job_description_exists",
    [],
    {
@@ -185,13 +178,6 @@
   ],
   [
    "experiment.end_loading",
-   [
-    "bexhoma-loading-postgresql-1-42-1"
-   ],
-   {}
-  ],
-  [
-   "jobs.delete_job",
    [
     "bexhoma-loading-postgresql-1-42-1"
    ],
@@ -236,6 +222,20 @@
      "time_loading_start": 1000,
      "time_schema": 6
     }
+   ],
+   {}
+  ],
+  [
+   "delete_pod",
+   [
+    "loader-a"
+   ],
+   {}
+  ],
+  [
+   "jobs.delete_job",
+   [
+    "bexhoma-loading-postgresql-1-42-1"
    ],
    {}
   ],
