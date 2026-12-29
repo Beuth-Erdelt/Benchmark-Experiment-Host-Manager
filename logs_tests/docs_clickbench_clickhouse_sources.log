@@ -1,0 +1,816 @@
+Data Directory                : is running
+Result Directory              : is running
+Dashboard                     : is running
+Message Queue                 : is running
+ClickHouse                    : loads with 1 pod, ignoring -nlp 4
+Experiment                    : has code 1798477489
+Experiment                    : starts at 2026-12-28 18:04:52.618044 (936564.5782725)
+Experiment                    : This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
+Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
+Import is limited to the first 10,000,000 rows (-xrows).
+Queries read their data from: table, parquet-s3 (-xsrc).
+Each loading pod sends its rows in load commands of 10,000,000 rows, each committed on its own (-xbatch).
+ClickBench data is loaded and benchmark is executed.
+Queries use the constants of upstream ClickBench (-xqv fixed).
+Each query runs 3 times in one stream (upstream: 3). Run 1 is the first run of a query; the hot run is the smaller of runs 2 and 3. No caches are dropped before run 1.
+Timeout per query is 1800.
+Load durability is relaxed (-xld; restored after the load).
+Experiment uses bexhoma version 0.14.4.
+System metrics are monitored by a cluster-wide installation for the SUT.
+Application metrics are monitored by sidecar containers.
+Experiment is limited to DBMS ['ClickHouse'].
+Import is handled by 4 processes (pods).
+Loading is fixed to cl-worker38.
+Benchmarking is fixed to cl-worker38.
+SUT is fixed to cl-worker36.
+Each query is repeated 3 times.
+Database is persisted to disk of type nvme and size 50Gi.
+Loading is tested with [1] threads, split into [4] pods.
+Benchmarking is tested with [1] threads, split into [1] pods.
+Benchmarking is run as [1] times the number of benchmarking pods.
+Experiment is run 2 times.
+Maximum DBMS across the whole cluster is 1.
+Experiment is stopped and removed from the cluster at the first failed test (-ff).
+Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+SUT requests 16 CPU and 32Gi RAM. CPU limit is 16. RAM limit is 32Gi.
+Object store is ceph.
+Cluster monitoring            : is running
+ClickHouse-1                  : will start now
+ClickHouse-1                  : deployments ['sut']
+ClickHouse-1                  : stateful sets []
+ClickHouse-1                  : pvcs ['sut']
+ClickHouse-1                  : list of pvcs ['bexhoma-storage-ch-nvme-clickbench-10000000']
+ClickHouse-1                  : found labels on pvc = []
+ClickHouse-1                  : name of SUT pods = bexhoma-sut-clickhouse-1-1798477489
+ClickHouse-1                  : name of SUT service = bexhoma-sut-clickhouse-1-1798477489
+ClickHouse-1                  : name of SUT PVC name = bexhoma-storage-ch-nvme-clickbench-10000000
+ClickHouse-2                  : has to wait - 0 running and 1 pending pods: max is 1 pods per cluster
+Loop pass                     : took 6.0s (1 kubectl calls 2.1s, 15 API requests 1.7s)
+- waiting 30s -               : done
+ClickHouse-1                  : waits for monitoring
+ClickHouse-1                  : starts monitoring with prometheus pod
+ClickHouse-1                  : need application monitoring for sut
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+Loop pass                     : took 4.2s (1 kubectl calls 3.2s, 17 API requests 1.1s)
+- waiting 30s -               : done
+ClickHouse-1                  : is not loaded yet
+ClickHouse-1                  : will start loading but not before 2026-12-28 17:07:08 (that is in 60 secs)
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+Loop pass                     : took 3.7s (0 kubectl calls 0.0s, 22 API requests 1.4s)
+- waiting 30s -               : done
+ClickHouse-1                  : is not loaded yet
+ClickHouse-1                  : will start loading but not before 2026-12-28 17:07:08
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.3s)
+- waiting 30s -               : done
+ClickHouse-1                  : is not loaded yet
+ClickHouse-1                  : load durability relaxed, scripts []
+ClickHouse-1                  : connect to pod bexhoma-sut-clickhouse-1-1798477489-7698f65d4b-rc7w2 to load scripts
+ClickHouse-1                  : list of pvcs ['bexhoma-storage-ch-nvme-clickbench-10000000']
+ClickHouse-1                  : will be labeling bexhoma-storage-ch-nvme-clickbench-10000000
+ClickHouse-1                  : start asynch loading scripts of type schema
+ClickHouse-1                  : waits for the Schema scripts (schema=True) before starting the loading jobs
+ClickHouse-1                  : Schema scripts done after 10s
+ClickHouse-1                  : is loading
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+Loop pass                     : took 29.1s (9 kubectl calls 22.0s, 45 API requests 5.2s)
+- waiting 30s -               : done
+ClickHouse-1                  : is loading
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+Loop pass                     : took 4.2s (0 kubectl calls 0.0s, 34 API requests 2.0s)
+- waiting 30s -               : done
+ClickHouse-1                  : showing loader times (clickbench-loader)
+ClickHouse-1                  : generator times (start/end per pod and container) [(1798477670, 1798477673), (1798477671, 1798477673), (1798477672, 1798477672), (1798477671, 1798477672)]
+ClickHouse-1                  : loader times (start/end per pod and container) [(1798477710, 1798477716), (1798477710, 1798477714), (1798477709, 1798477714), (1798477710, 1798477715)]
+ClickHouse-1                  : total times (start/end per pod and container) [(1798477670, 1798477673), (1798477671, 1798477673), (1798477672, 1798477672), (1798477671, 1798477672), (1798477710, 1798477716), (1798477710, 1798477714), (1798477709, 1798477714), (1798477710, 1798477715)]
+ClickHouse-1                  : generator timespan (first to last [s]) = 3
+ClickHouse-1                  : loader timespan (first to last [s]) = 7
+ClickHouse-1                  : total timespan (first to last [s]) = 46
+ClickHouse-1                  : list of pvcs ['bexhoma-storage-ch-nvme-clickbench-10000000']
+ClickHouse-1                  : will be labeling bexhoma-storage-ch-nvme-clickbench-10000000
+ClickHouse-1                  : connect to pod bexhoma-sut-clickhouse-1-1798477489-7698f65d4b-rc7w2 to load scripts
+ClickHouse-1                  : list of pvcs ['bexhoma-storage-ch-nvme-clickbench-10000000']
+ClickHouse-1                  : will be labeling bexhoma-storage-ch-nvme-clickbench-10000000
+ClickHouse-1                  : start asynch loading scripts of type index
+ClickHouse-1                  : is loading
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+Loop pass                     : took 24.7s (8 kubectl calls 21.2s, 57 API requests 3.4s)
+- waiting 30s -               : done
+ClickHouse-1                  : list of pvcs ['bexhoma-storage-ch-nvme-clickbench-10000000']
+ClickHouse-1                  : will be labeling bexhoma-storage-ch-nvme-clickbench-10000000
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-ClickHouse-1-1798477489 initialized to 1.
+ClickHouse-1                  : benchmarks done 0 of 2. This will be client 1
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+clickhouse-1-1-1-1            : start benchmarking (benchmark_run=1)
+clickhouse-1-1-1-1            : needs monitoring (common metrics) for deployment sut
+ClickHouse-1                  : need application metrics for sut
+ClickHouse-1                  : load application metrics of type clickhouse
+ClickHouse-1                  : get size via pod bexhoma-sut-clickhouse-1-1798477489-7698f65d4b-rc7w2 and write to pvc bexhoma-storage-ch-nvme-clickbench-10000000
+ClickHouse-1                  : benchmarking results in folder C:\data\benchmarks/1798477489
+ClickHouse-1                  : submitted benchmarker job in 19.8s (4 kubectl calls 13.4s, 31 API requests 3.6s)
+clickhouse-1-1-1-1            : needs monitoring (common metrics) for deployment sut
+clickhouse-1-1-1-1            : collecting loading metrics of SUT at connection clickhouse-1-1-1-1
+clickhouse-1-1-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-clickhouse-1-1798477489)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-clickhouse-1-1798477489)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 1 metric sets in 10s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 9.8s, 0 API requests 0.0s)
+Loop pass                     : took 35.8s (7 kubectl calls 23.2s, 65 API requests 7.7s)
+- waiting 30s -               : done
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+clickhouse-1-1-1-1            : wrote benchmarking_timespans to /data/benchmarks/1798477489/clickhouse-1-1-1-1.config
+clickhouse-1-1-1-1            : showing benchmarker times
+clickhouse-1-1-1-1            : benchmarker timespan job from 1798477799 to 1798477849
+clickhouse-1-1-1-1            : benchmarker timespan pods from 1798477816 to 1798477823
+clickhouse-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 7
+clickhouse-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1798477816, 1798477823)]
+clickhouse-1-1-1-1            : found and updated times {'benchmarker': [(1798477816, 1798477823)]}
+clickhouse-1-1-1-1            : needs monitoring (common metrics) for deployment sut
+clickhouse-1-1-1-1            : collecting execution metrics of SUT at connection clickhouse-1-1-1-1
+ClickHouse-1                  : get size via pod bexhoma-sut-clickhouse-1-1798477489-7698f65d4b-rc7w2 and write to pvc bexhoma-storage-ch-nvme-clickbench-10000000
+clickhouse-1-1-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-clickhouse-1-1798477489)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-clickhouse-1-1798477489)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 1 metric sets in 9s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 8.7s, 0 API requests 0.0s)
+Loop pass                     : took 21.1s (6 kubectl calls 15.4s, 36 API requests 3.5s)
+ClickHouse-1                  : can be stopped
+ClickHouse-1                  : had 0 restarts at worker bexhoma-sut-clickhouse-1-1798477489-7698f65d4b-rc7w2
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+Loop pass                     : took 10.5s (2 kubectl calls 4.4s, 45 API requests 2.7s)
+- waiting 30s -               : done
+ClickHouse-1                  : starts again
+ClickHouse-2                  : will start now
+ClickHouse-2                  : deployments ['sut']
+ClickHouse-2                  : stateful sets []
+ClickHouse-2                  : pvcs ['sut']
+ClickHouse-2                  : list of pvcs ['bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000']
+ClickHouse-2                  : found labels on pvc = []
+ClickHouse-2                  : name of SUT pods = bexhoma-sut-clickhouse-2-1798477489
+ClickHouse-2                  : name of SUT service = bexhoma-sut-clickhouse-2-1798477489
+ClickHouse-2                  : name of SUT PVC name = bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000
+ClickHouse-2                  : object store ceph works
+ClickHouse-2                  : object storage bexhoma-bucket-ch-nvme-ceph-clickbench-parquet-s3-10000000 (new, store ceph, bucket <redacted>)
+Loop pass                     : took 16.2s (1 kubectl calls 2.4s, 25 API requests 4.4s)
+ClickHouse-1                  : has to wait - 0 running and 1 pending pods: max is 1 pods per cluster
+ClickHouse-2                  : is pending
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 14 API requests 1.1s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+ClickHouse-1                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+ClickHouse-2                  : waits for monitoring
+ClickHouse-2                  : starts monitoring with prometheus pod
+ClickHouse-2                  : need application monitoring for sut
+Loop pass                     : took 16.5s (1 kubectl calls 2.1s, 18 API requests 1.5s)
+- waiting 30s -               : done
+ClickHouse-1                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+ClickHouse-2                  : is not loaded yet
+ClickHouse-2                  : will start loading but not before 2026-12-28 17:14:20 (that is in 60 secs)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 22 API requests 1.5s)
+- waiting 30s -               : done
+ClickHouse-1                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+ClickHouse-2                  : is not loaded yet
+ClickHouse-2                  : will start loading but not before 2026-12-28 17:14:20
+Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 19 API requests 1.3s)
+- waiting 30s -               : done
+ClickHouse-1                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+ClickHouse-2                  : is not loaded yet
+ClickHouse-2                  : load durability relaxed, scripts []
+ClickHouse-2                  : connect to pod bexhoma-sut-clickhouse-2-1798477489-69cb5886d7-cdk7p to load scripts
+ClickHouse-2                  : list of pvcs ['bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000']
+ClickHouse-2                  : will be labeling bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000
+ClickHouse-2                  : start asynch loading scripts of type schema
+ClickHouse-2                  : waits for the Schema scripts (schema=True) before starting the loading jobs
+ClickHouse-2                  : Schema scripts done after 10s
+ClickHouse-2                  : is loading
+Loop pass                     : took 28.4s (9 kubectl calls 20.5s, 45 API requests 5.1s)
+- waiting 30s -               : done
+ClickHouse-1                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+ClickHouse-2                  : showing loader times (clickbench-loader)
+ClickHouse-2                  : generator times (start/end per pod and container) [(1798478101, 1798478101)]
+ClickHouse-2                  : loader times (start/end per pod and container) [(1798478102, 1798478111)]
+ClickHouse-2                  : total times (start/end per pod and container) [(1798478101, 1798478101), (1798478102, 1798478111)]
+ClickHouse-2                  : generator timespan (first to last [s]) = 0
+ClickHouse-2                  : loader timespan (first to last [s]) = 9
+ClickHouse-2                  : total timespan (first to last [s]) = 10
+ClickHouse-2                  : list of pvcs ['bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000']
+ClickHouse-2                  : will be labeling bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000
+ClickHouse-2                  : connect to pod bexhoma-sut-clickhouse-2-1798477489-69cb5886d7-cdk7p to load scripts
+ClickHouse-2                  : list of pvcs ['bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000']
+ClickHouse-2                  : will be labeling bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000
+ClickHouse-2                  : start asynch loading scripts of type index
+ClickHouse-2                  : is loading
+Loop pass                     : took 13.3s (5 kubectl calls 9.4s, 39 API requests 3.0s)
+- waiting 30s -               : done
+ClickHouse-1                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+ClickHouse-2                  : list of pvcs ['bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000']
+ClickHouse-2                  : will be labeling bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-ClickHouse-2-1798477489 initialized to 1.
+ClickHouse-2                  : benchmarks done 0 of 2. This will be client 1
+clickhouse-2-1-1-1            : start benchmarking (benchmark_run=1)
+clickhouse-2-1-1-1            : needs monitoring (common metrics) for deployment sut
+ClickHouse-2                  : need application metrics for sut
+ClickHouse-2                  : load application metrics of type clickhouse
+ClickHouse-2                  : get size via pod bexhoma-sut-clickhouse-2-1798477489-69cb5886d7-cdk7p and write to pvc bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000
+ClickHouse-2                  : benchmarking results in folder C:\data\benchmarks/1798477489
+ClickHouse-2                  : submitted benchmarker job in 11.4s (3 kubectl calls 5.9s, 33 API requests 4.0s)
+clickhouse-2-1-1-1            : needs monitoring (common metrics) for deployment sut
+clickhouse-2-1-1-1            : collecting loading metrics of SUT at connection clickhouse-2-1-1-1
+clickhouse-2-1-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-clickhouse-2-1798477489)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-clickhouse-2-1798477489)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 1 metric sets in 8s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 7.6s, 0 API requests 0.0s)
+Loop pass                     : took 24.2s (6 kubectl calls 13.5s, 67 API requests 7.6s)
+- waiting 30s -               : done
+ClickHouse-1                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+ClickHouse-2                  : has running benchmarks
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 25 API requests 1.7s)
+- waiting 30s -               : done
+ClickHouse-1                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+clickhouse-2-1-1-1            : wrote benchmarking_timespans to /data/benchmarks/1798477489/clickhouse-2-1-1-1.config
+clickhouse-2-1-1-1            : showing benchmarker times
+clickhouse-2-1-1-1            : benchmarker timespan job from 1798478179 to 1798478257
+clickhouse-2-1-1-1            : benchmarker timespan pods from 1798478190 to 1798478227
+clickhouse-2-1-1-1            : benchmarker timespan (start to end single container [s]) = 37
+clickhouse-2-1-1-1            : benchmarker times (start/end per pod and container) = [(1798478190, 1798478227)]
+clickhouse-2-1-1-1            : found and updated times {'benchmarker': [(1798478190, 1798478227)]}
+clickhouse-2-1-1-1            : needs monitoring (common metrics) for deployment sut
+clickhouse-2-1-1-1            : collecting execution metrics of SUT at connection clickhouse-2-1-1-1
+ClickHouse-2                  : get size via pod bexhoma-sut-clickhouse-2-1798477489-69cb5886d7-cdk7p and write to pvc bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000
+clickhouse-2-1-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-clickhouse-2-1798477489)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-clickhouse-2-1798477489)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 1 metric sets in 8s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 7.9s, 0 API requests 0.0s)
+Loop pass                     : took 18.8s (6 kubectl calls 13.1s, 36 API requests 3.3s)
+ClickHouse-1                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+ClickHouse-2                  : can be stopped
+ClickHouse-2                  : had 0 restarts at worker bexhoma-sut-clickhouse-2-1798477489-69cb5886d7-cdk7p
+Loop pass                     : took 11.5s (2 kubectl calls 7.3s, 45 API requests 2.5s)
+- waiting 30s -               : done
+ClickHouse-1                  : will start now
+ClickHouse-1                  : deployments ['sut']
+ClickHouse-1                  : stateful sets []
+ClickHouse-1                  : pvcs ['sut']
+ClickHouse-1                  : list of pvcs ['bexhoma-storage-ch-nvme-clickbench-10000000']
+ClickHouse-1                  : storage bexhoma-storage-ch-nvme-clickbench-10000000 exists
+ClickHouse-1                  : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '3', 'time_index': '7', 'time_ingested': '7', 'time_initschema': '3', 'time_loading': '61', 'time_loading_end': '1798477754', 'time_loading_start': '1798477642', 'time_schema': '8'}
+ClickHouse-1                  : name of SUT pods = bexhoma-sut-clickhouse-1-1798477489
+ClickHouse-1                  : name of SUT service = bexhoma-sut-clickhouse-1-1798477489
+ClickHouse-1                  : name of SUT PVC name = bexhoma-storage-ch-nvme-clickbench-10000000
+ClickHouse-1                  : loading values taken from the volume: script=Schema, indexing=Checks
+ClickHouse-1                  : copied label data = True
+ClickHouse-1                  : copied label index = True
+ClickHouse-1                  : copied label loaded = True
+ClickHouse-1                  : copied label schema = True
+ClickHouse-1                  : copied label time_generated = 3
+ClickHouse-1                  : copied label time_index = 7
+ClickHouse-1                  : copied label time_ingested = 7
+ClickHouse-1                  : copied label time_initschema = 3
+ClickHouse-1                  : copied label time_loading = 61
+ClickHouse-1                  : copied label time_loading_end = 1798477754
+ClickHouse-1                  : copied label time_loading_start = 1798477642
+ClickHouse-1                  : copied label time_schema = 8
+ClickHouse-1                  : loading is set to finished
+ClickHouse-2                  : starts again
+Loop pass                     : took 4.8s (1 kubectl calls 1.7s, 15 API requests 1.2s)
+ClickHouse-1                  : is pending
+ClickHouse-2                  : has to wait - 0 running and 1 pending pods: max is 1 pods per cluster
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 14 API requests 1.0s)
+- waiting 30s -               : done
+ClickHouse-1                  : waits for monitoring
+ClickHouse-1                  : starts monitoring with prometheus pod
+ClickHouse-1                  : need application monitoring for sut
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+Loop pass                     : took 2.8s (1 kubectl calls 1.6s, 17 API requests 1.2s)
+- waiting 30s -               : done
+ClickHouse-1                  : will start benchmarking but not before 2026-12-28 17:20:42 (that is in 60 secs)
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 21 API requests 1.3s)
+- waiting 30s -               : done
+ClickHouse-1                  : will start benchmarking but not before 2026-12-28 17:20:42
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 18 API requests 1.2s)
+- waiting 30s -               : done
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-1-ClickHouse-1-1798477489 initialized to 1.
+ClickHouse-1                  : benchmarks done 1 of 2. This will be client 1
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+clickhouse-1-2-1-1            : start benchmarking (benchmark_run=1)
+clickhouse-1-2-1-1            : needs monitoring (common metrics) for deployment sut
+ClickHouse-1                  : need application metrics for sut
+ClickHouse-1                  : load application metrics of type clickhouse
+ClickHouse-1                  : get size via pod bexhoma-sut-clickhouse-1-1798477489-ffbbc556f-65t8s and write to pvc bexhoma-storage-ch-nvme-clickbench-10000000
+ClickHouse-1                  : benchmarking results in folder C:\data\benchmarks/1798477489
+ClickHouse-1                  : submitted benchmarker job in 10.3s (3 kubectl calls 6.4s, 28 API requests 3.4s)
+Loop pass                     : took 14.5s (3 kubectl calls 6.4s, 55 API requests 6.1s)
+- waiting 30s -               : done
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+clickhouse-1-2-1-1            : wrote benchmarking_timespans to /data/benchmarks/1798477489/clickhouse-1-2-1-1.config
+clickhouse-1-2-1-1            : showing benchmarker times
+clickhouse-1-2-1-1            : benchmarker timespan job from 1798478456 to 1798478492
+clickhouse-1-2-1-1            : benchmarker timespan pods from 1798478466 to 1798478477
+clickhouse-1-2-1-1            : benchmarker timespan (start to end single container [s]) = 11
+clickhouse-1-2-1-1            : benchmarker times (start/end per pod and container) = [(1798478466, 1798478477)]
+clickhouse-1-2-1-1            : found and updated times {'benchmarker': [(1798478466, 1798478477)]}
+clickhouse-1-2-1-1            : needs monitoring (common metrics) for deployment sut
+clickhouse-1-2-1-1            : collecting execution metrics of SUT at connection clickhouse-1-2-1-1
+ClickHouse-1                  : get size via pod bexhoma-sut-clickhouse-1-1798477489-ffbbc556f-65t8s and write to pvc bexhoma-storage-ch-nvme-clickbench-10000000
+clickhouse-1-2-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-clickhouse-1-1798477489)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-clickhouse-1-1798477489)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 1 metric sets in 7s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 6.9s, 0 API requests 0.0s)
+Loop pass                     : took 14.6s (6 kubectl calls 12.5s, 33 API requests 2.1s)
+ClickHouse-1                  : can be stopped
+ClickHouse-1                  : had 0 restarts at worker bexhoma-sut-clickhouse-1-1798477489-ffbbc556f-65t8s
+ClickHouse-2                  : has to wait - 1 running and 0 pending pods: max is 1 pods per cluster
+Loop pass                     : took 9.4s (2 kubectl calls 3.9s, 43 API requests 2.3s)
+- waiting 30s -               : done
+ClickHouse-2                  : will start now
+ClickHouse-2                  : deployments ['sut']
+ClickHouse-2                  : stateful sets []
+ClickHouse-2                  : pvcs ['sut']
+ClickHouse-2                  : list of pvcs ['bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000']
+ClickHouse-2                  : storage bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000 exists
+ClickHouse-2                  : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '0', 'time_index': '5', 'time_ingested': '9', 'time_initschema': '2', 'time_loading': '22', 'time_loading_end': '1798478139', 'time_loading_start': '1798478075', 'time_schema': '7'}
+ClickHouse-2                  : name of SUT pods = bexhoma-sut-clickhouse-2-1798477489
+ClickHouse-2                  : name of SUT service = bexhoma-sut-clickhouse-2-1798477489
+ClickHouse-2                  : name of SUT PVC name = bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000
+ClickHouse-2                  : object storage bexhoma-bucket-ch-nvme-ceph-clickbench-parquet-s3-10000000 (reused, store ceph, bucket <redacted>)
+ClickHouse-2                  : loading values taken from the volume: script=Schema, indexing=Checks
+ClickHouse-2                  : copied label data = True
+ClickHouse-2                  : copied label index = True
+ClickHouse-2                  : copied label loaded = True
+ClickHouse-2                  : copied label schema = True
+ClickHouse-2                  : copied label time_generated = 0
+ClickHouse-2                  : copied label time_index = 5
+ClickHouse-2                  : copied label time_ingested = 9
+ClickHouse-2                  : copied label time_initschema = 2
+ClickHouse-2                  : copied label time_loading = 22
+ClickHouse-2                  : copied label time_loading_end = 1798478139
+ClickHouse-2                  : copied label time_loading_start = 1798478075
+ClickHouse-2                  : copied label time_schema = 7
+ClickHouse-2                  : loading is set to finished
+Loop pass                     : took 5.5s (1 kubectl calls 1.9s, 20 API requests 2.0s)
+- waiting 30s -               : done
+ClickHouse-2                  : waits for monitoring
+ClickHouse-2                  : starts monitoring with prometheus pod
+ClickHouse-2                  : need application monitoring for sut
+Loop pass                     : took 4.6s (1 kubectl calls 2.0s, 16 API requests 1.1s)
+- waiting 30s -               : done
+ClickHouse-2                  : will start benchmarking but not before 2026-12-28 17:24:34 (that is in 60 secs)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 20 API requests 1.3s)
+- waiting 30s -               : done
+ClickHouse-2                  : will start benchmarking but not before 2026-12-28 17:24:34
+Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 17 API requests 1.1s)
+- waiting 30s -               : done
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-1-ClickHouse-2-1798477489 initialized to 1.
+ClickHouse-2                  : benchmarks done 1 of 2. This will be client 1
+clickhouse-2-2-1-1            : start benchmarking (benchmark_run=1)
+clickhouse-2-2-1-1            : needs monitoring (common metrics) for deployment sut
+ClickHouse-2                  : need application metrics for sut
+ClickHouse-2                  : load application metrics of type clickhouse
+ClickHouse-2                  : get size via pod bexhoma-sut-clickhouse-2-1798477489-69d5ff78c9-vws6f and write to pvc bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000
+ClickHouse-2                  : benchmarking results in folder C:\data\benchmarks/1798477489
+ClickHouse-2                  : submitted benchmarker job in 10.1s (3 kubectl calls 6.0s, 31 API requests 3.7s)
+Loop pass                     : took 12.6s (3 kubectl calls 6.0s, 57 API requests 6.2s)
+- waiting 30s -               : done
+ClickHouse-2                  : has running benchmarks
+Loop pass                     : took 3.7s (0 kubectl calls 0.0s, 22 API requests 1.9s)
+- waiting 30s -               : done
+clickhouse-2-2-1-1            : wrote benchmarking_timespans to /data/benchmarks/1798477489/clickhouse-2-2-1-1.config
+clickhouse-2-2-1-1            : showing benchmarker times
+clickhouse-2-2-1-1            : benchmarker timespan job from 1798478688 to 1798478759
+clickhouse-2-2-1-1            : benchmarker timespan pods from 1798478702 to 1798478738
+clickhouse-2-2-1-1            : benchmarker timespan (start to end single container [s]) = 36
+clickhouse-2-2-1-1            : benchmarker times (start/end per pod and container) = [(1798478702, 1798478738)]
+clickhouse-2-2-1-1            : found and updated times {'benchmarker': [(1798478702, 1798478738)]}
+clickhouse-2-2-1-1            : needs monitoring (common metrics) for deployment sut
+clickhouse-2-2-1-1            : collecting execution metrics of SUT at connection clickhouse-2-2-1-1
+ClickHouse-2                  : get size via pod bexhoma-sut-clickhouse-2-1798477489-69d5ff78c9-vws6f and write to pvc bexhoma-storage-ch-nvme-ceph-clickbench-parquet-s3-10000000
+clickhouse-2-2-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-clickhouse-2-1798477489)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-clickhouse-2-1798477489)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 1 metric sets in 8s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 7.8s, 0 API requests 0.0s)
+Loop pass                     : took 18.5s (6 kubectl calls 15.8s, 33 API requests 2.7s)
+ClickHouse-2                  : can be stopped
+ClickHouse-2                  : had 0 restarts at worker bexhoma-sut-clickhouse-2-1798477489-69d5ff78c9-vws6f
+Loop pass                     : took 7.2s (2 kubectl calls 3.6s, 42 API requests 2.5s)
+Experiment                    : ends at 2026-12-28 18:26:20.270589 (937852.2291878) - 1287.65s total
+Experiment                    : join results...done!
+Experiment                    : build evaluation cube...done!
+Experiment                    : downloading partial results
+Experiment                    : uploading full results
+Experiment                    : uploading workload file
+
+## Show Summary
+
+### Workload
+ClickBench Queries (10,000,000 rows of hits)
+* Type: clickbench
+* Duration: 1288s 
+* Code: 1798477489
+* This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
+* This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
+  * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
+  * Import is limited to the first 10,000,000 rows (-xrows).
+  * Queries read their data from: table, parquet-s3 (-xsrc).
+  * Each loading pod sends its rows in load commands of 10,000,000 rows, each committed on its own (-xbatch).
+  * ClickBench data is loaded and benchmark is executed.
+  * Queries use the constants of upstream ClickBench (-xqv fixed).
+  * Each query runs 3 times in one stream (upstream: 3). Run 1 is the first run of a query; the hot run is the smaller of runs 2 and 3. No caches are dropped before run 1.
+  * Timeout per query is 1800.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.14.4.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['ClickHouse'].
+  * Import is handled by 4 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Each query is repeated 3 times.
+  * Database is persisted to disk of type nvme and size 50Gi.
+  * Loading is tested with [1] threads, split into [4] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run 2 times.
+  * Maximum DBMS across the whole cluster is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * SUT requests 16 CPU and 32Gi RAM. CPU limit is 16. RAM limit is 32Gi.
+  * Object store is ceph.
+
+### Connections
+* clickhouse-1-1-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:686328
+  * datadisk:2852
+  * volume_size:49G
+  * volume_used:2.8G
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:32Gi
+  * limits_cpu:16
+  * limits_memory:32Gi
+  * resources_total: 16.0 CPU, 32.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798477489
+    * DATA_SOURCE:table
+* clickhouse-1-2-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:686330
+  * datadisk:1458
+  * volume_size:49G
+  * volume_used:1.5G
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:32Gi
+  * limits_cpu:16
+  * limits_memory:32Gi
+  * resources_total: 16.0 CPU, 32.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798477489
+    * DATA_SOURCE:table
+* clickhouse-2-1-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:686329
+  * datadisk:42
+  * volume_size:49G
+  * volume_used:42M
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:32Gi
+  * limits_cpu:16
+  * limits_memory:32Gi
+  * resources_total: 16.0 CPU, 32.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798477489
+    * DATA_SOURCE:parquet-s3
+* clickhouse-2-2-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:686331
+  * datadisk:69
+  * volume_size:49G
+  * volume_used:69M
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:32Gi
+  * limits_cpu:16
+  * limits_memory:32Gi
+  * resources_total: 16.0 CPU, 32.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798477489
+    * DATA_SOURCE:parquet-s3
+
+### Object Storage
+* ClickHouse-2-1
+  * store: ceph
+  * source: claim
+  * endpoint: <redacted>:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: <redacted>
+  * pair: 2b09e63e9fc9488c
+  * reused: False
+  * after loading: 1 objects, 1397136564 bytes
+* ClickHouse-2-2
+  * store: ceph
+  * source: claim
+  * endpoint: <redacted>:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: <redacted>
+  * pair: 2b09e63e9fc9488c
+  * reused: True
+  * after loading: 1 objects, 1397136564 bytes
+
+### Inherited Loading
+* loading skipped, loading times copied from an earlier repetition: ClickHouse-1-2, ClickHouse-2-2
+
+### Data Parameters of Reused Volumes
+* ClickHouse-1: loading values of the volume: script=Schema, indexing=Checks
+* ClickHouse-2: loading values of the volume: script=Schema, indexing=Checks
+
+### Ingestion
+* ClickHouse-1: 4 of 4 units ok
+* ClickHouse-2: 1 of 1 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-clickhouse-1-1798477489-7698f65d4b-rc7w2: 0
+* bexhoma-sut-clickhouse-1-1798477489-ffbbc556f-65t8s: 0
+* bexhoma-sut-clickhouse-2-1798477489-69cb5886d7-cdk7p: 0
+* bexhoma-sut-clickhouse-2-1798477489-69d5ff78c9-vws6f: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS ClickHouse-1 - Experiment 1 Client 1: clickbench (1 pods)
+* DBMS ClickHouse-1 - Experiment 2 Client 1: clickbench (1 pods)
+* DBMS ClickHouse-2 - Experiment 1 Client 1: clickbench (1 pods)
+* DBMS ClickHouse-2 - Experiment 2 Client 1: clickbench (1 pods)
+
+#### Planned
+
+* DBMS ClickHouse-1 - Experiment 1 Client 1: clickbench (1 pods)
+* DBMS ClickHouse-1 - Experiment 2 Client 1: clickbench (1 pods)
+* DBMS ClickHouse-2 - Experiment 1 Client 1: clickbench (1 pods)
+* DBMS ClickHouse-2 - Experiment 2 Client 1: clickbench (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| ClickHouse-1-1 |                1 |    1 |       61.00 |           8.00 |            3.00 |          7.00 |            7.00 |              4 |         0 |             | None           |             0 | False         |               59.02 | False               |
+| ClickHouse-1-2 |                2 |    1 |       61.00 |           8.00 |            3.00 |          7.00 |            7.00 |              4 |         0 |             | None           |             0 | False         |               59.02 | True                |
+| ClickHouse-2-1 |                1 |    1 |       22.00 |           7.00 |            0.00 |          9.00 |            5.00 |              1 |         0 |             | None           |             0 | False         |              163.64 | False               |
+| ClickHouse-2-2 |                2 |    1 |       22.00 |           7.00 |            0.00 |          9.00 |            5.00 |              1 |         0 |             | None           |             0 | False         |              163.64 | True                |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase            | configuration   |   experiment_run |   loading_pods |   loading_parameters_PODS_TOTAL |   loading_parameters_PODS_PARALLEL | sut_parameters_BEXHOMA_WORKER_NAME               | sut_parameters_BEXHOMA_WORKER_SERVICE            | sut_parameters_BEXHOMA_S3_ENDPOINT                 | sut_parameters_BEXHOMA_S3_REGION   | sut_parameters_BEXHOMA_S3_PATH_STYLE   | sut_parameters_BEXHOMA_S3_TLS_VERIFY   |
+|:-----------------|:----------------|-----------------:|---------------:|--------------------------------:|-----------------------------------:|:-------------------------------------------------|:-------------------------------------------------|:---------------------------------------------------|:-----------------------------------|:---------------------------------------|:---------------------------------------|
+| clickhouse-1-1-1 | ClickHouse-1    |                1 |              4 |                               4 |                                  4 | bx-w-ch-nvme-clickbench-10000000                 | bx-w-ch-nvme-clickbench-10000000                 | nan                                                | nan                                | nan                                    | nan                                    |
+| clickhouse-1-2-1 | ClickHouse-1    |                2 |              4 |                               4 |                                  4 | bx-w-ch-nvme-clickbench-10000000                 | bx-w-ch-nvme-clickbench-10000000                 | nan                                                | nan                                | nan                                    | nan                                    |
+| clickhouse-2-1-1 | ClickHouse-2    |                1 |              1 |                               1 |                                  1 | bx-w-ch-nvme-ceph-clickbench-parquet-s3-10000000 | bx-w-ch-nvme-ceph-clickbench-parquet-s3-10000000 | http://<redacted>:80 | us-east-1                          | true                                   | true                                   |
+| clickhouse-2-2-1 | ClickHouse-2    |                2 |              1 |                               1 |                                  1 | bx-w-ch-nvme-ceph-clickbench-parquet-s3-10000000 | bx-w-ch-nvme-ceph-clickbench-parquet-s3-10000000 | http://<redacted>:80 | us-east-1                          | true                                   | true                                   |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhouse-1-1-1-1-1 | clickhouse-1-1-1 | clickhouse-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                 129 |          7 |            0.02 |           170212.93 |          66342.86 |          -1 |
+| clickhouse-1-2-1-1-1 | clickhouse-1-2-1 | clickhouse-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               43 |                 129 |         11 |            0.02 |           144354.34 |          42218.18 |          -1 |
+| clickhouse-2-1-1-1-1 | clickhouse-2-1-1 | clickhouse-2-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                 129 |         37 |            0.16 |            21972.52 |          12551.35 |          -1 |
+| clickhouse-2-2-1-1-1 | clickhouse-2-2-1 | clickhouse-2-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               43 |                 129 |         36 |            0.17 |            21070.35 |          12900.00 |          -1 |
+
+#### Per Phase
+
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhouse-1-1-1 | clickhouse-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                 129 |          7 |            0.02 |           170212.93 |          66342.86 |          -1 |
+| clickhouse-1-2-1 | clickhouse-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               43 |                 129 |         11 |            0.02 |           144354.34 |          42218.18 |          -1 |
+| clickhouse-2-1-1 | clickhouse-2-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                 129 |         37 |            0.16 |            21972.52 |          12551.35 |          -1 |
+| clickhouse-2-2-1 | clickhouse-2-2-1 |                2 |        1 |               1 |           1 | 1.00 |               43 |                 129 |         36 |            0.17 |            21070.35 |          12900.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase            |   pods | Q1 (ClickBench Q0)   | Q2 (ClickBench Q1)   | Q3 (ClickBench Q2)   | Q4 (ClickBench Q3)   | Q5 (ClickBench Q4)   | Q6 (ClickBench Q5)   | Q7 (ClickBench Q6)   | Q8 (ClickBench Q7)   | Q9 (ClickBench Q8)   | Q10 (ClickBench Q9)   | Q11 (ClickBench Q10)   | Q12 (ClickBench Q11)   | Q13 (ClickBench Q12)   | Q14 (ClickBench Q13)   | Q15 (ClickBench Q14)   | Q16 (ClickBench Q15)   | Q17 (ClickBench Q16)   | Q18 (ClickBench Q17)   | Q19 (ClickBench Q18)   | Q20 (ClickBench Q19)   | Q21 (ClickBench Q20)   | Q22 (ClickBench Q21)   | Q23 (ClickBench Q22)   | Q24 (ClickBench Q23)   | Q25 (ClickBench Q24)   | Q26 (ClickBench Q25)   | Q27 (ClickBench Q26)   | Q28 (ClickBench Q27)   | Q29 (ClickBench Q28)   | Q30 (ClickBench Q29)   | Q31 (ClickBench Q30)   | Q32 (ClickBench Q31)   | Q33 (ClickBench Q32)   | Q34 (ClickBench Q33)   | Q35 (ClickBench Q34)   | Q36 (ClickBench Q35)   | Q37 (ClickBench Q36)   | Q38 (ClickBench Q37)   | Q39 (ClickBench Q38)   | Q40 (ClickBench Q39)   | Q41 (ClickBench Q40)   | Q42 (ClickBench Q41)   | Q43 (ClickBench Q42)   | complete   |
+|:-----------------|-------:|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------|
+| clickhouse-1-1-1 |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+| clickhouse-1-2-1 |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+| clickhouse-2-1-1 |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+| clickhouse-2-2-1 |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### ClickBench Runs [s]
+
+| connection           |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |   queries hot |   hot sum [s] |   hot geo [s] |
+|:---------------------|----------------:|----------------:|----------------:|--------------:|--------------:|--------------:|
+| clickhouse-1-1-1-1-1 |              43 |           1.515 |           0.025 |            43 |         1.257 |         0.020 |
+| clickhouse-1-2-1-1-1 |              43 |           2.530 |           0.038 |            43 |         1.455 |         0.023 |
+| clickhouse-2-1-1-1-1 |              43 |          14.521 |           0.241 |            43 |         7.783 |         0.125 |
+| clickhouse-2-2-1-1-1 |              43 |          14.392 |           0.241 |            43 |         7.796 |         0.131 |
+
+Run 1 = first run of each query, hot = smaller of runs 2 and 3 (missing unless both succeeded), as upstream ClickBench. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
+
+### ClickBench Runs per Query [s]
+
+| Queries              |   clickhouse-1-1-1-1-1 run 1 |   clickhouse-1-1-1-1-1 hot |   clickhouse-1-2-1-1-1 run 1 |   clickhouse-1-2-1-1-1 hot |   clickhouse-2-1-1-1-1 run 1 |   clickhouse-2-1-1-1-1 hot |   clickhouse-2-2-1-1-1 run 1 |   clickhouse-2-2-1-1-1 hot |
+|:---------------------|-----------------------------:|---------------------------:|-----------------------------:|---------------------------:|-----------------------------:|---------------------------:|-----------------------------:|---------------------------:|
+| Q1 (ClickBench Q0)   |                        0.041 |                      0.003 |                        0.044 |                      0.003 |                        0.055 |                      0.011 |                        0.111 |                      0.013 |
+| Q2 (ClickBench Q1)   |                        0.004 |                      0.003 |                        0.008 |                      0.004 |                        0.357 |                      0.045 |                        0.375 |                      0.129 |
+| Q3 (ClickBench Q2)   |                        0.013 |                      0.009 |                        0.029 |                      0.011 |                        0.364 |                      0.062 |                        0.541 |                      0.057 |
+| Q4 (ClickBench Q3)   |                        0.010 |                      0.008 |                        0.024 |                      0.010 |                        0.273 |                      0.057 |                        0.235 |                      0.116 |
+| Q5 (ClickBench Q4)   |                        0.032 |                      0.027 |                        0.036 |                      0.035 |                        0.098 |                      0.085 |                        0.173 |                      0.078 |
+| Q6 (ClickBench Q5)   |                        0.039 |                      0.037 |                        0.061 |                      0.037 |                        0.304 |                      0.063 |                        0.174 |                      0.104 |
+| Q7 (ClickBench Q6)   |                        0.011 |                      0.007 |                        0.018 |                      0.008 |                        0.229 |                      0.071 |                        0.164 |                      0.142 |
+| Q8 (ClickBench Q7)   |                        0.009 |                      0.009 |                        0.017 |                      0.011 |                        0.142 |                      0.259 |                        0.555 |                      0.227 |
+| Q9 (ClickBench Q8)   |                        0.031 |                      0.031 |                        0.041 |                      0.032 |                        0.345 |                      0.062 |                        0.235 |                      0.070 |
+| Q10 (ClickBench Q9)  |                        0.054 |                      0.034 |                        0.062 |                      0.037 |                        0.150 |                      0.114 |                        0.157 |                      0.111 |
+| Q11 (ClickBench Q10) |                        0.017 |                      0.013 |                        0.026 |                      0.016 |                        0.484 |                      0.062 |                        0.473 |                      0.111 |
+| Q12 (ClickBench Q11) |                        0.014 |                      0.015 |                        0.020 |                      0.017 |                        0.157 |                      0.273 |                        0.096 |                      0.058 |
+| Q13 (ClickBench Q12) |                        0.030 |                      0.031 |                        0.033 |                      0.032 |                        0.124 |                      0.106 |                        0.079 |                      0.075 |
+| Q14 (ClickBench Q13) |                        0.034 |                      0.036 |                        0.044 |                      0.040 |                        0.236 |                      0.294 |                        0.097 |                      0.369 |
+| Q15 (ClickBench Q14) |                        0.036 |                      0.034 |                        0.044 |                      0.037 |                        0.219 |                      0.089 |                        0.232 |                      0.309 |
+| Q16 (ClickBench Q15) |                        0.019 |                      0.020 |                        0.020 |                      0.022 |                        0.068 |                      0.079 |                        0.058 |                      0.066 |
+| Q17 (ClickBench Q16) |                        0.053 |                      0.050 |                        0.130 |                      0.120 |                        0.189 |                      0.357 |                        0.161 |                      0.096 |
+| Q18 (ClickBench Q17) |                        0.025 |                      0.025 |                        0.028 |                      0.026 |                        0.243 |                      0.174 |                        0.089 |                      0.111 |
+| Q19 (ClickBench Q18) |                        0.076 |                      0.074 |                        0.096 |                      0.073 |                        0.436 |                      0.122 |                        0.669 |                      0.353 |
+| Q20 (ClickBench Q19) |                        0.008 |                      0.003 |                        0.014 |                      0.004 |                        0.160 |                      0.122 |                        0.223 |                      0.086 |
+| Q21 (ClickBench Q20) |                        0.042 |                      0.022 |                        0.163 |                      0.024 |                        0.710 |                      0.196 |                        0.507 |                      0.180 |
+| Q22 (ClickBench Q21) |                        0.053 |                      0.015 |                        0.057 |                      0.016 |                        0.557 |                      0.456 |                        0.191 |                      0.392 |
+| Q23 (ClickBench Q22) |                        0.088 |                      0.051 |                        0.174 |                      0.045 |                        1.325 |                      0.567 |                        1.514 |                      0.843 |
+| Q24 (ClickBench Q23) |                        0.046 |                      0.036 |                        0.295 |                      0.043 |                        1.502 |                      0.890 |                        1.253 |                      0.843 |
+| Q25 (ClickBench Q24) |                        0.012 |                      0.011 |                        0.014 |                      0.012 |                        0.334 |                      0.148 |                        0.289 |                      0.154 |
+| Q26 (ClickBench Q25) |                        0.016 |                      0.016 |                        0.018 |                      0.015 |                        0.106 |                      0.058 |                        0.099 |                      0.114 |
+| Q27 (ClickBench Q26) |                        0.012 |                      0.011 |                        0.013 |                      0.012 |                        0.086 |                      0.087 |                        0.101 |                      0.098 |
+| Q28 (ClickBench Q27) |                        0.013 |                      0.012 |                        0.017 |                      0.014 |                        0.398 |                      0.300 |                        0.257 |                      0.289 |
+| Q29 (ClickBench Q28) |                        0.152 |                      0.120 |                        0.282 |                      0.144 |                        0.780 |                      0.279 |                        1.184 |                      0.260 |
+| Q30 (ClickBench Q29) |                        0.020 |                      0.019 |                        0.025 |                      0.021 |                        0.233 |                      0.035 |                        0.242 |                      0.034 |
+| Q31 (ClickBench Q30) |                        0.025 |                      0.025 |                        0.052 |                      0.044 |                        0.564 |                      0.460 |                        0.390 |                      0.187 |
+| Q32 (ClickBench Q31) |                        0.044 |                      0.028 |                        0.130 |                      0.051 |                        0.671 |                      0.396 |                        0.496 |                      0.326 |
+| Q33 (ClickBench Q32) |                        0.063 |                      0.058 |                        0.096 |                      0.068 |                        0.363 |                      0.201 |                        0.350 |                      0.188 |
+| Q34 (ClickBench Q33) |                        0.110 |                      0.103 |                        0.110 |                      0.110 |                        0.579 |                      0.234 |                        0.600 |                      0.208 |
+| Q35 (ClickBench Q34) |                        0.107 |                      0.102 |                        0.106 |                      0.105 |                        0.498 |                      0.272 |                        0.177 |                      0.179 |
+| Q36 (ClickBench Q35) |                        0.035 |                      0.035 |                        0.036 |                      0.037 |                        0.091 |                      0.098 |                        0.079 |                      0.046 |
+| Q37 (ClickBench Q36) |                        0.024 |                      0.023 |                        0.026 |                      0.023 |                        0.248 |                      0.088 |                        0.122 |                      0.097 |
+| Q38 (ClickBench Q37) |                        0.016 |                      0.017 |                        0.016 |                      0.015 |                        0.076 |                      0.048 |                        0.185 |                      0.120 |
+| Q39 (ClickBench Q38) |                        0.014 |                      0.015 |                        0.017 |                      0.013 |                        0.192 |                      0.095 |                        0.157 |                      0.076 |
+| Q40 (ClickBench Q39) |                        0.036 |                      0.037 |                        0.040 |                      0.037 |                        0.235 |                      0.143 |                        0.407 |                      0.233 |
+| Q41 (ClickBench Q40) |                        0.012 |                      0.012 |                        0.021 |                      0.012 |                        0.250 |                      0.109 |                        0.538 |                      0.101 |
+| Q42 (ClickBench Q41) |                        0.010 |                      0.011 |                        0.015 |                      0.011 |                        0.057 |                      0.087 |                        0.149 |                      0.088 |
+| Q43 (ClickBench Q42) |                        0.009 |                      0.009 |                        0.011 |                      0.010 |                        0.033 |                      0.033 |                        0.204 |                      0.061 |
+
+### Latency of Timer Execution [ms]
+| Queries              |   clickhouse-1-1-1-1-1 |   clickhouse-1-2-1-1-1 |   clickhouse-2-1-1-1-1 |   clickhouse-2-2-1-1-1 |
+|:---------------------|-----------------------:|-----------------------:|-----------------------:|-----------------------:|
+| Q1 (ClickBench Q0)   |                  16.12 |                  16.90 |                  26.30 |                  46.09 |
+| Q2 (ClickBench Q1)   |                   3.40 |                   5.59 |                 150.11 |                 224.80 |
+| Q3 (ClickBench Q2)   |                  10.13 |                  17.24 |                 194.83 |                 225.78 |
+| Q4 (ClickBench Q3)   |                   8.76 |                  14.59 |                 163.94 |                 159.62 |
+| Q5 (ClickBench Q4)   |                  30.23 |                  35.17 |                 135.64 |                 123.04 |
+| Q6 (ClickBench Q5)   |                  37.93 |                  45.64 |                 145.33 |                 175.46 |
+| Q7 (ClickBench Q6)   |                   8.39 |                  12.08 |                 134.22 |                 152.27 |
+| Q8 (ClickBench Q7)   |                   9.34 |                  13.57 |                 221.60 |                 342.80 |
+| Q9 (ClickBench Q8)   |                  30.87 |                  35.83 |                 162.17 |                 127.31 |
+| Q10 (ClickBench Q9)  |                  40.96 |                  45.33 |                 168.20 |                 126.99 |
+| Q11 (ClickBench Q10) |                  14.86 |                  19.17 |                 224.70 |                 254.08 |
+| Q12 (ClickBench Q11) |                  17.04 |                  18.81 |                 264.91 |                  73.63 |
+| Q13 (ClickBench Q12) |                  30.78 |                  32.39 |                 113.58 |                  97.29 |
+| Q14 (ClickBench Q13) |                  36.06 |                  41.13 |                 286.08 |                 299.20 |
+| Q15 (ClickBench Q14) |                  35.51 |                  39.75 |                 158.90 |                 303.76 |
+| Q16 (ClickBench Q15) |                  19.75 |                  24.72 |                  99.18 |                  90.73 |
+| Q17 (ClickBench Q16) |                  51.20 |                 123.70 |                 324.16 |                 139.82 |
+| Q18 (ClickBench Q17) |                  24.83 |                  27.06 |                 237.03 |                 107.18 |
+| Q19 (ClickBench Q18) |                  74.67 |                  83.38 |                 255.34 |                 460.39 |
+| Q20 (ClickBench Q19) |                   4.78 |                   8.08 |                 176.15 |                 226.17 |
+| Q21 (ClickBench Q20) |                  28.50 |                  71.44 |                 370.32 |                 333.63 |
+| Q22 (ClickBench Q21) |                  28.79 |                  29.80 |                 524.46 |                 403.54 |
+| Q23 (ClickBench Q22) |                  64.32 |                  89.58 |                 910.16 |                1234.19 |
+| Q24 (ClickBench Q23) |                  41.37 |                 127.35 |                1151.36 |                1021.64 |
+| Q25 (ClickBench Q24) |                  11.65 |                  12.95 |                 263.49 |                 225.06 |
+| Q26 (ClickBench Q25) |                  15.98 |                  16.43 |                  75.63 |                 168.03 |
+| Q27 (ClickBench Q26) |                  12.35 |                  14.14 |                 252.52 |                 141.33 |
+| Q28 (ClickBench Q27) |                  12.66 |                  14.81 |                 411.62 |                 296.68 |
+| Q29 (ClickBench Q28) |                 131.59 |                 196.64 |                 461.29 |                 638.13 |
+| Q30 (ClickBench Q29) |                  19.56 |                  22.58 |                 102.15 |                 104.64 |
+| Q31 (ClickBench Q30) |                  24.95 |                  47.43 |                 558.56 |                 270.86 |
+| Q32 (ClickBench Q31) |                  33.56 |                  79.08 |                 528.02 |                 478.96 |
+| Q33 (ClickBench Q32) |                  60.93 |                  85.44 |                 372.47 |                 281.68 |
+| Q34 (ClickBench Q33) |                 106.76 |                 111.08 |                 390.60 |                 371.76 |
+| Q35 (ClickBench Q34) |                 103.75 |                 105.54 |                 409.18 |                 192.25 |
+| Q36 (ClickBench Q35) |                  35.21 |                  36.45 |                 100.52 |                  58.07 |
+| Q37 (ClickBench Q36) |                  22.89 |                  25.01 |                 144.56 |                 116.39 |
+| Q38 (ClickBench Q37) |                  16.58 |                  16.28 |                  57.67 |                 178.05 |
+| Q39 (ClickBench Q38) |                  14.59 |                  15.10 |                 154.74 |                 126.01 |
+| Q40 (ClickBench Q39) |                  37.59 |                  38.09 |                 178.31 |                 327.43 |
+| Q41 (ClickBench Q40) |                  12.17 |                  15.30 |                 182.94 |                 254.33 |
+| Q42 (ClickBench Q41) |                  10.47 |                  12.57 |                  78.83 |                 132.35 |
+| Q43 (ClickBench Q42) |                   9.45 |                  10.86 |                  33.25 |                 133.32 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------|-------------:|----------:|---------------:|----------------------:|
+| clickhouse-1-1-1-1 |        52.45 |      1.54 |           0.56 |                  3.34 |
+| clickhouse-2-1-1-1 |         6.47 |      0.10 |           0.33 |                  0.36 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS               | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------|:-------------|----------:|---------------:|----------------------:|
+| clickhouse-1-1-1-1 | n/a          |      0.09 |           0.56 |                  3.36 |
+| clickhouse-1-2-1-1 | n/a          |      0.10 |           0.31 |                  0.36 |
+| clickhouse-2-1-1-1 | 48.64        |      1.57 |           1.76 |                  1.81 |
+| clickhouse-2-2-1-1 | 20.26        |      1.02 |           1.45 |                  1.52 |
+
+### Object Storage I/O: Loading phase: SUT deployment
+
+| DBMS               |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Write Requests [count] |   Read from the Local Cache of S3 [MiB] |
+|:-------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------:|-----------------:|---------------------------:|----------------------------:|----------------------------------------:|
+| clickhouse-2-1-1-1 |               0.01 |               2.88 |                    0.00 |                    12.90 |            0.00 |             0.00 |                       0.00 |                        0.00 |                                    0.00 |
+
+### Object Storage I/O: Benchmarking phase: SUT deployment
+
+| DBMS               |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Write Requests [count] |   Read from the Local Cache of S3 [MiB] |
+|:-------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------:|-----------------:|---------------------------:|----------------------------:|----------------------------------------:|
+| clickhouse-2-1-1-1 |            5447.00 |               9.59 |                    0.00 |                     8.73 |         1975.20 |             0.00 |                    1652.00 |                        0.00 |                                    0.00 |
+| clickhouse-2-2-1-1 |            1836.18 |               4.36 |                    0.00 |                    12.46 |          333.83 |             0.00 |                     403.00 |                        0.00 |                                    0.00 |
+
+### Application Metrics
+
+#### Loading phase: SUT deployment
+
+| DBMS               |   Queries [queries/s] |   Running Queries [count] |   Failed Queries [count] |   Rows Read [rows/s] |   Data Read, uncompressed [MiB/s] |
+|:-------------------|----------------------:|--------------------------:|-------------------------:|---------------------:|----------------------------------:|
+| clickhouse-1-1-1-1 |                  0.02 |                      0.00 |                     0.00 |             40757.00 |                             29.10 |
+| clickhouse-2-1-1-1 |                  0.00 |                      0.00 |                     0.00 |              1854.64 |                              0.05 |
+
+#### Benchmarking phase: SUT deployment
+
+| DBMS               |   Queries [queries/s] |   Running Queries [count] |   Failed Queries [count] |   Rows Read [rows/s] |   Data Read, uncompressed [MiB/s] |
+|:-------------------|----------------------:|--------------------------:|-------------------------:|---------------------:|----------------------------------:|
+| clickhouse-1-1-1-1 |                  0.11 |                      0.00 |                     0.00 |            637971.69 |                             29.09 |
+| clickhouse-1-2-1-1 |                  0.28 |                      1.00 |                     0.00 |           2255703.45 |                             40.71 |
+| clickhouse-2-1-1-1 |                  0.23 |                      1.00 |                     0.00 |           3509419.05 |                             26.01 |
+| clickhouse-2-2-1-1 |                  0.10 |                      1.00 |                     0.00 |           1798759.41 |                              6.06 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (261 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

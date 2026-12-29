@@ -13,6 +13,7 @@ script is `clickbench.py` (`bexhoma clickbench run ...`), the images are in `ima
 | Queries | `<system>/queries.sql` of that commit: `postgresql` (also the text of `clickhouse`, `monetdb`, `pg_duckdb`), `mariadb-columnstore` (dialect `MySQL`), `cedardb` (dialect `CedarDB`), `starrocks` (key `StarRocks`, picked by the connection name) |
 | Table definitions | `<system>/create.sql` of that commit |
 | Data | <https://datasets.clickhouse.com/hits_compatible/hits.tsv.gz>, downloaded by the generator image |
+| Data as Parquet (`-xsrc parquet`, `parquet-s3`) | <https://datasets.clickhouse.com/hits_compatible/hits.parquet>, downloaded by the same image; with `-xrows N`, DuckDB writes its first N rows to a new file |
 
 Only the data is taken from the source as a download; the queries run through DBMSBenchmarker.
 
@@ -29,6 +30,10 @@ CC BY-NC-SA 4.0 as well ([licence text](../../LICENSES/CC-BY-NC-SA-4.0.txt)):
 | `queries_upstream.py` | `postgresql/queries.sql`, `mariadb-columnstore/queries.sql`, `cedardb/queries.sql`, `starrocks/queries.sql` | Python strings; variants keyed by query number and dialect |
 | `queries-clickbench.config` (written by `make_queries.py`) | the same queries | numbered Q1-Q43 (upstream Q0-Q42), no trailing semicolons, dialect variants as DBMS-specific queries |
 | `<DBMS>/initschema-clickbench.sql` | `<system>/create.sql` | header comments; MariaDBCS: table name qualified with the database; StarRocks: `"replication_num" = "1"` is the DDL parameter `replication_num`, by default left out |
+
+| `PgDuckDB/parquet/initschema-clickbench.sql` | `pg_duckdb-parquet/create.sql` | header comments; before the view: extensions, access to the bucket; the view reads the file in the bucket or on the volume of the SUT |
+| `ClickHouse/parquet/initschema-clickbench.sql` | `clickhouse-parquet/create.sql` | header comments; engine `S3` with a named collection of the server instead of `File` |
+| `StarRocks/parquet/initdata-clickbench.sh` | columns of `starrocks/create.sql` | an external table on the Parquet file and a view that converts times and dates, instead of the table |
 
 Each file names the upstream commit and carries `SPDX-License-Identifier: CC-BY-NC-SA-4.0`. The
 NonCommercial term applies to these files only: they may not be used primarily for commercial
@@ -67,6 +72,10 @@ cannot hold one load command of all rows at 32 GiB RAM (CedarDB runs out of work
 | `<DBMS>/checkschema-clickbench.sql` | last post-load script: row count and size |
 | `<DBMS>/reset-clickbench.sql` | `-ar`: reset before each benchmarking round (ClickHouse, StarRocks: `reset-flush.sh`) |
 | `PostgreSQL/durability-*.sql`, `restoredurability-*` | `-xld`, as for SSB |
+| `PgDuckDB/parquet/` | scripts for `-xsrc parquet` and `parquet-s3`: `hits` is a view on `hits.parquet`; index, statistics and durability options have no effect |
+| `PgDuckDB/parquet/initdata-clickbench.sh` | first post-load script, `-xsrc parquet` only: the SUT copies `hits.parquet` from the shared data volume to its own volume and compares the SHA-256 |
+| `ClickHouse/parquet/` | scripts for `-xsrc parquet-s3`: `hits` is a table on `hits.parquet`; index, statistics and durability options have no effect |
+| `StarRocks/parquet/` | scripts for `-xsrc parquet-s3`: `hits` is a view on `hits.parquet`, created by the first post-load script `initdata-clickbench.sh`; index, statistics and durability options have no effect |
 
 Upstream numbers the queries Q0 to Q42; DBMSBenchmarker numbers them Q1 to Q43. The title of each
 query names both, e.g. `Q30 (ClickBench Q29)`.

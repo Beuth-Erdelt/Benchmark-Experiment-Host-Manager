@@ -168,6 +168,9 @@ The keys of an entry of `benchmarks`:
 | `multi_tenancy`, `tenant_parameters` | The tenancy modes the DBMS supports and the parameters it gets, see [Multi-Tenant](Example-Multi-Tenant.md) |
 | `notes` | Lines for the workload info of the experiment |
 | `experiment_yaml` | An `experiment.yaml` may name the DBMS for the benchmark |
+| `data_sources` | Where the queries may read their data from (`-xsrc` of ClickBench): `table`, `parquet`, `parquet-s3`. Without it: `table` only. Every other source needs a variant, e.g. with `'when': "data_source == 'parquet-s3'"` |
+| `script_folder` | Script folder below `experiments/<benchmark>/` when it is not the one of the DBMS |
+| `object_storage` | The benchmark or variant needs a bucket although the DBMS itself does not; a dict as in the [DBMS entry](Object-Storage.md) |
 | `variants` | Changes that depend on the command line, see below |
 
 #### Values
@@ -181,6 +184,7 @@ A selector `{'$by': 'benchmark', 'tpcc': 'false', '*': 'true'}` takes the value 
 A DBMS can look different depending on the options.
 `variants` is a list of `{'when': <expression>, ...}`; every variant whose expression holds for the command line is applied in order, and the keys it names replace those of the entry (dicts are merged).
 An expression may use options of the command line, numbers, strings, `+ - * //`, comparisons, `and`, `or` and `not`; nothing else is allowed.
+In ClickBench, `data_source` is the source (`-xsrc`) of the configuration.
 A variant can also set `docker` (another entry of `dockers` to build the configuration from), `sut_template`, `storage_prefix`, `worker_count` and `sut_attributes`.
 
 The key-value systems use this for their modes.
@@ -204,7 +208,7 @@ Redis, Valkey and Garnet use `'worker_count': 'num_worker * (1 + num_worker_repl
 #### How the SUT is set up (`sut_attributes`)
 
 `sut_attributes` is a dict that is applied to the configuration of the DBMS.
-`sut_role`, `pvc_selector`, `script_target`, `data_components` and `resources` call the setter of that name, `statefulsets` (`{name: pods}`) records stateful sets that something else manages (the Helm chart of YugabyteDB), and `monitoring_sut`, `resource_sweep`, `statefulset_name`, `sut_container_name`, `sut_has_pool`, `sut_pod_name`, `sut_service_name` and `worker_metric_strip_container` are attributes of the configuration.
+`sut_role`, `pvc_selector`, `script_target`, `data_components` and `resources` call the setter of that name, `statefulsets` (`{name: pods}`) records stateful sets that something else manages (the Helm chart of YugabyteDB), and `monitoring_sut`, `resource_sweep`, `statefulset_name`, `sut_container_name`, `sut_has_pool`, `sut_pod_name`, `sut_service_name`, `use_distributed_datasource` (`True`: the SUT mounts the shared data volume) and `worker_metric_strip_container` are attributes of the configuration.
 Any other key is refused, so a typo does not go unnoticed.
 For example, DatabaseService runs outside of Kubernetes: `{'sut_role': 'placeholder', 'monitoring_sut': False, 'resource_sweep': False}`.
 
@@ -633,6 +637,26 @@ It uses the DDL, durability and reset scripts of [PostgreSQL](#postgresql).
 
 See [Example: Benchmark PgDuckDB](Example-PgDuckDB.md) for configuration, deployment and examples.
 
+In ClickBench, PgDuckDB can also read the data as one Parquet file, from the volume of the SUT (`-xsrc parquet`) or from its S3 bucket (`-xsrc parquet-s3`, see [Object Storage](Object-Storage.md)). `hits` is then a view on the file, no table is built.
+
+Both sources:
+
+* `-xii`, `-xis`, `-xld` and `-xbatch` have no effect, and one loading pod is used whatever `-nlp` says.
+* DuckDB caches what it has read in memory, per session, up to `duckdb.max_memory` (4 GB in the template).
+
+`-xsrc parquet`:
+
+* The loading job only provides `hits.parquet` on the shared data volume. The SUT then copies it to its own volume and compares the SHA-256 (`initdata-clickbench.sh`). This is an exception from the rule that a loading pod sends the data: only the pod of the SUT has its volume mounted.
+* The time of the copy is part of `time_postload`, and `time_ingest` is 0.
+* DuckDB reads through the page cache of the operating system. Right after the copy, the file can still be in it.
+
+`-xsrc parquet-s3`:
+
+* The loading job uploads `hits.parquet`. The loading time is the time of the upload.
+* The SUT needs internet access at its first start: DuckDB downloads its extensions `httpfs` and `aws`.
+* There is no cache on local storage.
+* An endpoint with `https` needs a certificate of a public CA. The settings `ca_secret` and `tls_verify: False` of the object store are not supported: the load stops with a message.
+
 ---
 
 ## OrioleDB
@@ -692,6 +716,14 @@ Queries run over JDBC (HTTP interface), loaders and init scripts use `clickhouse
 
 See [Example: Benchmark ClickHouse](Example-ClickHouse.md) for configuration, deployment, SQL settings, schema, DDL parameters, query variants and examples.
 
+In ClickBench, ClickHouse can also read the data as one Parquet file from the S3 bucket of the SUT (`-xsrc parquet-s3`), see [Object Storage](Object-Storage.md):
+
+* The loading job uploads `hits.parquet`, and `hits` is a table on it (engine `S3`). The loading time is the time of the upload, no MergeTree table is built.
+* `-xii`, `-xis`, `-xld` and `-xbatch` have no effect, and one loading pod is used whatever `-nlp` says.
+* The table names the collection `bexhoma_s3` of the server's configuration, which holds the address. The keys are only in the environment of the server, which may use them in queries (`s3_allow_server_credentials_in_user_queries`): every user of the database can read the bucket.
+* There is no cache of the data on local storage. ClickHouse keeps the metadata of the Parquet file and the results of filter conditions in memory (`use_parquet_metadata_cache`, `use_query_condition_cache`).
+* This is not `ClickHouseS3`, which stores ClickHouse's own MergeTree format in the bucket.
+
 ---
 
 ## ClickHouseCluster
@@ -715,6 +747,16 @@ bexhoma tpch -dbms StarRocks -sf 1 run
 See [Example: Benchmark StarRocks](Example-StarRocks.md) for deployment, server options, loading, schema, DDL parameters, query variants and examples.
 
 `StarRocksS3` is the single node in shared-data mode, with its tables in object storage and a cache on local storage (opt-in, see [Shared-Data](Example-StarRocks.md#shared-data)).
+
+In ClickBench, `StarRocks` can also read the data as one Parquet file from the S3 bucket of the SUT (`-xsrc parquet-s3`), see [Object Storage](Object-Storage.md):
+
+* The loading job uploads `hits.parquet`. After that, `initdata-clickbench.sh` creates the view `hits` on an external table (engine `FILE`); the view converts the times and dates of the file. The loading time is mainly the time of the upload, no StarRocks table is loaded.
+* `-xii`, `-xis`, `-xld`, `-xbatch` and `-xddl` have no effect, and one loading pod is used whatever `-nlp` says.
+* The definition of the table has the address of the bucket, but no keys: StarRocks takes them from the environment of the server. Every user of the database who can create such a table can read the bucket.
+* An object store with `tls_verify: False` is refused, `ca_secret` works.
+* StarRocks keeps what it has read in a data cache on the volume of the SUT (its default). It is emptied at every start of the server. `StarRocksS3` has a cache of a fixed size, this has not.
+* With application metrics (`-ma`), the test `Monitoring metrics missing` fails: four S3 metrics exist only for `StarRocksS3` ([#1153](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/issues/1153)). Run it without `-ma`.
+* This is not `StarRocksS3`, which stores StarRocks' own tables in the bucket.
 
 `StarRocksCluster` is the configuration key for a shared-nothing StarRocks cluster: one frontend (StatefulSet) and `-nw` backends (worker StatefulSet), each with a volume of its own, registered by their DNS names; the SUT pod is a client that runs the scripts and registers the backends.
 It uses the scripts of StarRocks; tables keep StarRocks' default of 3 copies per tablet, so fewer than 3 backends need `-xddl replication_num=1|2`.
