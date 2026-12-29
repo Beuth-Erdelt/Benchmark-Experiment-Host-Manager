@@ -244,6 +244,8 @@ To see the summary again you can simply call `bexhoma summary -e 1708411664` wit
 
 ### Detailed Evaluation
 
+*Per Phase* combines the results of parallel pods, see [Aggregation over Parallel Pods](Concepts.md#aggregation-over-parallel-pods).
+
 Results are transformed into pandas DataFrames and can be inspected in detail.
 See for example
 * [Jupyter Notebooks](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/notebooks/)
@@ -293,8 +295,8 @@ usage: hammerdb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                    [-rr REQUEST_RAM] [-rc REQUEST_CPU] [-rct REQUEST_CPU_TYPE]
                    [-rg REQUEST_GPU] [-rgt REQUEST_GPU_TYPE]
                    [-rst REQUEST_STORAGE_TYPE] [-rss REQUEST_STORAGE_SIZE]
-                   [-rsr] [-rsrp] [-rnn [REQUEST_NODE_NAME]]
-                   [-rnl [REQUEST_NODE_LOADING]]
+                   [-rsr] [-rsrp] [-ros REQUEST_OBJECT_STORE]
+                   [-rnn [REQUEST_NODE_NAME]] [-rnl [REQUEST_NODE_LOADING]]
                    [-rnb [REQUEST_NODE_BENCHMARKING]]
                    [-rnp [REQUEST_NODE_POOLING]] [-rnw [REQUEST_NODE_WORKER]]
                    [-mtn MULTI_TENANT_NUM] [-mtb MULTI_TENANT_BY] [-mtv] [-rp]
@@ -447,11 +449,17 @@ options:
   -rss REQUEST_STORAGE_SIZE, --request-storage-size REQUEST_STORAGE_SIZE
                         size of the SUT persistent volume (e.g. 10Gi)
   -rsr, --request-storage-remove
-                        delete any existing PVC for the SUT before starting
+                        delete any existing PVC for the SUT (and its bucket)
+                        before starting
   -rsrp, --request-storage-remove-per-repetition
-                        delete the PVC of the SUT before every repetition
-                        (-nc), so each repetition loads into a fresh volume;
-                        implies -rsr
+                        delete the PVC of the SUT (and its bucket) before
+                        every repetition (-nc), so each repetition loads into
+                        a fresh volume; implies -rsr
+  -ros REQUEST_OBJECT_STORE, --request-object-store REQUEST_OBJECT_STORE
+                        object store (S3) for a DBMS that keeps data in one;
+                        must be declared for the active cluster context, see
+                        cluster config 'object_stores'; default: the only one
+                        declared
   -rnn [REQUEST_NODE_NAME], --request-node-name [REQUEST_NODE_NAME]
                         pin the SUT pod to this Kubernetes node
   -rnl [REQUEST_NODE_LOADING], --request-node-loading [REQUEST_NODE_LOADING]

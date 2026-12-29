@@ -60,6 +60,16 @@ the entry script of that benchmark needs to configure the DBMS:
 ``experiment_yaml``
     ``True`` when a declarative ``experiment.yaml`` may name this DBMS for the benchmark:
     the builder makes one configuration of it, without workers or tenants.
+``data_sources``
+    Where the queries of the benchmark may read their data from (:data:`DATA_SOURCES`), for a
+    benchmark with the option ``-xsrc``. Absent: ``['table']``. Every other source needs a variant
+    with a ``when`` on ``data_source``.
+``script_folder``
+    Script folder below ``experiments/<benchmark>`` when it is not the one of the DBMS
+    (its ``base_system``), e.g. ``PgDuckDB/parquet`` for another data source.
+``object_storage``
+    A dict like ``object_storage`` of the DBMS (:func:`bexhoma.object_storage.object_storage_use`),
+    for a benchmark or variant that needs a bucket although the DBMS itself does not.
 ``variants``
     ``[{'when': <expression>, <entry keys>}]``: changes that depend on the command line, applied
     by :func:`effective_entry`. Besides the keys above, a variant (or the entry itself) may set
@@ -91,6 +101,8 @@ import ast
 import operator
 import os
 
+from bexhoma.object_storage import ObjectStorageError, object_storage_use
+
 __all__ = [
     "IncompatibleBenchmark",
     "ENTRY_KEYS",
@@ -100,6 +112,8 @@ __all__ = [
     "evaluate",
     "effective_entry",
     "TENANCY_MODES",
+    "DATA_SOURCES",
+    "unsupported_data_source",
     "unsupported_tenancy",
     "load_dockers",
     "dbms_choices",
@@ -147,6 +161,9 @@ ENTRY_KEYS = {
     'storage_prefix': str,
     'worker_count': str,
     'sut_attributes': dict,
+    'data_sources': list,
+    'script_folder': str,
+    'object_storage': dict,
 }
 
 #: Keys of ``sut_attributes`` that call a setter of the configuration (a dict is passed as keyword arguments).
@@ -160,7 +177,7 @@ SUT_SETTERS = {
 
 #: Keys of ``sut_attributes`` that are set as attributes of the configuration.
 SUT_ATTRIBUTES = ('monitoring_sut', 'resource_sweep', 'statefulset_name', 'sut_container_name', 'sut_has_pool',
-                  'sut_pod_name', 'sut_service_name', 'worker_metric_strip_container')
+                  'sut_pod_name', 'sut_service_name', 'use_distributed_datasource', 'worker_metric_strip_container')
 
 #: Key of ``sut_attributes`` that records stateful sets something else manages (``{name: pods}``).
 SUT_STATEFULSETS = 'statefulsets'
@@ -176,6 +193,10 @@ _COMPARISON = {ast.Eq: operator.eq, ast.NotEq: operator.ne, ast.Lt: operator.lt,
 
 #: Values of ``-mtb``.
 TENANCY_MODES = ('container', 'schema', 'database')
+
+#: Where queries read their data from: a table the data is loaded into (the default), a Parquet file on the
+#: volume of the SUT, or a Parquet file in the bucket of the SUT.
+DATA_SOURCES = ('table', 'parquet', 'parquet-s3')
 
 
 class IncompatibleBenchmark(ValueError):
@@ -295,6 +316,30 @@ def unsupported_tenancy(dockers: dict, benchmark: str, dbms: list, number: int, 
              or f"no DBMS supports multi-tenancy in {benchmark}")
     return (f"-mtn {number} -mtb {mode or '(missing)'}: {', '.join(refused)} "
             f"{'does' if len(refused) == 1 else 'do'} not support this tenancy in {benchmark} (supported: {where})")
+
+
+def unsupported_data_source(dockers: dict, benchmark: str, dbms: list, sources: list) -> str:
+    """Why these DBMS cannot read the data of ``benchmark`` from these sources, or ``''`` when they can.
+
+    Every DBMS runs with every source, so each has to declare all of them in ``data_sources``
+    (``table`` needs no declaration).
+
+    :param dockers: The ``dockers`` section of the cluster configuration.
+    :param benchmark: Benchmark key.
+    :param dbms: The selected DBMS.
+    :param sources: The requested sources, some of :data:`DATA_SOURCES`.
+    :return: The message, ``''`` when the run is fine.
+    :rtype: str
+    """
+    def declared(name: str) -> list:
+        return benchmark_entry(dockers, name, benchmark).get('data_sources') or ['table']
+    refused = [f"{name} cannot read {', '.join(missing)}" for name in dbms
+               if (missing := [source for source in sources if source not in declared(name)])]
+    if not refused:
+        return ''
+    others = {name: declared(name) for name in compatible_dockers(dockers, benchmark) if declared(name) != ['table']}
+    where = '; '.join(f"{name}: {', '.join(names)}" for name, names in others.items())
+    return f"{'; '.join(refused)} in {benchmark} (all DBMS: table{'; ' + where if where else ''})"
 
 
 def benchmark_entry(dockers: dict, docker: str, benchmark: str) -> dict:
@@ -566,11 +611,41 @@ def _entry_problems(where: str, entry: dict, template_folder: str) -> list:
         if unknown:
             problems.append(f"{where}.multi_tenancy: unknown mode {', '.join(map(repr, unknown))} "
                             f"(allowed: {', '.join(TENANCY_MODES)})")
+    problems += _data_source_problems(where, entry)
     for key in ('loading_template', 'refresh_template'):
         template = entry.get(key)
         if template_folder and isinstance(template, str) and template \
                 and not os.path.isfile(os.path.join(template_folder, template)):
             problems.append(f"{where}.{key}: {template} not found in {template_folder}")
+    return problems
+
+
+def _data_source_problems(where: str, entry: dict) -> list:
+    """Unknown sources in ``data_sources``, and sources no variant sets anything up for.
+
+    Without a variant, the DBMS would load its table and the results would claim another source.
+    """
+    sources = entry.get('data_sources')
+    if not isinstance(sources, list):
+        return []
+    unknown = [source for source in sources if source not in DATA_SOURCES]
+    if unknown:
+        return [f"{where}.data_sources: unknown source {', '.join(map(repr, unknown))} "
+                f"(allowed: {', '.join(DATA_SOURCES)})"]
+    expressions = [variant['when'] for variant in entry.get('variants') or []
+                   if isinstance(variant, dict) and isinstance(variant.get('when'), str)]
+    problems = []
+    for source in sources:
+        if source == 'table':
+            continue
+        try:
+            prepared = any(evaluate(expression, {**_names_of(expression), 'data_source': source})
+                           for expression in expressions if 'data_source' in _names_of(expression))
+        except (ValueError, SyntaxError):
+            continue   # reported with the variant
+        if not prepared:
+            problems.append(f"{where}.data_sources: no variant for {source!r} (add one with "
+                            f"'when': \"data_source == '{source}'\")")
     return problems
 
 
@@ -589,6 +664,12 @@ def _key_problems(where: str, entry: dict) -> list:
             problems.append(f"{where}.{key}: must not be empty (leave the key out)")
         elif key == 'sut_attributes' and isinstance(value, dict):
             problems += _sut_attribute_problems(f"{where}.sut_attributes", value)
+        elif key == 'object_storage':
+            try:
+                if object_storage_use({key: value}) is None:
+                    problems.append(f"{where}.object_storage: must not be empty (leave the key out)")
+            except ObjectStorageError as error:
+                problems.append(f"{where}: {error}")
     return problems
 
 

@@ -22,7 +22,7 @@ as a Python dict conforming to the dbmsbenchmarker format.
 | `factor` | `"mean"` | Aggregation factor for multi-run results |
 | `connectionmanagement.timeout` | `1200` | Per-query timeout in seconds |
 | `connectionmanagement.numProcesses` | `1` | Parallel benchmark processes |
-| `connectionmanagement.runsPerConnection` | `0` | 0 = new connection per run |
+| `connectionmanagement.runsPerConnection` | `0` | Runs of a query per connection; 0 = all runs of a client in one connection |
 | `connectionmanagement.singleConnection` | `True` | Reuse one connection per DBMS |
 | `stream_ordering` | dict | TPC-H stream orderings 1–40, each a permutation of Q1–Q22 |
 
@@ -3160,32 +3160,34 @@ order by cntrycode
 ## Cross-Reference: Dialect Overrides by Query
 
 A checkmark means that DBMS has a SQL override in the config; blank means the default SQL is used.
+Trino has the dialect `PostgreSQL` and runs the PostgreSQL overrides.
 StarRocks has the dialect `PostgreSQL`: it runs the PostgreSQL overrides, except where it has its own (Q8 and Q10: the main text, as StarRocks has no `DOUBLE PRECISION`; Q22: `substring(c_phone, 1, 2)`).
+Doris has the dialect `PostgreSQL` as well, with overrides of its own for Q8 and Q10 (the main text, as Doris has no `DOUBLE PRECISION`).
 
-| Query | MySQL | T-SQL | Oracle | DB2 | MonetDB | Clickhouse | OmniSci | MariaDBCS | Citus | PostgreSQL | StarRocks |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Q1 | ✓ | ✓ | | ✓ | ✓ | | | | | | |
-| Q2 | | ✓ | ✓ | | | ✓ | ✓ | ✓ | | | |
-| Q3 | ✓ | ✓ | ✓ | | | | | | | | |
-| Q4 | ✓ | ✓ | | ✓ | | ✓ | | | | | |
-| Q5 | ✓ | ✓ | | ✓ | | | | ✓ | | | |
-| Q6 | ✓ | ✓ | | ✓ | | | | | | | |
-| Q7 | ✓ | ✓ | | | | | | | | | |
-| Q8 | ✓ | ✓ | | | | | | | ✓ | ✓ | ✓ |
-| Q9 | ✓ | ✓ | | | | | ✓ | | | | |
-| Q10 | ✓ | ✓ | ✓ | ✓ | | | | | ✓ | ✓ | ✓ |
-| Q11 | ✓ | | | ✓ | ✓ | ✓ | | | | | |
-| Q12 | ✓ | ✓ | | ✓ | | | | | | | |
-| Q13 | | | | | | | | | | | |
-| Q14 | ✓ | ✓ | | ✓ | ✓ | ✓ | ✓ | | | | |
-| Q15 | ✓ | ✓ | | ✓ | ✓ | | | | | | |
-| Q16 | | | | | | | | | | | |
-| Q17 | | | | | | ✓ | ✓ | ✓ | ✓ | | |
-| Q18 | ✓ | ✓ | ✓ | | | | | | | | |
-| Q19 | | | | | | | | ✓ | | | |
-| Q20 | ✓ | ✓ | | ✓ | | ✓ | ✓ | | ✓ | | |
-| Q21 | | ✓ | ✓ | | | ✓ | | | | | |
-| Q22 | | ✓ | ✓ | | | ✓ | | | ✓ | | ✓ |
+| Query | MySQL | T-SQL | Oracle | DB2 | MonetDB | Clickhouse | OmniSci | MariaDBCS | Citus | PostgreSQL | StarRocks | Doris |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Q1 | ✓ | ✓ | | ✓ | ✓ | | | | | | | |
+| Q2 | | ✓ | ✓ | | | ✓ | ✓ | ✓ | | | | |
+| Q3 | ✓ | ✓ | ✓ | | | | | | | | | |
+| Q4 | ✓ | ✓ | | ✓ | | ✓ | | | | | | |
+| Q5 | ✓ | ✓ | | ✓ | | | | ✓ | | | | |
+| Q6 | ✓ | ✓ | | ✓ | | | | | | | | |
+| Q7 | ✓ | ✓ | | | | | | | | | | |
+| Q8 | ✓ | ✓ | | | | | | | ✓ | ✓ | ✓ | ✓ |
+| Q9 | ✓ | ✓ | | | | | ✓ | | | | | |
+| Q10 | ✓ | ✓ | ✓ | ✓ | | | | | ✓ | ✓ | ✓ | ✓ |
+| Q11 | ✓ | | | ✓ | ✓ | ✓ | | | | | | |
+| Q12 | ✓ | ✓ | | ✓ | | | | | | | | |
+| Q13 | | | | | | | | | | | | |
+| Q14 | ✓ | ✓ | | ✓ | ✓ | ✓ | ✓ | | | | | |
+| Q15 | ✓ | ✓ | | ✓ | ✓ | | | | | | | |
+| Q16 | | | | | | | | | | | | |
+| Q17 | | | | | | ✓ | ✓ | ✓ | ✓ | | | |
+| Q18 | ✓ | ✓ | ✓ | | | | | | | | | |
+| Q19 | | | | | | | | ✓ | | | | |
+| Q20 | ✓ | ✓ | | ✓ | | ✓ | ✓ | | ✓ | | | |
+| Q21 | | ✓ | ✓ | | | ✓ | | | | | | |
+| Q22 | | ✓ | ✓ | | | ✓ | | | ✓ | | ✓ | |
 
 ---
 

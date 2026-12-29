@@ -121,14 +121,14 @@ MonetDB-1                     : had 0 restarts at worker bexhoma-sut-monetdb-1-1
 Loop pass                     : took 5.6s (2 kubectl calls 2.3s, 33 API requests 1.7s)
 Experiment                    : ends at 2026-12-06 12:38:44.709774 (1818560.3991508) - 578.08s total
 Experiment                    : join results...done!
-bexhoma : C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\dbmsbenchmarker\benchmark.py:193: 
+bexhoma : C:\Users\<user>\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\dbmsbenchmarker\benchmark.py:193: 
 PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has 
 poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use 
 `newframe = frame.copy()`
-In C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-reset.ps1:887 Zeichen:1
+In C:\Users\<user>\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-reset.ps1:887 Zeichen:1
 + bexhoma tpcds `
 + ~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (C:\Users\Patric...= frame.copy()`:String) [], RemoteException
+    + CategoryInfo          : NotSpecified: (C:\Users\<user>...= frame.copy()`:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
   df_matrix['complete'] = complete.map({True: 'yes', False: 'no'})

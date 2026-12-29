@@ -12,8 +12,8 @@ from bexhoma.monitoring_math import JOB_QUERY_SETS
 if TYPE_CHECKING:
     from .base import SutConfiguration
 
-__all__ = ['MetricsCollector', 'apply_metric_override', 'switch_off_unresolved', 'uses_storage_placeholders',
-           'worker_host_values']
+__all__ = ['MetricsCollector', 'apply_metric_override', 'switch_off_unresolved', 'switch_off_unserved',
+           'uses_storage_placeholders', 'worker_host_values']
 
 
 def apply_metric_override(metricname: str, metricdata: dict, overrides: dict) -> dict:
@@ -51,6 +51,23 @@ def switch_off_unresolved(metric: dict, values: dict) -> dict:
     if unresolved:
         metric['active'] = False
         metric['inactive_reason'] = 'storage placeholder unresolved: ' + ', '.join(unresolved)
+    return metric
+
+
+def switch_off_unserved(metric: dict, unserved: dict) -> dict:
+    """Switch a metric off when it ``needs`` something the configuration does not have.
+
+    Like :func:`switch_off_unresolved`, for definitions that say so themselves (key ``needs``).
+
+    :param metric: A metric definition (modified in place).
+    :param unserved: Need -> why it is not served
+        (:meth:`~bexhoma.configurations.base.SutConfiguration.unserved_metric_needs`).
+    :return: ``metric``.
+    :rtype: dict
+    """
+    if metric.get('needs') in unserved:
+        metric['active'] = False
+        metric['inactive_reason'] = unserved[metric['needs']]
     return metric
 
 
@@ -210,6 +227,9 @@ class MetricsCollector:
         c['storage'] = cfg.storage
         c['storage_reused'] = cfg.storage_reused
         c['loading_inherited'] = cfg.loading_inherited
+        if cfg.uses_object_storage():
+            # bucket of the SUT and what loading left in it
+            c['object_storage'] = cfg.object_storage.measure()
         # loading switched off (-sl, or skip_loading of a YAML system): nothing was loaded or measured
         c['loading_deactivated'] = bool(getattr(cfg, 'loading_deactivated', False))
         # reused volume: its DDL and loading values against the requested ones
@@ -336,13 +356,14 @@ class MetricsCollector:
         if uses_storage_placeholders(monitor):
             c['storage_monitoring'] = cfg.resolve_storage_monitoring()
         storage_values = cfg.storage_placeholder_values()
+        unserved = cfg.unserved_metric_needs()
         if 'metrics' in monitor:
-            self._add_system_metrics(c, connection, monitor['metrics'], target, storage_values, job_pods)
+            self._add_system_metrics(c, connection, monitor['metrics'], target, storage_values, unserved, job_pods)
         if cfg.monitor_app_active and 'monitor' in cfg.dockertemplate:
-            self._add_application_metrics(c, monitor, target, storage_values)
+            self._add_application_metrics(c, monitor, target, storage_values, unserved)
 
     def _add_system_metrics(self, c: dict, connection: str, metrics: dict, target: dict, storage_values: dict,
-                            job_pods: Optional[dict]) -> None:
+                            unserved: dict, job_pods: Optional[dict]) -> None:
         """Add the system metric queries: per StatefulSet, of the SUT, and per job of the connection.
 
         :param c: The connection.
@@ -350,6 +371,7 @@ class MetricsCollector:
         :param metrics: ``metrics`` of the monitoring config.
         :param target: Values of :meth:`_monitoring_target`.
         :param storage_values: Values of the storage placeholders.
+        :param unserved: What the configuration cannot serve, see :func:`switch_off_unserved`.
         :param job_pods: As in :meth:`get_connection_config`.
         """
         cfg = self._config
@@ -358,7 +380,9 @@ class MetricsCollector:
         schema, database = target['schema'], target['database']
 
         def metric(metricname: str, metricdata: dict) -> dict:
-            return switch_off_unresolved(apply_metric_override(metricname, metricdata, overrides), storage_values)
+            return switch_off_unserved(
+                switch_off_unresolved(apply_metric_override(metricname, metricdata, overrides), storage_values),
+                unserved)
         if 'deployment' in cfg.deployment_infos:
             for name in cfg.deployment_infos['deployment']:
                 print(f"{connection:30s}: needs monitoring (common metrics) for deployment {name}")
@@ -392,13 +416,15 @@ class MetricsCollector:
                         host=node, gpuid=gpuid, schema=schema, database=database,
                         pods=pods_job))
 
-    def _add_application_metrics(self, c: dict, monitor: dict, target: dict, storage_values: dict) -> None:
+    def _add_application_metrics(self, c: dict, monitor: dict, target: dict, storage_values: dict,
+                                 unserved: dict) -> None:
         """Add the application metric queries of the DBMS's exporters (``-ma``), of the SUT and per StatefulSet.
 
         :param c: The connection.
         :param monitor: ``credentials.k8s.monitor`` of the cluster config.
         :param target: Values of :meth:`_monitoring_target`.
         :param storage_values: Values of the storage placeholders.
+        :param unserved: What the configuration cannot serve, see :func:`switch_off_unserved`.
         """
         cfg = self._config
         node, gpuid = target['host'], target['gpuid']
@@ -414,8 +440,8 @@ class MetricsCollector:
                 continue
             metrics_template = monitor[application_metrics_name]['metrics'].copy()
             for metricname, metricdata in metrics_template.items():
-                c['monitoring']['metrics'][metricname] = switch_off_unresolved(
-                    metricdata.copy(), storage_values)
+                c['monitoring']['metrics'][metricname] = switch_off_unserved(
+                    switch_off_unresolved(metricdata.copy(), storage_values), unserved)
                 c['monitoring']['metrics'][metricname]['component'] = component
                 c['monitoring']['metrics'][metricname]['query'] = (
                     cfg.set_metric_of_config_default(
@@ -425,8 +451,8 @@ class MetricsCollector:
                 metrics_type = f"metrics_{name}"
                 host_worker, gpuid_worker = worker_host_values(c['worker'].get(name, []), node, gpuid)
                 for metricname, metricdata in metrics_template.items():
-                    c['monitoring'][metrics_type][metricname] = switch_off_unresolved(
-                        metricdata.copy(), storage_values)
+                    c['monitoring'][metrics_type][metricname] = switch_off_unserved(
+                        switch_off_unresolved(metricdata.copy(), storage_values), unserved)
                     c['monitoring'][metrics_type][metricname]['component'] = component
                     c['monitoring'][metrics_type][metricname]['query'] = (
                         cfg.set_metric_of_config(

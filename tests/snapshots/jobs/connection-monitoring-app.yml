@@ -307,6 +307,54 @@ connection:
         query: sum(max by (image) (rate(ceph_rbd_read_ops{pool="", image!~""}[2m]))) or on() (0 * max(ceph_pool_metadata{name=""}))
         title: Ceph Pool Read Operations Rate, Other Volumes [ops/s]
         inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_rgw_put:
+        type: cluster
+        active: false
+        metric: counter
+        needs: ceph_rgw
+        query: sum(max by (instance, instance_id) (ceph_rgw_op_put_obj_bytes{instance!=""}))/1024/1024
+        title: Ceph Object Gateways Put, All Clients [MiB]
+        inactive_reason: the SUT uses no object storage
+      ceph_rgw_put_ops:
+        type: cluster
+        active: false
+        metric: counter
+        needs: ceph_rgw
+        query: sum(max by (instance, instance_id) (ceph_rgw_op_put_obj_ops{instance!=""}))
+        title: Ceph Object Gateways Put Operations, All Clients [count]
+        inactive_reason: the SUT uses no object storage
+      ceph_rgw_put_latency:
+        type: cluster
+        active: false
+        metric: gauge
+        needs: ceph_rgw
+        query: 1000 * sum(max by (instance, instance_id) (rate(ceph_rgw_op_put_obj_lat_sum{instance!=""}[2m]))) / sum(max by (instance, instance_id) (rate(ceph_rgw_op_put_obj_lat_count{instance!=""}[2m])))
+        title: Ceph Object Gateways Put Latency, All Clients [ms]
+        inactive_reason: the SUT uses no object storage
+      ceph_rgw_get:
+        type: cluster
+        active: false
+        metric: counter
+        needs: ceph_rgw
+        query: sum(max by (instance, instance_id) (ceph_rgw_op_get_obj_bytes{instance!=""}))/1024/1024
+        title: Ceph Object Gateways Get, All Clients [MiB]
+        inactive_reason: the SUT uses no object storage
+      ceph_rgw_get_ops:
+        type: cluster
+        active: false
+        metric: counter
+        needs: ceph_rgw
+        query: sum(max by (instance, instance_id) (ceph_rgw_op_get_obj_ops{instance!=""}))
+        title: Ceph Object Gateways Get Operations, All Clients [count]
+        inactive_reason: the SUT uses no object storage
+      ceph_rgw_get_latency:
+        type: cluster
+        active: false
+        metric: gauge
+        needs: ceph_rgw
+        query: 1000 * sum(max by (instance, instance_id) (rate(ceph_rgw_op_get_obj_lat_sum{instance!=""}[2m]))) / sum(max by (instance, instance_id) (rate(ceph_rgw_op_get_obj_lat_count{instance!=""}[2m])))
+        title: Ceph Object Gateways Get Latency, All Clients [ms]
+        inactive_reason: the SUT uses no object storage
       pg_stat_activity_count_idle:
         type: application
         active: true

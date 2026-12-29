@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import copy
+import re
+import textwrap
 from typing import TYPE_CHECKING
 
 import yaml
 
 from ..__version__ import __version__
+from ..object_storage import LABEL_VOLUME_SIZE, PAIR_LABEL, apply_object_storage
 from ..ssh import SSH_COMPONENT, apply_ssh_volume, build_ssh_secret
 from ..tls import TLS_COMPONENT, apply_tls_volume, build_tls_secret
 
@@ -129,6 +132,74 @@ def blackbox_targets(application_monitoring: dict, tenant_per: str, num_tenants:
     return targets
 
 
+def selects_bexhoma_pods(scrape_job: dict, app: str) -> bool:
+    """Tell whether a Prometheus discovery job selects pods that bexhoma deployed.
+
+    bexhoma labels every pod it deploys with ``app: <app>``, and such a job keeps
+    only pods with that label. A job that keeps another ``app``, or does not look at
+    the label, selects pods something else deployed (e.g. a Helm chart), which do
+    not carry bexhoma's labels ``experiment`` and ``configuration``.
+
+    :param scrape_job: An entry of Prometheus' ``scrape_configs``.
+    :param app: App label of bexhoma's pods.
+    :return: True if a ``keep`` rule of the job asks for the app label ``app``.
+    :rtype: bool
+    """
+    for rule in scrape_job.get('relabel_configs') or []:
+        labels = rule.get('source_labels') or []
+        if rule.get('action') != 'keep' or '__meta_kubernetes_pod_label_app' not in labels:
+            continue
+        # the regex is matched against the label values joined by the separator
+        values = str(rule.get('regex', '')).split(rule.get('separator', ';'))
+        if len(values) != len(labels):
+            continue
+        try:
+            if re.fullmatch(values[labels.index('__meta_kubernetes_pod_label_app')], app):
+                return True
+        except re.error:
+            continue
+    return False
+
+
+def scope_discovery_jobs(discovery_config: str, app: str, experiment: str, configuration: str) -> tuple:
+    """Limit the discovery jobs of an application monitoring to the pods of one configuration.
+
+    Every SUT has its own Prometheus, but a ``discovery_config`` selects pods by
+    ``app``, ``component`` and ``dbms`` only, so it also finds the pods of other
+    experiments and configurations of the same DBMS in the namespace. A ``keep``
+    rule on the labels ``experiment`` and ``configuration`` is put first in every
+    job that selects pods of bexhoma (:func:`selects_bexhoma_pods`). By label, not by
+    pod name: StatefulSets with persistent storage are not named by the experiment.
+
+    :param discovery_config: Filled ``discovery_config``, a list of scrape jobs as YAML.
+    :param app: App label of bexhoma's pods.
+    :param experiment: Experiment code.
+    :param configuration: DBMS configuration name.
+    :return: ``(scrape jobs as YAML starting with a newline, names of the discovery jobs left as they are)``.
+    :rtype: tuple
+    """
+    jobs = yaml.safe_load(discovery_config) or []
+    foreign = []
+    scoped = False
+    for job in jobs:
+        if 'kubernetes_sd_configs' not in job:
+            continue
+        if not selects_bexhoma_pods(job, app):
+            foreign.append(job['job_name'])
+            continue
+        # '.' is the only special character a label value can have; [.] needs no
+        # backslash, which the shell writing the configuration could interpret
+        job['relabel_configs'].insert(0, {
+            'source_labels': ['__meta_kubernetes_pod_label_experiment', '__meta_kubernetes_pod_label_configuration'],
+            'regex': f"{experiment};{configuration}".replace('.', '[.]'),
+            'action': 'keep'})
+        scoped = True
+    if not scoped:
+        return discovery_config, foreign
+    text = yaml.safe_dump(jobs, sort_keys=False, width=float('inf'))
+    return '\n' + textwrap.indent(text, '  ').rstrip('\n'), foreign
+
+
 def initial_cluster_members(name: str, count: int, port: int, scheme: str = 'http') -> str:
     """
     Return the member list of a DBMS component that bootstraps as a cluster.
@@ -216,6 +287,19 @@ def component_labels_of_manifest(file_path: str) -> tuple:
                 elif kind == 'PersistentVolumeClaim':
                     pvcs.append(label_component)
     return deployments, statefulsets, pvcs
+
+
+def components_with_claims(file_path: str) -> set:
+    """Return the ``component`` labels of the StatefulSets of a manifest file that claim volumes.
+
+    :param file_path: The SUT template.
+    :return: Component labels; without the StatefulSets that keep no data (the workers of Trino).
+    :rtype: set
+    """
+    with open(file_path, 'r') as yaml_file:
+        return {doc['metadata']['labels']['component'] for doc in yaml.safe_load_all(yaml_file)
+                if isinstance(doc, dict) and doc.get('kind') == 'StatefulSet'
+                and doc['spec'].get('volumeClaimTemplates')}
 
 
 def merge_env(env_list: list, env: dict) -> None:
@@ -417,7 +501,8 @@ class LifecycleManager:
             print(f"{configuration:30s}: cannot rely on preinstalled monitoring")
         print(f"{configuration:30s}: starts monitoring with prometheus pod")
         deployment_experiment = cfg.experiment.path + f'/{name}.yml'
-        prometheus_config = self._prometheus_config(configuration, name_sut, name_monitor_application)
+        prometheus_config = self._prometheus_config(
+            configuration, name_sut, name_monitor_application, app, experiment)
         labels = {
             'app': app,
             'component': component,
@@ -475,12 +560,15 @@ class LifecycleManager:
                 pod_spec['nodeSelector'] = dict()
             pod_spec['nodeSelector']['type'] = cfg.nodes['monitoring']
 
-    def _prometheus_config(self, configuration: str, name_sut: str, name_monitor_application: str) -> str:
+    def _prometheus_config(self, configuration: str, name_sut: str, name_monitor_application: str, app: str,
+                           experiment: str) -> str:
         """Return the Prometheus configuration of the monitoring: the application exporters and cAdvisor.
 
         :param configuration: DBMS configuration name.
         :param name_sut: Name of the SUT service.
         :param name_monitor_application: Name of the component the application exporter runs in.
+        :param app: App label.
+        :param experiment: Experiment code.
         :return: The configuration, ``scrape_configs: []`` when there is nothing to scrape.
         :rtype: str
         """
@@ -490,7 +578,8 @@ class LifecycleManager:
 
 scrape_configs:"""
         if cfg.monitor_app_active and 'monitor' in cfg.dockertemplate:
-            prometheus_config += self._app_scrape_configs(configuration, name_sut, name_monitor_application)
+            prometheus_config += self._app_scrape_configs(
+                configuration, name_sut, name_monitor_application, app, experiment)
         if not cfg.experiment.cluster.components.monitor_cluster_exists:
             # no preinstalled Prometheus: scrape the cAdvisor daemonset bexhoma deployed
             endpoints_cluster = cfg.experiment.cluster.api.get_service_endpoints(
@@ -507,12 +596,15 @@ scrape_configs:"""
             prometheus_config += ' []'
         return prometheus_config
 
-    def _app_scrape_configs(self, configuration: str, name_sut: str, name_monitor_application: str) -> str:
+    def _app_scrape_configs(self, configuration: str, name_sut: str, name_monitor_application: str, app: str,
+                            experiment: str) -> str:
         """Return the scrape jobs of the application exporters (``monitor`` of the DBMS, ``-ma``).
 
         :param configuration: DBMS configuration name.
         :param name_sut: Name of the SUT service.
         :param name_monitor_application: Name of the component the application exporter runs in.
+        :param app: App label.
+        :param experiment: Experiment code.
         :return: The scrape jobs, each starting with a newline.
         :rtype: str
         """
@@ -524,12 +616,17 @@ scrape_configs:"""
                     and application_monitoring['discovery']
                     and 'discovery_config' in application_monitoring
                     and len(application_monitoring['discovery_config']) > 0):
-                prometheus_config += application_monitoring[
-                    'discovery_config'].format(
+                discovery_config = application_monitoring['discovery_config'].format(
                     namespace=cfg.experiment.namespace,
                     master=name_sut,
                     prometheus_interval=cfg.prometheus_interval,
                     prometheus_timeout=cfg.prometheus_timeout)
+                discovery_config, foreign_jobs = scope_discovery_jobs(
+                    discovery_config, app, experiment, configuration)
+                for job_name in foreign_jobs:
+                    print(f"{configuration:30s}: scrape job {job_name} selects pods not deployed by bexhoma, "
+                          "it is not limited to this experiment")
+                prometheus_config += discovery_config
             elif ('blackbox' in application_monitoring
                   and application_monitoring['blackbox']):
                 app_monitor_targets = blackbox_targets(
@@ -816,6 +913,7 @@ scrape_configs:"""
         self._set_tls_secret(start, already_deployed)
         self._set_ssh_secret(start, already_deployed)
         self._print_sut_names(start)
+        cfg.object_storage.ensure(start, already_deployed)
         self._sut_environment(start)
         with open(sut_manifest_file) as stream:
             try:
@@ -831,10 +929,14 @@ scrape_configs:"""
             if isinstance(dep, dict) and dep.get('kind') in ('Deployment', 'StatefulSet'):
                 apply_tls_volume(dep['spec']['template']['spec'], getattr(cfg, 'tls_secret', ''))
                 apply_ssh_volume(dep['spec']['template']['spec'], getattr(cfg, 'ssh_secret', ''))
+            if (cfg.object_storage.bucket is not None and isinstance(dep, dict)
+                    and dep.get('kind') in ('Deployment', 'StatefulSet', 'Job')):
+                self._add_bucket(dep)
         # what the whole SUT requests (SUT pod plus all StatefulSets), for the summary
         cfg.connection_parameter['resources_total'] = sum_requested_resources(result)
         # init containers and Jobs as deployed, so their logs get stored too
         record_manifest_containers(cfg.deployment_infos, result)
+        self._forget_undeployed_statefulsets(sut_manifest_file, result)
         with open(deployment_experiment, "w+") as stream:
             try:
                 stream.write(yaml.dump_all(result))
@@ -847,6 +949,26 @@ scrape_configs:"""
         cfg.logger.debug("Deploy " + deployment_experiment)
         cfg.experiment.cluster.create_object_from_file(deployment_experiment)
         return True
+
+    def _add_bucket(self, dep: dict) -> None:
+        """Give the pods of a document the SUT's bucket, and mark the SUT's pods with the id of its pair.
+
+        :param dep: A Deployment, StatefulSet or Job of the SUT.
+        """
+        bucket = self._config.object_storage.bucket
+        apply_object_storage(dep['spec']['template']['spec'], bucket)
+        if dep['metadata']['labels'].get('component') == 'sut':
+            dep['spec']['template']['metadata']['labels'][PAIR_LABEL] = bucket.pair
+
+    def _join_pair(self, metadata: dict) -> None:
+        """Mark a volume with the id of the SUT's pair, and give it to the Garage that holds the objects, if any.
+
+        :param metadata: ``metadata`` of a PersistentVolumeClaim or a claim template.
+        """
+        storage = self._config.object_storage
+        metadata['labels'][PAIR_LABEL] = storage.bucket.pair
+        if storage.volume_owner is not None:
+            metadata['ownerReferences'] = [dict(storage.volume_owner)]
 
     def _describe_components(self, start: SutStart, sut_manifest_file: str) -> None:
         """Note the Deployments and StatefulSets of the SUT template in ``deployment_infos``: names, pods, PVCs.
@@ -882,10 +1004,25 @@ scrape_configs:"""
             num_worker_component = cfg.get_num_worker(component=stateful_set)
             info = {'name': worker_name, 'name_service': worker_name,
                     'pods': [f"{worker_name}-{i}" for i in range(num_worker_component)], 'containers': []}
-            if with_volumes:
+            if with_volumes and stateful_set in components_with_claims(sut_manifest_file):
                 info['pvc'] = [f"bxw-{worker_name}-{worker}" for worker in range(num_worker_component)]
             cfg.deployment_infos['statefulset'][stateful_set] = info
         cfg.logger.debug(cfg.deployment_infos)
+
+    def _forget_undeployed_statefulsets(self, sut_manifest_file: str, result: list) -> None:
+        """Remove the StatefulSets that are not deployed (no workers) from ``deployment_infos``.
+
+        They have no pods; monitoring would report the numbers of the SUT for them.
+        Only after patching: until then the Services and variables of the workers need the entries.
+
+        :param sut_manifest_file: The SUT template.
+        :param result: All documents of the patched manifest.
+        """
+        deployed = {dep['metadata']['labels'].get('component') for dep in result
+                    if isinstance(dep, dict) and dep.get('kind') == 'StatefulSet'}
+        for component in component_labels_of_manifest(sut_manifest_file)[1]:
+            if component not in deployed:
+                self._config.deployment_infos['statefulset'].pop(component, None)
 
     def _remove_pvc(self, configuration: str, pvc: str) -> None:
         """Remove a PVC of the SUT and wait until it is gone, if storage is to be removed now (``-rsr``).
@@ -1187,6 +1324,10 @@ scrape_configs:"""
                 del result[key]['spec']['storageClassName']
             if len(cfg.storage['storageSize']) > 0:
                 dep['spec']['resources']['requests']['storage'] = cfg.storage['storageSize']
+            if cfg.object_storage.bucket is not None:
+                self._join_pair(dep['metadata'])
+                if cfg.object_storage_use().label_volume:
+                    dep['spec']['resources']['requests']['storage'] = LABEL_VOLUME_SIZE
             pvcs = cfg.experiment.cluster.api.get_pvc(
                 app=start.app, component='storage',
                 experiment=cfg.storage_label, configuration=start.storage_configuration)
@@ -1404,6 +1545,8 @@ scrape_configs:"""
         self._set_labels(start, claim['metadata'], start.storage_configuration, cfg.storage_label,
                          component=statefulset_type)
         self._set_additional_labels(claim['metadata']['labels'])
+        if cfg.object_storage.bucket is not None and statefulset_type not in cfg.object_storage_use().cache:
+            self._join_pair(claim['metadata'])
         if (cfg.storage['storageClassName'] is not None
                 and len(cfg.storage['storageClassName']) > 0):
             claim['spec']['storageClassName'] = cfg.storage['storageClassName']
@@ -1569,6 +1712,10 @@ scrape_configs:"""
             container['env'] = []
         merge_env(container['env'], start.env)
         if container['name'] != 'dbms':
+            if not start.use_storage and container.get('volumeMounts'):
+                # the volume is dropped, so a sidecar cannot mount it either (the catalog of Trino)
+                container['volumeMounts'] = [
+                    vol for vol in container['volumeMounts'] if vol['name'] != 'benchmark-storage-volume']
             return
         if 'args' in container and start.store_args:
             cfg.sut_startup_args = container['args']
@@ -1882,3 +2029,4 @@ scrape_configs:"""
                             app=app, component=job_component,
                             experiment=experiment, configuration=configuration):
                         cfg.experiment.cluster.jobs.delete_job(job)
+            cfg.object_storage.remove_after_stop()

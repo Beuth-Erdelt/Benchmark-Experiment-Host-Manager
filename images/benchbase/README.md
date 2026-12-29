@@ -85,6 +85,10 @@ README covers both images in a single file with two sections.
 13. Print `/benchbase/results/*.summary.json` wrapped in `####BEXHOMA####` markers.
 14. Emit `BEXHOMA_DURATION`, `BEXHOMA_START`, `BEXHOMA_END` to stdout for the
     evaluator.
+15. Count the transactions in `/benchbase/results/*.raw.csv` by latency and print one JSON line per
+    transaction type between two `####BEXHOMA-HISTOGRAM####` lines (latency in microseconds: number
+    of transactions). The evaluator adds these over the pods to compute percentiles of all
+    transactions. The latencies are grouped into buckets at most 0.1 % wide, as YCSB does.
 
 ### Generator pod (`generator.sh`)
 
@@ -167,7 +171,7 @@ Pods always synchronise before starting: each pod increments the Redis counter
 * `BENCHBASE_PROFILE`: DBMS profile name. Selects the XML config subdirectory (e.g. `postgres`, `mysql`).
 * `BENCHBASE_TARGET`: Target throughput in requests per second. `0` is replaced by `unlimited`. Substituted into the XML config.
 * `BENCHBASE_TIME`: Benchmark duration in seconds. Substituted into the XML config.
-* `BENCHBASE_WARMUP`: Warmup in seconds before the measured `BENCHBASE_TIME` (default `0`). Transactions in the warmup are not part of the results. Substituted into the XML config.
+* `BENCHBASE_WARMUP`: Warmup in seconds before the measured `BENCHBASE_TIME` (default `0`). Transactions in the warmup are not part of throughput and latency, but Benchbase counts them in its goodput. Substituted into the XML config.
 * `BENCHBASE_TERMINALS`: Number of simulated client terminals (threads). Substituted into the XML config.
 * `BENCHBASE_LOADER_THREADS`: Ignored by the benchmarker; the element is removed from the XML config when it is `0` (default).
 * `BENCHBASE_BATCHSIZE`: Batch size for grouped query submission. Substituted into the XML config.

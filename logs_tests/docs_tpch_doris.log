@@ -1,0 +1,257 @@
+Data Directory                : is running
+Result Directory              : is running
+Dashboard                     : is running
+Message Queue                 : is running
+Experiment                    : has code 1798471265
+Experiment                    : starts at 2026-12-28 16:21:07.248336 (930339.2242624)
+Experiment                    : This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+TPC-H (SF=1) data is loaded and benchmark is executed.
+Query ordering is Q1 - Q22.
+All instances use the same query parameters.
+Timeout per query is 1800.
+Data transfer volume per query is also measured.
+Load durability is relaxed (-xld; restored after the load).
+Experiment uses bexhoma version 0.14.4.
+Experiment is limited to DBMS ['Doris'].
+Import is handled by 8 processes (pods).
+Loading is fixed to cl-worker38.
+Benchmarking is fixed to cl-worker38.
+SUT is fixed to cl-worker36.
+Loading is tested with [1] threads, split into [8] pods.
+Benchmarking is tested with [1] threads, split into [1] pods.
+Benchmarking is run as [1] times the number of benchmarking pods.
+Experiment is run once.
+Maximum DBMS across the whole cluster is 10.
+Experiment is stopped and removed from the cluster at the first failed test (-ff).
+Loading is not checked for idleness: that needs monitoring (-m or -mc).
+SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+Cluster monitoring            : is running
+Doris-1                       : will start now
+Doris-1                       : deployments ['sut']
+Doris-1                       : stateful sets []
+Doris-1                       : pvcs ['sut']
+Doris-1                       : name of SUT pods = bexhoma-sut-doris-1-1798471265
+Doris-1                       : name of SUT service = bexhoma-sut-doris-1-1798471265
+Loop pass                     : took 7.6s (1 kubectl calls 4.0s, 9 API requests 0.8s)
+- waiting 30s -               : done
+Doris-1                       : is not loaded yet
+Doris-1                       : will start loading but not before 2026-12-28 15:22:49 (that is in 60 secs)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 1.0s)
+- waiting 30s -               : done
+Doris-1                       : is not loaded yet
+Doris-1                       : will start loading but not before 2026-12-28 15:22:49
+Loop pass                     : took 5.1s (0 kubectl calls 0.0s, 13 API requests 1.4s)
+- waiting 30s -               : done
+Doris-1                       : is not loaded yet
+Doris-1                       : load durability relaxed, scripts []
+Doris-1                       : connect to pod bexhoma-sut-doris-1-1798471265-669b969fcd-gjpzx to load scripts
+Doris-1                       : start asynch loading scripts of type schema
+Doris-1                       : waits for the Schema scripts (schema=True) before starting the loading jobs
+Doris-1                       : Schema scripts done after 17s
+Doris-1                       : is loading
+Loop pass                     : took 42.3s (7 kubectl calls 28.5s, 41 API requests 4.7s)
+- waiting 30s -               : done
+Doris-1                       : is loading
+Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 43 API requests 2.6s)
+- waiting 30s -               : done
+Doris-1                       : showing loader times (tpch-loader)
+Doris-1                       : generator times (start/end per pod and container) [(1798471441, 1798471444), (1798471427, 1798471445), (1798471437, 1798471445), (1798471444, 1798471444), (1798471428, 1798471444), (1798471431, 1798471445), (1798471427, 1798471445), (1798471433, 1798471445)]
+Doris-1                       : loader times (start/end per pod and container) [(1798471452, 1798471455), (1798471452, 1798471456), (1798471451, 1798471456), (1798471452, 1798471457), (1798471452, 1798471457), (1798471451, 1798471456), (1798471452, 1798471456), (1798471452, 1798471456)]
+Doris-1                       : total times (start/end per pod and container) [(1798471441, 1798471444), (1798471427, 1798471445), (1798471437, 1798471445), (1798471444, 1798471444), (1798471428, 1798471444), (1798471431, 1798471445), (1798471427, 1798471445), (1798471433, 1798471445), (1798471452, 1798471455), (1798471452, 1798471456), (1798471451, 1798471456), (1798471452, 1798471457), (1798471452, 1798471457), (1798471451, 1798471456), (1798471452, 1798471456), (1798471452, 1798471456)]
+Doris-1                       : generator timespan (first to last [s]) = 18
+Doris-1                       : loader timespan (first to last [s]) = 6
+Doris-1                       : total timespan (first to last [s]) = 30
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+Doris-1                       : connect to pod bexhoma-sut-doris-1-1798471265-669b969fcd-gjpzx to load scripts
+Doris-1                       : start asynch loading scripts of type index
+Doris-1                       : is loading
+Loop pass                     : took 85.0s (12 kubectl calls 40.1s, 81 API requests 9.3s)
+- waiting 30s -               : done
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-Doris-1-1798471265 initialized to 1.
+Doris-1                       : benchmarks done 0 of 1. This will be client 1
+doris-1-1-1-1                 : start benchmarking (benchmark_run=1)
+Doris-1                       : benchmarking results in folder C:\data\benchmarks/1798471265
+Doris-1                       : submitted benchmarker job in 18.2s (4 kubectl calls 13.9s, 24 API requests 3.1s)
+Loop pass                     : took 26.4s (4 kubectl calls 13.9s, 49 API requests 6.8s)
+- waiting 30s -               : done
+doris-1-1-1-1                 : wrote benchmarking_timespans to /data/benchmarks/1798471265/doris-1-1-1-1.config
+doris-1-1-1-1                 : showing benchmarker times
+doris-1-1-1-1                 : benchmarker timespan job from 1798471612 to 1798471658
+doris-1-1-1-1                 : benchmarker timespan pods from 1798471621 to 1798471631
+doris-1-1-1-1                 : benchmarker timespan (start to end single container [s]) = 10
+doris-1-1-1-1                 : benchmarker times (start/end per pod and container) = [(1798471621, 1798471631)]
+doris-1-1-1-1                 : found and updated times {'benchmarker': [(1798471621, 1798471631)]}
+Loop pass                     : took 18.3s (3 kubectl calls 16.0s, 29 API requests 2.2s)
+Doris-1                       : can be stopped
+Doris-1                       : had 0 restarts at worker bexhoma-sut-doris-1-1798471265-669b969fcd-gjpzx
+Loop pass                     : took 27.8s (3 kubectl calls 14.9s, 37 API requests 3.8s)
+Experiment                    : ends at 2026-12-28 16:28:16.785314 (930768.7594363) - 429.54s total
+Experiment                    : join results...done!
+Experiment                    : build evaluation cube...full evaluation, since the dashboard pod has an older DBMSBenchmarker (restart the dashboard with a current image)...done!
+Experiment                    : downloading partial results
+Experiment                    : uploading full results
+Experiment                    : uploading workload file
+
+## Show Summary
+
+### Workload
+TPC-H Queries SF=1
+* Type: tpch
+* Duration: 430s 
+* Code: 1798471265
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=1) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.14.4.
+  * Experiment is limited to DBMS ['Doris'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+
+### Connections
+* doris-1-1-1-1-1 uses docker image apache/doris:all-in-one-4.1.5
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:686551
+  * datadisk:684
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798471265
+
+### Ingestion
+* Doris-1: 50 of 50 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-doris-1-1798471265-669b969fcd-gjpzx: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS Doris-1 - Experiment 1 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS Doris-1 - Experiment 1 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| Doris-1-1 |                1 |    1 |       62.00 |          10.00 |           18.00 |          6.00 |           22.00 |              8 |         0 |             | None           |             0 | False         |               58.06 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase       | configuration   |
+|:------------|:----------------|
+| doris-1-1-1 | Doris-1         |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doris-1-1-1-1-1 | doris-1-1-1 | doris-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         10 |            0.13 |            30329.20 |           7920.00 |          -1 |
+
+#### Per Phase
+
+| DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:------------|:------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doris-1-1-1 | doris-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         10 |            0.13 |            30329.20 |           7920.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase       |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| doris-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   doris-1-1-1-1-1 |
+|:----------------------------------------------------|------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |            267.40 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |            170.87 |
+| Shipping Priority (TPC-H Q3)                        |            135.93 |
+| Order Priority Checking Query (TPC-H Q4)            |            141.84 |
+| Local Supplier Volume (TPC-H Q5)                    |            165.67 |
+| Forecasting Revenue Change (TPC-H Q6)               |             36.11 |
+| Volume Shipping Query (TPC-H Q7)                    |            143.97 |
+| National Market Share (TPC-H Q8)                    |            308.90 |
+| Product Type Profit Measure (TPC-H Q9)              |            242.56 |
+| Returned Item Reporting Query (TPC-H Q10)           |            144.71 |
+| Important Stock Identification (TPC-H Q11)          |            129.98 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |            237.22 |
+| Customer Distribution (TPC-H Q13)                   |             84.33 |
+| Promotion Effect Query (TPC-H Q14)                  |             57.93 |
+| Top Supplier Query (TPC-H Q15)                      |             53.17 |
+| Parts/Supplier Relationship (TPC-H Q16)             |            139.58 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |             62.66 |
+| Large Volume Customer (TPC-H Q18)                   |             88.64 |
+| Discounted Revenue (TPC-H Q19)                      |             52.90 |
+| Potential Part Promotion (TPC-H Q20)                |             85.73 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            207.17 |
+| Global Sales Opportunity Query (TPC-H Q22)          |             90.50 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

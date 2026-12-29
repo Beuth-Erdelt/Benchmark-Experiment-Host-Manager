@@ -64,7 +64,7 @@ class ZenodoJsonTest(unittest.TestCase):
 
     def test_publications_by_doi(self):
         dois = {r['identifier'] for r in self.zenodo['related_identifiers'] if r['relation'] == 'isDescribedBy'}
-        self.assertEqual(dois, set(re.findall(r'https://doi.org/(\S+?)"', json.dumps(self.codemeta))))
+        self.assertEqual(dois, set(re.findall(r'https://doi.org/(\S+?)"', json.dumps(self.codemeta['referencePublication']))))
 
     def test_no_version(self):
         # the GitHub integration takes the version from the tag; a fixed one would be wrong after the next bump

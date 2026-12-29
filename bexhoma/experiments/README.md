@@ -367,7 +367,8 @@ in the log (time-sync failure).
 
 **Aggregation across parallel pods**: sums `Goodput`, `Throughput`, `threads`,
 `target`; max for latency percentiles; mean for `AverageLatency`, `batchsize`;
-max for `time`, `sf`.
+max for `time`, `sf`. `Goodput` and `efficiency` are NaN for pods with a warmup (`-xwu`),
+and for groups with such a pod: Benchbase counts the warmup in its goodput.
 
 **TPC-C efficiency**: recomputed only when `bench == 'tpcc'` and `terminals == sf × 10`:
 `0.45 × 60 × 100 × Goodput / 12.86 / sf`.

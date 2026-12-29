@@ -81,18 +81,18 @@ Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 19 API requests
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-bexhoma : C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\benchbase\evaluator.py:519: 
+bexhoma : C:\Users\<user>\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\benchbase\evaluator.py:519: 
 FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call 
 result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', 
 True)`
-In C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-benchbase-others.ps1:317 Zeichen:1
+In C:\Users\<user>\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-benchbase-others.ps1:317 Zeichen:1
 + bexhoma benchbase `
 + ~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (C:\Users\Patric...asting', True)`:String) [], RemoteException
+    + CategoryInfo          : NotSpecified: (C:\Users\<user>...asting', True)`:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
   df = df.fillna(0)
-C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\benchbase\evaluator.py:546: FutureWarning: 
+C:\Users\<user>\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\benchbase\evaluator.py:546: FutureWarning: 
 Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call 
 result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', 
 True)`

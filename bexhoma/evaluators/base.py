@@ -305,7 +305,10 @@ class EvaluatorBase:
                 lines = f.readlines()
             stdout = "".join(lines)
             def test_for_known_errors(text, error_message):
-                matches = re.findall('(.+?)' + error_message, text)
+                # only in lines with the message: the search is quadratic in the length of a line,
+                # and a line with a latency histogram has 100 KB
+                matches = [match for line in text.split('\n') if error_message in line
+                           for match in re.findall('(.+?)' + error_message, line)]
                 if matches:
                     self.workflow_errors[filename][error_message] = matches
             test_for_known_errors(stdout, 'Temporary failure in name resolution')

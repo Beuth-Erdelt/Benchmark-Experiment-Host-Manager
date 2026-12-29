@@ -20,7 +20,7 @@ Supported benchmark types:
 | `BenchbaseCollector` (`bexhoma.benchmarks.benchbase`) | Benchbase | `BenchbaseEvaluator` |
 | `HammerdbCollector` (`bexhoma.benchmarks.hammerdb`) | HammerDB TPC-C | `HammerdbEvaluator` |
 | `YcsbCollector` (`bexhoma.benchmarks.ycsb`) | YCSB | `YcsbEvaluator` |
-| `HardwareCollector` (`bexhoma.benchmarks.hardware`) | fio, sysbench, sockperf, netperf | `HardwareEvaluator` |
+| `HardwareCollector` (`bexhoma.benchmarks.hardware`) | fio, sysbench, sockperf, netperf, elbencho (S3) | `HardwareEvaluator` |
 | `DbmsBenchmarkerCollector` (`bexhoma.benchmarks.dbmsbenchmarker`) | DBMSBenchmarker | `DbmsBenchmarkerEvaluator` |
 | `collectors.MixedCollector` | Multiple tools in one experiment | per-tool evaluator, selected automatically |
 

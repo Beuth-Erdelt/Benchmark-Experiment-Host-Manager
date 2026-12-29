@@ -11,7 +11,8 @@ from types import SimpleNamespace
 
 from bexhoma.system_descriptors import notes
 from bexhoma.benchmarks.base import Benchmark, Section, _key_metrics_section_from_columns
-from bexhoma.benchmarks.benchbase.evaluator import BenchbaseEvaluator
+from bexhoma.benchmarks.benchbase.evaluator import BenchbaseEvaluator, ran_with_warmup
+from bexhoma.evaluators.pooling import missing_histograms_note
 
 __all__ = ["Benchbase"]
 
@@ -46,6 +47,22 @@ class Benchbase(Benchmark):
             benchmark_run=benchmark_run,
             name=self.name,
         )
+
+    def _results_notes(self, is_empty: bool) -> list[str]:
+        """
+        Explain empty values: goodput with a warmup, and pooled percentiles of pods without a histogram.
+
+        Pods without a result are left out of the tables and named elsewhere.
+
+        :param is_empty: Whether the table the note is attached to has no rows.
+        :return: Markdown lines, empty when nothing is missing.
+        """
+        if is_empty:
+            return []
+        df = self.evaluator.rows_with_results(self.evaluator.get_df_benchmarking())
+        notes_warmup = ["Goodput and efficiency are empty for runs with a warmup (`-xwu`): Benchbase counts the "
+                        "transactions of the warmup in its goodput."] if ran_with_warmup(df).any() else []
+        return notes_warmup + missing_histograms_note(df)
 
     def _build_key_metrics_section(self, df_aggregated_reduced: pd.DataFrame) -> Section | None:
         """

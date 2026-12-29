@@ -17,6 +17,7 @@ from dbmsbenchmarker import monitor
 from ..literal_files import read_literal_file
 from ..monitoring_math import is_sparse
 from .base import EvaluatorBase, natural_sort, resolve_within_result_folder
+from .pooling import HISTOGRAM_COLUMN, histograms_to_json, read_histograms
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
 
@@ -87,6 +88,21 @@ class LogEvaluator(EvaluatorBase):
         first = [column for column in identity if column in df.columns]
         return df[first + [column for column in df.columns if column not in first]]
 
+    @staticmethod
+    def add_histograms(df: pd.DataFrame, filename: str) -> pd.DataFrame:
+        """
+        Add the latency histograms of a pod log to the DataFrame of the pod.
+
+        :param df: DataFrame of the pod.
+        :param filename: The pod log.
+        :return: The DataFrame with the column :data:`~bexhoma.evaluators.pooling.HISTOGRAM_COLUMN`,
+            or unchanged when the log holds no (complete) histograms.
+        :rtype: pandas.DataFrame
+        """
+        with open(filename, errors='replace') as f:
+            histograms = read_histograms(f.read())
+        return df if histograms is None else df.assign(**{HISTOGRAM_COLUMN: histograms_to_json(histograms)})
+
     def unify_columns(self, df: pd.DataFrame) -> pd.DataFrame:
         """
         Rename the tool's columns to the common names of :attr:`column_names`.
@@ -118,6 +134,7 @@ class LogEvaluator(EvaluatorBase):
                 if df.empty:
                     self.num_missing_benchmarking_dfs += 1
                 else:
+                    df = self.add_histograms(df, self.path + "/" + filename)
                     self.write_frame(df, self.path + "/" + filename + self.FRAME_SUFFIX)
     def pods_without_results(self, jobname: str) -> list[str]:
         """Benchmarker pods of a job whose log holds no result.
@@ -177,6 +194,7 @@ class LogEvaluator(EvaluatorBase):
                         print("Error in " + filename)
                         print(self.workflow_errors)
                 else:
+                    df = self.add_histograms(df, full_path)
                     self.write_frame(df, self.path + "/" + filename + self.FRAME_SUFFIX)
     def _collect_dfs(self, filename_result='', filename_source_start='', filename_source_end='', num_missing=0):
         """
@@ -212,6 +230,9 @@ class LogEvaluator(EvaluatorBase):
                 else:
                     num_missing += 1
         if df_collected is not None and not df_collected.empty:
+            if HISTOGRAM_COLUMN in df_collected.columns:
+                # evaluators call fillna(0), which fails on a text column
+                df_collected[HISTOGRAM_COLUMN] = df_collected[HISTOGRAM_COLUMN].fillna('')
             df_collected['missing_dfs'] = num_missing
             df_collected.set_index('connection', inplace=True, drop=False)
             self.write_frame(df_collected, self.path + "/" + filename_result)

@@ -295,15 +295,15 @@ MySQL-1                       : had 0 restarts at worker bexhoma-sut-mysql-1-179
 Loop pass                     : took 24.1s (4 kubectl calls 4.5s, 39 API requests 1.3s)
 Experiment                    : ends at 2026-11-07 14:03:32.451706 (279800.8015495) - 1307.11s total
 Experiment                    : join results...done!
-bexhoma : C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\base.py:733: 
+bexhoma : C:\Users\<user>\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\base.py:733: 
 PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, 
 which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a 
 de-fragmented frame, use `newframe = frame.copy()`
-In C:\Users\Patrick\AppData\Local\Temp\claude\c--Users-Patrick-eclipse-workspace-Benchmark-Experiment-Host-Manager\9113
+In C:\Users\<user>\AppData\Local\Temp\claude\c--Users-<user>-eclipse-workspace-Benchmark-Experiment-Host-Manager\9113
 4c7f-b6e2-48e3-a81b-1c6e59515939\scratchpad\t_2.ps1:9 Zeichen:1
 + bexhoma tpcds `
 + ~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (C:\Users\Patric...= frame.copy()`:String) [], RemoteException
+    + CategoryInfo          : NotSpecified: (C:\Users\<user>...= frame.copy()`:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
   df_matrix['complete'] = complete.map({True: 'yes', False: 'no'})

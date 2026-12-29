@@ -22,7 +22,7 @@
 #   Notebook server (port 8888, password = admin) for experiment evaluation.
 #   The build stage installs DBMSBenchmarker, Bexhoma (for the collector notebooks)
 #   and Jupyter into one venv and clones the
-#   repository; the final stage copies both and adds git (bexhoma runs git pull in the
+#   repository; the final stage copies both and adds git (bexhoma before 0.14.4 runs git pull in the
 #   repository) and curl (bexhoma queries Prometheus from the dashboard container).
 #   No Java runtime: the evaluator reads result folders and never opens a JDBC
 #   connection, and JPype imports without a JVM.
@@ -39,12 +39,13 @@ COPY ./wheels /build/wheels
 # DBMSBenchmarker Python package ({version}) with the extras dashboard and notebooks
 # (matplotlib, for the plots in the notebooks), Bexhoma (the collectors and evaluators
 # the notebooks use; its requirement on dbmsbenchmarker is met by the version installed
-# first) and Jupyter Notebook, in one venv; without pip and wheel (nothing installs at
+# first), Jupyter Notebook and boto3 (bexhoma runs its operations on object stores in the
+# dashboard container), in one venv; without pip and wheel (nothing installs at
 # run time) and without the test suites of the packages
 RUN python -m venv /opt/venv && \
     /opt/venv/bin/pip install --no-cache-dir "dbmsbenchmarker[dashboard,notebooks] @ git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@{version}" && \
     /opt/venv/bin/pip install --no-cache-dir /build/wheels/bexhoma-*.whl && \
-    /opt/venv/bin/pip install --no-cache-dir jupyter jupyter_contrib_nbextensions && \
+    /opt/venv/bin/pip install --no-cache-dir jupyter jupyter_contrib_nbextensions boto3 && \
     for p in pandas numpy matplotlib pyarrow; do \
         find /opt/venv/lib/python3.12/site-packages/$p -depth -type d -name tests -exec rm -rf {{}} + ; \
     done && \

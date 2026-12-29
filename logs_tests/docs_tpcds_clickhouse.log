@@ -156,7 +156,7 @@ ClickHouse-1                  : had 0 restarts at worker bexhoma-sut-clickhouse-
 Loop pass                     : took 3.5s (4 kubectl calls 1.9s, 36 API requests 1.3s)
 Experiment                    : ends at 2026-11-04 09:53:19.393788 (5591.0957872) - 384.10s total
 Experiment                    : join results...done!
-C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\base.py:735: PerformanceWarning: DataFrame 
+C:\Users\<user>\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\base.py:735: PerformanceWarning: DataFrame 
 is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider 
 joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
   df_matrix['complete'] = complete.map({True: 'yes', False: 'no'})

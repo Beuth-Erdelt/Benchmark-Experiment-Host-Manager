@@ -9,7 +9,8 @@ See LICENSE for details.
 from types import SimpleNamespace
 
 from bexhoma.benchmarks.base import Benchmark
-from bexhoma.benchmarks.hardware.evaluator import HardwareEvaluator
+from bexhoma.benchmarks.hardware.evaluator import HISTOGRAM_TYPES, HardwareEvaluator
+from bexhoma.evaluators.pooling import missing_histograms_note
 
 __all__ = ["Hardware"]
 
@@ -41,6 +42,20 @@ class Hardware(Benchmark):
             name=self.name,
         )
 
+    def _results_notes(self, is_empty: bool) -> list[str]:
+        """
+        Name the pods whose missing histogram leaves pooled percentiles empty.
+
+        Only pods of tools that write histograms: an experiment can mix tools.
+
+        :param is_empty: Whether the table the note is attached to has no rows.
+        :return: Markdown lines, empty when no histogram is missing.
+        """
+        df = self.evaluator.get_df_benchmarking()
+        if is_empty or 'hardware_type' not in df.columns:
+            return []
+        return missing_histograms_note(df[df['hardware_type'].isin(HISTOGRAM_TYPES)])
+
     def configure_workload(self, experiment, parameter: dict) -> None:
         """
         Parse CLI args and set Hardware workload metadata on the experiment.
@@ -61,7 +76,8 @@ class Hardware(Benchmark):
         if mode == 'run':
             experiment.set_workload(
                 name=f'Hardware Benchmark ({hardware_type})',
-                info='This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.',
+                info=('This experiment measures the performance of an object store (S3).' if hardware_type == 's3' else
+                      'This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.'),
                 type='hardware',
                 defaultParameters={'HARDWARE_TYPE': hardware_type},
             )
@@ -126,3 +142,8 @@ class Hardware(Benchmark):
                 experiment.workload['info'] += f"\nDuration per round is {args.hardware_duration}s."
                 experiment.workload['info'] += f"\nProtocol(s) swept: {list_netperf_protocol} (selects TCP_RR/UDP_RR)."
                 experiment.workload['info'] += "\nConcurrent client instances per pod controlled via HARDWARE_THREADS (see images/hardware/benchmarker/run_netperf.sh)."
+            elif hardware_type == 's3':
+                experiment.workload['info'] += "\nEvery round writes, reads, stats, lists and deletes objects in the bucket of the SUT (elbencho)."
+                experiment.workload['info'] += f"\nObject size(s) swept: {args.s3_size.split(',')}."
+                experiment.workload['info'] += f"\nPart size(s) swept: {args.s3_partsize.split(',')}."
+                experiment.workload['info'] += f"\nObjects per thread swept: {args.s3_objects.split(',')}."

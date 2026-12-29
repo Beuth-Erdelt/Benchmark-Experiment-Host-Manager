@@ -344,6 +344,18 @@ def _monitor(kind):
         'discovery': {'discovery': True, 'discovery_config': "\n  - job_name: 'monitor-app-{master}'\n"
                                                                "    scrape_interval: {prometheus_interval}\n"
                                                                "    namespace: {namespace}"},
+        'discovery-pods': {'discovery': True, 'discovery_config': "\n  - job_name: 'own-pods'\n"
+                                                                    "    kubernetes_sd_configs:\n      - role: pod\n"
+                                                                    "    relabel_configs:\n"
+                                                                    "      - source_labels: [__meta_kubernetes_pod_label_app]\n"
+                                                                    "        regex: bexhoma\n"
+                                                                    "        action: keep"
+                                                                    "\n  - job_name: 'helm-pods'\n"
+                                                                    "    kubernetes_sd_configs:\n      - role: pod\n"
+                                                                    "    relabel_configs:\n"
+                                                                    "      - source_labels: [__meta_kubernetes_pod_label_app]\n"
+                                                                    "        regex: helm-chart\n"
+                                                                    "        action: keep"},
         'blackbox': {'blackbox': True, 'blackbox_target': 'postgres@localhost:5432/{database}?sslmode=disable',
                      'blackbox_database': 'postgres'},
         'headless': {'headless': True},
@@ -377,6 +389,7 @@ def _monitoring_node(cfg):
 MONITORING_CASES = {
     'monitoring-cadvisor-only': lambda cfg: None,
     'monitoring-app-discovery': _monitor('discovery'),
+    'monitoring-app-discovery-pods': _monitor('discovery-pods'),
     'monitoring-app-blackbox': _monitor('blackbox'),
     'monitoring-app-headless': _monitor('headless'),
     'monitoring-app-plain': _monitor('plain'),

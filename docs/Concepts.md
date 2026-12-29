@@ -137,6 +137,11 @@ The same holds for the repetitions of one experiment (`-nc`): repetition 2 and l
 * `-rsr` deletes an existing volume before the first repetition, so the experiment loads once into a fresh volume.
 * `-rsrp` deletes it before every repetition, so each repetition loads into a fresh volume and measures its own loading, as with ephemeral storage. This costs one load per repetition.
 
+A DBMS that keeps data in object storage gets a bucket besides its volume.
+With `-rst` the two are a pair with a common id (label `s3_pair`): they are reused together and removed together (`-rsr`, `-rsrp`).
+If only one of them exists, or their ids differ, the experiment stops with "remove it (-rsr)".
+Without `-rst` the bucket is removed after the SUT; see [Object Storage (S3)](Object-Storage.md).
+
 A repetition that skipped loading carries `loading_inherited = True` in its connection and in the loading table of the summary; its loading times are copies, not measurements.
 
 ### Loaders
@@ -199,11 +204,11 @@ A volume whose load did not finish or failed (`loaded=False`, `loading_failed=Tr
 | TPC-C | Transactional | HammerDB | [HammerDB](Example-HammerDB.md) |
 | TPC-C | Transactional | Benchbase | [Benchbase](Example-Benchbase.md) |
 | Twitter, CH-benCHmark, YCSB and further Benchbase workloads | Transactional / mixed | Benchbase | [Benchbase's Others](Example-Benchbase-Others.md) |
-| Hardware (fio, sysbench, sockperf, netperf) | Storage, CPU, memory, network | fio, sysbench, sockperf, netperf | [Hardware](Example-Hardware.md) |
+| Hardware (fio, sysbench, sockperf, netperf, elbencho) | Storage, CPU, memory, network, object storage | fio, sysbench, sockperf, netperf, elbencho | [Hardware](Example-Hardware.md) |
 | Custom SQL | Analytical / mixed | DBMSBenchmarker | [Custom SQL](Example-custom.md) |
 
 Further examples show how to run these benchmarks against specific DBMS:
-[PostgreSQL](Example-PostgreSQL.md), [PgDuckDB](Example-PgDuckDB.md), [OrioleDB](Example-OrioleDB.md), [MySQL](Example-MySQL.md), [MariaDB](Example-MariaDB.md), [MariaDB ColumnStore](Example-MariaDBCS.md), [MonetDB](Example-MonetDB.md), [ClickHouse](Example-ClickHouse.md), [StarRocks](Example-StarRocks.md), [Citus](Example-Citus.md), [YugabyteDB](Example-YugaByteDB.md), [CockroachDB](Example-CockroachDB.md), [TiDB](Example-TiDB.md), [Redis](Example-Redis.md), [Dragonfly](Example-Dragonfly.md), [Valkey](Example-Valkey.md), [Garnet](Example-Garnet.md), [Cassandra](Example-Cassandra.md), [ScyllaDB](Example-ScyllaDB.md), [Aerospike](Example-Aerospike.md), [cloud databases](Example-CloudDatabase.md) and [other DBMS](Example-Other-DBMS.md).
+[PostgreSQL](Example-PostgreSQL.md), [PgDuckDB](Example-PgDuckDB.md), [OrioleDB](Example-OrioleDB.md), [MySQL](Example-MySQL.md), [MariaDB](Example-MariaDB.md), [MariaDB ColumnStore](Example-MariaDBCS.md), [MonetDB](Example-MonetDB.md), [ClickHouse](Example-ClickHouse.md), [StarRocks](Example-StarRocks.md), [Doris](Example-Doris.md), [Trino](Example-Trino.md), [Citus](Example-Citus.md), [YugabyteDB](Example-YugaByteDB.md), [CockroachDB](Example-CockroachDB.md), [TiDB](Example-TiDB.md), [Redis](Example-Redis.md), [Dragonfly](Example-Dragonfly.md), [Valkey](Example-Valkey.md), [Garnet](Example-Garnet.md), [Cassandra](Example-Cassandra.md), [ScyllaDB](Example-ScyllaDB.md), [Aerospike](Example-Aerospike.md), [cloud databases](Example-CloudDatabase.md) and [other DBMS](Example-Other-DBMS.md).
 Examples for specific features: [PgBouncer](Example-PGBouncer.md), [Multi-Tenancy](Example-Multi-Tenant.md), [Application Metrics](Example-Metrics.md), [Collectors](Example-Collectors.md) and [Resources of the Clients](Example-Clients.md).
 
 ---
@@ -244,6 +249,34 @@ Bexhoma structures its evaluation layer in two tiers:
 
 An **evaluator** parses the raw result files (pod logs, and the DataFrames cached from them as Parquet) for a **single experiment code** and exposes them as pandas DataFrames.
 Each benchmark type has its own evaluator class in `benchmarks/<name>/evaluator.py` (YCSB, Benchbase, HammerDB, Hardware; TPC-H, TPC-DS, SSB and ClickBench share the one of `benchmarks/dbmsbenchmarker/`).
+
+### Aggregation over Parallel Pods
+
+A phase can be run by several benchmarker pods, for example `-nbp 8` or one pod per tenant.
+In the summary, *Per Connection* shows every pod, and *Per Phase* combines the pods of a phase into one row. With several tenants, *Per Phase* has one row per tenant instead, which combines only the pods of that tenant.
+
+| Value | YCSB, Benchbase | HammerDB | Hardware tools |
+|---|---|---|---|
+| Throughput | sum | mean, because every pod measures the whole database | sum |
+| Operations, errors, threads | sum | sum | sum |
+| Average latency | mean, weighted by the operations of each pod | mean, weighted by the calls of each pod | mean, weighted by the objects (S3) or the rate (sockperf, netperf) of each pod; fio and sysbench report none |
+| Minimum latency | minimum | minimum | not reported |
+| Maximum latency | maximum | maximum | maximum |
+| Percentiles of latency | maximum, and pooled | maximum | maximum; for fio, sysbench (CPU), S3 and sockperf also pooled |
+
+A percentile of all operations cannot be computed from the percentiles of the pods.
+For YCSB, Benchbase, fio, sysbench (CPU), S3 and sockperf, bexhoma therefore shows two values:
+
+- **Maximum**, e.g. `[READ].99thPercentileLatency(us)`: the highest percentile of any pod. As a value for all operations it is an upper bound.
+- **Pooled**, e.g. `[READ].pooled99thPercentileLatency(us)`: the percentile of all operations of all pods together. Each pod writes a histogram of its latencies to its log, and bexhoma adds the histograms up. The buckets are at most 0.1 % wide, for the hardware tools at most 2 %. Their columns are named like `hardware_fio_read_lat_pooled_p99_ms`.
+
+If a pod of a phase has no complete histogram, its pooled values are empty and the summary names the pod.
+Results of images without histograms have no pooled columns.
+
+To combine all tenants into one row, use `get_summary_benchmark_per_phase()` of the [evaluator](Evaluators.md). With one pod per tenant, the maximum is then the slowest tenant, and the pooled value covers the operations of all tenants.
+
+The loading phase of YCSB is combined over its loader pods in the same way.
+TPC-H, TPC-DS, SSB and ClickBench keep the time of every query execution: `Power@Size` is the geometric mean over the pods, and `Throughput@Size` is computed from all executions and the longest duration.
 
 ### Collectors
 

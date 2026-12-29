@@ -1,0 +1,34 @@
+# Trino generates the data itself (catalog tpcds): no data generator, one pod sends the statements
+apiVersion: batch/v1
+kind: Job
+metadata:
+  labels: {app: bexhoma, component: loading, configuration: default, experiment: default, client: default}
+  name: bexhoma-sensor
+spec:
+  backoffLimit: 0
+  completions: 1
+  parallelism: 1
+  template:
+    metadata:
+      labels: {app: bexhoma, component: loading, configuration: default, experiment: default, client: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector:
+      tolerations:
+      containers:
+      - name: sensor
+        image: bexhoma/loader_trino:BEXHOMA_PACKAGE_VERSION
+        imagePullPolicy: Always
+        env:
+        - {name: BEXHOMA_HOST, value: 'bexhoma-sut-trino-1234567890'}
+        - {name: BEXHOMA_PORT, value: '9091'}
+        - {name: BEXHOMA_CONNECTION, value: 'trino'}
+        - {name: BEXHOMA_EXPERIMENT, value: '1234'}
+        - {name: SF, value: '1'}
+        - {name: TRINO_SOURCE_CATALOG, value: 'tpcds'}
+        resources:
+          requests: {memory: 256Mi}
+          limits: {memory: 1Gi}
+      restartPolicy: Never

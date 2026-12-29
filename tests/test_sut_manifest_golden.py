@@ -35,6 +35,7 @@ from bexhoma.__version__ import __version__
 from bexhoma.experiments.base import parse_set_arg
 
 from . import test_naming_conformance as naming
+from .object_storage_fakes import add_object_storage
 
 SNAPSHOT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'snapshots', 'sut_manifests')
 STATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'snapshots', 'sut_start')
@@ -241,6 +242,14 @@ def _overrides(cfg):
     cfg.data_components = ['coordinator']
 
 
+def _object_storage(cfg):
+    """A DBMS that asks for a bucket: variables, references to its Secret, and the pair id on pods and volumes."""
+    _cluster(cfg)
+    cfg.dockertemplate = dict(cfg.dockertemplate, object_storage=True)
+    cfg.experiment.args_dict = {}
+    add_object_storage(cfg.experiment.cluster)
+
+
 #: Options that take a branch of their own, on the PostgreSQL template (Citus for
 #: the workers, MySQL for TLS: the only template with a TLS volume).
 OPTION_CASES = {
@@ -273,6 +282,8 @@ OPTION_CASES = {
     'PostgreSQL-tenants-schema': ('deploymenttemplate-PostgreSQL.yml', _tenants_schema),
     'MySQL-tls': ('deploymenttemplate-MySQL.yml', _tls),
     'PostgreSQL-args': ('deploymenttemplate-PostgreSQL.yml', _args),
+    'Hardware-object-storage': ('deploymenttemplate-Hardware.yml', _object_storage),
+    'Citus-object-storage': ('deploymenttemplate-Citus.yml', _object_storage),
 }
 
 
@@ -332,6 +343,10 @@ class SutManifestGoldenTest(naming.SutManifestPerRunTest):
         cluster.api.get_deployments = record('get_deployments', lambda *a, **kw: self.already_running_deployments)
         cluster.create_object_from_file = record('create_object_from_file', self.created_objects.append)
         self.cfg.wait = record('wait', lambda *a, **kw: None)
+        # the id of a pair of bucket and volume is random
+        pair = mock.patch('bexhoma.configurations.object_storage.new_pair_id', return_value='0123456789abcdef')
+        pair.start()
+        self.addCleanup(pair.stop)
 
     def normalize(self, text: str) -> str:
         """Replace the values of this process (result folder, code, configuration, version) by placeholders."""
@@ -399,6 +414,21 @@ class SutManifestGoldenTest(naming.SutManifestPerRunTest):
             self.assertTrue(os.path.isfile(path), f'no snapshot {path}; create it with BEXHOMA_UPDATE_SNAPSHOTS=1')
             with open(path, encoding='utf-8') as f:
                 self.assertEqual(f.read(), text, f'{what} of {case} changed')
+
+    def test_components_are_the_deployed_statefulsets(self) -> None:
+        """Without workers no StatefulSet is deployed, and none may be left to monitor (#832)."""
+        if UPDATE:
+            self.skipTest('compares the written snapshots')
+        for template in TEMPLATES:
+            name = re.sub(r'^deploymenttemplate-|\.yml$', '', template)
+            for case in TEMPLATE_CASES:
+                with self.subTest(template=name, case=case):
+                    with open(os.path.join(SNAPSHOT_DIR, f'{name}-{case}.yml'), encoding='utf-8') as f:
+                        deployed = {dep['metadata']['labels']['component'] for dep in yaml.safe_load_all(f)
+                                    if dep['kind'] == 'StatefulSet'}
+                    with open(os.path.join(STATE_DIR, f'{name}-{case}.yml'), encoding='utf-8') as f:
+                        infos = yaml.safe_load(f)['configuration']['deployment_infos']
+                    self.assertEqual(set(infos['statefulset']), deployed)
 
     def test_every_template(self) -> None:
         self.assertGreater(len(TEMPLATES), 30)

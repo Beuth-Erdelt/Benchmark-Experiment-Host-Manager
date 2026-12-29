@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING
 from kubernetes import client as kubernetes_client
 from kubernetes.client.rest import ApiException
 
-from .. import ceph_storage
+from .. import ceph_storage, object_storage
 from ..cluster_calls import ClusterUnreachable, bounded_api_retry
 from .process import _is_not_found, decode_output
 
@@ -60,6 +60,9 @@ class ClusterApi:
         # and get_ceph_metrics_support())
         self._storage_class_info: dict = {}
         self._ceph_metrics_support: dict = {}
+        # answer of get_ceph_gateway_metrics_support() (None: Prometheus could not be asked)
+        self._ceph_gateway_support = None
+        self._ceph_gateway_support_known = False
 
     @bounded_api_retry
     def get_deployments(self, app='', component='', experiment='', configuration=''):
@@ -599,6 +602,32 @@ class ClusterApi:
             except Exception as e:
                 print(f"WARN: could not check Ceph metrics of pool {pool} in Prometheus ({e})")
         self._ceph_metrics_support[pool] = support
+        return support
+
+    def get_ceph_gateway_metrics_support(self):
+        """
+        Check once whether Prometheus has the counters of the Ceph object gateways.
+
+        One instant query through the dashboard pod. Never raises.
+
+        :return: True or False, or ``None`` when Prometheus could not be asked.
+        :rtype: bool or None
+        """
+        self._cluster.logger.debug('ClusterApi.get_ceph_gateway_metrics_support()')
+        if self._ceph_gateway_support_known:
+            return self._ceph_gateway_support
+        from bexhoma import environment
+        support = None
+        url = environment._prometheus_url(self._cluster)
+        pod = self._cluster.components.get_dashboard_pod_name() if url else ''
+        if url and pod:
+            try:
+                support = bool(environment._query_prometheus(
+                    self._cluster, pod, url, object_storage.PROMQL_GATEWAY_CHECK))
+            except Exception as e:
+                print(f"WARN: could not check the metrics of the Ceph object gateways in Prometheus ({e})")
+        self._ceph_gateway_support = support
+        self._ceph_gateway_support_known = True
         return support
 
     @bounded_api_retry

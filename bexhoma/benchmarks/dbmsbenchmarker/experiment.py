@@ -72,6 +72,36 @@ class DbmsBenchmarkerExperiment(MixedExperiment):
         :type active_queries: list[int] | None
         """
         self.active_queries = active_queries
+    def build_evaluation_cube(self, pod_dashboard: str) -> None:
+        """
+        Builds the evaluation cube in the dashboard pod (python benchmark.py read -e basic -scm).
+
+        ``-e basic`` leaves out the statistics and the report of DBMSBenchmarker, which bexhoma does not read.
+        A dashboard pod with a DBMSBenchmarker before 0.22.0 does not know it, so there the full evaluation
+        (``-e yes``) is built. ``-scm`` skips dbmsbenchmarker's per-component (loading/streaming/loader/
+        benchmarker/datagenerator) hardware metric aggregates, since bexhoma's own evaluators never read them
+        (they are only consumed by dbmsbenchmarker's interactive evaluation notebooks).
+
+        The output is persisted to ``evaluate_results.log`` in the result folder so the cube-building step can be
+        inspected after the fact.
+
+        :param pod_dashboard: Name of the dashboard pod
+        """
+        def build(mode: str) -> tuple[str, str]:
+            _, stdout, stderr = self.cluster.exec.execute_command_in_pod(
+                command=f'python benchmark.py read -e {mode} -scm -r /results/{self.code}',
+                pod=pod_dashboard, container="dashboard")
+            self.cluster.logger.debug(stdout)
+            return stdout, stderr
+        stdout, stderr = build('basic')
+        if "invalid choice: 'basic'" in stderr:
+            print("full evaluation, since the dashboard pod has an older DBMSBenchmarker "
+                  "(restart the dashboard with a current image)...", end="", flush=True)
+            stdout, stderr = build('yes')
+        with open(f"{self.cluster.resultfolder}/{self.code}/evaluate_results.log", "w", encoding="utf-8") as f:
+            f.write(stdout)
+            if stderr:
+                f.write(stderr)
     def evaluate_results(self,
                          pod_dashboard: str = '') -> None:
         """
@@ -79,15 +109,8 @@ class DbmsBenchmarkerExperiment(MixedExperiment):
         This is specific to dbmsbenchmarker.
 
         1) All local logs are copied to the pod.
-        2) Benchmarker in the dashboard pod is updated (dev channel)
-        3) All results of all DBMS are joined (merge.py of benchmarker) in dashboard pod
-        4) Evaluation cube is built (python benchmark.py read -e yes -scm) in dashboard
-           pod; its stdout/stderr is persisted to ``evaluate_results.log`` in the result
-           folder so the cube-building step can be inspected/timed after the fact.
-           ``-scm`` skips dbmsbenchmarker's per-component (loading/streaming/loader/
-           benchmarker/datagenerator) hardware metric aggregates, since bexhoma's own
-           evaluators never read them (they are only consumed by dbmsbenchmarker's
-           interactive evaluation notebooks).
+        2) All results of all DBMS are joined (merge.py of benchmarker) in dashboard pod
+        3) Evaluation cube is built in dashboard pod, see :meth:`build_evaluation_cube`
         """
         self.cluster.logger.debug('dbmsbenchmarker.evaluate_results()')
         self.evaluator.evaluate_results(pod_dashboard)
@@ -114,8 +137,6 @@ class DbmsBenchmarkerExperiment(MixedExperiment):
                 self.cluster.logger.debug(stdout)
         # specific to dbmsbenchmarker
         cmd = {}
-        cmd['update_dbmsbenchmarker'] = 'git pull'#/'+str(self.code)
-        self.cluster.exec.execute_command_in_pod(command=cmd['update_dbmsbenchmarker'], pod=pod_dashboard, container="dashboard")
         if self.benchmarking_is_active():
             #print("Join results ", end="", flush=True)
             print("{:30s}: join results...".format("Experiment"), end="", flush=True)
@@ -124,14 +145,7 @@ class DbmsBenchmarkerExperiment(MixedExperiment):
             print("done!")
         #print("Build evaluation cube ", end="", flush=True)
         print("{:30s}: build evaluation cube...".format("Experiment"), end="", flush=True)
-        cmd['evaluate_results'] = 'python benchmark.py read -e yes -scm -r /results/'+str(self.code)
-        _, stdout, stderr = self.cluster.exec.execute_command_in_pod(command=cmd['evaluate_results'], pod=pod_dashboard, container="dashboard")
-        self.cluster.logger.debug(stdout)
-        filename_log = f"{self.cluster.resultfolder}/{self.code}/evaluate_results.log"
-        with open(filename_log, "w", encoding="utf-8") as f:
-            f.write(stdout)
-            if stderr:
-                f.write(stderr)
+        self.build_evaluation_cube(pod_dashboard)
         print("done!")
         # download evaluation cubes
         print("{:30s}: downloading partial results".format("Experiment"))

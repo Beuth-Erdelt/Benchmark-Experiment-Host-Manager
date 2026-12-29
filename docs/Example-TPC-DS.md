@@ -383,6 +383,7 @@ The data maintenance functions are not included.
 To see the summary again you can simply call `bexhoma summary -e 1750150367` with the experiment code.
 
 For a more detailed query-wise evaluation you can call `dbmsbenchmarker read -r ~/benchmarks/1750150367 -e yes`.
+This replaces the reduced evaluation built by Bexhoma (`-e basic`) by the full one, with statistics per query and a report.
 
 To inspect result sets you can call `python evaluate.py -r ~/benchmarks/ -e 1750150367 -q 4 resultsets` (here: for query 4).
 
@@ -453,12 +454,13 @@ usage: tpcds.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                 [-rc REQUEST_CPU] [-rct REQUEST_CPU_TYPE] [-rg REQUEST_GPU]
                 [-rgt REQUEST_GPU_TYPE] [-rst REQUEST_STORAGE_TYPE]
                 [-rss REQUEST_STORAGE_SIZE] [-rsr] [-rsrp]
-                [-rnn [REQUEST_NODE_NAME]] [-rnl [REQUEST_NODE_LOADING]]
+                [-ros REQUEST_OBJECT_STORE] [-rnn [REQUEST_NODE_NAME]]
+                [-rnl [REQUEST_NODE_LOADING]]
                 [-rnb [REQUEST_NODE_BENCHMARKING]]
                 [-rnp [REQUEST_NODE_POOLING]] [-rnw [REQUEST_NODE_WORKER]]
                 [-mtn MULTI_TENANT_NUM] [-mtb MULTI_TENANT_BY] [-mtv] [-rp]
                 [-ex EXPORT] [--set SETS]
-                [-dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksCluster,DB2} ...]]
+                [-dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,Doris,Trino,DB2} ...]]
                 [-xlit LIMIT_IMPORT_TABLE] [-xdt] [-xqr NUM_RUN]
                 [-xnls NUM_LOADING_SPLIT] [-xii] [-xic] [-xis] [-xcol] [-xrcp]
                 [-xrd] [-xshq] [-xaq ACTIVE_QUERIES] [-xve] [-xse]
@@ -605,11 +607,17 @@ options:
   -rss REQUEST_STORAGE_SIZE, --request-storage-size REQUEST_STORAGE_SIZE
                         size of the SUT persistent volume (e.g. 10Gi)
   -rsr, --request-storage-remove
-                        delete any existing PVC for the SUT before starting
+                        delete any existing PVC for the SUT (and its bucket)
+                        before starting
   -rsrp, --request-storage-remove-per-repetition
-                        delete the PVC of the SUT before every repetition
-                        (-nc), so each repetition loads into a fresh volume;
-                        implies -rsr
+                        delete the PVC of the SUT (and its bucket) before
+                        every repetition (-nc), so each repetition loads into
+                        a fresh volume; implies -rsr
+  -ros REQUEST_OBJECT_STORE, --request-object-store REQUEST_OBJECT_STORE
+                        object store (S3) for a DBMS that keeps data in one;
+                        must be declared for the active cluster context, see
+                        cluster config 'object_stores'; default: the only one
+                        declared
   -rnn [REQUEST_NODE_NAME], --request-node-name [REQUEST_NODE_NAME]
                         pin the SUT pod to this Kubernetes node
   -rnl [REQUEST_NODE_LOADING], --request-node-loading [REQUEST_NODE_LOADING]
@@ -651,7 +659,7 @@ options:
                         of the SUT via
                         deployment[NAME].volume[VOLUME].sizeLimit=64Gi or
                         .medium=Memory (empty: node disk)
-  -dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksCluster,DB2} ...], --dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksCluster,DB2} ...]
+  -dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,Doris,Trino,DB2} ...], --dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,Doris,Trino,DB2} ...]
                         one or more DBMS engines to test
   -xlit LIMIT_IMPORT_TABLE, --xlimit-import-table LIMIT_IMPORT_TABLE
                         import only this table (useful for partial re-loads)

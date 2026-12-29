@@ -12,17 +12,7 @@ configuration:
         name_service: bexhoma-sut-<configuration>-<code>
         pods: []
     job: {}
-    statefulset:
-      pd:
-        containers: []
-        name: bx-pd-<configuration>-<code>
-        name_service: bx-pd-<configuration>-<code>
-        pods: []
-      tikv:
-        containers: []
-        name: bx-tikv-<configuration>-<code>
-        name_service: bx-tikv-<configuration>-<code>
-        pods: []
+    statefulset: {}
   dockerimage: pingcap/tidb:v8.5.8
   loading_active: true
   loading_inherited: false

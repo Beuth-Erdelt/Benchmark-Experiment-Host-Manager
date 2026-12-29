@@ -75,10 +75,11 @@ Hardware metrics come from cAdvisor (per container), node-exporter (per node) an
 | Ceph pool | `ceph_pool_write` / `ceph_pool_read` MiB, `ceph_pool_write_ops` / `ceph_pool_read_ops` operations (`counter`), all clients of the pool | Ceph pool |
 | Ceph volume | `ceph_volume_write` / `ceph_volume_read` MiB, `ceph_volume_write_ops` / `ceph_volume_read_ops` operations (`counter`), `ceph_volume_write_latency` / `ceph_volume_read_latency` ms as Ceph sees it (`gauge`) | the SUT's own RBD volume(s) |
 | Ceph other volumes | `ceph_others_write_rate` MiB/s, `ceph_others_write_ops_rate` / `ceph_others_read_ops_rate` operations/s (`gauge`), every other volume in the same pool | Ceph pool |
+| Ceph object gateways | `ceph_rgw_put` / `ceph_rgw_get` MiB, `ceph_rgw_put_ops` / `ceph_rgw_get_ops` operations (`counter`), `ceph_rgw_put_latency` / `ceph_rgw_get_latency` ms (`gauge`) | all gateways (S3), all clients |
 
 Node-level metrics describe the whole node the SUT runs on, including other workloads on it, not only the SUT container.
 The node metrics of workers spread over several nodes (`-rnw`) cover all of these nodes in one series: cores are told apart `by (instance, exported_cpu)`, so `max_core_util` is the busiest core and `core_variance` the variance over all cores of all nodes; `io_wait_pct` is the I/O wait of all nodes over their busy time, `io_wait_total` the sum.
-The Ceph metrics are explained in [Ceph storage metrics](#ceph-storage-metrics) below.
+The Ceph metrics are explained in [Ceph storage metrics](#ceph-storage-metrics) and [Object storage metrics](#object-storage-metrics) below.
 The filesystem metrics take the largest device per pod because cAdvisor reports a RAID device and each of its member disks; summing over devices would count every read and write several times.
 They count block-device I/O: a volume on a network filesystem (e.g. CephFS, NFS) does its I/O over the network, so it shows in the network metrics instead, and filesystem metrics compare storage backends fairly only when all of them are block devices.
 
@@ -159,7 +160,7 @@ The cAdvisor queries in `k8s-cluster.config` handle this in two ways:
   | `metrics` | `(<deployment>\|...)-.*`, e.g. `(bexhoma-pool-pg-1-<experiment>\|bexhoma-sut-pg-1-<experiment>)-.*` | the SUT and the other Deployments of the configuration (e.g. a pool), not its loading and benchmarker jobs. Without Deployments of bexhoma: `bexhoma-[a-z0-9]+-<configuration>-<experiment>-.*` |
   | `metrics_benchmarker` | `<benchmarker job name>-[a-z0-9]{5}` | the benchmarker job of exactly this connection |
   | `metrics_loading` | `bexhoma-loading-<configuration>-<experiment>-<run>-.+` | all loading jobs of this repetition (loader, data generator) |
-  | `metrics_<statefulset>` | `(.*)<worker name>-(.*)` | workers |
+  | `metrics_<statefulset>` | `(.*)<worker name>-(.*)` | workers; left out when the DBMS runs without workers |
 
   The job names are those of the job manifests, so a job's queries see only its own pods, whatever the gap to the previous round.
   The SUT's network and "CPU Others" queries have no `container="dbms"` filter; they select the pods of the configuration's Deployments, not its loading and benchmarker pods.
@@ -215,6 +216,41 @@ An experiment that lists such a metric in `observe.metrics` is refused when none
 
 ---
 
+## Object Storage Metrics
+
+A DBMS that keeps data in [object storage](DBMS.md#object-storage-of-a-dbms) (S3) reaches it over the network, so disk I/O shows at most its local cache; see [What Changes in a Measurement](Object-Storage.md#what-changes-in-a-measurement).
+For connections whose SUT has a bucket, the summary and `monitoring.md` therefore show a table *Object Storage I/O* per component and phase, with network and disk side by side:
+
+| Column | Source | What it counts |
+|---|---|---|
+| `Network Rx [MiB]`, `Network Tx [MiB]` | `total_network_rx`, `total_network_tx` (`-m`) | all traffic of the pods: object store, clients, loaders and other workers together |
+| `Filesystem Read [MiB]`, `Filesystem Write [MiB]` | `total_fs_read`, `total_fs_write` (`-m`) | disk I/O of the pods, e.g. of a local cache |
+| `S3 ...` | application metrics of the DBMS (`-ma`) | only the traffic with the object store, as the DBMS counts it |
+
+Loader and benchmarker have such a table only when they use the bucket themselves (`'object_storage': {'jobs': True}`, e.g. the [S3 benchmark](Example-Hardware.md)).
+As for CPU, a phase too short for a scrape shows `n/a` for the metrics of the pods (see [Short phases](#short-phases)), and network and disk metrics need a Prometheus that has them.
+What a job pod transfers after its last scrape is lost: in a benchmarker or loader that runs for a minute, a large part of the traffic can be missing (see [Pods of a phase](#pods-of-a-phase)). The SUT is not affected, because its pod keeps running.
+
+These DBMS have S3 metrics:
+
+| DBMS | Metrics |
+|---|---|
+| ClickHouse | `clickhouse_s3_read`, `clickhouse_s3_write` MiB, `clickhouse_s3_read_requests`, `clickhouse_s3_write_requests`, `clickhouse_s3_cache_read` MiB read from the local cache of the S3 disk |
+| StarRocks | `starrocks_s3_read`, `starrocks_s3_write` MiB, `starrocks_s3_read_requests`, `starrocks_s3_objects_written` (the backend does not count its write requests), `starrocks_s3_cache_read` MiB read from the local cache |
+
+A metric says with `needs` in its definition that it is only of use with object storage, and is switched off for every other configuration:
+
+| `needs` | Collected when |
+|---|---|
+| `object_storage` | the SUT has a bucket |
+| `ceph_rgw` | the SUT has a bucket from a claim on Ceph, and Prometheus has the counters of the object gateways (names as of Ceph 19) |
+
+The gateway metrics (`ceph_rgw_*`, table *Ceph Object Gateways* in `monitoring.md`) show the store side.
+Ceph counts per gateway, not per bucket or user, so they are the load of all clients of all object stores of that Ceph cluster, **not the traffic of the SUT**.
+They tell how busy the gateways were during a phase, and like the pool metrics they take the maximum across configurations, not the sum.
+
+---
+
 ## Application Metrics
 
 Application metrics are DBMS-internal statistics exposed by an exporter sidecar container running next to the DBMS.
@@ -248,7 +284,18 @@ Used by: **PostgreSQL**, **PgDuckDB**
 The exporter automatically exposes metrics for all databases in the instance via its default metrics endpoint.
 No per-database probing is needed; `blackbox` is `False` or left out.
 
-Used by: **MySQL**, **PGBouncer**, **TiDB**, **TiKV**, **Placement Driver**, **YugabyteDB**, **CockroachDB**, **Dragonfly**, **Redis**, **Cassandra**, **Aerospike**, **ClickHouse** (its own endpoint on port 9363, no exporter sidecar), **ScyllaDB** (its own endpoint on port 9180, no exporter sidecar)
+Used by: **MySQL**, **PGBouncer**, **TiDB**, **TiKV**, **Placement Driver**, **YugabyteDB**, **CockroachDB**, **Dragonfly**, **Redis**, **Cassandra**, **Aerospike**, **ClickHouse** (its own endpoint on port 9363, no exporter sidecar), **ScyllaDB** (its own endpoint on port 9180, no exporter sidecar), **Trino** (its own endpoint on port 8080, no exporter sidecar)
+
+### Which pods are scraped
+
+Every configuration has its own Prometheus for application metrics.
+A DBMS with a `discovery_config` finds its pods by their labels.
+The `discovery_config` in `cluster.config` selects them by `app`, `component` and `dbms`; bexhoma adds a rule for the labels `experiment` and `configuration` to every scrape job for its own pods, so SUTs of the same DBMS that run at the same time in one namespace are not mixed.
+
+This needs the labels bexhoma gives to the pods it deploys.
+A scrape job that does not ask for bexhoma's `app` label selects pods that something else deployed, for example the Helm chart of YugabyteDB.
+It is left as it is, and the log says `scrape job ... selects pods not deployed by bexhoma, it is not limited to this experiment`.
+Do not run experiments in parallel on such an installation.
 
 ### Named application metric sets
 
@@ -271,7 +318,8 @@ Each DBMS configuration in `dockers` references the relevant set by component (`
 | `cassandra` | Cassandra (SUT), CassandraCluster (worker nodes) |
 | `scylladb` | ScyllaDB (SUT), ScyllaDBCluster (worker nodes) |
 | `aerospike` | Aerospike (SUT), AerospikeCluster (worker nodes) |
-| `clickhouse` | ClickHouse (SUT), ClickHouseCluster and ClickHouseKeeper (coordinator and shards, summed) |
+| `clickhouse` | ClickHouse and ClickHouseS3 (SUT), ClickHouseCluster and ClickHouseKeeper (coordinator and shards, summed) |
+| `trino` | Trino (coordinator and workers, summed) |
 
 Each named set follows the same metric schema as the hardware metrics (`type`, `active`, `metric`, `query`, `title`, optional `sparse`).
 The `type` field must be `application` so bexhoma routes queries to `service_monitoring_application` rather than `service_monitoring`.

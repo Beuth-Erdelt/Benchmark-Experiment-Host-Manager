@@ -30,6 +30,8 @@ Which DBMS supports which tenancy is declared per benchmark in the `multi_tenanc
 A DBMS that does not list the requested `-mtb` is not run: bexhoma stops with a message that names the DBMS that support it.
 Without `-dbms`, the default DBMS of the benchmark are meant, so name the DBMS that take part, e.g. `-dbms PostgreSQL MySQL`.
 
+With several tenants, *Per Phase* in the summary has one row per phase and tenant. See [Aggregation over Parallel Pods](Concepts.md#aggregation-over-parallel-pods) for how values are combined, also over all tenants.
+
 ## Preparation
 
 You will have to change the node selectors there (to names of nodes, that exist in your cluster - or to leave out the corresponding parameters):

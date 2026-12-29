@@ -5,7 +5,8 @@ This example shows how to benchmark StarRocks with TPC-H, TPC-DS and SSB on a si
 <img src="https://raw.githubusercontent.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/master/docs/workflow-sketch-simple.png"/>
 
 [StarRocks](https://docs.starrocks.io/) is a vectorized MPP column store for analytical workloads, a Linux Foundation project under the Apache License 2.0, which allows publishing benchmark results.
-Bexhoma runs it shared-nothing, as a single node (`StarRocks`: the all-in-one image `starrocks/allin1-ubuntu` runs one frontend (FE: SQL, catalog, planning) and one backend (BE: storage, execution)) or as a cluster (`StarRocksCluster`: one frontend and `-nw` backends in pods of their own, see [Cluster](#cluster)).
+Bexhoma runs it shared-nothing by default, as a single node (`StarRocks`: the all-in-one image `starrocks/allin1-ubuntu` runs one frontend (FE: SQL, catalog, planning) and one backend (BE: storage, execution)) or as a cluster (`StarRocksCluster`: one frontend and `-nw` backends in pods of their own, see [Cluster](#cluster)).
+`StarRocksS3` is the single node in shared-data mode, with its tables in object storage (S3), see [Shared-Data](#shared-data).
 Queries run over JDBC (MySQL protocol of the frontend), loaders send Stream Load (HTTP) per file.
 
 **The results are not official benchmark results.
@@ -2123,6 +2124,146 @@ Test successful!
 </details>
 
 The refresh stream ([loader_tpch_refresh_starrocks](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/images/tpch_refresh/loader_starrocks)) applies RF1 with Stream Load and RF2 with `DELETE ... WHERE <key> IN (...)` in chunks of 10000 order keys (StarRocks' `max_allowed_in_element_num_of_delete`), over the MySQL protocol.
+
+
+## Shared-Data
+
+`StarRocksS3` is the single node in shared-data mode: the tables are in object storage, the backend keeps a cache on local storage.
+It uses the scripts of `StarRocks`, so both can run in one experiment.
+It needs an entry in `object_stores` of the cluster context, see [Object Stores](Config.md#object-stores); [Object Storage (S3)](Object-Storage.md) explains what to know when comparing the two.
+Without S3 in the cluster, a store with the source `garage` is enough to try it out.
+
+```bash
+bexhoma tpch \
+  -dbms StarRocks StarRocksS3 \
+  -sf 3 \
+  -xqr 2 \
+  -nc 2 \
+  -ne 1 \
+  -nlp 8 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_starrocks_s3.log
+```
+
+* The volume (`-rst`) holds the catalog of the frontend and the cache of the backend; the bucket holds the tables. StarRocks can only read one with the other, so bexhoma keeps, reuses and removes them as a pair (`-rsr`).
+* The mode belongs to the catalog and cannot be changed later: `StarRocksS3` has volumes of its own and never uses one of `StarRocks`.
+* Bucket, endpoint and keys come from bexhoma. StarRocks reads the keys from its environment; they are in no configuration file, not in the catalog and not on the volume.
+* `-ma` adds the S3 counters of the backend to the table "Object Storage I/O" of the summary, see [Monitoring](Monitoring.md). A benchmarking phase shorter than the scrape interval shows no or too small values.
+* A store with `'tls_verify': False` is refused, since StarRocks cannot skip the check of the certificate. Use `ca_secret` instead.
+
+### Cold and Hot Runs
+
+The cache is empty whenever the server starts, and StarRocks fills it while loading.
+So the first repetition of an experiment, which loads the data, already finds its tables in the cache as far as they fit.
+A cold run needs a restart of the SUT: with `-nc 2` and `-rst`, the second repetition starts on the same volume and bucket with an empty cache.
+Within a repetition, a query is hot when it is repeated (`-xqr 2`) or runs in a later round.
+This applies to the cache on local storage only: like `StarRocks`, the backend has a page cache in memory, which also helps a repeated query.
+
+### Cache Size
+
+The cache takes up to 10 GiB on the volume, which must be large enough for it (`-rss`).
+`--set` changes the size (one experiment per value).
+With `0`, queries bypass the cache and read from the bucket (`skip_local_disk_cache`); the page cache in memory stays:
+
+```bash
+bexhoma tpch \
+  -dbms StarRocksS3 \
+  -sf 3 \
+  -xqr 2 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  --set 'deployment[bexhoma-deployment-starrocks-s3].container[dbms].env.BEXHOMA_S3_CACHE_SIZE=0' \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_starrocks_s3_nocache.log
+```
+
+### SSB and ClickBench
+
+```bash
+bexhoma ssb \
+  -dbms StarRocks StarRocksS3 \
+  -sf 3 \
+  -xqr 2 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_ssb_starrocks_s3.log
+```
+
+```bash
+bexhoma clickbench \
+  -dbms StarRocks StarRocksS3 \
+  -xrows 10000000 \
+  -xqr 3 \
+  -nlp 4 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_clickbench_starrocks_s3.log
+```
+
+Some ClickBench queries keep the first rows of a result (`LIMIT`) without saying which of equal rows come first.
+With `-xrows 10000000`, this concerns Q18, Q22, Q32, Q33, Q39, Q40 and Q41, so the summary may report "SQL warnings (result mismatch)" as a failed test although both DBMS hold the same data.
+
+### Deployment of the Shared-Data Node
+
+[deploymenttemplate-StarRocksS3.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-StarRocksS3.yml) is the template of the single node, except:
+
+* At every start, the container writes `run_mode = shared_data` to `fe.conf`. The image's own variable `RUN_MODE` does so only for an empty catalog, so a frontend on a reused volume would stop.
+* As soon as the frontend answers, the container creates the storage volume `bexhoma` (StarRocks' name for a location in object storage) and makes it the default. The pod is ready after that.
+* `aws.s3.use_aws_sdk_default_behavior` makes frontend and backend read the keys from `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. Do not pass keys as `SR_FE_*` or `SR_BE_*`, which are printed to the pod log.
+* `BEXHOMA_S3_CACHE_SIZE` sets `datacache_disk_size` of the backend, and turns off its adaptation to the free space.
+* A certificate of `ca_secret` is added to the certificates of the system (backend) and of Java (frontend).
+
+The docker entry is that of `StarRocks` with `'base_system': 'StarRocks'` (its scripts), `'object_storage': True`, a `storage_prefix` and `abbreviation` of its own (its volumes) and monitoring jobs for its pods.
 
 
 ## Cluster

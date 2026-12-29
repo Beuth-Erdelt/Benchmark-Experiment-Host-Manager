@@ -123,7 +123,7 @@ compatibility with all entry scripts.
 | `__init__.py` | Re-exports all public symbols; defines `default = SutConfiguration` alias |
 | `base.py` | `SutConfiguration` — the primary class; all `__init__` attributes, `set_*`/`patch_*`/`add_*` helpers, worker-naming methods, direct pod helpers |
 | `status.py` | `ComponentStatus` — SUT/monitoring/loading readiness predicates |
-| `host.py` | `HostProbe` — `get_host_*` and `check_volumes()` methods; probes run through `execute_command_in_pod_api()` (kubectl as fallback), `df`/`du` output is parsed in Python (no awk `$` that a local shell could expand), and the values that do not change while a pod lives (`STATIC_HOST_INFO`) are measured once per pod UID |
+| `host.py` | `HostProbe` — `get_host_*` and `check_volumes()` methods; probes run through `execute_command_in_pod_api()` (kubectl as fallback), `df`/`du` output and the files in `/proc` are parsed in Python (no awk `$` that a local shell could expand, and some images have neither `grep` nor `awk`), and the values that do not change while a pod lives (`STATIC_HOST_INFO`) are measured once per pod UID |
 | `manifest.py` | `ManifestBuilder` — YAML template creation for loading/benchmarking jobs; module-level helpers `find_workloads`, `ensure_arg_pairs`, `patch_container` |
 | `metrics.py` | `MetricsCollector` — Prometheus metric fetching |
 | `loading.py` | `LoadingCoordinator` — loading pod lifecycle; module-level `load_data_asynch` thread function |

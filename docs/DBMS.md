@@ -21,8 +21,10 @@ Each supported DBMS has a short section below; configuration, deployment, script
 | Relational / SQL | [MariaDB](#mariadb) | `MariaDB` | TPC-H, TPC-DS, SSB, YCSB, Benchbase, HammerDB | [Example-MariaDB](Example-MariaDB.md) |
 | Relational / SQL | [MariaDB ColumnStore](#mariadb-columnstore) | `MariaDBCS` | TPC-H, TPC-DS, SSB, ClickBench | [Example-MariaDBCS](Example-MariaDBCS.md) |
 | Relational / SQL | [MonetDB](#monetdb) | `MonetDB` | TPC-H, TPC-DS, SSB, ClickBench | [Example-MonetDB](Example-MonetDB.md) |
-| Relational / SQL | [ClickHouse](#clickhouse) | `ClickHouse`, `ClickHouseCluster` | TPC-H, TPC-DS, SSB, ClickBench (`ClickHouse`) | [Example-ClickHouse](Example-ClickHouse.md) |
-| Relational / SQL | [StarRocks](#starrocks) | `StarRocks`, `StarRocksCluster` | TPC-H, TPC-DS, SSB, ClickBench | [Example-StarRocks](Example-StarRocks.md) |
+| Relational / SQL | [ClickHouse](#clickhouse) | `ClickHouse`, `ClickHouseS3`, `ClickHouseCluster` | TPC-H, TPC-DS, SSB, ClickBench (`ClickHouse`, `ClickHouseS3`) | [Example-ClickHouse](Example-ClickHouse.md) |
+| Relational / SQL | [StarRocks](#starrocks) | `StarRocks`, `StarRocksS3`, `StarRocksCluster` | TPC-H, TPC-DS, SSB, ClickBench | [Example-StarRocks](Example-StarRocks.md) |
+| Relational / SQL | [Doris](#doris) | `Doris` | TPC-H, TPC-DS, SSB | [Example-Doris](Example-Doris.md) |
+| Relational / SQL | [Trino](#trino) | `Trino` | TPC-H, TPC-DS | [Example-Trino](Example-Trino.md) |
 | Relational / SQL | [CedarDB](#cedardb) | `CedarDB` | TPC-H, SSB, ClickBench, YCSB, Benchbase | [Example-Other-DBMS](Example-Other-DBMS.md#cedardb) |
 | Relational / SQL | [SQL Server](#sql-server) | `SQLServer` | TPC-H, YCSB, Benchbase (TPC-C), HammerDB | [Example-Other-DBMS](Example-Other-DBMS.md#sql-server) (no results, [license](#sql-server)) |
 | Relational / SQL | [Oracle Database Free](#oracle-database-free) | `OracleDB` | TPC-H, YCSB, Benchbase (TPC-C), HammerDB | [Example-Other-DBMS](Example-Other-DBMS.md#oracle-database-free) (no results) |
@@ -39,7 +41,7 @@ Each supported DBMS has a short section below; configuration, deployment, script
 | Wide-Column | [Cassandra](#cassandra) | `Cassandra` | YCSB | [Example-Cassandra](Example-Cassandra.md) |
 | Wide-Column | [ScyllaDB](#scylladb) | `ScyllaDB` | YCSB | [Example-ScyllaDB](Example-ScyllaDB.md) |
 | External service | [DatabaseService](#databaseservice) | `DatabaseService` | TPC-H, YCSB, Benchbase | [Example-CloudDatabase](Example-CloudDatabase.md) |
-| No DBMS | [Hardware](#hardware) | `Hardware` | fio, sysbench, netperf, sockperf | [Example-Hardware](Example-Hardware.md) |
+| No DBMS | [Hardware](#hardware) | `Hardware` | fio, sysbench, netperf, sockperf, elbencho (S3) | [Example-Hardware](Example-Hardware.md) |
 
 ---
 
@@ -72,6 +74,7 @@ Every entry in the `dockers` section of `cluster.config` may contain the followi
 | `publish_results` | no | `False`: the results of the DBMS are kept internal, and `bexhoma publish` refuses its result folders; see [Publishing Results](Publishing-Results.md) (default: `True`) |
 | `tls` | no | `{'secret': True}`: a CA and server certificate Secret is created per SUT, for the server and the benchmark client (MySQL with HammerDB, see [MySQL](Example-MySQL.md)) |
 | `ssh` | no | `{'secret': True}`: an ed25519 key pair Secret is created per SUT and mounted at `/etc/bexhoma-ssh` in the SUT and its benchmarking jobs, for benchmarkers that drive the SUT over SSH ([Hardware](#hardware)) |
+| `object_storage` | no | `True`: the SUT gets a bucket of an [object store](Config.md#object-stores); see [Object storage of a DBMS](#object-storage-of-a-dbms) |
 | `base_system` | no | DBMS whose script folder `experiments/<benchmark>/<base_system>` this DBMS uses, if it is not its own (PgDuckDB, OrioleDB and PGBouncer use `PostgreSQL`) |
 | `workers` | no | `True` if the SUT takes `-nw` workers (shards) next to its coordinator |
 | `sut_attributes` | no | How the SUT is set up (placeholder pod, no monitoring, Helm-managed stateful sets, ...); see [Benchmarks of a DBMS](#how-the-sut-is-set-up-sut_attributes) |
@@ -90,6 +93,34 @@ falls back to `template['auth']` for `BEXHOMA_USER`/`BEXHOMA_PASSWORD`
 injection whenever `template.JDBC` is absent.
 
 ² Required for a DBMS that has `benchmarks`.
+
+### Object storage of a DBMS
+
+A DBMS with `object_storage` in its docker entry gets a bucket of an [object store](Config.md#object-stores) of the cluster; for an overview see [Object Storage (S3)](Object-Storage.md).
+`True` is enough for most; a dict changes the details:
+
+| Key | Default | Description |
+|---|---|---|
+| `jobs` | `False` | `True`: the loading and benchmarking jobs get the bucket, too |
+| `volume` | `'data'` | `'labels'`: the DBMS keeps all data in the bucket; its volume (`-rst`) only holds the labels bexhoma keeps about the data, and possibly a small catalog, and has a size of 1Gi |
+| `cache` | `[]` | Components (stateful sets) whose volumes only cache data of the bucket; they do not belong to the pair of bucket and volumes |
+
+The containers of the SUT and its components get these variables:
+
+| Variable | Content |
+|---|---|
+| `BEXHOMA_S3_ENDPOINT` | `http(s)://host[:port]` |
+| `BEXHOMA_S3_REGION` | Region |
+| `BEXHOMA_S3_BUCKET` | Name of the bucket |
+| `BEXHOMA_S3_PREFIX` | Prefix inside the bucket; empty if the bucket belongs to the SUT alone |
+| `BEXHOMA_S3_PATH_STYLE` | `true` or `false` |
+| `BEXHOMA_S3_TLS_VERIFY` | `true` or `false` |
+| `BEXHOMA_S3_ACCESS_KEY`, `BEXHOMA_S3_SECRET_KEY` | The keys, as references to their Kubernetes Secret |
+
+How they get into the settings of the DBMS is a matter of its template, for example in the `args` of the container or in a script that writes the configuration file at the start.
+A DBMS must only write below `BEXHOMA_S3_PREFIX`.
+The bucket exists for each SUT, with or without `-rst`; see [Lifetime of the Data](Object-Storage.md#lifetime-of-the-data) for how long it lives.
+Monitoring shows the traffic with the bucket, see [Object storage metrics](Monitoring.md#object-storage-metrics); a DBMS with S3 counters of its own gets them as application metrics with `'needs': 'object_storage'`.
 
 ### Benchmarks of a DBMS
 
@@ -137,6 +168,9 @@ The keys of an entry of `benchmarks`:
 | `multi_tenancy`, `tenant_parameters` | The tenancy modes the DBMS supports and the parameters it gets, see [Multi-Tenant](Example-Multi-Tenant.md) |
 | `notes` | Lines for the workload info of the experiment |
 | `experiment_yaml` | An `experiment.yaml` may name the DBMS for the benchmark |
+| `data_sources` | Where the queries may read their data from (`-xsrc` of ClickBench): `table`, `parquet`, `parquet-s3`. Without it: `table` only. Every other source needs a variant, e.g. with `'when': "data_source == 'parquet-s3'"` |
+| `script_folder` | Script folder below `experiments/<benchmark>/` when it is not the one of the DBMS |
+| `object_storage` | The benchmark or variant needs a bucket although the DBMS itself does not; a dict as in the [DBMS entry](Object-Storage.md) |
 | `variants` | Changes that depend on the command line, see below |
 
 #### Values
@@ -150,6 +184,7 @@ A selector `{'$by': 'benchmark', 'tpcc': 'false', '*': 'true'}` takes the value 
 A DBMS can look different depending on the options.
 `variants` is a list of `{'when': <expression>, ...}`; every variant whose expression holds for the command line is applied in order, and the keys it names replace those of the entry (dicts are merged).
 An expression may use options of the command line, numbers, strings, `+ - * //`, comparisons, `and`, `or` and `not`; nothing else is allowed.
+In ClickBench, `data_source` is the source (`-xsrc`) of the configuration.
 A variant can also set `docker` (another entry of `dockers` to build the configuration from), `sut_template`, `storage_prefix`, `worker_count` and `sut_attributes`.
 
 The key-value systems use this for their modes.
@@ -173,7 +208,7 @@ Redis, Valkey and Garnet use `'worker_count': 'num_worker * (1 + num_worker_repl
 #### How the SUT is set up (`sut_attributes`)
 
 `sut_attributes` is a dict that is applied to the configuration of the DBMS.
-`sut_role`, `pvc_selector`, `script_target`, `data_components` and `resources` call the setter of that name, `statefulsets` (`{name: pods}`) records stateful sets that something else manages (the Helm chart of YugabyteDB), and `monitoring_sut`, `resource_sweep`, `statefulset_name`, `sut_container_name`, `sut_has_pool`, `sut_pod_name`, `sut_service_name` and `worker_metric_strip_container` are attributes of the configuration.
+`sut_role`, `pvc_selector`, `script_target`, `data_components` and `resources` call the setter of that name, `statefulsets` (`{name: pods}`) records stateful sets that something else manages (the Helm chart of YugabyteDB), and `monitoring_sut`, `resource_sweep`, `statefulset_name`, `sut_container_name`, `sut_has_pool`, `sut_pod_name`, `sut_service_name`, `use_distributed_datasource` (`True`: the SUT mounts the shared data volume) and `worker_metric_strip_container` are attributes of the configuration.
 Any other key is refused, so a typo does not go unnoticed.
 For example, DatabaseService runs outside of Kubernetes: `{'sut_role': 'placeholder', 'monitoring_sut': False, 'resource_sweep': False}`.
 
@@ -215,14 +250,16 @@ as well (`tests/test_tcp_keepalive.py` checks the URLs).
 
 After the SUT starts, bexhoma collects the following from inside the container and attaches it to the connection record:
 
-- Total RAM (from `/proc/meminfo`)
-- CPU model and core count (from `/proc/cpuinfo`)
+- Total RAM and huge pages (from `/proc/meminfo`)
+- CPU model (from `/proc/cpuinfo`), core count (from `/proc/stat`) and the CPUs the container may use (from `/proc/self/status`)
 - Kernel version (`uname -r`)
-- Disk space used on `/` and in the data directory (`du` on `datadir`)
+- Disk space used on `/` (`df`) and in the data directory (`du` on `datadir`), size and use of the storage volume (`df`)
 - GPU count and model (via `nvidia-smi`, if present)
 - Kubernetes node name (from the pod spec)
 
 This information appears in the **Connections** section of every experiment summary.
+The image needs `cat`, `head`, `df`, `du` and `uname` for it; `grep` and `awk` are not needed, except `grep` for the CUDA version on GPU nodes.
+A value that cannot be read is reported, see [Malfunctions](Malfunctions.md).
 
 ### Deployment Manifests
 
@@ -451,9 +488,11 @@ A step without an equivalent is a comment line `step N (...): n/a - <reason>` in
 | Oracle Database Free | `DBMS_STATS.GATHER_SCHEMA_STATS` (`GATHER AUTO`: missing or stale statistics) | `ALTER SYSTEM CHECKPOINT` (pluggable database) | n/a (`v$sysstat` and the other statistics views cannot be reset) |
 | IBM Db2 | `RUNSTATS ... WITH DISTRIBUTION AND DETAILED INDEXES ALL` on every table of the benchmark | `FLUSH BUFFERPOOLS ALL` | n/a (the `MON_GET_*` table functions count from the activation of the database) |
 | MonetDB | `ANALYZE` | n/a (the write-ahead log is applied in the background; no call to force it) | n/a |
-| ClickHouse | n/a (no optimizer statistics unless declared per column) | `reset-flush.sh`: `sync` (an `INSERT` writes its parts without fsync) | n/a (`system.events` cannot be reset) |
-| StarRocks | n/a (statistics are collected automatically after loads, in full with `-xis`) | `reset-flush.sh`: `sync` (segment files of committed loads may still be dirty in the page cache) | n/a (the Prometheus counters of frontend and backend cannot be reset) |
+| ClickHouse, ClickHouseS3 | n/a (no optimizer statistics unless declared per column) | `reset-flush.sh`: `sync` (an `INSERT` writes its parts without fsync) | n/a (`system.events` cannot be reset) |
+| StarRocks, StarRocksS3 | n/a (statistics are collected automatically after loads, in full with `-xis`) | `reset-flush.sh`: `sync` (segment files of committed loads may still be dirty in the page cache) | n/a (the Prometheus counters of frontend and backend cannot be reset) |
+| Trino | n/a (collected while a table is written) | n/a (`reset-flush.sh` only prints a note: a commit ends after the files are in the object store) | n/a (the metrics cannot be reset) |
 | StarRocksCluster | n/a (as StarRocks) | `reset-flush.sh` (`sync`) in every backend | n/a |
+| Doris | n/a (statistics are collected automatically after loads, in full with `-xis`) | `reset-flush.sh`: `sync` (segment files of committed loads may still be dirty in the page cache) | n/a (the Prometheus counters of frontend and backend cannot be reset) |
 | ClickHouseCluster | n/a | `SYSTEM FLUSH DISTRIBUTED` on every Distributed table and `SYSTEM SYNC REPLICA ON CLUSTER` on every replicated table (`reset-<benchmark>.sql`, coordinator), then `reset-flush.sh` (`sync`) in every worker | n/a |
 | YugabyteDB | `ANALYZE VERBOSE` (cluster-wide) | n/a (no `CHECKPOINT` in YSQL, no `yb-admin` in the helper pod) | `reset-counters.sh`: `pg_stat_reset()` on every tserver (`yb-tserver-N.yb-tservers`), not once through the service, which picks one tserver per connection |
 | CockroachDB | `ANALYZE` (cluster-wide) | n/a (Pebble flushes on its own) | `crdb_internal.reset_sql_stats()` (cluster-wide) |
@@ -470,7 +509,7 @@ DatabaseService has no reset.
 Benchbase `twitter`, `ycsb` and `chbenchmark` have a reset for PostgreSQL, PGBouncer, OrioleDB and CedarDB only (the other DBMS have no scripts for them).
 With `-ar` on a configuration without a reset, the experiment prints a warning at the start; a listed script missing in the experiment folder is skipped with a message.
 
-Scripts are in the experiment folder of the DBMS (`experiments/<benchmark>/<DBMS>/`, Benchbase `experiments/benchbase/<benchmark>/<DBMS>/`), named `reset-<benchmark>.sql`, plus `reset-flush.sh` (MySQL, MariaDB, ClickHouse, StarRocks), `reset-counters.sh` (YugabyteDB) or `save-snapshot.sh` (Dragonfly, Redis, Aerospike, Cassandra, ScyllaDB).
+Scripts are in the experiment folder of the DBMS (`experiments/<benchmark>/<DBMS>/`, Benchbase `experiments/benchbase/<benchmark>/<DBMS>/`), named `reset-<benchmark>.sql`, plus `reset-flush.sh` (MySQL, MariaDB, ClickHouse, StarRocks, Doris), `reset-counters.sh` (YugabyteDB) or `save-snapshot.sh` (Dragonfly, Redis, Aerospike, Cassandra, ScyllaDB).
 SQL files run through `loadData` (once per tenant for database tenancy; once for schema tenancy, as the PostgreSQL scripts cover the whole database), shell files in the SUT pod or, with script target `workers`, in every worker pod.
 With a TPC-H refresh stream (`-xrs`), the reset runs once per round, before both streams start.
 Each reset is logged per round (`bexhoma-reset_<run>_<client>_<entry>-...log`), and its duration is reported as `reset_seconds`.
@@ -600,6 +639,26 @@ It uses the DDL, durability and reset scripts of [PostgreSQL](#postgresql).
 
 See [Example: Benchmark PgDuckDB](Example-PgDuckDB.md) for configuration, deployment and examples.
 
+In ClickBench, PgDuckDB can also read the data as one Parquet file, from the volume of the SUT (`-xsrc parquet`) or from its S3 bucket (`-xsrc parquet-s3`, see [Object Storage](Object-Storage.md)). `hits` is then a view on the file, no table is built.
+
+Both sources:
+
+* `-xii`, `-xis`, `-xld` and `-xbatch` have no effect, and one loading pod is used whatever `-nlp` says.
+* DuckDB caches what it has read in memory, per session, up to `duckdb.max_memory` (4 GB in the template).
+
+`-xsrc parquet`:
+
+* The loading job only provides `hits.parquet` on the shared data volume. The SUT then copies it to its own volume and compares the SHA-256 (`initdata-clickbench.sh`). This is an exception from the rule that a loading pod sends the data: only the pod of the SUT has its volume mounted.
+* The time of the copy is part of `time_postload`, and `time_ingest` is 0.
+* DuckDB reads through the page cache of the operating system. Right after the copy, the file can still be in it.
+
+`-xsrc parquet-s3`:
+
+* The loading job uploads `hits.parquet`. The loading time is the time of the upload.
+* The SUT needs internet access at its first start: DuckDB downloads its extensions `httpfs` and `aws`.
+* There is no cache on local storage.
+* An endpoint with `https` needs a certificate of a public CA. The settings `ca_secret` and `tls_verify: False` of the object store are not supported: the load stops with a message.
+
 ---
 
 ## OrioleDB
@@ -654,9 +713,18 @@ See [Example: Benchmark MonetDB](Example-MonetDB.md) for configuration, deployme
 ## ClickHouse
 
 `ClickHouse` is the configuration key for ClickHouse, a column-store DBMS for analytical workloads (TPC-H, TPC-DS, SSB), as a single server.
+`ClickHouseS3` is the same server with its tables in object storage and a cache on local storage (opt-in, see [S3 Disk](Example-ClickHouse.md#s3-disk)).
 Queries run over JDBC (HTTP interface), loaders and init scripts use `clickhouse-client`; application metrics come from ClickHouse's own Prometheus endpoint (port 9363).
 
 See [Example: Benchmark ClickHouse](Example-ClickHouse.md) for configuration, deployment, SQL settings, schema, DDL parameters, query variants and examples.
+
+In ClickBench, ClickHouse can also read the data as one Parquet file from the S3 bucket of the SUT (`-xsrc parquet-s3`), see [Object Storage](Object-Storage.md):
+
+* The loading job uploads `hits.parquet`, and `hits` is a table on it (engine `S3`). The loading time is the time of the upload, no MergeTree table is built.
+* `-xii`, `-xis`, `-xld` and `-xbatch` have no effect, and one loading pod is used whatever `-nlp` says.
+* The table names the collection `bexhoma_s3` of the server's configuration, which holds the address. The keys are only in the environment of the server, which may use them in queries (`s3_allow_server_credentials_in_user_queries`): every user of the database can read the bucket.
+* There is no cache of the data on local storage. ClickHouse keeps the metadata of the Parquet file and the results of filter conditions in memory (`use_parquet_metadata_cache`, `use_query_condition_cache`).
+* This is not `ClickHouseS3`, which stores ClickHouse's own MergeTree format in the bucket.
 
 ---
 
@@ -680,6 +748,18 @@ bexhoma tpch -dbms StarRocks -sf 1 run
 
 See [Example: Benchmark StarRocks](Example-StarRocks.md) for deployment, server options, loading, schema, DDL parameters, query variants and examples.
 
+`StarRocksS3` is the single node in shared-data mode, with its tables in object storage and a cache on local storage (opt-in, see [Shared-Data](Example-StarRocks.md#shared-data)).
+
+In ClickBench, `StarRocks` can also read the data as one Parquet file from the S3 bucket of the SUT (`-xsrc parquet-s3`), see [Object Storage](Object-Storage.md):
+
+* The loading job uploads `hits.parquet`. After that, `initdata-clickbench.sh` creates the view `hits` on an external table (engine `FILE`); the view converts the times and dates of the file. The loading time is mainly the time of the upload, no StarRocks table is loaded.
+* `-xii`, `-xis`, `-xld`, `-xbatch` and `-xddl` have no effect, and one loading pod is used whatever `-nlp` says.
+* The definition of the table has the address of the bucket, but no keys: StarRocks takes them from the environment of the server. Every user of the database who can create such a table can read the bucket.
+* An object store with `tls_verify: False` is refused, `ca_secret` works.
+* StarRocks keeps what it has read in a data cache on the volume of the SUT (its default). It is emptied at every start of the server. `StarRocksS3` has a cache of a fixed size, this has not.
+* With application metrics (`-ma`), the test `Monitoring metrics missing` fails: four S3 metrics exist only for `StarRocksS3` ([#1153](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/issues/1153)). Run it without `-ma`.
+* This is not `StarRocksS3`, which stores StarRocks' own tables in the bucket.
+
 `StarRocksCluster` is the configuration key for a shared-nothing StarRocks cluster: one frontend (StatefulSet) and `-nw` backends (worker StatefulSet), each with a volume of its own, registered by their DNS names; the SUT pod is a client that runs the scripts and registers the backends.
 It uses the scripts of StarRocks; tables keep StarRocks' default of 3 copies per tablet, so fewer than 3 backends need `-xddl replication_num=1|2`.
 
@@ -688,6 +768,33 @@ bexhoma tpch -dbms StarRocksCluster -sf 1 -nw 3 run
 ```
 
 See [Example: Benchmark StarRocks](Example-StarRocks.md#cluster) for the cluster.
+
+---
+
+## Doris
+
+`Doris` is the configuration key for Apache Doris, a vectorized MPP column store for analytical workloads (TPC-H, TPC-DS, SSB), Apache 2.0, as a single node: the all-in-one image runs one frontend (SQL, catalog) and one backend (storage, execution).
+Queries run over JDBC (MySQL protocol), loaders send Stream Load (HTTP) per file; application metrics come from the Prometheus endpoints of frontend and backend.
+
+```bash
+bexhoma tpch -dbms Doris -sf 1 run
+```
+
+See [Example: Benchmark Doris](Example-Doris.md) for deployment, server options, loading, schema, DDL parameters, query variants and examples.
+
+## Trino
+
+`Trino` is the configuration key for Trino, a distributed SQL query engine for analytical workloads (TPC-H, TPC-DS), Apache 2.0, version 484.
+It has no storage of its own: the tables are Iceberg tables in object storage, so it needs a store (see [Object Storage](Object-Storage.md)); a PostgreSQL in the SUT pod keeps the catalog.
+It runs as a single node, or with `-nw` as one coordinator and as many workers without volumes.
+Queries run over JDBC. Trino generates the data itself, the loader only sends the statements, so **loading times are not comparable with those of other DBMS**; application metrics come from Trino's OpenMetrics endpoint.
+
+```bash
+bexhoma tpch -dbms Trino -sf 1 run
+bexhoma tpch -dbms Trino -sf 1 -nw 3 run
+```
+
+See [Example: Benchmark Trino](Example-Trino.md) for deployment, server options, loading, schema, DDL parameters, query variants and examples.
 
 ---
 
@@ -1067,7 +1174,7 @@ See [Example: Benchmark a Cloud Database](Example-CloudDatabase.md) for configur
 
 ## Hardware
 
-`Hardware` is not a DBMS: it benchmarks raw disk I/O (fio), CPU/memory (sysbench) or network latency and throughput (netperf, sockperf) on a dedicated SUT container.
+`Hardware` is not a DBMS: it benchmarks raw disk I/O (fio), CPU/memory (sysbench) or network latency and throughput (netperf, sockperf) on a dedicated SUT container, or an [object store](Config.md#object-stores) of the cluster (elbencho).
 There is no `loadData` command and there are no DDL scripts.
 
 See [Example: Hardware](Example-Hardware.md#technical-details) for the deployment, the configuration and examples.

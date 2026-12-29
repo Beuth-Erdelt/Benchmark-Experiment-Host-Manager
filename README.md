@@ -7,6 +7,7 @@
 
 [![Maintained](https://img.shields.io/maintenance/yes/2026.svg)](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager)
 [![GitHub release](https://img.shields.io/github/release/Beuth-Erdelt/Benchmark-Experiment-Host-Manager.svg)](https://GitHub.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/releases/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25602222.svg)](https://doi.org/10.5281/zenodo.25602222)
 [![PyPI version](https://badge.fury.io/py/bexhoma.svg)](https://badge.fury.io/py/bexhoma)
 [![Python versions](https://img.shields.io/pypi/pyversions/bexhoma.svg)](https://pypi.org/project/bexhoma/)
 [![Documentation Status](https://app.readthedocs.org/projects/bexhoma/badge/?version=latest)](https://bexhoma.readthedocs.io/en/latest/?badge=latest)
@@ -21,7 +22,7 @@
 ![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?logo=prometheus&logoColor=white)
 
 ![DB Workloads](https://img.shields.io/badge/DB%20Workloads-TPC--C%20%7C%20TPC--H%20%7C%20TPC--DS%20%7C%20SSB%20%7C%20ClickBench%20%7C%20YCSB-informational)
-![Micro-Benchmarks](https://img.shields.io/badge/Micro--Benchmarks-fio%20%7C%20sysbench%20%7C%20netperf%20%7C%20sockperf-informational)
+![Micro-Benchmarks](https://img.shields.io/badge/Micro--Benchmarks-fio%20%7C%20sysbench%20%7C%20netperf%20%7C%20sockperf%20%7C%20elbencho-informational)
 
 # Benchmark Experiment Host Manager (Bexhoma)
 
@@ -36,13 +37,14 @@ It lets you configure hardware and software setups and repeat tests across varyi
 
 **Benchmarks:** YCSB · TPC-H · TPC-DS · TPC-C (HammerDB and Benchbase) · SSB (star and flat) · ClickBench
 
-**Tested DBMSs:** Aerospike, Apache Cassandra, CedarDB, Citus, ClickHouse, CockroachDB, Dragonfly, Garnet, IBM Db2, MariaDB, MariaDB ColumnStore, MonetDB, MySQL, Oracle Database, OrioleDB, PgDuckDB, PostgreSQL, Redis, ScyllaDB, SQL Server, StarRocks, TiDB, Valkey, YugabyteDB
+**Tested DBMSs:** Aerospike, Apache Cassandra, Apache Doris, CedarDB, Citus, ClickHouse, CockroachDB, Dragonfly, Garnet, IBM Db2, MariaDB, MariaDB ColumnStore, MonetDB, MySQL, Oracle Database, OrioleDB, PgDuckDB, PostgreSQL, Redis, ScyllaDB, SQL Server, StarRocks, TiDB, Trino, Valkey, YugabyteDB
 
 **Tested cloud platforms:** Amazon Web Services · Google Cloud · Microsoft Azure · IBM Cloud · Oracle Cloud · Minikube
 
 Bexhoma acts as the **orchestrator** [2] for distributed parallel benchmarking experiments.
 The basic workflow is: start a containerised DBMS, deploy monitoring, import data, run benchmarks, and shut everything down — with a single command.
 A more advanced workflow plans a sequence of such experiments, runs them as a batch, and joins results for comparison.
+ClickHouse and StarRocks can also keep their tables in an S3-compatible object store, Trino always does, see [Object Storage](https://bexhoma.readthedocs.io/en/latest/Object-Storage.html).
 
 Bexhoma also supports scaling out data-loading and benchmarking drivers to simulate cloud-native environments, as described in [4].
 See [example results](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/TPCTC23) from [A Cloud-Native Adoption of Classical DBMS Performance Benchmarks and Tools](http://dx.doi.org/10.13140/RG.2.2.29866.18880).

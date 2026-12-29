@@ -27,9 +27,11 @@ from .cluster.archive import ClusterArchive
 from .cluster.components import ClusterComponents
 from .cluster.exec import ClusterExec
 from .cluster.jobs import ClusterJobs
+from .cluster.object_storage import ClusterObjectStorage
 from .cluster.process import CLUSTER_OUTAGE_BUDGET_SECONDS, _shorten, start_process
 from .cluster.queue import ClusterQueue
 from .cluster_calls import CALL_STATS, ClusterUnreachable, ThrottledTokenRefresh, _api_retry_deadlines, bounded_api_retry
+from .object_storage import parse_stores
 
 
 #: Hard ceiling on one eksctl call, in seconds; scaling a nodegroup waits for the nodes.
@@ -69,8 +71,8 @@ class Kubernetes():
     Holds the connection to the cluster (context, API clients, the retry after an
     API error) and changes objects in it (deletes, labels, secrets, manifests).
     Its parts are components: :attr:`api` (reads), :attr:`exec` (kubectl,
-    commands in pods, uploads and downloads), :attr:`archive` (descriptions,
-    logs and manifests), :attr:`queue` (Redis), :attr:`jobs` (jobs of the
+    commands in pods, uploads and downloads), :attr:`object_storage` (buckets),
+    :attr:`archive` (descriptions, logs and manifests), :attr:`queue` (Redis), :attr:`jobs` (jobs of the
     experiments) and :attr:`components` (dashboard, message queue, monitoring,
     directories, stopping the parts of an experiment). The state of an experiment (workload, query file,
     folder of its configuration files, resources, DDL parameters) belongs to the
@@ -112,6 +114,7 @@ class Kubernetes():
         self.v1batches = None
         self.v1storage = None
         self.v1policy = None
+        self.v1custom = None
 
         # Context metadata defaults; overwritten below if a context is found
         self.yamlfolder = yamlfolder
@@ -120,6 +123,8 @@ class Kubernetes():
         # Local base port for port-forwards to the SUT (the remote port is the service's port-dbms)
         self.port = 9091
         self.storage_classes = []
+        # object stores (S3) of the context, by name (see bexhoma.object_storage)
+        self.object_stores = {}
 
         # The given context, otherwise the current one of the kubeconfig
         if context is None:
@@ -155,6 +160,8 @@ class Kubernetes():
         self.exec = ClusterExec(self)
         # reads through the API (kubectl as fallback): pods, PVCs, services, logs, storage classes
         self.api = ClusterApi(self)
+        # bucket claims and S3 operations (in the dashboard pod)
+        self.object_storage = ClusterObjectStorage(self)
         if connect:
             self.cluster_access()
 
@@ -162,11 +169,12 @@ class Kubernetes():
         """
         Read the settings of a context from ``credentials.k8s`` in ``cluster.config``.
 
-        Sets ``contextdata``, ``port``, ``namespace``, ``appname`` and
-        ``storage_classes``. Missing entries keep their defaults and print a
+        Sets ``contextdata``, ``port``, ``namespace``, ``appname``,
+        ``storage_classes`` and ``object_stores``. Missing entries keep their defaults and print a
         warning naming what is missing.
 
         :param context: kubectl context name.
+        :raises ObjectStorageError: An entry of ``object_stores`` is invalid.
         """
         config_k8s = self.config.get('credentials', {}).get('k8s', {})
         contexts = config_k8s.get('context', {})
@@ -182,13 +190,14 @@ class Kubernetes():
         self.namespace = self.contextdata.get('namespace', self.namespace)
         self.appname = config_k8s.get('appname', self.appname)
         self.storage_classes = self.contextdata.get('storage_classes', [])
+        self.object_stores = parse_stores(self.contextdata.get('object_stores'))
 
     def cluster_access(self):
         """
         Initialise Kubernetes API clients using the configured context.
 
         Sets ``self.v1core``, ``self.v1apps``, ``self.v1batches``,
-        ``self.v1storage`` and ``self.v1policy``. Prints a warning if the cluster cannot be reached.
+        ``self.v1storage``, ``self.v1policy`` and ``self.v1custom``. Prints a warning if the cluster cannot be reached.
         """
         self.logger.debug(f'Kubernetes.cluster_access({self.context})')
         try:
@@ -198,6 +207,7 @@ class Kubernetes():
             self.v1batches = kubernetes_client.BatchV1Api(api_client=self._new_api_client())
             self.v1storage = kubernetes_client.StorageV1Api(api_client=self._new_api_client())
             self.v1policy = kubernetes_client.PolicyV1Api(api_client=self._new_api_client())
+            self.v1custom = kubernetes_client.CustomObjectsApi(api_client=self._new_api_client())
             # exec swaps the request method of its client while it runs, so it
             # gets clients of its own, one per exec at a time (see _take_exec_client())
             self.v1exec = kubernetes_client.CoreV1Api(api_client=self._new_api_client())

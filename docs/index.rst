@@ -15,6 +15,7 @@
     ./Concepts.md
     ./Config.md
     ./DBMS.md
+    ./Object-Storage.md
     ./Monitoring.md
     ./Evaluators.md
     ./Collectors.md
@@ -44,6 +45,8 @@
     ./Example-MonetDB.md
     ./Example-ClickHouse.md
     ./Example-StarRocks.md
+    ./Example-Doris.md
+    ./Example-Trino.md
     ./Example-Citus.md
     ./Example-YugaByteDB.md
     ./Example-CockroachDB.md

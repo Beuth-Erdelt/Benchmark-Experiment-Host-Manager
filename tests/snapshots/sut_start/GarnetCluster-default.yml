@@ -17,12 +17,7 @@ configuration:
         - dbms
         init_containers: []
         name: bx-w-<configuration>-<code>
-    statefulset:
-      worker:
-        containers: []
-        name: bx-w-<configuration>-<code>
-        name_service: bx-w-<configuration>-<code>
-        pods: []
+    statefulset: {}
   dockerimage: valkey/valkey:9.1.3
   loading_active: true
   loading_inherited: false

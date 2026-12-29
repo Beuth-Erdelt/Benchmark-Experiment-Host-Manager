@@ -14,11 +14,11 @@ State of every `plan-*.md` in `dev/`, checked 2026-11-26 against the plan texts 
 
 | Plan | State | Open |
 |---|---|---|
-| [quality-audit](plan-quality-audit.md) | planned | Q1 is #1003, Q2 #1014 and #959, Q3 #1015, Q4-Q5; recurring audit prompt |
 | [summary-export](plan-summary-export.md) | planned | E1-E5, decisions D1-D5; no issues yet |
 | [explicit-rounds](plan-explicit-rounds.md) | planned | C1-C4, then #925 |
 | [experiment-yaml-source-of-truth](plan-experiment-yaml-source-of-truth.md) | planned | W1-W11, Q1-Q7 |
 | [pgduckdb-force-execution](plan-pgduckdb-force-execution.md) | planned | all (P1, "for later") |
+| [pgduckdb-parquet-s3](plan-pgduckdb-parquet-s3.md) | planned | M1-M8 (#1073) |
 | [shorter-phase-gaps](plan-shorter-phase-gaps.md) | planned | G0-G8 |
 | [per-config-overrides](plan-per-config-overrides.md) | planned | M1-M5 (`--set-tenant`) |
 | [tenancy-sweep](plan-tenancy-sweep.md) | planned | runs A, B, D; C needs per-config-overrides |
@@ -29,7 +29,7 @@ State of every `plan-*.md` in `dev/`, checked 2026-11-26 against the plan texts 
 | [harness-identity](plan-harness-identity.md) | planned | steps 1-5 |
 | [publish-bundle](plan-publish-bundle.md) | planned | all |
 | [studies](plan-studies.md) | planned | M0-M9 |
-| [s3-buckets](plan-s3-buckets.md) | planned | M0-M5 (#1067, #1007) |
+| [s3-buckets](plan-s3-buckets.md) | implemented | M0-M5 (#1067, #1007) |
 | [session-parameters](plan-session-parameters.md) | parked | S1-S3 |
 | [planned-disruptions](plan-planned-disruptions.md) | parked | all, until a benchmark needs it |
 | [848-no-silent-load-failures](plan-848-no-silent-load-failures.md) | done | - |
@@ -39,13 +39,15 @@ State of every `plan-*.md` in `dev/`, checked 2026-11-26 against the plan texts 
 | [docs-dbms-pages](plan-docs-dbms-pages.md) | done | one unreferenced log |
 | [fewer-kubectl-calls](plan-fewer-kubectl-calls.md) | done | M15 is issue #963 |
 | [keep-sut](plan-keep-sut.md) | done | default of `load` (optional) |
+| [latency-histograms](plan-latency-histograms.md) | done | - |
 | [load-failure-and-sizing](plan-load-failure-and-sizing.md) | done | P2 (and A4) is issue #971 |
 | [metrics-pod-scope](plan-metrics-pod-scope.md) | done | - |
 | [observe-per-query-metrics](plan-observe-per-query-metrics.md) | done | rest is issues #964-#970 |
 | [mysql-storage-slowness](plan-mysql-storage-slowness.md) | done | template default (in load-failure-and-sizing) |
 | [oltp-storage-dbms](plan-oltp-storage-dbms.md) | done | - |
+| [quality-audit](plan-quality-audit.md) | done | findings of 2026-12-29 are issues #1159-#1170; the audit recurs every few months |
 | [reset-scripts](plan-reset-scripts.md) | done | optional: flush time at large SF |
-| [research-software](plan-research-software.md) | done | Zenodo + FAIR4RS are issues #972-#976; step 18 deferred |
+| [research-software](plan-research-software.md) | done | Zenodo + FAIR4RS done (issues #972-#976 closed); step 18 deferred |
 | [silent-malfunctions](plan-silent-malfunctions.md) | done | P9 is an issue, P11 in planned-disruptions |
 | [software-quality](plan-software-quality.md) | done | rest is issues #957-#960 |
 | [ssb](plan-ssb.md) | done | multi-tenancy is issue #961 |
@@ -83,6 +85,13 @@ deferred by the user.
 - Server setting via a new `option_settings` entry key, `RESET` in the template, catalog knob style, result
   recording, `--set` vs. SUT parameters, tests and a same-volume cluster check.
 - Also: the workload note ignores a system's own `sut_parameters`.
+
+### [pgduckdb-parquet-s3](plan-pgduckdb-parquet-s3.md) (2026-12-27, #1073)
+
+ClickBench on PgDuckDB: loaded table vs. Parquet on the volume vs. Parquet in S3.
+- **M1-M8:** option `-xsrc table,parquet,parquet-s3`, Parquet mode of the generator, PgDuckDB,
+  ClickHouse and StarRocks on Parquet in S3, cluster runs and docs, runs with all rows.
+- All decisions made 2026-12-27.
 
 ### [shorter-phase-gaps](plan-shorter-phase-gaps.md)
 
@@ -190,6 +199,9 @@ interaction with `-nc`/`-rsrp`.
   all tenants side by side) is issue #963; M5 will not be done, kubectl stays (decided 2026-11-28); the
   optional O1-O3 continue in [shorter-phase-gaps](plan-shorter-phase-gaps.md).
 - [keep-sut](plan-keep-sut.md): optional, whether `load` should default to not keeping SUTs.
+- [latency-histograms](plan-latency-histograms.md): M0-M7 done (#1144, #1148; issue #1140 closed 2026-12-28).
+  HammerDB and netperf have no pooled percentiles, because both would need a patch. The histogram output of YCSB has
+  no measurable effect on throughput (measured 2026-12-28).
 - [load-failure-and-sizing](plan-load-failure-and-sizing.md): P1 (8G buffer pool), P3-P6 and the loader
   barrier timeout done (P3/P4 via #848, P5 and the timeout via #929). P2 (MySQL `/mysqltmp` out of the memory
   budget, decide c or d) and the optional A4 guard (buffer pool vs. limit) are issue #971 (2026-11-28). Later
@@ -203,12 +215,15 @@ interaction with `-nc`/`-rsrp`.
   disk/network metrics, #967 `current_load`, #968 application metrics in the catalog, #969 summary order,
   #970 result contract. The `tikv_store_size_bytes` duplicate is fixed in `k8s-cluster.config`.
 - [oltp-storage-dbms](plan-oltp-storage-dbms.md)
+- [quality-audit](plan-quality-audit.md): recurring, with the prompt for the next audit. All findings are tracked as issues:
+  audit of 2026-11-29 #1003, #1014, #959, #1015 (rest #1052) and #960, audit of 2026-12-29 #1159-#1170
+  ([report](quality-audit-2026-12-29.md)).
 - [reset-scripts](plan-reset-scripts.md): optional, watch the MySQL/MariaDB flush time at larger SF; YugabyteDB
   persist needs `yb-admin`.
-- [research-software](plan-research-software.md): steps 1, 2b, 3-17, 19 done (v0.12.0, v0.12.1). The rest is
-  tracked as issues in milestone "Research software: Zenodo and FAIR4RS", label `research-software`
-  (2026-11-28): #972 export-ignore (2a), #973 Zenodo archive + DOI (2), #974 Zenodo community (20), #975 R3
-  Python versions, #976 I1 result formats. Step 18 (separate contract packages, everything touching the
+- [research-software](plan-research-software.md): all steps but 18 done. Since v0.14.3 (2026-12-24) every release is
+  archived on Zenodo, concept DOI 10.5281/zenodo.25602222. The issues of milestone "Research software: Zenodo
+  and FAIR4RS" are closed: #972 export-ignore (2a), #973 Zenodo archive + DOI (2), #974 Zenodo community (20),
+  #975 R3 Python versions, #976 I1 result formats. Step 18 (separate contract packages, everything touching the
   contract) is deferred by the user and stays in the plan.
 - [silent-malfunctions](plan-silent-malfunctions.md): S1-S19 merged in #937, S20 (P6/P13, expected-metrics
   list, #952) on `feature/expected-metrics`, checked 2026-11-27; docs page
@@ -229,5 +244,6 @@ interaction with `-nc`/`-rsrp`.
 - [Design-Catalog-Contract](Design-Catalog-Contract.md): draft, phase 1 implemented (TPC-H, YCSB); phase 2
   is W10 of experiment-yaml-source-of-truth.
 - [Design-Yaml-Experiment-Entry-Script](Design-Yaml-Experiment-Entry-Script.md): today's TPC-H-only YAML path.
+- [quality-audit-2026-12-29](quality-audit-2026-12-29.md): report of the second quality audit.
 - [network-degeneration-findings](network-degeneration-findings.md): findings on the PostgreSQL pod-count
   degradation (`-nbp 1,2`), not a plan.

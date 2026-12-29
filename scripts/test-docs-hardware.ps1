@@ -782,6 +782,46 @@ bexhoma hardware `
 Write-ExperimentResult $LASTEXITCODE "15. Hardware sockperf PostgreSQL query latency under concurrency  mode=pp  protocol=tcp  msgsize=64  nbp=1,2,4,8,16"
 
 
+#### 24. S3 object-size sweep (elbencho)
+# PUT, GET, HEAD, LIST and DELETE of 32 objects of 4 KiB, 1 MiB and 16 MiB in the
+# object store of the cluster (object_stores in cluster.config; -ros if there are
+# several). The benchmarker pod talks to the store, the SUT is idle.
+bexhoma hardware `
+  -dbms Hardware                <# hardware target(s) to test #> `
+  -xht s3                       <# benchmark tool: s3 (object storage, with elbencho) #> `
+  -xs3s 4K,1M,16M               <# object sizes to sweep #> `
+  -xs3p 8M                      <# part size: objects of 16 MiB go up in two parts #> `
+  -xs3n 8                       <# objects per thread #> `
+  -ne 1                         <# parallel client counts to sweep (comma-separated) #> `
+  -nbp 1                        <# benchmarking pod count, fixed #> `
+  -nbt 4                        <# threads, split into the benchmarking pods #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod(s) on this node #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_hardware_s3_object_size.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "16. Hardware s3 object-size sweep  size=4K,1M,16M  partsize=8M  threads=4"
+
+
+#### 25. S3 parallel requests (elbencho, -nbt and -nbp sweep)
+# 2 and 8 threads, each number in one pod and split into two pods, 16 objects of
+# 1 MiB per thread.
+bexhoma hardware `
+  -dbms Hardware                <# hardware target(s) to test #> `
+  -xht s3                       <# benchmark tool: s3 (object storage, with elbencho) #> `
+  -xs3s 1M                      <# object size #> `
+  -xs3n 16                      <# objects per thread #> `
+  -ne 1                         <# parallel client counts to sweep (comma-separated) #> `
+  -nbp 1,2                      <# benchmarking pod counts to sweep #> `
+  -nbt 2,8                      <# threads to sweep, split into the benchmarking pods #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod(s) on this node #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_hardware_s3_parallel.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "17. Hardware s3 parallel requests  size=1M  threads=2,8  nbp=1,2"
+
+
 ###########################################
 ############## Clean Folder ###############
 ###########################################

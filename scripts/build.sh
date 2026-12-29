@@ -221,6 +221,23 @@ build_and_push_tpcds() {
     _push "bexhoma/loader_tpcds_starrocks:$version"
   ) >"$(_next_log)" 2>&1 &
   _bg "bexhoma/loader_tpcds_starrocks:$version"
+
+  (
+    set -e
+    cd images/tpcds/loader_doris
+    _build -f Dockerfile -t "bexhoma/loader_tpcds_doris:$version" .
+    _push "bexhoma/loader_tpcds_doris:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_tpcds_doris:$version"
+
+  # also for TPC-H
+  (
+    set -e
+    cd images/trino/loader
+    _build -f Dockerfile -t "bexhoma/loader_trino:$version" .
+    _push "bexhoma/loader_trino:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_trino:$version"
 }
 
 ###########
@@ -274,6 +291,14 @@ build_and_push_ssb() {
 
   (
     set -e
+    cd images/ssb/loader_doris
+    _build -f Dockerfile -t "bexhoma/loader_ssb_doris:$version" .
+    _push "bexhoma/loader_ssb_doris:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_ssb_doris:$version"
+
+  (
+    set -e
     cd images/ssb/loader_mysql
     _build -f Dockerfile -t "bexhoma/loader_ssb_mysql:$version" .
     _push "bexhoma/loader_ssb_mysql:$version"
@@ -309,7 +334,7 @@ build_and_push_clickbench() {
 
   # the loaders share loader-common.sh, so their build context is images/clickbench
   local loader
-  for loader in postgresql clickhouse monetdb mariadb starrocks; do
+  for loader in postgresql clickhouse monetdb mariadb starrocks s3; do
     (
       set -e
       cd images/clickbench
@@ -384,6 +409,14 @@ build_and_push_tpch() {
     _push "bexhoma/loader_tpch_starrocks:$version"
   ) >"$(_next_log)" 2>&1 &
   _bg "bexhoma/loader_tpch_starrocks:$version"
+
+  (
+    set -e
+    cd images/tpch/loader_doris
+    _build -f Dockerfile -t "bexhoma/loader_tpch_doris:$version" .
+    _push "bexhoma/loader_tpch_doris:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_tpch_doris:$version"
 
   (
     set -e
@@ -540,6 +573,22 @@ build_and_push_tpch_refresh() {
     _push "bexhoma/loader_tpch_refresh_starrocks:$version"
   ) >"$(_next_log)" 2>&1 &
   _bg "bexhoma/loader_tpch_refresh_starrocks:$version"
+
+  (
+    set -e
+    cd images/tpch_refresh/loader_doris
+    _build -f Dockerfile -t "bexhoma/loader_tpch_refresh_doris:$version" .
+    _push "bexhoma/loader_tpch_refresh_doris:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_tpch_refresh_doris:$version"
+
+  (
+    set -e
+    cd images/tpch_refresh/loader_trino
+    _build -f Dockerfile -t "bexhoma/loader_tpch_refresh_trino:$version" .
+    _push "bexhoma/loader_tpch_refresh_trino:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_tpch_refresh_trino:$version"
 
   (
     set -e

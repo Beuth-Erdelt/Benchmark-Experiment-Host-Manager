@@ -186,6 +186,7 @@ Some tests compare the code with recorded data. A deliberate change is accepted 
 | `test_collector_validations.py` | a collector gives other results for an archived run | after a new run of `test-docs-collector`, commit the new zips of `tests/validations/` |
 | `test_reference_experiments.py` | a command of a `test-docs-*` script differs from its copy in `scripts/test-reference-experiments.sh` / `.ps1` | copy the changed command |
 | `test_unpublished_results.py` | `logs_tests/` contains results of a DBMS that must not be published | keep them in the git-ignored `logs_tests/local/`, see [Publishing Results](Publishing-Results.md) |
+| `test_archive_content.py` | a log in `logs_tests/` names a user folder such as `C:\Users\...` or `/home/...`, or an archive or licence rule is broken | replace the user name by `<user>`; add home folders inside containers to `NO_PERSON` |
 | `test_metadata.py` | the version differs between `bexhoma/__version__.py`, `CITATION.cff` and `codemeta.json` | `python bump_version.py X.Y.Z` |
 
 ### On a cluster

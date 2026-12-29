@@ -1,0 +1,83 @@
+# Garage, a small S3 store of one experiment ('source': 'garage' in object_stores, see docs/Config.md).
+# For checks of compatibility, not of performance.
+#
+# bexhoma fills in names, labels, storage class and size, and creates the Secret with the keys and
+# garage.toml. The Deployment owns the volume and the Secret, so they are removed with it.
+# The Service is headless and the pod has a host name, the name of the bucket: this gives
+# <bucket>.<service> an address in the cluster's DNS ('path_style': False).
+apiVersion: v1
+kind: Service
+metadata:
+  labels: {app: bexhoma, component: objectstore, experiment: default}
+  name: bexhoma-garage
+spec:
+  clusterIP: None
+  ports:
+  - {port: 3900, protocol: TCP, name: port-s3, targetPort: 3900}
+  selector: {app: bexhoma, component: objectstore, experiment: default}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels: {app: bexhoma, component: objectstore, experiment: default}
+  name: bexhoma-garage
+spec:
+  replicas: 1
+  # the volume belongs to one pod at a time
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: bexhoma, component: objectstore, experiment: default}
+  template:
+    metadata:
+      labels: {app: bexhoma, component: objectstore, experiment: default}
+    spec:
+      hostname: bucket
+      subdomain: bexhoma-garage
+      automountServiceAccountToken: false
+      containers:
+      - name: garage
+        image: dxflrs/garage:v2.5.0
+        # creates its layout, the bucket and the key at the first start; no init job
+        command: [/garage, server, --single-node, --default-bucket]
+        env:
+        # at level info, Garage logs every request with the id of the key
+        - {name: RUST_LOG, value: warn}
+        - {name: GARAGE_DEFAULT_BUCKET, value: bucket}
+        - name: GARAGE_DEFAULT_ACCESS_KEY
+          valueFrom: {secretKeyRef: {name: bexhoma-garage, key: AWS_ACCESS_KEY_ID}}
+        - name: GARAGE_DEFAULT_SECRET_KEY
+          valueFrom: {secretKeyRef: {name: bexhoma-garage, key: AWS_SECRET_ACCESS_KEY}}
+        - name: GARAGE_RPC_SECRET
+          valueFrom: {secretKeyRef: {name: bexhoma-garage, key: rpc-secret}}
+        ports:
+        - {containerPort: 3900, name: port-s3}
+        readinessProbe:
+          tcpSocket: {port: 3900}
+          periodSeconds: 5
+        securityContext:
+          allowPrivilegeEscalation: false
+        resources:
+          requests: {cpu: "1", memory: 1Gi}
+          limits: {cpu: "8", memory: 8Gi}
+        volumeMounts:
+        - {name: garage-data, mountPath: /var/lib/garage}
+        - {name: garage-config, mountPath: /etc/garage.toml, subPath: garage.toml, readOnly: true}
+      volumes:
+      - name: garage-data
+        persistentVolumeClaim: {claimName: bexhoma-garage}
+      - name: garage-config
+        secret:
+          secretName: bexhoma-garage
+          items: [{key: garage.toml, path: garage.toml}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels: {app: bexhoma, component: objectstore, experiment: default}
+  name: bexhoma-garage
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: default
+  resources:
+    requests:
+      storage: 100Gi

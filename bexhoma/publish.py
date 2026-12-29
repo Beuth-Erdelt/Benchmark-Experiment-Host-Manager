@@ -82,11 +82,17 @@ _NAMESPACE_CONTEXT = re.compile(
 _NODE_CONTEXT = re.compile(
     r'''(?:\bNode:\s+|\bnodeName:\s*['"]?|kubernetes\.io/hostname[=:]\s*['"]?|['"]node['"]\s*:\s*['"])'''
     r'''([a-z0-9][a-z0-9.-]*[a-z0-9])''')
+#: Shorter names of buckets and prefixes are words that occur anywhere; they are only replaced on request (``-rd``).
+MIN_BUCKET_TERM = 6
+#: What the name of a variable with a password or a key contains.
+_PASSWORD_NAME = r'[A-Z0-9_]*(?:PASSWORD|SECRET|ACCESS_KEY)[A-Z0-9_]*'
 #: A value set for a variable named like a password: env of manifests and job describes, lines of the logs.
-_PASSWORD_ASSIGNMENT = re.compile(r'''\b([A-Z0-9_]*PASSWORD[A-Z0-9_]*['"]?[ \t]*[:=][ \t]*)(['"]?)([^\s'",;}\]]+)''')
+#: Not the reference to a Secret in the describe of a pod (``<set to the key ... in secret ...>``).
+_PASSWORD_ASSIGNMENT = re.compile(
+    r'''\b(''' + _PASSWORD_NAME + r'''['"]?[ \t]*[:=][ \t]*)(['"]?)(?!<set to the key )([^\s'",;}\]]+)''')
 #: The env entry of a manifest: name and value on one line or on two.
 _PASSWORD_ENV = re.compile(
-    r'''(name:\s*['"]?[A-Z0-9_]*PASSWORD[A-Z0-9_]*['"]?\s*,?\s*(?:\r?\n\s*)?value:[ \t]*)(['"]?)([^'"\s},]+)''')
+    r'''(name:\s*['"]?''' + _PASSWORD_NAME + r'''['"]?\s*,?\s*(?:\r?\n\s*)?value:[ \t]*)(['"]?)([^'"\s},]+)''')
 _PASSWORD_URL = re.compile(r'''([?&;]password=)([^&;\s'"]+)''', re.IGNORECASE)
 #: The second entry of ``'auth': [user, password]`` of a connection, in JSON or as a Python literal.
 _PASSWORD_AUTH = re.compile(r'''(['"]auth['"]\s*:\s*\[\s*(['"])[^'"]*\2\s*,\s*)(['"])([^'"]+)\3''')
@@ -256,6 +262,13 @@ def _sibling_pattern(nodes: Iterable[str]) -> Optional[re.Pattern]:
                       + _WHOLE_END)
 
 
+def _object_storage_terms(record: dict) -> set:
+    """Endpoint host, bucket and prefix of a connection's object store, unless too short or common to replace."""
+    terms = {str(record.get('endpoint') or '').rsplit(':', 1)[0], str(record.get('bucket') or ''),
+             str(record.get('prefix') or '')}
+    return {t for t in terms if len(t) >= MIN_BUCKET_TERM and t.lower() not in COMMON_WORDS}
+
+
 def collect_identifiers(folder: str, namespaces: Iterable[str] = (), contexts: Iterable[str] = (),
                         extra_terms: Iterable[str] = (), kubeconfig: Optional[str] = None,
                         home: Optional[str] = None, resultfolder: Optional[str] = None) -> Identifiers:
@@ -280,6 +293,7 @@ def collect_identifiers(folder: str, namespaces: Iterable[str] = (), contexts: I
         node = (connection.get('hostsystem') or {}).get('node')
         if node:
             ids.nodes.add(str(node))
+        ids.terms.update(_object_storage_terms(connection.get('object_storage') or {}))
     siblings = _sibling_pattern(ids.nodes)
     for relpath in _files(folder):
         text = _read_text(os.path.join(folder, relpath))
