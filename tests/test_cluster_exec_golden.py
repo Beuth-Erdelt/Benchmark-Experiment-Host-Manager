@@ -64,7 +64,7 @@ def failed(returncode, stderr=b'', stdout=b''):
 
 
 class Processes:
-    """``subprocess.run``/``Popen`` of kubectl: records each process and answers from a list."""
+    """``run_process``/``subprocess.run`` of kubectl: records each process and answers from a list."""
 
     def __init__(self, log, normalize):
         self.log = log
@@ -93,9 +93,9 @@ class Processes:
             raise subprocess.CalledProcessError(returncode, command, output=stdout, stderr=stderr)
         return types.SimpleNamespace(returncode=returncode, stdout=stdout, stderr=stderr)
 
-    def popen(self, command, **kwargs):
-        _, stdout, stderr, returncode = self._answer('Popen', command, kwargs)
-        return types.SimpleNamespace(returncode=returncode, communicate=lambda timeout=None: (stdout, stderr))
+    def run_process(self, command, timeout=None, check=False):
+        _, stdout, stderr, returncode = self._answer('run_process', command, {'timeout': timeout})
+        return types.SimpleNamespace(returncode=returncode, stdout=stdout, stderr=stderr)
 
 
 class Stream:
@@ -169,13 +169,12 @@ class ClusterExecGoldenTest(unittest.TestCase):
         clock = itertools.count(1000)
         for patcher in (
                 mock.patch.object(subprocess, 'run', self.processes.run),
-                mock.patch.object(subprocess, 'Popen', self.processes.popen),
                 mock.patch.object(time, 'sleep', lambda sec: self.log.append(['sleep', sec])),
                 mock.patch.object(time, 'monotonic', lambda: next(clock)),
                 mock.patch.object(uuid, 'uuid4', lambda: types.SimpleNamespace(hex='0123abcd')),
                 mock.patch('platform.system', return_value='Linux'),
                 mock.patch.object(kubernetes_client, 'CoreV1Api', ExecClient),
-                mock.patch.dict(globals_, {'kubernetes_stream': self.stream})):
+                mock.patch.dict(globals_, {'kubernetes_stream': self.stream, 'run_process': self.processes.run_process})):
             patcher.start()
             self.addCleanup(patcher.stop)
 

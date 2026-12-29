@@ -15,7 +15,8 @@ from math import ceil
 from timeit import default_timer
 from typing import TYPE_CHECKING, Callable, Optional
 
-from ..cluster.process import exit_code_line, run_kubectl, script_end_line, start_process, wrap_script
+from ..cluster.process import (
+    EXEC_LONG_TIMEOUT_SECONDS, exit_code_line, run_kubectl, script_end_line, start_process, wrap_script)
 from ..cluster_calls import stored_pods
 from .. import ddl_parameters
 from .. import sut_restarts
@@ -249,12 +250,14 @@ def _execute_in_sut(command: str, pod: str, context: str, logger: logging.Logger
         fullcommand, stdin=subprocess.PIPE,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True)
     stdout, stderr = proc.communicate()
-    logger.debug(stdout.decode('utf-8'))
-    logger.debug(stderr.decode('utf-8'))
+    # a DBMS may print other encodings; one such character must not fail the load
+    stdout_text = stdout.decode('utf-8', errors='replace')
+    stderr_text = stderr.decode('utf-8', errors='replace')
+    logger.debug(stdout_text)
+    logger.debug(stderr_text)
     # the end marker (wrap_script) is missing when the pod or the stream went away,
     # which kubectl may end with exit code 0; kubectl's own exit code for the rest
-    stdout_text = stdout.decode('utf-8')
-    return "", stdout_text, (stderr.decode('utf-8') + script_end_line(command, stdout_text)
+    return "", stdout_text, (stderr_text + script_end_line(command, stdout_text)
                              + exit_code_line(proc.returncode))
 
 
@@ -1496,7 +1499,7 @@ class LoadingCoordinator:
                     f"sed -i 's/\\r$//' {target}", pod=pod, container='dbms')
                 _, stdout, stderr = cfg.experiment.cluster.exec.execute_command_in_pod(
                     f'sh -e {target}', pod=pod, container='dbms', retry_interrupted=False,
-                    report_exit=True)
+                    report_exit=True, timeout=EXEC_LONG_TIMEOUT_SECONDS)
                 if script_failed(stdout, stderr):
                     self.workers_failed.append(f'{script} ({pod})')
                 filename, file_extension = os.path.splitext(script)
@@ -1638,7 +1641,8 @@ class LoadingCoordinator:
             cmd = cmd.replace('\n', '\\n')
             # A reset script may be half-applied when the connection breaks,
             # so it is only retried if it never reached the pod.
-            _, stdout, stderr = cfg.execute_command_in_pod_sut(cmd, retry_interrupted=False, report_exit=True)
+            _, stdout, stderr = cfg.execute_command_in_pod_sut(
+                cmd, retry_interrupted=False, report_exit=True, timeout=EXEC_LONG_TIMEOUT_SECONDS)
             if script_failed(stdout, stderr):
                 name = f'{script} ({tenant_tag})' if tenant_tag else script
                 if name not in self.last_reset_failed:

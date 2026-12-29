@@ -380,10 +380,14 @@ def _localresults(args) -> None:
 def _data(args) -> None:
     """Print the size of the data directory, as the dashboard pod sees it."""
     from bexhoma.cluster.components import DATA_VOLUME_PATH
+    from bexhoma.cluster.process import EXEC_LONG_TIMEOUT_SECONDS
     cluster = _cluster(args)
     dashboard_name = cluster.components.get_dashboard_pod_name()
     if len(dashboard_name) > 0:
-        stdin, stdout, stderr = cluster.exec.execute_command_in_pod(f'du -h {DATA_VOLUME_PATH}/', pod=dashboard_name, container='dashboard')
+        # du of a large volume on a network file system takes long
+        _, stdout, stderr = cluster.exec.execute_command_in_pod(
+            f'du -h {DATA_VOLUME_PATH}/', pod=dashboard_name, container='dashboard',
+            timeout=EXEC_LONG_TIMEOUT_SECONDS)
         print(stdout)
 
 

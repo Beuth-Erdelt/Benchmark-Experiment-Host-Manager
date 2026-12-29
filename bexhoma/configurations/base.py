@@ -13,6 +13,7 @@ from bexhoma.cli_args import abbreviate_storage_name, limit_name, storage_suffix
 from bexhoma.load_durability import (DEFAULT_LEVEL, conflicting_set_args, expand_durability_placeholders,
                                      server_wide_settings)
 
+from ..cluster.process import CLUSTER_KUBECTL_TIMEOUT_SECONDS
 from .benchmarking import BenchmarkRunner
 from .host import HostProbe
 from .lifecycle import LifecycleManager
@@ -1207,6 +1208,7 @@ class SutConfiguration:
         retry_interrupted: bool = True,
         api: bool = False,
         report_exit: bool = False,
+        timeout: float = CLUSTER_KUBECTL_TIMEOUT_SECONDS,
     ):
         """Run a shell command inside the SUT container.
 
@@ -1224,6 +1226,7 @@ class SutConfiguration:
             only for read-only commands that are safe to repeat.
         :param report_exit: Append kubectl's non-zero exit code to stderr
             (see :func:`bexhoma.cluster.process.exit_code_line`).
+        :param timeout: Seconds the command may run.
         :return: stdout of the shell command.
         """
         if len(pod) == 0:
@@ -1234,10 +1237,10 @@ class SutConfiguration:
             self.check_sut()
         if api and hasattr(self.experiment.cluster.exec, 'execute_command_in_pod_api'):
             return self.experiment.cluster.exec.execute_command_in_pod_api(
-                command=command, pod=pod, container=container)
+                command=command, pod=pod, container=container, timeout=timeout)
         return self.experiment.cluster.exec.execute_command_in_pod(
             command=command, pod=pod, container=container, params=params,
-            retry_interrupted=retry_interrupted, report_exit=report_exit)
+            retry_interrupted=retry_interrupted, report_exit=report_exit, timeout=timeout)
 
     def upload_experiment_file(self, filename: str):
         """Upload a file to the experiment's result storage.

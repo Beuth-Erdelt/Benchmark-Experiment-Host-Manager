@@ -16,7 +16,9 @@ See LICENSE for details.
 """
 from __future__ import annotations
 
+import os
 import platform
+import signal
 import subprocess
 import time
 from dataclasses import dataclass
@@ -59,6 +61,25 @@ CLUSTER_KUBECTL_TIMEOUT_SECONDS = 600
 #: minute or more; pods inside the cluster keep running meanwhile, so the host
 #: can safely wait for the connection to come back.
 CLUSTER_OUTAGE_BUDGET_SECONDS = 300
+
+
+#: Limit of a command that runs long inside a pod, in seconds: a reset script
+#: (e.g. ``VACUUM``), the evaluation in the dashboard pod. Generous, since a
+#: slow command must not be mistaken for a hang; it only keeps a lost node from
+#: blocking the experiment forever.
+EXEC_LONG_TIMEOUT_SECONDS = 6 * 3600
+
+
+#: Limit of one fetch of metrics in the dashboard pod, in seconds.
+EXEC_FETCH_TIMEOUT_SECONDS = 3600
+
+
+#: How often one cluster call is repeated after it ran into its timeout.
+CALL_TIMEOUT_RETRIES = 1
+
+
+#: How often one cluster call renews a rejected access token.
+CALL_TOKEN_RENEWALS = 2
 
 
 #: Pause between two kubectl attempts while the cluster cannot be reached.
@@ -276,12 +297,12 @@ def wait_for_cluster(deadline: float) -> bool:
 
 def start_process(start, *args, **kwargs):
     """
-    Call ``subprocess.Popen`` or ``subprocess.run``, retrying when the host refuses to start the process.
+    Call ``subprocess.Popen``, ``subprocess.run`` or :func:`run_process`, retrying when the host refuses to start it.
 
     Only a :class:`PermissionError` raised while starting is retried (see
     :data:`PROCESS_START_ATTEMPTS`); the command itself never ran then.
 
-    :param start: ``subprocess.Popen`` or ``subprocess.run``.
+    :param start: ``subprocess.Popen``, ``subprocess.run`` or :func:`run_process`.
     :param args: Positional arguments for ``start``.
     :param kwargs: Keyword arguments for ``start``.
     :return: What ``start`` returns.
@@ -295,6 +316,114 @@ def start_process(start, *args, **kwargs):
             print(f"Starting a local process failed ({e}), retrying in "
                   f"{PROCESS_START_RETRY_SECONDS}s (attempt {attempt}/{PROCESS_START_ATTEMPTS}) ...")
             time.sleep(PROCESS_START_RETRY_SECONDS)
+
+
+def kill_process_tree(proc) -> None:
+    """
+    End a process started by :func:`run_process` together with its children.
+
+    With ``shell=True`` the process is the shell, and killing it alone leaves
+    kubectl running: on Windows always, on Linux if the shell did not replace
+    itself. The caller would then wait for kubectl, which holds the pipes.
+
+    :param proc: The ``subprocess.Popen`` object.
+    """
+    if os.name == 'nt':
+        try:
+            subprocess.run(['taskkill', '/T', '/F', '/PID', str(proc.pid)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            pass                                                            # proc.kill() below ends at least the shell
+    else:
+        try:
+            # start_new_session made the process the leader of its own group
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+    proc.kill()
+    try:
+        proc.communicate(timeout=10)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        pass                                                                # a pipe is still held: do not wait for it
+
+
+def run_process(command, timeout: Optional[float] = None, check: bool = False) -> subprocess.CompletedProcess:
+    """
+    Run a shell command like ``subprocess.run``, with a timeout that ends all of it.
+
+    ``subprocess.run(..., shell=True, timeout=...)`` ends only the shell and then
+    waits for the command itself, so the timeout has no effect
+    (:func:`kill_process_tree`). The command also ends when the wait for it is
+    interrupted (e.g. Ctrl-C).
+
+    :param command: Command line for the shell.
+    :param timeout: Seconds the command may run; ``None`` for no limit.
+    :param check: Raise ``CalledProcessError`` on a non-zero exit code.
+    :return: Exit code, stdout and stderr (bytes).
+    :raises subprocess.TimeoutExpired: If the command did not end in time; it is ended then.
+    """
+    proc = subprocess.Popen(command, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, start_new_session=os.name != 'nt')
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+    except BaseException:
+        kill_process_tree(proc)
+        raise
+    if check and proc.returncode != 0:
+        raise subprocess.CalledProcessError(proc.returncode, command, output=stdout, stderr=stderr)
+    return subprocess.CompletedProcess(command, proc.returncode, stdout, stderr)
+
+
+def is_unauthorized(stderr: str) -> bool:
+    """
+    Whether kubectl's own message says that the access token was rejected.
+
+    Only lines of kubectl count: a command in a pod may print the word, too.
+    The request was not carried out then, so any command can be repeated.
+
+    :param stderr: Decoded stderr of kubectl.
+    :rtype: bool
+    """
+    return any('Unauthorized' in line and line.strip().startswith(('error:', 'Error from server'))
+               for line in (stderr or '').splitlines())
+
+
+class CallRetries:
+    """
+    How often one cluster call may still be repeated, by reason.
+
+    An unreachable cluster is retried until :data:`CLUSTER_OUTAGE_BUDGET_SECONDS`
+    are over, a call that hung :data:`CALL_TIMEOUT_RETRIES` times, a rejected
+    token :data:`CALL_TOKEN_RENEWALS` times. One object per call.
+
+    :param outage_budget: Seconds to keep retrying an unreachable cluster.
+    """
+
+    def __init__(self, outage_budget: float = CLUSTER_OUTAGE_BUDGET_SECONDS) -> None:
+        self.outage_budget = outage_budget
+        self.deadline = time.monotonic() + outage_budget
+        self.timeouts = 0
+        self.token_renewals = 0
+
+    def after_outage(self) -> bool:
+        """Pause after an attempt that did not reach the cluster; False if the budget is spent."""
+        return wait_for_cluster(self.deadline)
+
+    def after_timeout(self) -> bool:
+        """Pause after an attempt that hung; False if it hung too often.
+
+        The hanging call has used up the outage budget, so a new one starts.
+        """
+        self.timeouts += 1
+        if self.timeouts > CALL_TIMEOUT_RETRIES:
+            return False
+        self.deadline = time.monotonic() + self.outage_budget
+        return wait_for_cluster(self.deadline)
+
+    def may_renew_token(self) -> bool:
+        """Count a rejected token; False if it was renewed often enough."""
+        self.token_renewals += 1
+        return self.token_renewals <= CALL_TOKEN_RENEWALS
 
 
 def _is_not_found(output: str) -> bool:
@@ -327,8 +456,9 @@ def run_kubectl(command: str, context: str,
     For code without a :class:`Kubernetes` object, such as the loader threads
     (:func:`bexhoma.configurations.loading.load_data_asynch`), and only for
     commands that are safe to repeat (``get``, ``label --overwrite``): while the
-    cluster cannot be reached, or a call hangs past ``timeout``, the command is
-    retried for up to ``outage_budget`` seconds. Any other failure is returned
+    cluster cannot be reached, the command is retried for up to ``outage_budget``
+    seconds; a call that hangs past ``timeout`` is ended and repeated
+    :data:`CALL_TIMEOUT_RETRIES` times. Any other failure is returned
     at once, with kubectl's stderr, for the caller to decide.
 
     :param command: kubectl subcommand (without ``kubectl --context ...``).
@@ -337,30 +467,25 @@ def run_kubectl(command: str, context: str,
     :param outage_budget: Seconds to keep retrying an unreachable cluster.
     :return: The outcome of the last attempt.
     """
-    deadline = time.monotonic() + outage_budget
+    retries = CallRetries(outage_budget)
     fullcommand = f'kubectl --context {context} {command}'
     while True:
         started = time.monotonic()
-        proc = start_process(
-            subprocess.Popen, fullcommand, stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True)
         try:
-            stdout, stderr = proc.communicate(timeout=timeout)
+            result = start_process(run_process, fullcommand, timeout=timeout)
         except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.communicate()
-            CALL_STATS.record_kubectl(time.monotonic() - started)
-            if wait_for_cluster(deadline):
+            if retries.after_timeout():
                 continue
             return KubectlResult(False, '', f'timed out after {timeout}s', None)
-        CALL_STATS.record_kubectl(time.monotonic() - started)
-        stdout_text = _strip_client_warnings(decode_output(stdout or b''))
-        stderr_text = decode_output(stderr or b'')
-        if proc.returncode == 0:
+        finally:
+            CALL_STATS.record_kubectl(time.monotonic() - started)
+        stdout_text = _strip_client_warnings(decode_output(result.stdout or b''))
+        stderr_text = decode_output(result.stderr or b'')
+        if result.returncode == 0:
             return KubectlResult(True, stdout_text, stderr_text, 0)
-        if is_cluster_connection_error(stderr_text) and wait_for_cluster(deadline):
+        if is_cluster_connection_error(stderr_text) and retries.after_outage():
             continue
-        return KubectlResult(False, stdout_text, stderr_text, proc.returncode)
+        return KubectlResult(False, stdout_text, stderr_text, result.returncode)
 
 
 def to_unc(path: str) -> str:

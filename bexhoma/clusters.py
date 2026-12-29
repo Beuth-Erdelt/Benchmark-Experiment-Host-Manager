@@ -28,7 +28,7 @@ from .cluster.components import ClusterComponents
 from .cluster.exec import ClusterExec
 from .cluster.jobs import ClusterJobs
 from .cluster.object_storage import ClusterObjectStorage
-from .cluster.process import CLUSTER_OUTAGE_BUDGET_SECONDS, _shorten, start_process
+from .cluster.process import CLUSTER_OUTAGE_BUDGET_SECONDS, _shorten, decode_output, run_process, start_process
 from .cluster.queue import ClusterQueue
 from .cluster_calls import CALL_STATS, ClusterUnreachable, ThrottledTokenRefresh, _api_retry_deadlines, bounded_api_retry
 from .object_storage import parse_stores
@@ -680,14 +680,13 @@ class AWS(Kubernetes):
         fullcommand = f'eksctl {command}'
         self.logger.debug(f'AWS.eksctl({fullcommand})')
         try:
-            result = start_process(subprocess.run, fullcommand, shell=True, capture_output=True, text=True,
-                                   timeout=EKSCTL_TIMEOUT_SECONDS)
+            result = start_process(run_process, fullcommand, timeout=EKSCTL_TIMEOUT_SECONDS)
         except subprocess.TimeoutExpired:
             reason = f"timed out after {EKSCTL_TIMEOUT_SECONDS}s"
         else:
             if result.returncode == 0:
-                return result.stdout
-            reason = ' '.join((result.stderr or '').split())[:200] or f"exit code {result.returncode}"
+                return decode_output(result.stdout)
+            reason = ' '.join(decode_output(result.stderr).split())[:200] or f"exit code {result.returncode}"
         print(f"{'Experiment':30s}: ERROR - eksctl {command} failed: {reason}")
         self.__dict__.setdefault('calls_failed', []).append(f"eksctl {command}: {reason}")
         return None

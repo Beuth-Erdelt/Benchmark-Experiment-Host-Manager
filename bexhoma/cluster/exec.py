@@ -35,6 +35,7 @@ from .process import (
     CLUSTER_KUBECTL_TIMEOUT_SECONDS,
     CLUSTER_OUTAGE_BUDGET_SECONDS,
     KUBECTL_CP_INTERNAL_RETRIES,
+    CallRetries,
     KubectlResult,
     _is_not_found,
     _shorten,
@@ -42,6 +43,8 @@ from .process import (
     decode_output,
     exit_code_line,
     is_cluster_connection_error,
+    is_unauthorized,
+    run_process,
     script_end_line,
     start_process,
     to_unc,
@@ -114,8 +117,11 @@ class ClusterExec:
 
         Decodes output using UTF-8, Latin-1, or CP-1252 (in that order).
         On an ``Unauthorized`` response the access token is refreshed and the
-        command is retried once. While the cluster cannot be reached, the
+        command is repeated, up to :data:`~bexhoma.cluster.process.CALL_TOKEN_RENEWALS` times.
+        While the cluster cannot be reached, the
         command is retried for up to :data:`~bexhoma.cluster.process.CLUSTER_OUTAGE_BUDGET_SECONDS`.
+        A call that hangs is ended after :data:`~bexhoma.cluster.process.CLUSTER_KUBECTL_TIMEOUT_SECONDS`
+        and repeated once.
         Every command sent through here is safe to repeat (``get``, ``label
         --overwrite``, ``delete``, ``cp``, ``create`` of fixed-name objects);
         a ``create`` whose first attempt went through before its reply was
@@ -124,67 +130,65 @@ class ClusterExec:
         :param command: kubectl subcommand string (without ``kubectl --context ...`` prefix).
         :return: The outcome; ``stderr`` holds kubectl's error message on failure.
         """
-        deadline = time.monotonic() + CLUSTER_OUTAGE_BUDGET_SECONDS
-
-        def run_with_fallback(fullcommand, retried=False):
-            encodings = ["utf-8", "latin1", "cp1252"]
+        fullcommand = f'kubectl --context {self._cluster.context} {command}'
+        self._cluster.logger.debug(f'ClusterExec.kubectl({fullcommand})')
+        retries = CallRetries()
+        # whether an earlier attempt may have been carried out without a reply
+        reply_lost = False
+        while True:
+            # stdout and stderr are kept separate, so that client-side
+            # advisory warnings on stderr -- e.g. "Warning: Use tokens
+            # from the TokenRequest API ..." -- can never land in the
+            # stdout a caller like get_pod_containers() parses as pure
+            # data; see CLUSTER_CLIENT_WARNING_PREFIXES.
+            started = time.monotonic()
             try:
-                # stdout and stderr are kept separate (unlike the old
-                # check_output(..., stderr=STDOUT)) so that client-side
-                # advisory warnings on stderr -- e.g. "Warning: Use tokens
-                # from the TokenRequest API ..." -- can never land in the
-                # stdout a caller like get_pod_containers() parses as pure
-                # data. Merging them let a stray word from such a warning
-                # (e.g. "tokens") be picked up as a fabricated, nonexistent
-                # container name; see CLUSTER_CLIENT_WARNING_PREFIXES.
-                started = time.monotonic()
-                try:
-                    result = start_process(
-                        subprocess.run,
-                        fullcommand, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                        timeout=CLUSTER_KUBECTL_TIMEOUT_SECONDS, check=True)
-                finally:
-                    CALL_STATS.record_kubectl(time.monotonic() - started)
-                raw = result.stdout
+                result = start_process(run_process, fullcommand, timeout=CLUSTER_KUBECTL_TIMEOUT_SECONDS)
             except subprocess.TimeoutExpired:
-                self._report_kubectl_error(command, f"timed out after {CLUSTER_KUBECTL_TIMEOUT_SECONDS}s")
-                if wait_for_cluster(deadline):
-                    return run_with_fallback(fullcommand, retried=True)
-                return KubectlResult(False, '', f"timed out after {CLUSTER_KUBECTL_TIMEOUT_SECONDS}s", None)
-            except subprocess.CalledProcessError as e:
-                combined_output = (e.output or b'') + (e.stderr or b'')
-                output_text = combined_output.decode('utf-8', errors='replace')
-                if 'Unauthorized' in output_text:
-                    self._cluster._report_api_error("kubectl", "Unauthorized")
-                    self._cluster.logger.debug(f"kubectl {command}: {output_text}")
-                    self._cluster.cluster_access()
-                    self._cluster.wait(2)
-                    return run_with_fallback(fullcommand, retried)
-                if retried and 'AlreadyExists' in output_text:
-                    # the first attempt went through before its reply was lost
-                    self._cluster.logger.debug(f"kubectl {command}: {output_text}")
-                    return KubectlResult(True, output_text, '', e.returncode)
-                self._report_kubectl_error(command, f"exit code {e.returncode}", output_text)
-                if is_cluster_connection_error(output_text) and wait_for_cluster(deadline):
-                    return run_with_fallback(fullcommand, retried=True)
-                return KubectlResult(False, _strip_client_warnings(decode_output(e.output or b'')),
-                                     _strip_client_warnings(decode_output(e.stderr or b'')), e.returncode)
+                reason = f"timed out after {CLUSTER_KUBECTL_TIMEOUT_SECONDS}s"
+                self._report_kubectl_error(command, reason)
+                if retries.after_timeout():
+                    reply_lost = True
+                    continue
+                return KubectlResult(False, '', reason, None)
             except Exception as e:
                 self._report_kubectl_error(command, f"{type(e).__name__}: {e}")
                 self._cluster.logger.debug(traceback.format_exc())
                 return KubectlResult(False, '', f"{type(e).__name__}: {e}", None)
-            for enc in encodings:
-                try:
-                    return KubectlResult(True, _strip_client_warnings(raw.decode(enc)),
-                                         decode_output(result.stderr or b''), 0)
-                except UnicodeDecodeError:
-                    continue
-            self._report_kubectl_error(command, "output in no known encoding")
-            return KubectlResult(False, '', 'output in no known encoding', 0)
+            finally:
+                CALL_STATS.record_kubectl(time.monotonic() - started)
+            stdout = _strip_client_warnings(decode_output(result.stdout or b''))
+            if result.returncode == 0:
+                return KubectlResult(True, stdout, decode_output(result.stderr or b''), 0)
+            output_text = ((result.stdout or b'') + (result.stderr or b'')).decode('utf-8', errors='replace')
+            if 'Unauthorized' in output_text and self._renew_token(retries, f"kubectl {command}: {output_text}"):
+                continue
+            if reply_lost and 'AlreadyExists' in output_text:
+                # the first attempt went through before its reply was lost
+                self._cluster.logger.debug(f"kubectl {command}: {output_text}")
+                return KubectlResult(True, output_text, '', result.returncode)
+            self._report_kubectl_error(command, f"exit code {result.returncode}", output_text)
+            if is_cluster_connection_error(output_text) and retries.after_outage():
+                reply_lost = True
+                continue
+            return KubectlResult(False, stdout, _strip_client_warnings(decode_output(result.stderr or b'')),
+                                 result.returncode)
 
-        fullcommand = f'kubectl --context {self._cluster.context} {command}'
-        self._cluster.logger.debug(f'ClusterExec.kubectl({fullcommand})')
-        return run_with_fallback(fullcommand)
+    def _renew_token(self, retries: CallRetries, message: str) -> bool:
+        """
+        Renew the access token after a rejected kubectl call.
+
+        :param retries: Retries of the call.
+        :param message: The rejection, for the debug log.
+        :return: Whether the call may be repeated; False if the token was renewed often enough.
+        """
+        self._cluster.logger.debug(message)
+        if not retries.may_renew_token():
+            return False
+        self._cluster._report_api_error("kubectl", "Unauthorized")
+        self._cluster.cluster_access()
+        self._cluster.wait(2)
+        return True
 
     def kubectl_checked(self, command, missing_ok: bool = False) -> bool:
         """
@@ -209,7 +213,8 @@ class ClusterExec:
         return False
 
     def execute_command_in_pod(self, command, pod='', container='', params='',
-                               retry_interrupted: bool = True, report_exit: bool = False):
+                               retry_interrupted: bool = True, report_exit: bool = False,
+                               timeout=CLUSTER_KUBECTL_TIMEOUT_SECONDS):
         """
         Execute a shell command inside a container of a running Pod.
 
@@ -218,6 +223,12 @@ class ClusterExec:
         the command may already be running is retried too, unless
         ``retry_interrupted`` is ``False``; callers running a command that is
         not safe to repeat (e.g. a long SQL script) must pass ``False``.
+        A rejected token is renewed, as in :meth:`kubectl_result`.
+
+        A command that does not end within ``timeout`` (e.g. since its node is
+        gone) is given up locally: stdout is empty and stderr says so. It may
+        still run in the pod. A command that is safe to repeat is run once more
+        first, unless it has a longer limit than the default.
 
         :param command: Shell command string.
         :param pod: Name of the target Pod.
@@ -228,6 +239,8 @@ class ClusterExec:
             output (see :func:`bexhoma.configurations.loading.script_failed`):
             wrapped by :func:`~bexhoma.cluster.process.wrap_script`, with :func:`~bexhoma.cluster.process.script_end_line` and
             :func:`~bexhoma.cluster.process.exit_code_line` appended to stderr.
+        :param timeout: Seconds the command may run. Pass
+            :data:`~bexhoma.cluster.process.EXEC_LONG_TIMEOUT_SECONDS` for scripts and evaluations.
         :return: Tuple ``("", stdout_str, stderr_str)``.
         """
         if not pod:
@@ -248,28 +261,31 @@ class ClusterExec:
                 f'kubectl --context {self._cluster.context} exec {pod} -- sh -c "{command_clean}"'
             )
         self._cluster.logger.debug(f'ClusterExec.execute_command_in_pod({fullcommand})')
-        deadline = time.monotonic() + CLUSTER_OUTAGE_BUDGET_SECONDS
+        retries = CallRetries()
+        repeat_hanging = retry_interrupted and timeout is not None and timeout <= CLUSTER_KUBECTL_TIMEOUT_SECONDS
         while True:
             started = time.monotonic()
-            proc = start_process(
-                subprocess.Popen,
-                fullcommand, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE, shell=True
-            )
-            stdout, stderr = proc.communicate()
-            CALL_STATS.record_kubectl(time.monotonic() - started)
             try:
-                str_stdout = stdout.decode('utf-8')
-                str_stderr = stderr.decode('utf-8')
-            except UnicodeDecodeError as e:
-                self._report_kubectl_error(f"exec {pod}", f"output not in UTF-8: {e}")
-                self._cluster.logger.debug(f"stdout: {stdout!r}\nstderr: {stderr!r}")
-                return "", stdout, stderr
+                result = start_process(run_process, fullcommand, timeout=timeout)
+            except subprocess.TimeoutExpired:
+                reason = f"timed out after {timeout}s"
+                self._report_kubectl_error(f"exec {pod}", reason, original_command)
+                if repeat_hanging and retries.after_timeout():
+                    continue
+                return "", "", (f"bexhoma: command {reason}\n"
+                                + (script_end_line(original_command, "") if report_exit else ""))
+            finally:
+                CALL_STATS.record_kubectl(time.monotonic() - started)
+            # a DBMS may print other encodings; one such character must not lose the whole output
+            str_stdout = result.stdout.decode('utf-8', errors='replace')
+            str_stderr = result.stderr.decode('utf-8', errors='replace')
+            if is_unauthorized(str_stderr) and self._renew_token(retries, f"exec {pod}: {str_stderr}"):
+                continue
             if (is_cluster_connection_error(str_stderr, include_interrupted=retry_interrupted)
-                    and wait_for_cluster(deadline)):
+                    and retries.after_outage()):
                 continue
             if report_exit:
-                str_stderr += script_end_line(original_command, str_stdout) + exit_code_line(proc.returncode)
+                str_stderr += script_end_line(original_command, str_stdout) + exit_code_line(result.returncode)
             return "", str_stdout, str_stderr
 
     def execute_command_in_pod_api(self, command, pod='', container='',
@@ -330,7 +346,7 @@ class ClusterExec:
                 if v1exec is not None:
                     self._return_exec_client(v1exec)
                 CALL_STATS.record_api(time.monotonic() - started)
-        return self.execute_command_in_pod(command=command, pod=pod, container=container)
+        return self.execute_command_in_pod(command=command, pod=pod, container=container, timeout=timeout)
 
     def execute_with_input_in_pod(self, command: list, data: str, pod: str, container: str = '',
                                   timeout: int = CLUSTER_KUBECTL_TIMEOUT_SECONDS) -> tuple:
@@ -704,7 +720,8 @@ class ClusterExec:
         start = time.monotonic()
         _, stdout, stderr = self.execute_command_in_pod(
             command=f"timeout -s KILL {archive_timeout} tar czf {archive_remote} -C {folder_remote} . && echo {ok_marker}",
-            pod=pod, container=container)
+            # tar is killed in the pod first
+            pod=pod, container=container, timeout=archive_timeout + 60)
         if ok_marker not in stdout:
             self.execute_command_in_pod(command=f"rm -f {archive_remote}", pod=pod, container=container)
             if time.monotonic() - start >= archive_timeout:
