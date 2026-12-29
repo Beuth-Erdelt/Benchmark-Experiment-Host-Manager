@@ -669,17 +669,15 @@ class LogEvaluator(EvaluatorBase):
         return [column for column in columns if column in sparse]
     def get_monitoring_metrics(self):
         """
-        Returns the list of metric keys defined in the first connection's monitoring block.
+        Returns the metric keys of the monitoring blocks of all connections, as DBMS may have different metrics.
 
         :return: List of metric key strings, or empty list when no metrics are configured.
         :rtype: list[str]
         """
-        connections_sorted = self.get_connection_config()
-        for conn in connections_sorted:
-            if 'monitoring' in conn and 'metrics' in conn['monitoring']:
-                return list(conn['monitoring']['metrics'].keys())
-            return []
-        return []
+        names = {}
+        for conn in self.get_connection_config():
+            names.update(dict.fromkeys((conn.get('monitoring') or {}).get('metrics') or {}))
+        return list(names)
 
     def get_connection_config(self):
         """
