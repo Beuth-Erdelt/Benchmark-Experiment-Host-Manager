@@ -210,7 +210,7 @@ spec:
         - name: BEXHOMA_S3_BUCKET
           value: bexhoma-of-bexhoma-bucket-<configuration>-nvme-ceph-tpch-1
         - name: BEXHOMA_S3_PREFIX
-          value: ''
+          value: data
         - name: BEXHOMA_S3_PATH_STYLE
           value: 'true'
         - name: BEXHOMA_S3_TLS_VERIFY
@@ -461,7 +461,7 @@ spec:
         - name: BEXHOMA_S3_BUCKET
           value: bexhoma-of-bexhoma-bucket-<configuration>-nvme-ceph-tpch-1
         - name: BEXHOMA_S3_PREFIX
-          value: ''
+          value: data
         - name: BEXHOMA_S3_PATH_STYLE
           value: 'true'
         - name: BEXHOMA_S3_TLS_VERIFY

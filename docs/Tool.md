@@ -73,6 +73,20 @@ Cluster Prometheus: Running
 The real table also includes `loaded`, `timeLoading`, `storage_class_name`, `storage` and
 `size` per volume; `-v` additionally lists Deployments, StatefulSets, Services and Jobs.
 
+If the cluster context declares [object stores](Config.md#object-stores), two more tables follow:
+
+* `Buckets`: the bucket claims (source `claim`).
+* `Prefixes`: what bexhoma keeps in the stores with the source `static`, read from the marker objects. This needs the dashboard. The status of a prefix is one of:
+
+| Status | Meaning |
+|---|---|
+| `In use` | a SUT that is running uses it |
+| `Kept` | it is kept with a volume (`-rst`), see [Lifetime of the Data](Object-Storage.md#lifetime-of-the-data) |
+| `No volume` | neither a SUT nor a volume of this namespace belongs to it |
+
+A prefix without a volume is usually left over: `bexhoma stop -e <experiment>` removes that of an experiment.
+If the bucket is shared with another namespace or cluster, the prefix may belong to a volume there, so check before you delete it.
+
 ## dashboard / localdashboard / jupyter
 
 `bexhoma dashboard` forwards the in-cluster dashboard to `http://localhost:8050` and a

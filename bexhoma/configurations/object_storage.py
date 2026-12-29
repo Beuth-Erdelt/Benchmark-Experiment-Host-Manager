@@ -126,9 +126,8 @@ class ObjectStorageManager:
             'region': store.region, 'path_style': store.path_style, 'name': bucket.name, 'bucket': bucket.bucket,
             'prefix': bucket.prefix, 'pair': bucket.pair, 'reused': reused,
             'jobs': self._config.object_storage_use().jobs}
-        place = f'{bucket.bucket}/{bucket.prefix}' if bucket.prefix else bucket.bucket
         print(f"{self._config.configuration:30s}: object storage {bucket.name} "
-              f"({'reused' if reused else 'new'}, store {store.name}, bucket {place})")
+              f"({'reused' if reused else 'new'}, store {store.name}, bucket {bucket.bucket}/{bucket.prefix})")
 
     def _volume_pairs(self, start: SutStart) -> dict:
         """The volumes that belong to the bucket, and the pair id of each.
@@ -215,7 +214,7 @@ class ObjectStorageManager:
             bucket = self._static_bucket(store, name, pair)
             self._check(bucket)
             created = datetime.now(timezone.utc).isoformat(timespec='seconds')
-            self._cluster.run_in(bucket, 'create', marker=marker_content(name, pair, labels['experiment'], created))
+            self._cluster.run_in(bucket, 'create', marker=marker_content(name, pair, labels, created))
             return bucket
         try:
             bucket = self._cluster.bucket_of_claim(
@@ -295,7 +294,8 @@ class ObjectStorageManager:
             self._cluster.wait_for_pods_gone(cfg.code, components, cfg.configuration)
             self._remove(bucket.store, bucket.name, bucket.pair)
         except ObjectStorageError as error:
-            left = f'prefix {bucket.prefix} in bucket {bucket.bucket}' if bucket.prefix else f'bucket {bucket.name}'
+            left = (f'bucket {bucket.name}' if bucket.store.source == 'claim'
+                    else f'prefix {bucket.prefix} in bucket {bucket.bucket}')
             reason = f'Object storage removed ({cfg.configuration}: {left} is left behind: {error})'
             print(f"{cfg.configuration:30s}: {left} is left behind: {error}")
             cfg.experiment.results.record_runtime_failure(reason)
