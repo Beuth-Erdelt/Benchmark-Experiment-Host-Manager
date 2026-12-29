@@ -110,6 +110,7 @@ EXPECTED = {
         'StarRocksS3': [_FLUSH],
         'StarRocksCluster': [_FLUSH],
         'Doris': [_FLUSH],
+        'Trino': [_FLUSH],
     },
     'tpcds.py': {
         'PostgreSQL': ['reset-tpcds.sql'],
@@ -126,6 +127,7 @@ EXPECTED = {
         'StarRocksS3': [_FLUSH],
         'StarRocksCluster': [_FLUSH],
         'Doris': [_FLUSH],
+        'Trino': [_FLUSH],
     },
     'ssb.py': {
         'PostgreSQL': ['reset-ssb.sql'],
