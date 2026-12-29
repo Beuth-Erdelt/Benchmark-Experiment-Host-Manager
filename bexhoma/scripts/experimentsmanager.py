@@ -190,7 +190,7 @@ def _stop(args) -> None:
         connection = args.connection if args.connection is not None else ''
         cluster.components.stop_sut(configuration=connection)
         cluster.components.stop_monitoring(configuration=connection)
-        cluster.components.stop_loading()
+        cluster.components.stop_loading(configuration=connection)
         cluster.components.stop_benchmarker(configuration=connection)
         return
     experiment = experiments.ExperimentBase(cluster=cluster, code=args.experiment)
@@ -380,17 +380,21 @@ def _localresults(args) -> None:
 def _data(args) -> None:
     """Print the size of the data directory, as the dashboard pod sees it."""
     from bexhoma.cluster.components import DATA_VOLUME_PATH
+    from bexhoma.cluster.process import EXEC_LONG_TIMEOUT_SECONDS
     cluster = _cluster(args)
     dashboard_name = cluster.components.get_dashboard_pod_name()
     if len(dashboard_name) > 0:
-        stdin, stdout, stderr = cluster.exec.execute_command_in_pod(f'du -h {DATA_VOLUME_PATH}/', pod=dashboard_name, container='dashboard')
+        # du of a large volume on a network file system takes long
+        _, stdout, stderr = cluster.exec.execute_command_in_pod(
+            f'du -h {DATA_VOLUME_PATH}/', pod=dashboard_name, container='dashboard',
+            timeout=EXEC_LONG_TIMEOUT_SECONDS)
         print(stdout)
 
 
 def _jupyter(args) -> None:
-    """Start a Jupyter notebook server on the collector notebooks in notebooks/."""
+    """Start a Jupyter notebook server on the collector notebooks in notebooks/, for this computer only."""
     import subprocess
-    cmd = ["jupyter", "notebook", "--notebook-dir", "notebooks", "--NotebookApp.ip", "0.0.0.0", "--no-browser", "--NotebookApp.allow_origin", "*"]
+    cmd = ["jupyter", "notebook", "--notebook-dir", "notebooks", "--NotebookApp.ip", "127.0.0.1", "--no-browser"]
     subprocess.Popen(cmd)
 
 

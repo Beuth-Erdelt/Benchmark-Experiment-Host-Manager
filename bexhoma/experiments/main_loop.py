@@ -27,6 +27,7 @@ from bexhoma.parallel_steps import run_steps
 from bexhoma.cluster_calls import CALL_STATS, stored_pods
 from bexhoma.cluster.archive import log_file_paths
 from bexhoma.configurations.manifest import JobSpec
+from bexhoma.configurations.sut_pod import SutPodMissing
 from bexhoma.loading_idle import (IdleWatch, cpu_cores_from_result,
                                   loading_cpu_query)
 from .fail_fast import FailFast
@@ -112,6 +113,7 @@ class MainLoop:
         self._experiment = experiment
         # configuration -> (round counter key, submission time) until all pods of the round started
         self._benchmark_rounds_starting: dict[str, tuple[str, datetime]] = {}
+        self._round_counters_unreadable: dict[str, datetime] = {}  # round counter key -> since when
         self._image_pull_waits_seen: set[str] = set()           # loading pods reported as waiting for their image
         self._follow_up_waits_in_a_row = 0                       # short waits in a row, see _follow_up_wait()
         self._jobs_ended: set = set()                            # jobs whose end was handled, see _ended_jobs()
@@ -334,10 +336,17 @@ class MainLoop:
             return None
         round_counter_key, submitted_at = starting
         pods_missing = self._cluster.queue.get_pod_counter(round_counter_key)
-        # An unreadable counter is no evidence of a stuck round, so it never
-        # triggers the skip; the round is then simply waited for as before.
+        # An unreadable counter is no evidence of a stuck round. Only one that stays
+        # unreadable is: the key is gone, so the pods wait for it for good.
         if pods_missing is None:
-            return None
+            unreadable_since = self._round_counters_unreadable.setdefault(round_counter_key, now)
+            if (now - unreadable_since).total_seconds() < BENCHMARK_START_TIMEOUT_MINUTES * SECONDS_PER_MINUTE:
+                return None
+            return (
+                f"Benchmark round of {config.configuration} counts as not started: its pod counter "
+                f"could not be read for {BENCHMARK_START_TIMEOUT_MINUTES} minutes"
+            )
+        self._round_counters_unreadable.pop(round_counter_key, None)
         if pods_missing <= 0:
             del self._benchmark_rounds_starting[config.configuration]
             return None
@@ -371,6 +380,7 @@ class MainLoop:
             return False
         print(f"{config.configuration:30s}: {reason}; capturing diagnostics and skipping the round")
         self._experiment.results.record_runtime_failure(reason)
+        self._round_counters_unreadable.pop(self._benchmark_rounds_starting[config.configuration][0], None)
         pods = self._cluster.jobs.get_job_pods(
             app=self._cluster.appname, component='benchmarker',
             experiment=self._experiment.code, configuration=config.configuration)
@@ -665,31 +675,37 @@ class MainLoop:
         :param round_counter_key: Redis key of the round pod counter.
         :param fetch_batch: Batch for the loading-metric fetches.
         """
-        for bm_idx, bench_entry in enumerate(client_round):
-            benchmark_index = bm_idx + 1
-            connection = f"{config.configuration}-{experiment_run}-{client}-{benchmark_index}".lower()
-            print(f"{connection:30s}: start benchmarking (benchmark_run={benchmark_index})")
-            reset_seconds = 0
-            reset_failed = None                 # None: no reset ran for this entry
-            if self._experiment.resetscript_active and bench_entry.get("resetscript"):
-                reset_seconds = config.loader.exec_reset_script(
-                    f'reset_{experiment_run}_{client}_{benchmark_index}',
-                    bench_entry["resetscript"])
-                reset_failed = config.loader.last_reset_failed
-            if bench_entry.get("parameters"):
-                # Assign directly to avoid the side effect in
-                # set_benchmarking_parameters() that overwrites
-                # experiment_dict["benchmarker"][0], which would
-                # corrupt subsequent -nc repetitions.
-                config.benchmarking_parameters = bench_entry["parameters"].copy()
-            config.runner.run_pod(
-                JobSpec(connection=connection, configuration=config.configuration, client=client,
-                        parallelism=bench_entry["parallelism"], benchmark_run=str(benchmark_index),
-                        template_override=bench_entry.get("template", "")),
-                reset_seconds=reset_seconds,
-                reset_failed=reset_failed,
-                fetch_batch=fetch_batch,
-            )
+        try:
+            for bm_idx, bench_entry in enumerate(client_round):
+                benchmark_index = bm_idx + 1
+                connection = f"{config.configuration}-{experiment_run}-{client}-{benchmark_index}".lower()
+                print(f"{connection:30s}: start benchmarking (benchmark_run={benchmark_index})")
+                reset_seconds = 0
+                reset_failed = None                 # None: no reset ran for this entry
+                if self._experiment.resetscript_active and bench_entry.get("resetscript"):
+                    reset_seconds = config.loader.exec_reset_script(
+                        f'reset_{experiment_run}_{client}_{benchmark_index}',
+                        bench_entry["resetscript"])
+                    reset_failed = config.loader.last_reset_failed
+                if bench_entry.get("parameters"):
+                    # Assign directly to avoid the side effect in
+                    # set_benchmarking_parameters() that overwrites
+                    # experiment_dict["benchmarker"][0], which would
+                    # corrupt subsequent -nc repetitions.
+                    config.benchmarking_parameters = bench_entry["parameters"].copy()
+                config.runner.run_pod(
+                    JobSpec(connection=connection, configuration=config.configuration, client=client,
+                            parallelism=bench_entry["parallelism"], benchmark_run=str(benchmark_index),
+                            template_override=bench_entry.get("template", "")),
+                    reset_seconds=reset_seconds,
+                    reset_failed=reset_failed,
+                    fetch_batch=fetch_batch,
+                )
+        except SutPodMissing as error:
+            # only this round is lost: the other configurations go on
+            reason = f"Benchmark round {client} of {config.configuration} not submitted completely: {error}"
+            print(f"{config.configuration:30s}: {reason}")
+            self._experiment.results.record_runtime_failure(reason)
         # Timed from here, not from the counter, so that reset
         # scripts run before submission do not count.
         self._benchmark_rounds_starting[config.configuration] = (
@@ -1179,9 +1195,10 @@ class MainLoop:
                 config_tmp.loader.load_data(scripts=config_tmp.indexscript, time_offset=config_tmp.time_loading,
                                             time_start_int=config_tmp.time_loading_start, script_type='index')
             except RuntimeError as exc:
-                print(f"{config_tmp.configuration:30s}: index script upload failed: {exc}")
-                config_tmp.loading_finished = True
-                config_tmp.loading_active = False
+                # no 'index' label will come: the experiment aborts with diagnostics
+                reason = f"index scripts could not be uploaded: {exc}"
+                print(f"{config_tmp.configuration:30s}: {reason}")
+                config_tmp.loader.fail_loading_fatally(reason)
 
     def _print_loading_progress(self, config) -> None:
         """Print that a configuration is loading, with the parallel loading jobs done if it has several.

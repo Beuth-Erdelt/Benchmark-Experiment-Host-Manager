@@ -46,7 +46,7 @@ class DownloadFolderTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def _exec(self, ok=True):
-        def execute_command_in_pod(command, pod='', container='', params='', retry_interrupted=True):
+        def execute_command_in_pod(command, pod='', container='', params='', retry_interrupted=True, timeout=None):
             self.commands.append(command)
             if command.startswith('timeout ') and ok:
                 return "", "BEXHOMA_ARCHIVE_OK\n", ""
@@ -84,7 +84,7 @@ class DownloadFolderTest(unittest.TestCase):
 
     def test_missing_folder_is_nothing_to_download(self):
         """A folder never written (no benchmarker pod ran) is skipped, without packing or copying."""
-        def execute_command_in_pod(command, pod='', container='', params='', retry_interrupted=True):
+        def execute_command_in_pod(command, pod='', container='', params='', retry_interrupted=True, timeout=None):
             self.commands.append(command)
             return "", "BEXHOMA_FOLDER_MISSING\n", ""
         download_file = mock.Mock()

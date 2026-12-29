@@ -325,7 +325,7 @@ class FakeConfig:
                                monitoring_running=lambda: self.sim_monitoring == 'running',
                                monitoring_pending=lambda: self.sim_monitoring == 'pending')
         self.loader = Recorder(sim, f"{name}.loader", check=self._check, start_exec=self._start_exec,
-                               load_data=self._load_data)
+                               load_data=self._load_data, fail_loading_fatally=self._fail_loading)
         self.lifecycle = Recorder(sim, f"{name}.lifecycle", start_monitoring=self._start_monitoring,
                                   stop_sut=self._stop_sut, generate_port_forward=f"kubectl port-forward {name}")
         self.runner = Recorder(sim, f"{name}.runner")
@@ -395,6 +395,10 @@ class FakeConfig:
         if self.sim_index_fails:
             raise RuntimeError('upload failed')
         self.sim_left = 1
+
+    def _fail_loading(self, reason) -> None:
+        self.loading_finished = True
+        self.loading_failed_fatal = reason
 
     def _start_monitoring(self) -> None:
         self.sim_monitoring = 'pending'

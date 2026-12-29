@@ -10,12 +10,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import os
-import shutil
 import subprocess
 import tempfile
 import unittest
 
 from .test_clickhouse_keeper import _config, _dbms, _manifests, _of_kind
+from tests.bash import BASH
 
 _DOCKER = 'StarRocksS3'
 _BASE = 'StarRocks'
@@ -31,7 +31,7 @@ class StartScriptTest(unittest.TestCase):
     """The start script writes the mode, the cache and the storage volume from the variables of the bucket."""
 
     def setUp(self):
-        self.bash = shutil.which('bash')
+        self.bash = BASH
         if not self.bash:
             self.skipTest('bash not available')
 

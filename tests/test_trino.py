@@ -11,7 +11,6 @@ See LICENSE for details.
 """
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 import unittest
@@ -20,6 +19,7 @@ import yaml
 
 from bexhoma import ddl_parameters
 from bexhoma.configurations.lifecycle import components_with_claims
+from tests.bash import BASH
 
 from .test_clickhouse_keeper import _config, _dbms, _manifests, _of_kind
 
@@ -32,16 +32,6 @@ _ENVIRONMENT = {
     'BEXHOMA_S3_ACCESS_KEY': 'the-access-key', 'BEXHOMA_S3_SECRET_KEY': 'the-secret-key',
     'BEXHOMA_S3_CACHE_SIZE': '0', 'BEXHOMA_SUT_NAME': 'the-sut', 'BEXHOMA_WORKER_LIST': '',
 }
-
-
-def _find_bash():
-    """A bash that runs: on Windows the one on the PATH may be a WSL launcher without a distribution."""
-    for path in (shutil.which('bash'), r'C:\Program Files\SmartGit\git\bin\bash.exe',
-                 r'C:\Program Files\Git\bin\bash.exe'):
-        if path and os.path.exists(path):
-            if subprocess.run([path, '-c', 'true'], capture_output=True, timeout=30).returncode == 0:
-                return path
-    return None
 
 
 def _read(*path) -> str:
@@ -65,7 +55,7 @@ class StartScriptTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.bash = _find_bash()
+        cls.bash = BASH
         if not cls.bash:
             raise unittest.SkipTest('no working bash')
 

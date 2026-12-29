@@ -33,11 +33,49 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # See LICENSE for details.
 
+######################## Wait for the other pods ########################
+# The same in every script (tests/test_pod_scripts.py compares the copies).
+bexhoma_wait_for_pods() {
+    # bexhoma_wait_for_pods <counter> <what>: check in at a Redis counter and wait until all pods did.
+    # Gives up when the counter cannot be read for BEXHOMA_COUNTER_TIMEOUT seconds (Redis gone or
+    # restarted): it never comes back. Waiting for slow pods has no limit here, bexhoma watches that.
+    local _reply _limit="${BEXHOMA_COUNTER_TIMEOUT:-900}" _readable=$SECONDS
+    while : ; do
+        _reply="$(redis-cli -h 'bexhoma-messagequeue' decr "$1" 2>&1)"
+        echo "$_reply"
+        # only without a connection it is certain that the counter was not changed
+        [[ "$_reply" == *"Could not connect"* ]] || break
+        if test $((SECONDS - _readable)) -ge "$_limit"
+        then
+            echo "FATAL: counter $1 not reachable for $_limit seconds"
+            exit 1
+        fi
+        sleep 1
+    done
+    while : ; do
+        PODS_MISSING="$(redis-cli -h 'bexhoma-messagequeue' get "$1")"
+        echo "Pods still missing in $2: $PODS_MISSING"
+        if [[ "$PODS_MISSING" =~ ^-?[0-9]+$ ]]
+        then
+            _readable=$SECONDS
+            if test "$PODS_MISSING" -le 0
+            then
+                echo "OK, all pods in $2 are ready."
+                break
+            fi
+        elif test $((SECONDS - _readable)) -ge "$_limit"
+        then
+            echo "FATAL: counter $1 not readable for $_limit seconds"
+            exit 1
+        fi
+        sleep 1
+    done
+}
+
 ######################## Start timing ########################
 DATEANDTIME=$(date '+%d.%m.%Y %H:%M:%S');
 echo "NOW: $DATEANDTIME"
 SECONDS_START_SCRIPT=$SECONDS
-bexhoma_start_epoch=$(date -u +%s)
 
 ######################## Show general parameters ########################
 echo "BEXHOMA_CONNECTION:$BEXHOMA_CONNECTION"
@@ -107,21 +145,18 @@ echo "destination_raw:$rows_folder"
 if test $BEXHOMA_SYNCH_GENERATE -gt 0
 then
 	echo "Decrementing job counter bexhoma-generator-podcount-job-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT-$BEXHOMA_DATA_JOB"
-	redis-cli -h 'bexhoma-messagequeue' decr "bexhoma-generator-podcount-job-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT-$BEXHOMA_DATA_JOB"
-	while : ; do
-		PODS_MISSING="$(redis-cli -h 'bexhoma-messagequeue' get bexhoma-generator-podcount-job-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT-$BEXHOMA_DATA_JOB)"
-		echo "Pods still missing in job: $PODS_MISSING"
-		if [[ "$PODS_MISSING" =~ ^-?[0-9]+$ ]] && test "$PODS_MISSING" -le 0
-		then
-			echo "OK, all pods in job are ready."
-			break
-		else
-			sleep 1
-		fi
-	done
+	bexhoma_wait_for_pods "bexhoma-generator-podcount-job-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT-$BEXHOMA_DATA_JOB" "job"
 fi
 
+######################## Start timing, after all pods of the job are there ########################
+bexhoma_start_epoch=$(date -u +%s)
+
 ######################## Helpers ###################
+not_working() {
+	# not_working <epoch>: since then, this pod has waited for another one, which is not
+	# generating; the start moves by it, so that end - start is the time this pod worked
+	bexhoma_start_epoch=$((bexhoma_start_epoch+$(date -u +%s)-$1))
+}
 finish() {
 	# finish <exit code>: timing lines and exit
 	bexhoma_end_epoch=$(date -u +%s)
@@ -168,7 +203,10 @@ with_lock() {
 		if test $((waited % 60)) -eq 0; then
 			echo "Waiting for $folder (lock $key held by $(redis-cli -h 'bexhoma-messagequeue' get "$key"))"
 		fi
+		local waiting_since
+		waiting_since=$(date -u +%s)
 		sleep 5
+		not_working $waiting_since
 		waited=$((waited+5))
 		if test $waited -gt ${CLICKBENCH_WAIT_TIMEOUT:-21600}; then
 			echo "FATAL: waited $waited seconds for $folder"
@@ -380,15 +418,18 @@ then
 else
 	echo "Pod $BEXHOMA_CHILD: waiting for pod 1 to provide $rows_folder"
 	waited=0
+	waiting_since=$(date -u +%s)
+	# short steps: this pod ends the timespan of the job
 	while [ ! -f "$rows_folder/.complete" ]; do
-		sleep 5
-		waited=$((waited+5))
+		sleep 1
+		waited=$((waited+1))
 		if test $((waited % 60)) -eq 0; then echo "Waiting for $rows_folder/.complete ($waited s)"; fi
 		if test $waited -gt ${CLICKBENCH_WAIT_TIMEOUT:-21600}; then
 			echo "FATAL: waited $waited seconds for $rows_folder/.complete"
 			finish 1
 		fi
 	done
+	not_working $waiting_since
 fi
 
 ######################## Provenance ###################

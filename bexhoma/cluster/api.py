@@ -441,7 +441,7 @@ class ClusterApi:
         except ApiException as e:
             self._cluster._retry_after_api_error("list_namespaced_persistent_volume_claim", e, 'get_pvc')
             return self.get_pvc(
-                app=app, component=component, experiment=experiment, configuration=configuration
+                app=app, component=component, experiment=experiment, configuration=configuration, pvc=pvc
             )
 
     @bounded_api_retry
@@ -717,15 +717,12 @@ class ClusterApi:
         """
         Return status objects of PVCs matching the given selectors.
 
-        When ``pvc`` is given, returns the ``status`` of the matching PVC;
-        otherwise returns the ``spec`` of all matched PVCs.
-
         :param app: ``app`` label value.  Defaults to ``self._cluster.appname``.
         :param component: ``component`` label value.
         :param experiment: ``experiment`` label value.
         :param configuration: ``configuration`` label value.
-        :param pvc: Optional PVC name to filter by (returns ``status`` for match).
-        :return: List of PVC status or spec objects.
+        :param pvc: Optional PVC name to filter by.
+        :return: List of PVC status objects.
         """
         self._cluster.logger.debug('ClusterApi.get_pvc_status()')
         if not app:
@@ -746,7 +743,7 @@ class ClusterApi:
                 if pvc:
                     return [p.status for p in api_response.items if p.metadata.name == pvc]
                 else:
-                    return [p.spec for p in api_response.items]
+                    return [p.status for p in api_response.items]
             else:
                 return []
         except ApiException as e:

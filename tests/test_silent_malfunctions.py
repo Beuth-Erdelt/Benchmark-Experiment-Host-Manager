@@ -263,7 +263,7 @@ class GeneratorMarkerTest(unittest.TestCase):
             with open(path, encoding='utf-8') as file:
                 text = file.read()
             with self.subTest(script=path):
-                self.assertLess(text.index('redis-cli -h \'bexhoma-messagequeue\' decr "bexhoma-generator-podcount-job-'),
+                self.assertLess(text.index('bexhoma_wait_for_pods "bexhoma-generator-podcount-job-'),
                                 text.index('I do nothing'))
                 self.assertIn('staging_raw=$destination_raw/.staging-${HOSTNAME:-$$}', text)
                 self.assertIn('Another pod completed $destination_raw meanwhile, discarding this copy', text)

@@ -4,7 +4,7 @@
 #
 # This Dockerfile builds an image for a Bexhoma loader for SSB data into PostgreSQL.
 #
-# Base Image: alpine:3.15
+# Base Image: alpine:3.22
 #
 # Author: Patrick K. Erdelt
 # Email: patrick.erdelt@bht-berlin.de
@@ -16,7 +16,7 @@
 # child 1 also holds the dimensions. With SSB_SCHEMA_VARIANT=flat it loads
 # lineorder_flat. redis and postgresql-client are installed via apk.
 ######################################################################################
-FROM alpine:3.15
+FROM alpine:3.22
 
 ######################################################################################
 # Install dependencies

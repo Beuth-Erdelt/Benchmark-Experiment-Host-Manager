@@ -18,6 +18,7 @@ import unittest
 from unittest import mock
 
 from bexhoma.benchmarks.dbmsbenchmarker.experiment import DbmsBenchmarkerExperiment
+from bexhoma.cluster.process import EXEC_LONG_TIMEOUT_SECONDS
 
 CODE = '1234'
 #: what argparse of DBMSBenchmarker 0.21.3 writes
@@ -36,8 +37,9 @@ class BuildEvaluationCubeTest(unittest.TestCase):
 
     def build(self, answers: list[tuple[str, str]]) -> tuple[str, str]:
         """Builds the cube in a pod that answers with these (stdout, stderr); returns what is printed and the log."""
-        def execute(command: str, pod: str, container: str) -> tuple[str, str, str]:
+        def execute(command: str, pod: str, container: str, timeout: int) -> tuple[str, str, str]:
             self.assertEqual((pod, container), ('dashboard-1', 'dashboard'))
+            self.assertEqual(timeout, EXEC_LONG_TIMEOUT_SECONDS)
             self.commands.append(command)
             stdout, stderr = answers[len(self.commands) - 1]
             return '', stdout, stderr

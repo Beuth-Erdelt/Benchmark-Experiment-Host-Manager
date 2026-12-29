@@ -140,7 +140,7 @@ class PortForwardTest(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()) as out:
             cluster.components.forward_sut_port(experiment='1', configuration='pg')
         free.assert_called_once_with(9191)
-        cluster.exec._port_forward.assert_called_once_with('port-forward svc/bexhoma-sut-pg-1 9192:port-dbms --address 0.0.0.0')
+        cluster.exec._port_forward.assert_called_once_with('port-forward svc/bexhoma-sut-pg-1 9192:port-dbms --address 127.0.0.1')
         self.assertIn('localhost:9192', out.getvalue())
 
     def test_summary_command(self) -> None:

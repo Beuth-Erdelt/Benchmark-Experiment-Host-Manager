@@ -210,7 +210,6 @@ class FakeGarage:
         def apply_secret(document):
             self.documents['Secret'] = document
             cluster.v1core.secrets[document['metadata']['name']] = document['stringData']
-            return True
 
         cluster.create_object_from_file = create_object
         cluster.delete_deployment = delete_deployment

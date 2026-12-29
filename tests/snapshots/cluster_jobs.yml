@@ -225,10 +225,6 @@
   - - v1core.list_namespaced_pod
     - - perdelt
     - label_selector: app=bexhoma,component=loading
-  - - v1core.delete_namespaced_pod
-    - - ''
-      - perdelt
-    - body: V1DeleteOptions
 - step: get_job_pods
   result:
   - job-a

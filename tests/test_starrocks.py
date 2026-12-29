@@ -15,13 +15,13 @@ See LICENSE for details.
 import ast
 import os
 import re
-import shutil
 import subprocess
 import unittest
 
 import yaml
 
 from bexhoma import ddl_parameters
+from tests.bash import BASH
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _SCHEMAS = (('tpch', 'initschema-tpch.sql'), ('tpcds', 'initschema-tpcds.sql'),
@@ -382,9 +382,8 @@ class StarRocksClusterTest(unittest.TestCase):
         self.assertIn("awk -F'\\t' -v h=\"$host\" '$2 == h {print $9}'", script)
         self.assertIn('$BEXHOMA_SUT_NAME -P 9091', script)
         self.assertTrue(command.rstrip().endswith('while true; do sleep 10; done'))
-        bash = shutil.which('bash')
-        if bash and 'system32' not in bash.lower():
-            result = subprocess.run([bash, '-n'], input=script, text=True, capture_output=True)
+        if BASH:
+            result = subprocess.run([BASH, '-n'], input=script, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_entry(self):

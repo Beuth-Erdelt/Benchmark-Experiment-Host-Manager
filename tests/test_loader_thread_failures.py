@@ -44,6 +44,7 @@ class RunKubectlTest(unittest.TestCase):
 
     def run_with(self, *processes, cluster_back=True):
         with mock.patch.object(process.subprocess, 'Popen', side_effect=list(processes)) as popen, \
+                mock.patch.object(process, 'kill_process_tree'), \
                 mock.patch.object(process, 'wait_for_cluster', return_value=cluster_back) as wait:
             result = process.run_kubectl('get pods', 'ctx')
         return result, popen, wait

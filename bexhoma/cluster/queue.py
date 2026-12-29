@@ -45,14 +45,23 @@ class ClusterQueue:
         self._cluster = cluster
 
     def _messagequeue_pod(self) -> str:
-        """Name of the Redis (message queue) pod."""
+        """Name of the Redis (message queue) pod; empty if there is none."""
         pods_messagequeue = self._cluster.api.get_pods(component='messagequeue')
-        if pods_messagequeue:
-            pod_messagequeue = pods_messagequeue[0]
-        else:
-            pod_messagequeue = 'bexhoma-messagequeue-5ff94984ff-mv9zn'
+        pod_messagequeue = pods_messagequeue[0] if pods_messagequeue else ''
         self._cluster.logger.debug(f"I am using messagequeue {pod_messagequeue}")
         return pod_messagequeue
+
+    def _run(self, command: str) -> str:
+        """Run a command in the Redis pod.
+
+        :param command: The command; it may be repeated, so it must be harmless twice.
+        :return: Its standard output; empty if there is no Redis pod.
+        """
+        pod = self._messagequeue_pod()
+        if not pod:
+            return ''
+        _, stdout, _ = self._cluster.exec.execute_command_in_pod_api(command=command, pod=pod)
+        return str(stdout or '')
 
     def refill_messagequeue(self, queue: str, length: int):
         """
@@ -68,10 +77,9 @@ class ClusterQueue:
         """
         numbers = ' '.join(str(i) for i in range(1, length + 1))
         mq_command = f'redis-cli del {queue} > /dev/null && redis-cli rpush {queue} {numbers}'
-        _, stdout, _ = self._cluster.exec.execute_command_in_pod_api(command=mq_command, pod=self._messagequeue_pod())
         try:
-            return int(str(stdout).strip().splitlines()[-1])
-        except (TypeError, ValueError, IndexError):
+            return int(self._run(mq_command).strip().splitlines()[-1])
+        except (ValueError, IndexError):
             return None
 
     def set_messagequeue_values(self, values: dict) -> None:
@@ -82,6 +90,7 @@ class ClusterQueue:
         reply is not ``OK``, every key is set on its own instead, as before.
 
         :param values: Redis key to value (str; a dict is stored as JSON).
+        :raises RuntimeError: There is no Redis pod.
         """
         if not values:
             return
@@ -92,6 +101,8 @@ class ClusterQueue:
             return "'" + value.replace("'", "'\\''") + "'"
 
         pod_messagequeue = self._messagequeue_pod()
+        if not pod_messagequeue:
+            raise RuntimeError(f"No message queue pod to store {', '.join(values)} in")
         pairs = ' '.join(f"{key} {quoted(value)}" for key, value in values.items())
         _, stdout, _ = self._cluster.exec.execute_command_in_pod_api(command=f"redis-cli mset {pairs}", pod=pod_messagequeue)
         if str(stdout).strip() == 'OK':
@@ -138,12 +149,26 @@ class ClusterQueue:
         """
         Set a Redis key to an integer value (used as a pod-count synchronisation counter).
 
+        The pods of a job wait for this counter, so a write that is not
+        confirmed is repeated, up to :data:`MESSAGEQUEUE_FILL_MAX_ATTEMPTS` times.
+
         :param queue: Redis key to set.
         :param value: Integer value to assign.  Defaults to ``0``.
+        :raises RuntimeError: The write was never confirmed.
         """
-        mq_command = f'redis-cli set {queue} {value} '
-        # setting the same value again is harmless, so the API path may repeat it
-        self._cluster.exec.execute_command_in_pod_api(command=mq_command, pod=self._messagequeue_pod())
+        reply = ''
+        for attempt in range(1, MESSAGEQUEUE_FILL_MAX_ATTEMPTS + 1):
+            # setting the same value again is harmless, so the API path may repeat it
+            reply = self._run(f'redis-cli set {queue} {value} ').strip()
+            if reply == 'OK':
+                return
+            if attempt < MESSAGEQUEUE_FILL_MAX_ATTEMPTS:
+                print(f"set_pod_counter: {queue} not confirmed ({reply!r}, attempt {attempt}/"
+                      f"{MESSAGEQUEUE_FILL_MAX_ATTEMPTS}), retrying in {MESSAGEQUEUE_FILL_RETRY_SECONDS}s ...")
+                self._cluster.wait(MESSAGEQUEUE_FILL_RETRY_SECONDS)
+        raise RuntimeError(
+            f"Pod counter {queue} could not be set to {value} in {MESSAGEQUEUE_FILL_MAX_ATTEMPTS} attempts "
+            f"({reply!r}); the pods would wait for it")
 
     def get_pod_counter(self, queue: str) -> int | None:
         """
@@ -154,9 +179,7 @@ class ClusterQueue:
             the reply could not be read.
         :rtype: int or None
         """
-        mq_command = f'redis-cli get {queue} '
-        _, stdout, _ = self._cluster.exec.execute_command_in_pod_api(command=mq_command, pod=self._messagequeue_pod())
         try:
-            return int(stdout.strip())
-        except (TypeError, ValueError, AttributeError):
+            return int(self._run(f'redis-cli get {queue} ').strip())
+        except ValueError:
             return None

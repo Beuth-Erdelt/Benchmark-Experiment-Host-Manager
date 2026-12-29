@@ -4,7 +4,7 @@
 #
 # This Dockerfile builds an image for a Bexhoma loader for TPC-DS data into PostgreSQL.
 #
-# Base Image: alpine:3.15
+# Base Image: alpine:3.22
 #
 # Author: Patrick K. Erdelt
 # Email: patrick.erdelt@bht-berlin.de
@@ -14,7 +14,7 @@
 # via psql \COPY. The child index is read from /tmp/tpcds/BEXHOMA_CHILD written by
 # the generator pod. redis and postgresql-client are installed via apk.
 ######################################################################################
-FROM alpine:3.15
+FROM alpine:3.22
 
 ######################################################################################
 # Install dependencies

@@ -290,8 +290,8 @@ class ClusterArchive:
                 continue
             _, stdout, stderr = self._cluster.exec.execute_command_in_pod(
                 f"cat '{path}'", pod=pod_name, container=container)
-            data = stdout if isinstance(stdout, bytes) else (stdout or '').encode('utf-8')
-            error = stderr.decode('utf-8', 'replace') if isinstance(stderr, bytes) else (stderr or '')
+            data = (stdout or '').encode('utf-8')
+            error = stderr or ''
             if not data and error.strip():
                 print(f"{'Bexhoma':30s}: no log file {path} in {pod_name} ({container}): {error.strip()}")
                 continue
