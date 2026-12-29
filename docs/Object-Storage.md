@@ -10,7 +10,7 @@ This page explains what to know before running such an experiment, and where to 
 | How does a DBMS template use the bucket? | [Object storage of a DBMS](DBMS.md#object-storage-of-a-dbms) |
 | Which metrics show the traffic? | [Object Storage Metrics](Monitoring.md#object-storage-metrics) |
 | How fast is the store itself? | [S3 benchmark](Example-Hardware.md#s3) |
-| Which DBMS can use it? | `ClickHouseS3` ([S3 Disk](Example-ClickHouse.md#s3-disk)), `StarRocksS3` ([Shared-Data](Example-StarRocks.md#shared-data)), `PgDuckDB`, `ClickHouse` and `StarRocks` in ClickBench with `-xsrc parquet-s3` ([PgDuckDB](DBMS.md#pgduckdb), [ClickHouse](DBMS.md#clickhouse), [StarRocks](DBMS.md#starrocks)) |
+| Which DBMS can use it? | `ClickHouseS3` ([S3 Disk](Example-ClickHouse.md#s3-disk)), `StarRocksS3` ([Shared-Data](Example-StarRocks.md#shared-data)), `PgDuckDB`, `ClickHouse` and `StarRocks` in ClickBench with `-xsrc parquet-s3` ([PgDuckDB](DBMS.md#pgduckdb), [ClickHouse](DBMS.md#clickhouse), [StarRocks](DBMS.md#starrocks)); `Trino` ([Object Storage](Example-Trino.md#object-storage)) always does |
 
 ## Getting Started
 
@@ -86,23 +86,23 @@ It does not know the hardware behind the endpoint: when you publish results, des
 
 ### The cache decides what is read
 
-`ClickHouseS3` and `StarRocksS3` keep a cache of the bucket on local storage.
+`ClickHouseS3` and `StarRocksS3` keep a cache of the bucket on local storage, `Trino` does so on request.
 A query is *cold* if it reads from the bucket, and *hot* if it finds its data in the cache.
 In this documentation, a cold run is the first run after a restart of the SUT, with an empty cache.
 
-| | `ClickHouseS3` | `StarRocksS3` |
-|---|---|---|
-| Cache is emptied | at every start | at every start |
-| Loading fills the cache | no | yes |
-| First run after loading | cold | hot, as far as the tables fit into the cache |
-| Cold run | first run after a start | first run after a restart: second repetition with `-nc 2` and `-rst` |
-| Hot run | repeated query (`-xqr 2`) or later round | repeated query (`-xqr 2`) or later round |
-| Size of the cache | `BEXHOMA_S3_CACHE_SIZE`, default 10 GiB | `BEXHOMA_S3_CACHE_SIZE`, default 10 GiB |
-| Without cache (`0`) | every query reads from the bucket | every query reads from the bucket, except for what is in the page cache in memory |
+| | `ClickHouseS3` | `StarRocksS3` | `Trino` |
+|---|---|---|---|
+| Cache is emptied | at every start | at every start | at every start |
+| Loading fills the cache | no | yes | no |
+| First run after loading | cold | hot, as far as the tables fit into the cache | cold |
+| Cold run | first run after a start | first run after a restart: second repetition with `-nc 2` and `-rst` | first run after a start |
+| Hot run | repeated query (`-xqr 2`) or later round | repeated query (`-xqr 2`) or later round | with a cache: repeated query (`-xqr 2`) or later round |
+| Size of the cache | `BEXHOMA_S3_CACHE_SIZE`, default 10 GiB | `BEXHOMA_S3_CACHE_SIZE`, default 10 GiB | `BEXHOMA_S3_CACHE_SIZE`, default `0` |
+| Without cache (`0`) | every query reads from the bucket | every query reads from the bucket, except for what is in the page cache in memory | every query reads the tables from the bucket |
 
 * Only the first query of a cold run is certain to find an empty cache. Later queries may read what earlier ones brought into it.
-* The size of the cache is a factor of the experiment: compare it with the size of the data. It is set with `--set`, one experiment per value; see the examples for [ClickHouse](Example-ClickHouse.md#cache-size) and [StarRocks](Example-StarRocks.md#cache-size).
-* The cache is on the volume of the SUT, or on the disk of its node without `-rst`. The storage class therefore also decides how fast a hot run is, and `-rss` must leave room for the cache.
+* The size of the cache is a factor of the experiment: compare it with the size of the data. It is set with `--set`, one experiment per value; see the examples for [ClickHouse](Example-ClickHouse.md#cache-size), [StarRocks](Example-StarRocks.md#cache-size) and [Trino](Example-Trino.md#cache).
+* The cache is on the volume of the SUT, or on the disk of its node without `-rst` (Trino: always on the disk of the node). The storage class therefore also decides how fast a hot run is, and `-rss` must leave room for the cache.
 * Caches in memory are not affected by the size of this cache, and also help a repeated query.
 
 ### Other metrics matter

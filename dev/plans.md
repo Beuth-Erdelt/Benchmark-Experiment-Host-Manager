@@ -40,7 +40,7 @@ State of every `plan-*.md` in `dev/`, checked 2026-11-26 against the plan texts 
 | [docs-dbms-pages](plan-docs-dbms-pages.md) | done | one unreferenced log |
 | [fewer-kubectl-calls](plan-fewer-kubectl-calls.md) | done | M15 is issue #963 |
 | [keep-sut](plan-keep-sut.md) | done | default of `load` (optional) |
-| [latency-histograms](plan-latency-histograms.md) | done | optional: YCSB throughput with and without the histogram |
+| [latency-histograms](plan-latency-histograms.md) | done | - |
 | [load-failure-and-sizing](plan-load-failure-and-sizing.md) | done | P2 (and A4) is issue #971 |
 | [metrics-pod-scope](plan-metrics-pod-scope.md) | done | - |
 | [observe-per-query-metrics](plan-observe-per-query-metrics.md) | done | rest is issues #964-#970 |
@@ -200,8 +200,8 @@ interaction with `-nc`/`-rsrp`.
   optional O1-O3 continue in [shorter-phase-gaps](plan-shorter-phase-gaps.md).
 - [keep-sut](plan-keep-sut.md): optional, whether `load` should default to not keeping SUTs.
 - [latency-histograms](plan-latency-histograms.md): M0-M7 done (#1144, #1148; issue #1140 closed 2026-12-28).
-  HammerDB and netperf have no pooled percentiles, because both would need a patch. Not measured: YCSB throughput
-  with and without the histogram.
+  HammerDB and netperf have no pooled percentiles, because both would need a patch. The histogram output of YCSB has
+  no measurable effect on throughput (measured 2026-12-28).
 - [load-failure-and-sizing](plan-load-failure-and-sizing.md): P1 (8G buffer pool), P3-P6 and the loader
   barrier timeout done (P3/P4 via #848, P5 and the timeout via #929). P2 (MySQL `/mysqltmp` out of the memory
   budget, decide c or d) and the optional A4 guard (buffer pool vs. limit) are issue #971 (2026-11-28). Later

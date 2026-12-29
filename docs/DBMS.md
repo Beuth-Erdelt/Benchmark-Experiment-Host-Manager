@@ -24,6 +24,7 @@ Each supported DBMS has a short section below; configuration, deployment, script
 | Relational / SQL | [ClickHouse](#clickhouse) | `ClickHouse`, `ClickHouseS3`, `ClickHouseCluster` | TPC-H, TPC-DS, SSB, ClickBench (`ClickHouse`, `ClickHouseS3`) | [Example-ClickHouse](Example-ClickHouse.md) |
 | Relational / SQL | [StarRocks](#starrocks) | `StarRocks`, `StarRocksS3`, `StarRocksCluster` | TPC-H, TPC-DS, SSB, ClickBench | [Example-StarRocks](Example-StarRocks.md) |
 | Relational / SQL | [Doris](#doris) | `Doris` | TPC-H, TPC-DS, SSB | [Example-Doris](Example-Doris.md) |
+| Relational / SQL | [Trino](#trino) | `Trino` | TPC-H, TPC-DS | [Example-Trino](Example-Trino.md) |
 | Relational / SQL | [CedarDB](#cedardb) | `CedarDB` | TPC-H, SSB, ClickBench, YCSB, Benchbase | [Example-Other-DBMS](Example-Other-DBMS.md#cedardb) |
 | Relational / SQL | [SQL Server](#sql-server) | `SQLServer` | TPC-H, YCSB, Benchbase (TPC-C), HammerDB | [Example-Other-DBMS](Example-Other-DBMS.md#sql-server) (no results, [license](#sql-server)) |
 | Relational / SQL | [Oracle Database Free](#oracle-database-free) | `OracleDB` | TPC-H, YCSB, Benchbase (TPC-C), HammerDB | [Example-Other-DBMS](Example-Other-DBMS.md#oracle-database-free) (no results) |
@@ -101,7 +102,7 @@ A DBMS with `object_storage` in its docker entry gets a bucket of an [object sto
 | Key | Default | Description |
 |---|---|---|
 | `jobs` | `False` | `True`: the loading and benchmarking jobs get the bucket, too |
-| `volume` | `'data'` | `'labels'`: the DBMS keeps all data in the bucket; its volume (`-rst`) only holds the labels bexhoma keeps about the data and has a size of 1Gi |
+| `volume` | `'data'` | `'labels'`: the DBMS keeps all data in the bucket; its volume (`-rst`) only holds the labels bexhoma keeps about the data, and possibly a small catalog, and has a size of 1Gi |
 | `cache` | `[]` | Components (stateful sets) whose volumes only cache data of the bucket; they do not belong to the pair of bucket and volumes |
 
 The containers of the SUT and its components get these variables:
@@ -487,6 +488,7 @@ A step without an equivalent is a comment line `step N (...): n/a - <reason>` in
 | MonetDB | `ANALYZE` | n/a (the write-ahead log is applied in the background; no call to force it) | n/a |
 | ClickHouse, ClickHouseS3 | n/a (no optimizer statistics unless declared per column) | `reset-flush.sh`: `sync` (an `INSERT` writes its parts without fsync) | n/a (`system.events` cannot be reset) |
 | StarRocks, StarRocksS3 | n/a (statistics are collected automatically after loads, in full with `-xis`) | `reset-flush.sh`: `sync` (segment files of committed loads may still be dirty in the page cache) | n/a (the Prometheus counters of frontend and backend cannot be reset) |
+| Trino | n/a (collected while a table is written) | n/a (`reset-flush.sh` only prints a note: a commit ends after the files are in the object store) | n/a (the metrics cannot be reset) |
 | StarRocksCluster | n/a (as StarRocks) | `reset-flush.sh` (`sync`) in every backend | n/a |
 | Doris | n/a (statistics are collected automatically after loads, in full with `-xis`) | `reset-flush.sh`: `sync` (segment files of committed loads may still be dirty in the page cache) | n/a (the Prometheus counters of frontend and backend cannot be reset) |
 | ClickHouseCluster | n/a | `SYSTEM FLUSH DISTRIBUTED` on every Distributed table and `SYSTEM SYNC REPLICA ON CLUSTER` on every replicated table (`reset-<benchmark>.sql`, coordinator), then `reset-flush.sh` (`sync`) in every worker | n/a |
@@ -777,6 +779,20 @@ bexhoma tpch -dbms Doris -sf 1 run
 ```
 
 See [Example: Benchmark Doris](Example-Doris.md) for deployment, server options, loading, schema, DDL parameters, query variants and examples.
+
+## Trino
+
+`Trino` is the configuration key for Trino, a distributed SQL query engine for analytical workloads (TPC-H, TPC-DS), Apache 2.0, version 484.
+It has no storage of its own: the tables are Iceberg tables in object storage, so it needs a store (see [Object Storage](Object-Storage.md)); a PostgreSQL in the SUT pod keeps the catalog.
+It runs as a single node, or with `-nw` as one coordinator and as many workers without volumes.
+Queries run over JDBC. Trino generates the data itself, the loader only sends the statements, so **loading times are not comparable with those of other DBMS**; application metrics come from Trino's OpenMetrics endpoint.
+
+```bash
+bexhoma tpch -dbms Trino -sf 1 run
+bexhoma tpch -dbms Trino -sf 1 -nw 3 run
+```
+
+See [Example: Benchmark Trino](Example-Trino.md) for deployment, server options, loading, schema, DDL parameters, query variants and examples.
 
 ---
 

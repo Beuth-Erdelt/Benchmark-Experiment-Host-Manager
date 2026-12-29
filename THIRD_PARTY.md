@@ -39,7 +39,7 @@ Packages installed with the package manager of a base image (apt, apk, dnf) brin
 | `ycsb` | Aerospike Java Client and its libraries GNU Crypto, LuaJ, jBCrypt, SnakeYAML | [aerospike/aerospike-client-java](https://github.com/aerospike/aerospike-client-java) | Apache-2.0; GNU Crypto GPL-2.0-or-later WITH Classpath-exception-2.0, LuaJ MIT, jBCrypt ISC, SnakeYAML Apache-2.0 |
 | `benchmarker_dbmsbenchmarker` | Java runtime made with `jlink` from Eclipse Temurin 21 (`/opt/java`) | [adoptium/temurin-build](https://github.com/adoptium/temurin-build), OpenJDK | GPL-2.0 WITH Classpath-exception-2.0; notices per module in `/opt/java/legal/` |
 | `ycsb`, `benchmarker_dbmsbenchmarker` | `redis-cli` from `redis-stable` (synchronisation of pods) | [redis/redis](https://github.com/redis/redis) | Redis 8: RSALv2, SSPLv1 or AGPL-3.0, at the user's choice |
-| generators and loaders in `tpch`, `tpch_refresh`, `tpcds`, `ssb`, `clickbench` | `redis-cli` (synchronisation of pods) | Packages of the distribution (Debian `redis-tools`, Alpine `redis`) | Licence of the package, see `/usr/share/doc/redis-tools/copyright` or the Alpine package |
+| generators and loaders in `tpch`, `tpch_refresh`, `tpcds`, `ssb`, `clickbench`, `trino` | `redis-cli` (synchronisation of pods) | Packages of the distribution (Debian `redis-tools`, Alpine `redis`) | Licence of the package, see `/usr/share/doc/redis-tools/copyright` or the Alpine package |
 | `tpch`, `tpch_refresh` | TPC-H `dbgen` | [TPC](https://www.tpc.org/tpch/), supplied by the user | TPC EULA |
 | `tpcds` | TPC-DS `dsdgen` | [TPC](https://www.tpc.org/tpcds/), supplied by the user | TPC EULA |
 | `ssb` | SSB `dbgen` | [eyalroz/ssb-dbgen](https://github.com/eyalroz/ssb-dbgen), derived from TPC-H `dbgen` | No licence stated; TPC EULA included |
@@ -67,6 +67,7 @@ Packages installed with the package manager of a base image (apt, apk, dnf) brin
 | Kinetica JDBC | [kineticadb/kinetica-client-jdbc](https://github.com/kineticadb/kinetica-client-jdbc) | MIT |
 | Microsoft JDBC Driver for SQL Server | [microsoft/mssql-jdbc](https://github.com/microsoft/mssql-jdbc) | MIT |
 | ClickHouse JDBC | [ClickHouse/clickhouse-java](https://github.com/ClickHouse/clickhouse-java) | Apache-2.0 |
+| Trino JDBC | [trinodb/trino](https://github.com/trinodb/trino) | Apache-2.0 |
 | Oracle JDBC (`ojdbc8`) | Maven Central | [Oracle Free Use Terms and Conditions](https://www.oracle.com/downloads/licenses/oracle-free-license.html): redistribution of the unmodified jar without charge, with a copy of the terms |
 
 Drivers of IBM Db2 are not built into the images; they are downloaded when a container starts.
