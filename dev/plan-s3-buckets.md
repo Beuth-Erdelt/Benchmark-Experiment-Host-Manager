@@ -6,6 +6,11 @@ configuration, source `static`) and #1007 (source `claim`). First step (S.0b)
 of the S3 track in [plan-new-systems-and-workloads](plan-new-systems-and-workloads.md)
 section 4.7; everything else in the track builds on it.
 
+Changed by #1157 (2026-12-29): a claimed bucket has a fixed prefix (`data`, label `s3_prefix` on the
+claim), so templates have no case for an empty one; kept buckets without the label are refused.
+`bexhoma status` lists the prefixes of `static` stores. Cluster runs and the comparison of both sources
+are open.
+
 ## Goal
 
 A DBMS that needs object storage gets a bucket the way it gets a volume today:
@@ -144,7 +149,7 @@ error, too.
 | `BEXHOMA_S3_ENDPOINT` | value, with scheme and port |
 | `BEXHOMA_S3_REGION` | value |
 | `BEXHOMA_S3_BUCKET` | value |
-| `BEXHOMA_S3_PREFIX` | value; empty for `claim`, never with a leading or trailing `/` |
+| `BEXHOMA_S3_PREFIX` | value; `data` for `claim` (since #1157, empty before), never empty, no leading or trailing `/` |
 | `BEXHOMA_S3_PATH_STYLE` | value, `true` or `false` |
 | `BEXHOMA_S3_TLS_VERIFY` | value, `true` or `false` |
 | `BEXHOMA_S3_ACCESS_KEY` | `secretKeyRef` |

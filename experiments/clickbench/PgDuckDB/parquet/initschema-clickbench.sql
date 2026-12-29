@@ -49,8 +49,7 @@ SELECT :'endpoint' LIKE 'https://%' AND (:'tls_verify' = 'false' OR :'ca_secret'
 SELECT rtrim(regexp_replace(:'endpoint', '^https?://', ''), '/') AS host,
        (:'endpoint' LIKE 'https://%')::text AS use_ssl,
        CASE WHEN :'path_style' = 'false' THEN 'vhost' ELSE 'path' END AS url_style,
-       's3://' || :'bucket' || '/' || CASE WHEN :'prefix' = '' THEN '' ELSE rtrim(:'prefix', '/') || '/' END
-           || 'hits.parquet' AS url
+       's3://' || :'bucket' || '/' || :'prefix' || '/hits.parquet' AS url
 \gset
 
 -- DuckDB's extensions for S3, downloaded here (needs internet access) and kept on the volume

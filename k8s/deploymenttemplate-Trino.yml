@@ -109,7 +109,7 @@ spec:
             s3.region=${ENV:BEXHOMA_S3_REGION}
             s3.path-style-access=${ENV:BEXHOMA_S3_PATH_STYLE}
             EOF
-            echo "iceberg.jdbc-catalog.default-warehouse-dir=s3://$BEXHOMA_S3_BUCKET/${BEXHOMA_S3_PREFIX:+$BEXHOMA_S3_PREFIX/}trino" >> $etc/catalog/iceberg.properties
+            echo "iceberg.jdbc-catalog.default-warehouse-dir=s3://$BEXHOMA_S3_BUCKET/$BEXHOMA_S3_PREFIX/trino" >> $etc/catalog/iceberg.properties
             if [ "$BEXHOMA_S3_CACHE_SIZE" != "0" ]; then
               # 10Gi -> 10GB, which means GiB for Trino; the disk cache is a second cache manager next to the one of
               # the image, which caches metadata files in the memory of the coordinator
@@ -219,7 +219,7 @@ spec:
             s3.region=${ENV:BEXHOMA_S3_REGION}
             s3.path-style-access=${ENV:BEXHOMA_S3_PATH_STYLE}
             EOF
-            echo "iceberg.jdbc-catalog.default-warehouse-dir=s3://$BEXHOMA_S3_BUCKET/${BEXHOMA_S3_PREFIX:+$BEXHOMA_S3_PREFIX/}trino" >> $etc/catalog/iceberg.properties
+            echo "iceberg.jdbc-catalog.default-warehouse-dir=s3://$BEXHOMA_S3_BUCKET/$BEXHOMA_S3_PREFIX/trino" >> $etc/catalog/iceberg.properties
             if [ "$BEXHOMA_S3_CACHE_SIZE" != "0" ]; then
               # 10Gi -> 10GB, which means GiB for Trino; the disk cache is a second cache manager next to the one of
               # the image, which caches metadata files in the memory of the coordinator

@@ -28,7 +28,7 @@ _TEMPLATE = os.path.join(_REPO, 'k8s', 'deploymenttemplate-Trino.yml')
 _BENCHMARKS = ('tpch', 'tpcds')
 _ENVIRONMENT = {
     'BEXHOMA_S3_ENDPOINT': 'http://store:3900', 'BEXHOMA_S3_REGION': 'region-1', 'BEXHOMA_S3_BUCKET': 'b1',
-    'BEXHOMA_S3_PREFIX': '', 'BEXHOMA_S3_PATH_STYLE': 'true', 'BEXHOMA_S3_TLS_VERIFY': 'true',
+    'BEXHOMA_S3_PREFIX': 'data', 'BEXHOMA_S3_PATH_STYLE': 'true', 'BEXHOMA_S3_TLS_VERIFY': 'true',
     'BEXHOMA_S3_ACCESS_KEY': 'the-access-key', 'BEXHOMA_S3_SECRET_KEY': 'the-secret-key',
     'BEXHOMA_S3_CACHE_SIZE': '0', 'BEXHOMA_SUT_NAME': 'the-sut', 'BEXHOMA_WORKER_LIST': '',
 }
@@ -133,7 +133,7 @@ class StartScriptTest(unittest.TestCase):
         self.assertEqual(config['discovery.uri'], f"http://the-sut:{port['port']}")
 
     def test_bucket_and_keys(self):
-        for prefix, location in (('', 's3://b1/trino'), ('bexhoma/x', 's3://b1/bexhoma/x/trino')):
+        for prefix, location in (('data', 's3://b1/data/trino'), ('bexhoma/x', 's3://b1/bexhoma/x/trino')):
             for kind in ('Deployment', 'StatefulSet'):
                 with self.subTest(prefix=prefix, kind=kind):
                     _, iceberg = self._run(kind, BEXHOMA_S3_PREFIX=prefix)

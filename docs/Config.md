@@ -110,7 +110,7 @@ The stores are declared per context, each under a name of lower-case letters, di
 },
 ```
 
-* `claim`: bexhoma creates an `ObjectBucketClaim`, and the cluster (e.g. Ceph through Rook) creates the bucket and its keys. Every SUT gets a bucket of its own.
+* `claim`: bexhoma creates an `ObjectBucketClaim`, and the cluster (e.g. Ceph through Rook) creates the bucket and its keys. Every SUT gets a bucket of its own, with its data below the fixed prefix `data`.
 * `static`: any S3-compatible store with an existing bucket. Every SUT gets a prefix of its own below `prefix`. Bexhoma marks it with an object `.bexhoma.json`, and deletes objects only below a prefix that it marked itself. It never creates or deletes the bucket.
 * `garage`: bexhoma starts a small S3 store, [Garage](https://garagehq.deuxfleurs.fr/), for the experiment and removes it at the end; see [Garage](#garage).
 
@@ -138,7 +138,10 @@ kubectl create secret generic my-s3-credentials --from-env-file=s3.env
 
 where `s3.env` has the lines `AWS_ACCESS_KEY_ID=...` and `AWS_SECRET_ACCESS_KEY=...`.
 
-If one store is declared, it is used. With several, `-ros <name>` is required.
+If one store is declared, it is used. With several, `-ros <name>` is required; there is no default source.
+Declare a `claim` store where the cluster offers bucket claims: every SUT gets a bucket and keys of its own, and cleanup removes them in one step.
+Use `static` everywhere else.
+
 Bexhoma tests a store (put, get, list and delete one object) before the first SUT that uses it starts, and stops the experiment if that fails.
 Its own S3 operations run in the dashboard pod, whose image must contain boto3 (`bexhoma/evaluator_dbmsbenchmarker`); an older dashboard has to be restarted with a current image.
 

@@ -101,7 +101,7 @@ spec:
             fi
             cat > /tmp/bexhoma-s3.sql <<EOF
             CREATE STORAGE VOLUME IF NOT EXISTS bexhoma TYPE = S3
-              LOCATIONS = ("s3://$BEXHOMA_S3_BUCKET/${BEXHOMA_S3_PREFIX:+$BEXHOMA_S3_PREFIX/}starrocks")
+              LOCATIONS = ("s3://$BEXHOMA_S3_BUCKET/$BEXHOMA_S3_PREFIX/starrocks")
               PROPERTIES ("enabled" = "true", "aws.s3.endpoint" = "$BEXHOMA_S3_ENDPOINT", "aws.s3.region" = "$BEXHOMA_S3_REGION",
                 "aws.s3.enable_path_style_access" = "$BEXHOMA_S3_PATH_STYLE", "aws.s3.use_aws_sdk_default_behavior" = "true");
             SET bexhoma AS DEFAULT STORAGE VOLUME;

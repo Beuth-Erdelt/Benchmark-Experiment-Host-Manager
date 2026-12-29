@@ -19,6 +19,7 @@ from unittest import mock
 import yaml
 
 from bexhoma import object_storage as s3
+from bexhoma import publish
 from bexhoma.cluster.object_storage import PROGRAM_LOADER, ClusterObjectStorage
 from bexhoma.collectors.base import get_phase_factors
 from bexhoma.configurations.manifest import JobSpec
@@ -111,10 +112,13 @@ class DocumentTest(unittest.TestCase):
 
     def test_claim(self):
         claim = s3.claim_document('n', s3.parse_store('ceph', STORES['ceph']), {'app': 'bexhoma'}, 'p1')
-        self.assertEqual(claim['metadata']['labels'], {'app': 'bexhoma', 's3_pair': 'p1'})
+        self.assertEqual(claim['metadata']['labels'], {'app': 'bexhoma', 's3_pair': 'p1', 's3_prefix': 'data'})
         self.assertEqual(claim['spec']['storageClassName'], 'rook-ceph-bucket')
         # the cluster appends 37 characters, a bucket name may have 63
         self.assertLessEqual(len(claim['spec']['generateBucketName']), 26)
+
+    def test_prefix_of_claims_is_kept_in_published_results(self):
+        self.assertEqual(publish._object_storage_terms({'prefix': s3.CLAIM_PREFIX}), set())
 
     def test_endpoint(self):
         self.assertEqual(s3.claim_endpoint({'BUCKET_HOST': 'h', 'BUCKET_PORT': '443'}), 'https://h:443')
@@ -275,6 +279,8 @@ class SutBucketTest(naming.SutManifestPerRunTest):
         deployment, = [d for d in docs if d['kind'] == 'Deployment']
         env = {e['name']: e for e in deployment['spec']['template']['spec']['containers'][0]['env']}
         self.assertEqual(env['BEXHOMA_S3_ENDPOINT']['value'], 'http://rgw.store.svc:80')
+        self.assertEqual(env['BEXHOMA_S3_PREFIX']['value'], 'data')
+        self.assertEqual(self.cfg.object_storage.record['prefix'], 'data')
         self.assertEqual(env['BEXHOMA_S3_SECRET_KEY']['valueFrom']['secretKeyRef']['name'], name)
         self.assertEqual(deployment['spec']['template']['metadata']['labels']['s3_pair'], labels['s3_pair'])
         self.assertNotIn('s3_pair', deployment['spec']['selector']['matchLabels'])
@@ -313,7 +319,32 @@ class SutBucketTest(naming.SutManifestPerRunTest):
         self.start()
         self.assertTrue(self.cfg.object_storage.record['reused'])
         self.assertEqual(self.cfg.object_storage.bucket.pair, pair)
-        self.assertEqual(self.fake.log.count('s3 check'), 1, 'one check per store and experiment')
+        self.assertEqual(self.fake.log.count('s3 check data'), 1, 'one check per store and experiment')
+
+    def test_kept_bucket_without_a_prefix_is_refused(self):
+        """Older versions wrote to the root of the bucket: that data must not be taken for an empty bucket."""
+        self.persistent()
+        self.start()
+        name, = self.claims
+        self.cfg.lifecycle.stop_sut()
+        self.cfg.reset_sut()
+        del self.claims[name]['metadata']['labels']['s3_prefix']
+        self.created_before = list(self.created_objects)
+        self.refused(name, 'older version', '-rsr')
+        self.assertIn(name, self.claims, 'nothing is removed without -rsr')
+        self.assertEqual(len(self.volumes), 1)
+        self.cfg.experiment.args_dict = {'request_storage_remove': True}
+        self.start()
+        self.assertEqual(self.claims[name]['metadata']['labels']['s3_prefix'], 'data')
+        self.assertFalse(self.cfg.object_storage.record['reused'])
+
+    def test_removal_does_not_need_the_prefix(self):
+        self.cfg.storage = {}
+        self.start()
+        claim, = self.claims.values()
+        del claim['metadata']['labels']['s3_prefix']
+        self.assertEqual(self.cfg.experiment.cluster.object_storage.remove_of_experiment(str(self.cfg.code)), [])
+        self.assertEqual(self.claims, {})
 
     def test_half_pairs_are_refused_and_rsr_repairs_them(self):
         self.persistent()
@@ -520,6 +551,7 @@ class SutBucketTest(naming.SutManifestPerRunTest):
         self.cfg.lifecycle.stop_sut()
         self.assertEqual(len(self.failures), 1)
         self.assertIn('Object storage removed', self.failures[0])
+        self.assertIn('bucket bexhoma-bucket-', self.failures[0])
 
     def test_static_store(self):
         self.use('aws')
@@ -631,6 +663,43 @@ class SutBucketTest(naming.SutManifestPerRunTest):
         buckets = experimentsmanager._buckets(self.cfg.experiment.cluster)
         row, = buckets.values()
         self.assertEqual((row['store'], row['status'], row['experiment']), ('ceph', 'Bound', self.cfg.code))
+
+    def test_status_table_of_prefixes(self):
+        self.use('ceph', 'aws')
+        cluster = self.cfg.experiment.cluster
+        self.cfg.experiment.args_dict = {'request_object_store': 'aws'}
+        self.persistent()
+        self.start()
+        kept = self.cfg.object_storage.bucket
+        self.cfg.storage = {}
+        self.cfg.reset_sut()
+        self.start()
+        used = self.cfg.object_storage.bucket
+        # a marker of an older version, and objects that are not bexhoma's
+        old = {'name': 'old', 'pair': 'p-old', 'experiment': '1', 'created': 'then'}
+        self.fake.s3.objects[('my-bucket', 'bexhoma/old/.bexhoma.json')] = json.dumps(old).encode()
+        self.fake.s3.objects[('my-bucket', 'bexhoma/foreign/.bexhoma.json')] = b'{"x": 1}'
+        self.fake.s3.objects[('my-bucket', 'bexhoma/other/x')] = b'1'
+        volumes = [pod(name, **labels) for name, labels in self.volumes.items()]
+        pods = [pod('sut-0', component='sut', s3_pair=used.pair), pod('loader', component='loading', s3_pair='p-old')]
+        rows = experimentsmanager._prefixes(cluster, volumes, pods)
+        self.assertEqual({name: row['status'] for name, row in rows.items()}, {
+            f'aws: {kept.prefix}': 'Kept', f'aws: {used.prefix}': 'In use', 'aws: bexhoma/old': 'No volume'})
+        row = rows[f'aws: {kept.prefix}']
+        self.assertEqual((row['bucket'], row['experiment'], row['pair']), ('my-bucket', self.cfg.storage_label, kept.pair))
+        self.assertTrue(row['configuration'])
+        self.assertEqual(rows['aws: bexhoma/old']['dbms'], '')
+        experimentsmanager._print_volume_table(rows, 'Prefixes')
+        # a store that cannot be read does not end the status
+        self.printed.reset_mock()
+        self.fake.s3.fail = {'list_objects_v2': 'AccessDenied'}
+        self.assertEqual(experimentsmanager._prefixes(cluster, volumes, pods), {})
+        self.assertIn('object store aws are unknown', str(self.printed.call_args_list))
+
+    def test_status_reads_static_stores_only(self):
+        self.use('ceph', 'garage')
+        self.assertEqual(experimentsmanager._prefixes(self.cfg.experiment.cluster, [], []), {})
+        self.assertEqual(self.fake.log, [])
 
     def test_summary_section(self):
         self.cfg.storage = {}
