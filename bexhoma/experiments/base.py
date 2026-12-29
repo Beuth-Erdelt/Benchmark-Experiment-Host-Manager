@@ -2685,14 +2685,13 @@ class ExperimentBase():
         connections = read_config_file(resultfolder+"/"+code+"/connections.config")
         connections_sorted = sorted(connections, key=lambda c: c['name'])
         monitoring_applications = dict()
+        for component, title in (self.workload.get('monitoring_components') or {}).items():
+            df_monitoring_app = self._application_metrics(connections_sorted, component)
+            if df_monitoring_app is not None:
+                monitoring_applications[title] = df_monitoring_app
         lines = []
         for c in connections_sorted:
             lines.append("* {} uses docker image {}".format(c['name'], c['parameter']['dockerimage']))
-            if 'monitoring' in c and 'metrics' in c['monitoring']:
-                for component, title in self.workload['monitoring_components'].items():
-                    df_monitoring_app = self._application_metrics(c['monitoring']['metrics'], component)
-                    if df_monitoring_app is not None:
-                        monitoring_applications[title] = df_monitoring_app
             lines += [f"  * {key}:{info}" for key, info in c['hostsystem'].items() if 'timespan' not in key and key != 'pod_uid' and info is not None and not info=="" and not str(info)=="0" and not info==[]]
             if 'sut' in c and len(c['sut']) > 0:
                 for i, sut in enumerate(c['sut']):
@@ -2744,34 +2743,45 @@ class ExperimentBase():
         sections += self._test_sut_pods_not_replaced(connections_sorted, sut_restarts.read_snapshot_uids(result_dir, code))
         self._test_host_info_complete(connections_sorted)
         return sections, connections_sorted, monitoring_applications
-    def _application_metrics(self, metrics: dict, component: str) -> Optional[pd.DataFrame]:
+    def _application_metrics(self, connections: list[dict], component: str) -> Optional[pd.DataFrame]:
         """
         The curated application metrics of one monitoring component, one row per connection.
 
-        The first five active metrics of type ``application`` that have data;
-        counters as their growth (:func:`~bexhoma.monitoring_math.counter_total`),
+        For each connection the first five active metrics of type ``application`` that
+        have data; DBMS may have different ones, the table has the columns of all.
+        Counters as their growth (:func:`~bexhoma.monitoring_math.counter_total`),
         everything else as the maximum.
 
-        :param metrics: Metric definitions of a connection (``monitoring.metrics`` of ``connections.config``).
+        :param connections: Connection dicts of ``connections.config``, ordered by name.
         :param component: Monitoring component, e.g. ``benchmarking``.
         :return: One column per metric, index ``DBMS``, or ``None`` when no metric has data.
         :rtype: pandas.DataFrame | None
         """
+        data = {}
+        shown = {}
+        for connection in connections:
+            column = connection.get('orig_name', connection['name'])
+            number = 0
+            for metricname, metric in ((connection.get('monitoring') or {}).get('metrics') or {}).items():
+                if number >= 5:
+                    break
+                if metric['type'] == 'application' and metric['active'] == True:  # noqa: E712 - the value may be a numpy.bool_, which is not True
+                    if metricname not in data:
+                        data[metricname] = self.evaluator.get_monitoring_metric(metric=metricname, component=component)
+                    if column in data[metricname].columns:
+                        shown.setdefault(metricname, metric)
+                        number += 1
         list_monitoring_app = list()
-        for metricname, metric in metrics.items():
-            if len(list_monitoring_app) >= 5:
-                break
-            if metric['type'] == 'application' and metric['active'] == True:  # noqa: E712 - the value may be a numpy.bool_, which is not True
-                df = self.evaluator.get_monitoring_metric(metric=metricname, component=component)
-                if not df.empty:
-                    if metric['metric'] == 'counter':
-                        df = counter_total(df, component)
-                    else:
-                        df = df.max().sort_index()
-                    df_cleaned = pd.DataFrame(df)
-                    df_cleaned.columns = [metric['title']]
-                    if not df_cleaned.empty:
-                        list_monitoring_app.append(df_cleaned.copy())
+        for metricname, metric in shown.items():
+            df = data[metricname]
+            if metric['metric'] == 'counter':
+                df = counter_total(df, component)
+            else:
+                df = df.max().sort_index()
+            df_cleaned = pd.DataFrame(df)
+            df_cleaned.columns = [metric['title']]
+            if not df_cleaned.empty:
+                list_monitoring_app.append(df_cleaned.copy())
         if len(list_monitoring_app) == 0:
             return None
         df_monitoring_app = pd.concat(list_monitoring_app, axis=1).round(2)
