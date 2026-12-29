@@ -101,6 +101,16 @@ cd $destination_raw
 echo "Found these files:"
 ls $destination_raw/*.dat -lh
 
+######################## Fail if there is nothing to load ########################
+# Before waiting for the other pods, so no pod loads a part of the data
+shopt -s nullglob
+raw_files=("$destination_raw"/*.dat)
+shopt -u nullglob
+if [ ${#raw_files[@]} -eq 0 ]; then
+    echo "FATAL: no files to load in $destination_raw"
+    exit 1
+fi
+
 ######################## Wait until all pods of job are ready ########################
 if test $BEXHOMA_SYNCH_LOAD -gt 0
 then
