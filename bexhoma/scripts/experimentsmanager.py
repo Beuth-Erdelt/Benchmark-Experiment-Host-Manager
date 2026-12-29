@@ -16,7 +16,7 @@ from bexhoma.benchmarks import registry
 from bexhoma.cli_args import export_names
 from bexhoma.experiments import call as run_call
 from bexhoma.literal_files import read_config_file
-from bexhoma.object_storage import BUCKET_COMPONENT, PAIR_LABEL, ObjectStorageError
+from bexhoma.object_storage import BUCKET_COMPONENT, PAIR_LABEL, DashboardError, ObjectStorageError, static_prefix
 from bexhoma.scripts.cli import EXPERIMENT_MODES, _find_script
 from bexhoma.scripts.rerun import RerunError, rerun
 from dbmsbenchmarker import benchmarker, inspector
@@ -489,6 +489,37 @@ def _buckets(cluster) -> dict:
     return buckets
 
 
+def _prefixes(cluster, pvcs: list, pods: list) -> dict:
+    """Rows of the 'Prefixes' table: what bexhoma keeps in the ``static`` object stores, from the marker objects.
+
+    A bucket may be shared with other namespaces and clusters, whose volumes are not visible here.
+
+    :param cluster: The cluster.
+    :param pvcs: The bulk-fetched volumes; the pair id tells which prefix belongs to them.
+    :param pods: The bulk-fetched pods; the SUTs carry the pair id, too.
+    """
+    stores = [store for store in cluster.object_stores.values() if store.source == 'static']
+    volumes = {_labels(pvc)[PAIR_LABEL] for pvc in pvcs if PAIR_LABEL in _labels(pvc)}
+    suts = {_labels(pod)[PAIR_LABEL] for pod in _filter_by_labels(pods, component='sut') if PAIR_LABEL in _labels(pod)}
+    prefixes = {}
+    for store in stores:
+        try:
+            markers = cluster.object_storage.markers(store)
+        except ObjectStorageError as error:
+            print(f'Prefixes in object store {store.name} are unknown: {error}')
+            if isinstance(error, DashboardError):
+                break   # no store can be read
+            continue
+        for marker in markers:
+            pair = marker['pair']
+            status = 'In use' if pair in suts else 'Kept' if pair in volumes else 'No volume'
+            prefixes[f"{store.name}: {static_prefix(store, marker['name'])}"] = {
+                'configuration': marker.get('configuration', ''), 'experiment': marker.get('experiment', ''),
+                'dbms': marker.get('dbms', ''), 'bucket': store.bucket, 'created': marker.get('created', ''),
+                'pair': pair, 'status': status}
+    return prefixes
+
+
 def _names(objects: list, component: str, experiment: str, configuration: str) -> list:
     """Names of the objects of a component of a configuration."""
     return [o.metadata.name for o in _filter_by_labels(objects, component=component, experiment=experiment, configuration=configuration)]
@@ -635,6 +666,7 @@ def _status(args) -> None:
     # every StatefulSet volumeClaimTemplate PVC, whatever its component label (worker, pd, tikv, ...)
     _print_volume_table(_worker_volumes(all_pvcs), 'Volumes of Workers')
     _print_volume_table(_buckets(cluster), 'Buckets')
+    _print_volume_table(_prefixes(cluster, all_pvcs, all_pods), 'Prefixes')
     experiment_set = {
         _labels(pod)['experiment'] for pod in all_pods if 'experiment' in _labels(pod)
     }

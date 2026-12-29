@@ -24,6 +24,7 @@ Before the first SUT that uses the store starts, bexhoma writes, reads, lists an
 
 With persistent storage (`-rst`), the bucket and the volumes of a SUT are a pair: the metadata on the volume points to objects in the bucket, so neither is of use without the other (see [Storage Volume](Concepts.md#storage-volume)).
 In a `static` store the same holds for the prefix of the SUT instead of a bucket.
+Whatever the source, a SUT sees a bucket and a prefix and writes only below it; the source only decides how both are created and removed.
 
 | Event | With `-rst` | Without `-rst` |
 |---|---|---|
@@ -35,7 +36,8 @@ In a `static` store the same holds for the prefix of the SUT instead of a bucket
 | Only one of the pair exists, or their ids differ | the experiment stops; `-rsr` removes what is left and starts anew | - |
 
 * A store with the source `garage` is the exception: it lives as long as the experiment, and the volumes go with it even with `-rst`. See [Garage](Config.md#garage).
-* `bexhoma status` lists the buckets of claims. It does not list prefixes in a `static` store: look for the objects `<prefix>/<name>/.bexhoma.json` in the bucket.
+* `bexhoma status` lists the buckets of claims, and the prefixes in all `static` stores of the context, see [status](Tool.md#status).
+* Bexhoma up to v0.14.4 wrote to the root of the bucket of a claim. A bucket that was kept from then is refused, because its data would not be found: load again with `-rsr`.
 * To remove data that was kept with `-rst` without running an experiment, delete both halves of the pair: the volumes, and the `ObjectBucketClaim` or the objects below the prefix.
 * If the removal of a bucket fails, the summary has a failed test `Object storage removed`, which names what is left behind.
 

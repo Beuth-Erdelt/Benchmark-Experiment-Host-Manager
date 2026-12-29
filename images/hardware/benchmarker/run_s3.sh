@@ -21,7 +21,7 @@ RESULT_CSV="/results/$BEXHOMA_EXPERIMENT/s3.$BEXHOMA_CONNECTION.$BEXHOMA_CLIENT.
 ######################## Build elbencho argument list ########################
 # A prefix per pod and round: parallel pods share one bucket, and LIST and DELETE must only
 # see the objects of this pod.
-S3_PREFIX="${BEXHOMA_S3_PREFIX:+${BEXHOMA_S3_PREFIX%/}/}hardware/pod-${BEXHOMA_CHILD}-${UUID}/"
+S3_PREFIX="$BEXHOMA_S3_PREFIX/hardware/pod-${BEXHOMA_CHILD}-${UUID}/"
 S3_TOTAL=$((HARDWARE_THREADS * HARDWARE_S3_OBJECTS))
 # elbencho reads the keys from these variables: they are in no command line and no output
 export AWS_ACCESS_KEY_ID="$BEXHOMA_S3_ACCESS_KEY"
@@ -35,7 +35,7 @@ if [ "$BEXHOMA_S3_PATH_STYLE" = "false" ]; then
 fi
 
 S3_VALID=1
-if [ -z "$BEXHOMA_S3_ENDPOINT" ] || [ -z "$AWS_ACCESS_KEY_ID" ]; then
+if [ -z "$BEXHOMA_S3_ENDPOINT" ] || [ -z "$BEXHOMA_S3_PREFIX" ] || [ -z "$AWS_ACCESS_KEY_ID" ]; then
     echo "ERROR: this pod got no bucket (BEXHOMA_S3_* is not set)"
     S3_VALID=0
 elif [ "$BEXHOMA_S3_TLS_VERIFY" = "false" ] && [[ "$BEXHOMA_S3_ENDPOINT" == https://* ]]; then
