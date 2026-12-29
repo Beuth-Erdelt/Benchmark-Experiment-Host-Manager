@@ -21,6 +21,7 @@ from ..cluster_calls import stored_pods
 from .. import ddl_parameters
 from .. import sut_restarts
 from .manifest import JobSpec
+from .sut_pod import first_sut_pod
 
 if TYPE_CHECKING:
     from .base import SutConfiguration
@@ -880,9 +881,7 @@ class LoadingCoordinator:
         """
         cfg = self._config
         cfg.logger.debug('LoadingCoordinator.prepare_init_dbms()')
-        pods = cfg.experiment.cluster.api.get_pods(
-            component='sut', configuration=cfg.configuration, experiment=cfg.code)
-        cfg.pod_sut = pods[0]
+        cfg.pod_sut = first_sut_pod(cfg)
         scriptfolder = '/tmp/'
         database = self.script_database()
         values = self.ddl_fill_values()
@@ -1664,15 +1663,12 @@ class LoadingCoordinator:
         self.last_reset_failed += getattr(self, 'workers_failed', [])
         if not scripts:
             self._report_reset(script_type, elapsed_workers)
-            cfg.pod_sut = cfg.experiment.cluster.api.get_pods(
-                component='sut', configuration=cfg.configuration, experiment=cfg.code)[0]
+            cfg.pod_sut = first_sut_pod(cfg)
             cfg.experiment.cluster.label_pod(
                 cfg.pod_sut, {script_type: True, f'time_{script_type}': elapsed_workers})
             return elapsed_workers
         self.prepare_init_dbms(scripts)
-        pods = cfg.experiment.cluster.api.get_pods(
-            component='sut', configuration=cfg.configuration, experiment=cfg.code)
-        cfg.pod_sut = pods[0]
+        cfg.pod_sut = first_sut_pod(cfg)
         service_name = cfg.get_service_sut(configuration=cfg.configuration)
         default_database = self.script_database()
         scriptfolder = '/tmp/'
@@ -1770,9 +1766,7 @@ class LoadingCoordinator:
         cfg.loading_failed += [f"{script_type} script {failed}" for failed in self.workers_failed]
         self.prepare_init_dbms(scripts)
         service_name = cfg.get_service_sut(configuration=cfg.configuration)
-        pods = cfg.experiment.cluster.api.get_pods(
-            component='sut', configuration=cfg.configuration, experiment=cfg.code)
-        cfg.pod_sut = pods[0]
+        cfg.pod_sut = first_sut_pod(cfg)
         print(f"{cfg.configuration:30s}: connect to pod {cfg.pod_sut} to load scripts")
         scriptfolder = '/tmp/'
         commands = scripts.copy()
@@ -1786,7 +1780,10 @@ class LoadingCoordinator:
             volume = ''
         print(f"{cfg.configuration:30s}: start asynch loading scripts of type {script_type}")
         if 'loadData' not in cfg.dockertemplate:
-            print(f"{cfg.configuration:30s}: no load command found in config")
+            # no label will come from a script that is not run
+            reason = "no loadData command in the cluster configuration"
+            print(f"{cfg.configuration:30s}: {reason}")
+            self.fail_loading_fatally(reason)
             return
         task = LoadTask(
             app=cfg.appname, configuration=cfg.configuration, pod_sut=cfg.pod_sut,

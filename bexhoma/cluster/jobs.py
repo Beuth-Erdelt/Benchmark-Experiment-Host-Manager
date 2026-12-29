@@ -271,7 +271,8 @@ class ClusterJobs:
                             jobname=pod, app=app, component=component, experiment=experiment,
                             configuration=configuration, client=client
                         )
-                    return
+                # never go on without a name: that would delete all pods of the namespace
+                return
             self._cluster.logger.debug(f'ClusterJobs.delete_job_pods({jobname})')
             self._cluster.v1core.delete_namespaced_pod(jobname, self._cluster.namespace, body=body)
         except ApiException as e:

@@ -164,7 +164,7 @@
     - []
     - component: dashboard
   - - exec._port_forward
-    - - port-forward pod/dash-1 8050:8050 8888:8888 --address 0.0.0.0
+    - - port-forward pod/dash-1 8050:8050 8888:8888 --address 127.0.0.1
     - {}
 - step: forward_dashboard_ports none
   result: null
@@ -992,7 +992,7 @@
     - - 9091
     - {}
   - - exec._port_forward
-    - - port-forward svc/bexhoma-sut-pg-1-42 9093:port-dbms --address 0.0.0.0
+    - - port-forward svc/bexhoma-sut-pg-1-42 9093:port-dbms --address 127.0.0.1
     - {}
 - step: forward_sut_port no arguments
   result: null
@@ -1009,7 +1009,7 @@
     - - 9091
     - {}
   - - exec._port_forward
-    - - port-forward svc/bexhoma-sut-pg-1-42 9091:port-dbms --address 0.0.0.0
+    - - port-forward svc/bexhoma-sut-pg-1-42 9091:port-dbms --address 127.0.0.1
     - {}
 - step: forward_sut_port no free port
   result: null

@@ -138,8 +138,10 @@ for K in $(seq $FIRST_SET $LAST_SET); do
         if test $EXITCODE -eq 0 && { [ "$STATUS" = "Success" ] || [ "$STATUS" = "Publish Timeout" ]; } && [ "$LOADED" = "$LINES" ]
         then
             echo "RF1 ok at $TABLE of set $K ($STATUS, $LOADED rows)"
+            echo "BEXHOMA_INGEST:rf1-$TABLE-$K:$LINES:$LOADED:ok"
         else
             echo "RF1 failed at $TABLE of set $K (curl exit code $EXITCODE, status '$STATUS', $LOADED of $LINES rows)"
+            echo "BEXHOMA_INGEST:rf1-$TABLE-$K:$LINES:$LOADED:failed"
             FAILED="$FAILED RF1:$TABLE:$K"
         fi
     done
@@ -148,6 +150,7 @@ for K in $(seq $FIRST_SET $LAST_SET); do
     # order keys in the file; a DELETE of a Duplicate Key table writes a delete predicate and
     # reports no row count
     echo "RF2: deleting rows from delete.$K ($(wc -l < $destination_raw/delete.$K) order keys in the file)"
+    RF2_RESULT=ok
     KEY_CHUNKS=/tmp/keys.$K.
     split -l $KEYS_PER_DELETE $destination_raw/delete.$K $KEY_CHUNKS
     for CHUNK in ${KEY_CHUNKS}*; do
@@ -157,15 +160,18 @@ for K in $(seq $FIRST_SET $LAST_SET); do
         then
             echo "RF2 failed at lineitem of set $K ($CHUNK)"
             FAILED="$FAILED RF2:lineitem:$K"
+            RF2_RESULT=failed
         fi
         $SQL -e "DELETE FROM orders WHERE o_orderkey IN ($KEYS)"
         if test $? -ne 0
         then
             echo "RF2 failed at orders of set $K ($CHUNK)"
             FAILED="$FAILED RF2:orders:$K"
+            RF2_RESULT=failed
         fi
         rm -f $CHUNK
     done
+    echo "BEXHOMA_INGEST:rf2-$K:::$RF2_RESULT"
 
     echo "Refresh set $K done"
 done

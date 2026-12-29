@@ -74,6 +74,31 @@ class SameCodeTest(unittest.TestCase):
                 self.assertEqual(found, reference)
 
 
+class RefreshLoadersTest(unittest.TestCase):
+    """Every refresh loader reports each statement, for the test 'Loader pods without errors'."""
+
+    def test_ingest_lines(self) -> None:
+        loaders = {name: text for name, text in _scripts().items() if re.match(r'tpch_refresh/loader_\w+/loader.sh', name)}
+        self.assertGreater(len(loaders), 10)
+        for name, text in loaders.items():
+            with self.subTest(name):
+                self.assertRegex(text, r'BEXHOMA_INGEST:.*(:ok|\$RF2_RESULT)"')
+                self.assertRegex(text, r'BEXHOMA_INGEST:.*:failed"')
+
+
+@unittest.skipIf(BASH is None, 'needs a working bash')
+class SyntaxTest(unittest.TestCase):
+    """bash can read every script."""
+
+    def test_scripts_parse(self) -> None:
+        names = [name for name, text in _scripts().items() if text.startswith('#!/bin/bash')]
+        self.assertGreater(len(names), 40)
+        # one bash for all: starting one per script takes long on Windows
+        result = subprocess.run([BASH, '-c', 'for f in "$@"; do bash -n "$f" || echo "failed $f"; done', 'parse', *names],
+                                cwd=IMAGES, capture_output=True, text=True, timeout=100)
+        self.assertEqual((result.stdout, result.stderr), ('', ''))
+
+
 @unittest.skipIf(BASH is None, 'needs a working bash')
 class WaitForPodsTest(unittest.TestCase):
     """bexhoma_wait_for_pods with a stub of redis-cli."""

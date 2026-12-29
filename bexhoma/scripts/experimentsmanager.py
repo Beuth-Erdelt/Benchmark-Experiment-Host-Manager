@@ -392,9 +392,9 @@ def _data(args) -> None:
 
 
 def _jupyter(args) -> None:
-    """Start a Jupyter notebook server on the collector notebooks in notebooks/."""
+    """Start a Jupyter notebook server on the collector notebooks in notebooks/, for this computer only."""
     import subprocess
-    cmd = ["jupyter", "notebook", "--notebook-dir", "notebooks", "--NotebookApp.ip", "0.0.0.0", "--no-browser", "--NotebookApp.allow_origin", "*"]
+    cmd = ["jupyter", "notebook", "--notebook-dir", "notebooks", "--NotebookApp.ip", "127.0.0.1", "--no-browser"]
     subprocess.Popen(cmd)
 
 

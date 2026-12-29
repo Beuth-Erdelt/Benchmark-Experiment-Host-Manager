@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Optional
 from bexhoma import ceph_storage, expected_metrics, missing_metrics
 from bexhoma.cluster.process import EXEC_FETCH_TIMEOUT_SECONDS
 from bexhoma.monitoring_math import JOB_QUERY_SETS
+from .sut_pod import first_sut_pod
 
 if TYPE_CHECKING:
     from .base import SutConfiguration
@@ -220,9 +221,7 @@ class MetricsCollector:
         :param c: The connection.
         """
         cfg = self._config
-        pods = cfg.experiment.cluster.api.get_pods(
-            component='sut', configuration=cfg.configuration, experiment=cfg.code)
-        cfg.pod_sut = pods[0]
+        cfg.pod_sut = first_sut_pod(cfg)
         pod_sut = cfg.pod_sut
         c['hostsystem'] = cfg.host.get_host_all()
         c['storage'] = cfg.storage

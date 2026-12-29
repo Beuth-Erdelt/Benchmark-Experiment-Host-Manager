@@ -31,6 +31,10 @@ if TYPE_CHECKING:
 
 __all__ = ['ClusterComponents']
 
+#: Local address of the port forwards: this computer only. A DBMS with its default password, or
+#: Jupyter, must not be reachable from the network.
+FORWARD_ADDRESS = '127.0.0.1'
+
 #: Seconds a component (dashboard, message queue, volume, monitoring) may take to start or stop.
 #: Long enough for pulling the image of the dashboard.
 COMPONENT_TIMEOUT_SECONDS = 900
@@ -179,7 +183,7 @@ class ClusterComponents:
             try:
                 pod_dashboard = self.get_dashboard_pod_name()
                 self._cluster.logger.debug(f'Inside pod {pod_dashboard}')
-                now = datetime.now(timezone.utc).replace(tzinfo=None)
+                now = datetime.now(timezone.utc)
                 start = now - timedelta(seconds=300)
                 end = now - timedelta(seconds=240)
                 query_url = (
@@ -477,11 +481,11 @@ class ClusterComponents:
         print("forward_dashboard_ports")
         pod_dashboard = self.get_dashboard_pod_name(component='dashboard')
         if pod_dashboard:
-            fullcommand = f'port-forward pod/{pod_dashboard} 8050:8050 8888:8888 --address 0.0.0.0'
+            fullcommand = f'port-forward pod/{pod_dashboard} 8050:8050 8888:8888 --address {FORWARD_ADDRESS}'
             self._cluster.exec._port_forward(fullcommand)
 
     @staticmethod
-    def find_free_local_port(base_port, tries=100, address='0.0.0.0'):
+    def find_free_local_port(base_port, tries=100, address=FORWARD_ADDRESS):
         """
         Return the first local port from ``base_port`` on that can be bound.
 
@@ -527,5 +531,5 @@ class ClusterComponents:
                 print(f"ERROR: No free local port from {self._cluster.port} on")
                 return
             print(f"Connect to {pod_master} via localhost:{port}")
-            fullcommand = f'port-forward svc/{pod_master} {port}:port-dbms --address 0.0.0.0'
+            fullcommand = f'port-forward svc/{pod_master} {port}:port-dbms --address {FORWARD_ADDRESS}'
             self._cluster.exec._port_forward(fullcommand)

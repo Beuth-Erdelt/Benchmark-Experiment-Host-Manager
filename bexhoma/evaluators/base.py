@@ -292,7 +292,7 @@ class EvaluatorBase:
         Scans a pod log file for known errors and records them in ``self.workflow_errors``.
 
         Returns an empty DataFrame; subclasses override this method to also parse
-        benchmark results out of the log.
+        benchmark results out of the log. A log that cannot be read is an error too.
 
         :param filename: Absolute path to the log file.
         :type filename: str
@@ -301,7 +301,7 @@ class EvaluatorBase:
         """
         self.workflow_errors[filename] = dict()
         try:
-            with open(filename) as f:
+            with open(filename, encoding='utf-8', errors='replace') as f:
                 lines = f.readlines()
             stdout = "".join(lines)
             def test_for_known_errors(text, error_message):
@@ -312,8 +312,8 @@ class EvaluatorBase:
                 if matches:
                     self.workflow_errors[filename][error_message] = matches
             test_for_known_errors(stdout, 'Temporary failure in name resolution')
-        except Exception:
-            pass
+        except OSError as error:
+            self.workflow_errors[filename]['log could not be read'] = [str(error)]
         if not self.workflow_errors[filename]:
             del self.workflow_errors[filename]
         return pd.DataFrame()
@@ -752,8 +752,10 @@ class EvaluatorBase:
                         connections.append(indiv_conn)
                         covered_names.add(conn_name)
                         break
-            except Exception:
-                pass
+            except (OSError, ValueError, SyntaxError, TypeError, AttributeError) as error:
+                # the connection is missing in all tables: say so in the summary
+                print(f"WARN: connection {conn_name} is left out, {entry} could not be read: {error}")
+                self.workflow_errors[self.path + "/" + entry] = {'connection could not be read': [str(error)]}
         connections_sorted = sorted(connections, key=lambda conn: conn['name'])
         result = dict()
         for conn in connections_sorted:

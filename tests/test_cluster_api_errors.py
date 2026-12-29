@@ -334,5 +334,16 @@ class ApplicationMetricsTest(unittest.TestCase):
         self.assertIn('application metrics of type unknown not found!', printed)
 
 
+class ConnectTest(unittest.TestCase):
+    """The first connection."""
+
+    def test_reason_is_printed(self) -> None:
+        cluster = _bare_cluster()
+        del cluster.cluster_access
+        with mock.patch.object(clusters.kubernetes_config, 'load_kube_config', side_effect=OSError('no kubeconfig')):
+            _, printed = _printed(cluster.cluster_access)
+        self.assertEqual(printed, 'WARN: Could not connect to Kubernetes (context test): OSError: no kubeconfig\n')
+
+
 if __name__ == '__main__':
     unittest.main()

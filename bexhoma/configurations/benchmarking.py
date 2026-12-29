@@ -13,6 +13,7 @@ from bexhoma.cluster_calls import CALL_STATS
 from bexhoma.literal_files import write_config_file
 
 from .manifest import JobSpec
+from .sut_pod import first_sut_pod
 
 if TYPE_CHECKING:
     from bexhoma.metric_fetching import MetricFetchBatch
@@ -154,9 +155,7 @@ class BenchmarkRunner:
         service_namespace = cfg.experiment.cluster.contextdata['namespace']
         service_host = cfg.experiment.cluster.contextdata['service_sut'].format(
             service=service_name, namespace=service_namespace)
-        pods = cfg.experiment.cluster.api.get_pods(
-            component='sut', configuration=configuration, experiment=cfg.code)
-        cfg.pod_sut = pods[0]
+        cfg.pod_sut = first_sut_pod(cfg)
         # {pods} of the job query sets: this connection's benchmarker job (named as
         # in create_manifest_job()) and every loading job of this repetition
         jobname_benchmarker = cfg.generate_component_name(

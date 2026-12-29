@@ -135,18 +135,29 @@ for K in $(seq $FIRST_SET $LAST_SET); do
     #### RF1: insert new orders and lineitems ####
     for TABLE in orders lineitem; do
         # rows in the file; ClickHouse reports no row count, and no extra query is sent
-        echo "RF1: inserting $TABLE.tbl.u$K ($(wc -l < $destination_raw/$TABLE.tbl.u$K) rows in the file)"
+        LINES=$(wc -l < $destination_raw/$TABLE.tbl.u$K)
+        echo "RF1: inserting $TABLE.tbl.u$K ($LINES rows in the file)"
         $CLICKHOUSE $CSV_OPTS --query "INSERT INTO $TABLE FORMAT CSV" < $destination_raw/$TABLE.tbl.u$K
         if test $? -ne 0
         then
             echo "RF1 failed at $TABLE of set $K"
+            echo "BEXHOMA_INGEST:rf1-$TABLE-$K:$LINES::failed"
             FAILED="$FAILED RF1:$TABLE:$K"
+        else
+            echo "BEXHOMA_INGEST:rf1-$TABLE-$K:$LINES::ok"
         fi
     done
 
     #### RF2: delete orders identified in delete file, lineitem first ####
     # order keys in the file; a lightweight DELETE reports no row count
     echo "RF2: deleting rows from delete.$K ($(wc -l < $destination_raw/delete.$K) order keys in the file)"
+    # without a host to delete on nothing is deleted (see above)
+    if test -z "$DELETE_HOSTS" || test "$DISCOVERY_STATUS" -ne 0
+    then
+        RF2_RESULT=failed
+    else
+        RF2_RESULT=ok
+    fi
     KEY_CHUNKS=/tmp/keys.$K.
     split -l $KEYS_PER_DELETE $destination_raw/delete.$K $KEY_CHUNKS
     for CHUNK in ${KEY_CHUNKS}*; do
@@ -158,6 +169,7 @@ for K in $(seq $FIRST_SET $LAST_SET); do
             then
                 echo "RF2 failed at lineitem of set $K ($CHUNK) on $DELETE_HOST"
                 FAILED="$FAILED RF2:lineitem:$K"
+                RF2_RESULT=failed
             fi
             $CLICKHOUSE_CLIENT --host $DELETE_HOST $DELETE_OPTS --query \
                 "DELETE FROM orders$DELETE_SUFFIX WHERE o_orderkey IN ($KEYS)"
@@ -165,10 +177,12 @@ for K in $(seq $FIRST_SET $LAST_SET); do
             then
                 echo "RF2 failed at orders of set $K ($CHUNK) on $DELETE_HOST"
                 FAILED="$FAILED RF2:orders:$K"
+                RF2_RESULT=failed
             fi
         done
         rm -f $CHUNK
     done
+    echo "BEXHOMA_INGEST:rf2-$K:::$RF2_RESULT"
 
     echo "Refresh set $K done"
 done

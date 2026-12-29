@@ -217,8 +217,9 @@ class Kubernetes():
             # exec swaps the request method of its client while it runs, so it
             # gets clients of its own, one per exec at a time (see _take_exec_client())
             self.v1exec = kubernetes_client.CoreV1Api(api_client=self._new_api_client())
-        except Exception:
-            print("WARN: Could not connect to Kubernetes")
+        except Exception as error:  # noqa: BLE001 - the kubeconfig and its token plugins raise many types
+            print(f"WARN: Could not connect to Kubernetes (context {self.context}): "
+                  f"{type(error).__name__}: {_shorten(error, 200)}")
 
     def _new_api_client(self) -> kubernetes_client.ApiClient:
         """Create an API client for the context that retries connection errors.

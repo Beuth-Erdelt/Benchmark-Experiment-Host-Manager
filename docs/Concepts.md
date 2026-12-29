@@ -150,6 +150,7 @@ Loader pods generate and import benchmark data into the SUT.
 Multiple loader pods can work in parallel, splitting the work by partition or table, to reduce import time at large scale factors.
 Each loader checks the reply of its own load statements (no `COUNT(*)`, nothing that reads or changes the loaded data), prints one `BEXHOMA_INGEST:<unit>:<expected>:<reported>:<ok|failed>` line per file or table, and exits with code 1 if a unit failed.
 Loading jobs never retry a pod (`backoffLimit: 0`): a retry on a half-loaded table would load rows twice.
+Waiting for other pods or for a previous phase never counts as loading time.
 
 ### Benchmarkers
 
@@ -160,6 +161,8 @@ Results (throughput, latency) are written to the shared result folder.
 ### Message Queue
 
 A Redis-based message queue coordinates distributed loader and benchmarker pods, distributing tasks and collecting status signals without coupling pods directly.
+Pods of a round wait at a counter in the queue until all of them are running; there is no limit for slow pods.
+A pod gives up (exit code 1) only if the counter has been unreadable for `BEXHOMA_COUNTER_TIMEOUT` seconds (default 900).
 
 ### Monitoring
 

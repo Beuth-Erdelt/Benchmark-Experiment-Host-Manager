@@ -178,8 +178,10 @@ for K in $(seq $FIRST_SET $LAST_SET); do
         if [ "$INSERTED" = "$LINES" ]
         then
             echo "RF1 ok at $TABLE of set $K ($INSERTED rows)"
+            echo "BEXHOMA_INGEST:rf1-$TABLE-$K:$LINES:$INSERTED:ok"
         else
             echo "RF1 failed at $TABLE of set $K ($INSERTED of $LINES rows)"
+            echo "BEXHOMA_INGEST:rf1-$TABLE-$K:$LINES:$INSERTED:failed"
             FAILED="$FAILED RF1:$TABLE:$K"
         fi
     done
@@ -187,6 +189,7 @@ for K in $(seq $FIRST_SET $LAST_SET); do
     #### RF2: delete orders identified in delete file, lineitem first ####
     KEYS_IN_FILE=$(wc -l < $destination_raw/delete.$K)
     echo "RF2: deleting rows from delete.$K ($KEYS_IN_FILE order keys in the file)"
+    RF2_RESULT=ok
     split -l $KEYS_PER_DELETE $destination_raw/delete.$K /tmp/keys.$K.
     for CHUNK in /tmp/keys.$K.*; do
         KEYS=$(cut -d'|' -f1 $CHUNK | paste -sd, -)
@@ -198,10 +201,12 @@ for K in $(seq $FIRST_SET $LAST_SET); do
             else
                 echo "RF2 failed at $TABLE of set $K ($CHUNK)"
                 FAILED="$FAILED RF2:$TABLE:$K"
+                RF2_RESULT=failed
             fi
         done
         rm -f $CHUNK
     done
+    echo "BEXHOMA_INGEST:rf2-$K:::$RF2_RESULT"
 
     echo "Refresh set $K done"
 done

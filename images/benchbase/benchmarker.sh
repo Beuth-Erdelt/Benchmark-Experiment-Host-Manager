@@ -229,8 +229,8 @@ case "$BENCHBASE_BENCH" in
         BENCHBASE_BENCH="tpcc,chbenchmark"
         ;;
     *)
-        echo "Unknown benchmark"
-        exit 0
+        echo "FATAL: unknown benchmark $BENCHBASE_BENCH"
+        exit 1
         ;;
 esac
 
