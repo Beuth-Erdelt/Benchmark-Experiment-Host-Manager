@@ -2,7 +2,7 @@
 
 Status: **done** (2026-12-28). M0-M7 are merged into `dev` (M0-M4 in #1144, M5-M7 in #1148), and issue #1140 is
 closed. M2-M6 were run on the cluster. netperf has no pooled percentiles, and the result contract is not
-changed (user, 2026-12-27). Not measured: YCSB throughput with and without the histogram.
+changed (user, 2026-12-27). The histogram output of YCSB has no measurable effect on throughput (see M2).
 
 Scope (user, 2026-12-26): everything that needs no change to a third-party tool. Options, build flags and
 output files of a tool are fine, patches are not. HammerDB would need a patch and is out.
@@ -96,7 +96,21 @@ DBMS-Benchmarker is not affected: it keeps the time of every query execution.
   containers against PostgreSQL: one pod gives exactly the 95th and 99th percentile YCSB prints, the counts
   equal `Operations`, and the summary arrives when the DBMS is unreachable or the load fails. With
   `YCSB_MEASUREMENT_TYPE=histogram` nothing changes. On the cluster the whole log of a pod is 100-190 KB when
-  benchmarking and about 45 KB when loading. Open: throughput with and without the histogram.
+  benchmarking and about 45 KB when loading.
+  Throughput with and without the histogram output (2026-12-28, image 0.14.4, YCSB called directly in one client
+  pod, not through an experiment; 100,000 rows; 15 pairs of 8 s runs per case in alternating order). Change with
+  the output, with the 95 % confidence interval:
+
+  | Case | Throughput | Average READ latency | Extra time after the run |
+  |---|---|---|---|
+  | no database (`basic`), 4 threads, 1.6 million ops/s | +0.9 % (-5.6 to +7.4) | below the resolution | 0.02 s |
+  | PostgreSQL, workload c, 8 threads, 42,000 ops/s | +0.1 % (-4.9 to +5.1) | +0.3 % (-4.1 to +4.8) | 0.04 s |
+  | PostgreSQL, workload a, 8 threads, 36,000 ops/s | +3.6 % (-1.2 to +8.5) | -3.0 % (-7.3 to +1.3) | 0.08 s |
+
+  No effect is measurable; a loss of up to about 5 % could be missed. The source of YCSB 0.17.0 gives no reason for
+  one: latencies are recorded in the histogram with and without the options, and the options are only used in the
+  export, after the stop time is taken (`Client.java`, `OneMeasurementHdrHistogram.java`). Loading was not measured
+  separately; its script uses the same options.
 - **Decision after M2:** one run with several pods. Compare maximum and pooled p99. If they hardly differ,
   decide whether M3-M6 are worth it. A run with a pod per tenant is not possible here: bexhoma supports no
   multi-tenancy for YCSB. It has to wait for M3 (BenchBase supports tenants).
