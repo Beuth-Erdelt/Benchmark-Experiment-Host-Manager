@@ -162,6 +162,8 @@ class LoadTask:
     :param databases: Databases the scripts run in, each in turn.
     :param script_type: Label key written to pod/PVC (``'schema'``, ``'index'``, ``'tenants'``).
     :param time_offset: Seconds of earlier phases, added to ``time_loading``.
+    :param time_workers: Seconds the scripts of this phase ran on the worker pods
+        before, part of ``time_<script_type>``.
     :param time_start_int: Unix timestamp of the start of the whole load (0 = now).
         Only written as ``time_loading_start``; ``time_<script_type>`` and the
         part of ``time_loading`` added here are timed from this phase's own start.
@@ -182,6 +184,7 @@ class LoadTask:
     databases: tuple = ()
     script_type: str = 'schema'
     time_offset: int = 0
+    time_workers: int = 0
     time_start_int: int = 0
     num_tenants: int = 0
     id_tenant: int = 0
@@ -422,7 +425,7 @@ def _run_loading_scripts(
     time_now = str(datetime.now())
     time_loading_end = int(datetime.timestamp(
         datetime.strptime(time_now, '%Y-%m-%d %H:%M:%S.%f')))
-    time_phase = time_loading_end - time_phase_start
+    time_phase = time_loading_end - time_phase_start + task.time_workers
     time_loading = time_phase + time_offset
     logger.debug("#### time_scriptgroup_end: " + str(time_scriptgroup_end))
     logger.debug("#### time_loading_end: " + str(time_loading_end))
@@ -1045,7 +1048,8 @@ class LoadingCoordinator:
             app=cluster.appname, component='sut',
             experiment=cfg.code, configuration=cfg.configuration)
         if len(pods_sut) > 0:
-            self._label_loading_times(job, pods_sut[0], loader_name, is_last_data_job)
+            self._label_loading_times(
+                job, pods_sut[0], loader_name, is_last_data_job, pod_labels.get(pods_sut[0], {}))
         if is_last_data_job and len(cfg.indexscript):
             self._start_index_phase()
         return is_last_data_job
@@ -1142,25 +1146,52 @@ class LoadingCoordinator:
         """Seconds from the first start to the last end of ``(start, end)`` pairs."""
         return max(end for (_, end) in pairs) - min(start for (start, _) in pairs)
 
-    def _label_loading_times(self, job: str, pod_sut: str, loader_name: str, is_last_data_job: bool) -> None:
+    def _timing_of_loading_jobs(self, job: str) -> tuple:
+        """Start and end times of a finished loading job and of the parallel jobs that ended before.
+
+        :param job: Name of the finished loading job; job names end with the
+            position of their loader entry (:meth:`_loader_entry_of_job`).
+        :return: Triple of ``(start, end)`` lists: datagenerator, sensor, total.
+        :rtype: tuple[list, list, list]
+        """
+        cfg = self._config
+        jobs = [job]
+        prefix, _, position = job.rpartition('-')
+        if len(cfg.experiment_dict['loader']) > 1 and position.isdigit():
+            # a job that still runs has no stored logs yet; the last one to end sees all
+            jobs = [f'{prefix}-{i}' for i in range(1, len(cfg.experiment_dict['loader']) + 1)]
+        generator, sensor = [], []
+        for name in jobs:
+            timing_datagenerator, timing_sensor, _ = cfg.experiment.get_job_timing_loading(name)
+            generator += timing_datagenerator
+            sensor += timing_sensor
+        return generator, sensor, generator + sensor
+
+    def _label_loading_times(self, job: str, pod_sut: str, loader_name: str, is_last_data_job: bool,
+                             labels: dict) -> None:
         """Compute the times of a finished loading job and label the SUT pod and its volume.
+
+        ``time_loading`` is the sum of the running times (#1160): schema scripts,
+        generator and loader so far; the index phase adds its own. Each part runs
+        from its first start to its last end, over the pods of all loading jobs.
+        Waiting between the parts does not count.
 
         :param job: Name of the loading job.
         :param pod_sut: Name of the SUT pod.
         :param loader_name: Name of the job's loader entry, for the log.
         :param is_last_data_job: Whether it was the last loading job; then ``data=True`` is written too.
+        :param labels: Labels of the SUT pod, read before.
         """
         cfg = self._config
         cluster = cfg.experiment.cluster
         print("{:30s}: showing loader times{}".format(
             cfg.configuration, f" ({loader_name})" if loader_name else ""))
-        timing_datagenerator, timing_sensor, timing_total = cfg.experiment.get_job_timing_loading(job)
+        timing_datagenerator, timing_sensor, timing_total = self._timing_of_loading_jobs(job)
         print(f"{cfg.configuration:30s}: generator times (start/end per pod and container) {timing_datagenerator}")
         print(f"{cfg.configuration:30s}: loader times (start/end per pod and container) {timing_sensor}")
         print(f"{cfg.configuration:30s}: total times (start/end per pod and container) {timing_total}")
         generator_time = 0
         loader_time = 0
-        total_time = 0
         cfg.loading_timespans = {
             'datagenerator': timing_datagenerator,
             'sensor': timing_sensor,
@@ -1172,25 +1203,20 @@ class LoadingCoordinator:
         if len(timing_datagenerator) > 0:
             cluster.logger.debug(
                 f"Generator times (duration per pod [s]): {[end - start for (start, end) in timing_datagenerator]}")
-            total_time = generator_time = self._timespan(timing_datagenerator)
-            print(f"{cfg.configuration:30s}: generator timespan (first to last [s]) = {total_time}")
+            generator_time = self._timespan(timing_datagenerator)
+            print(f"{cfg.configuration:30s}: generator timespan (first to last [s]) = {generator_time}")
         if len(timing_sensor) > 0:
             cluster.logger.debug(
                 f"Loader times (duration per pod [s]): {[end - start for (start, end) in timing_sensor]}")
-            total_time = loader_time = self._timespan(timing_sensor)
-            print(f"{cfg.configuration:30s}: loader timespan (first to last [s]) = {total_time}")
+            loader_time = self._timespan(timing_sensor)
+            print(f"{cfg.configuration:30s}: loader timespan (first to last [s]) = {loader_time}")
         if len(timing_datagenerator) > 0 and len(timing_sensor) > 0:
-            timing_total = timing_datagenerator + timing_sensor
-            cluster.logger.debug(f"Total times (start/end per pod and container): {timing_total}")
-            total_time = self._timespan(timing_total)
-            print(f"{cfg.configuration:30s}: total timespan (first to last [s]) = {total_time}")
+            print(f"{cfg.configuration:30s}: total timespan (first to last [s]) = {self._timespan(timing_total)}")
         time_now = str(datetime.now())
         cfg.time_loading_end = int(datetime.timestamp(datetime.strptime(time_now, '%Y-%m-%d %H:%M:%S.%f')))
-        cfg.time_schema = cfg.time_loading
-        if total_time > 0:
-            cfg.time_loading = ceil(total_time + cfg.time_loading)
-        else:
-            cfg.time_loading = ceil(int(cfg.time_loading_end) - int(cfg.time_loading_start) + cfg.time_loading)
+        # an earlier one of several loading jobs has already added its times to time_loading
+        cfg.time_schema = float(labels.get('time_schema', cfg.time_loading))
+        cfg.time_loading = ceil(cfg.time_schema + generator_time + loader_time)
         cfg.time_generating = generator_time
         cfg.time_ingesting = loader_time
         cluster.logger.debug("LOADING LABELS")
@@ -1200,6 +1226,7 @@ class LoadingCoordinator:
         time_labels = {
             'time_loading_end': cfg.time_loading_end,
             'time_loading_start': cfg.time_loading_start,
+            'time_schema': ceil(cfg.time_schema),
             'time_ingested': loader_time,
             'time_loading': cfg.time_loading,
             'time_generated': generator_time,
@@ -1664,9 +1691,9 @@ class LoadingCoordinator:
             cfg.loading_skipped = sorted(set(getattr(cfg, 'loading_skipped', [])) | set(missing))
         cfg.loading_expected = list(dict.fromkeys(list(getattr(cfg, 'loading_expected', [])) + scripts))
         # shell scripts meant for the data nodes run there first (synchronously,
-        # short); their time is part of the loading time
+        # short); their time is part of this phase
         scripts, scripts_workers = self.split_worker_scripts(scripts)
-        time_offset += self.run_scripts_on_workers(scripts_workers, script_type)
+        time_workers = self.run_scripts_on_workers(scripts_workers, script_type)
         self.prepare_init_dbms(scripts)
         service_name = cfg.get_service_sut(configuration=cfg.configuration)
         pods = cfg.experiment.cluster.api.get_pods(
@@ -1693,7 +1720,8 @@ class LoadingCoordinator:
             load_command=cfg.dockertemplate['loadData'], path=cfg.experiment.path, volume=volume,
             context=cfg.experiment.cluster.context, service_name=service_name,
             namespace=cfg.experiment.cluster.namespace, databases=tuple(databases),
-            script_type=script_type, time_offset=time_offset, time_start_int=time_start_int)
+            script_type=script_type, time_offset=time_offset, time_workers=time_workers,
+            time_start_int=time_start_int)
         if cfg.num_tenants > 0:
             if cfg.tenant_per == 'schema':
                 for tenant in range(cfg.num_tenants):
@@ -1703,7 +1731,8 @@ class LoadingCoordinator:
                     time.sleep(1)
             elif cfg.tenant_per == 'database':
                 if script_type == 'schema':
-                    create_databases = replace(task, scripts=("initdatabases.sql",), script_type="tenants")
+                    create_databases = replace(task, scripts=("initdatabases.sql",), script_type="tenants",
+                                               time_workers=0)
                     cfg.logger.debug(f"load_data_asynch - run create database scripts {create_databases}")
                     load_data_asynch(create_databases, on_failure=self.report_thread_failure, stop=self.stop_threads)
                     if self.stop_threads.is_set():

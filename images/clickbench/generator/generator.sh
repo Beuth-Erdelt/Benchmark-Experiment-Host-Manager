@@ -37,7 +37,6 @@
 DATEANDTIME=$(date '+%d.%m.%Y %H:%M:%S');
 echo "NOW: $DATEANDTIME"
 SECONDS_START_SCRIPT=$SECONDS
-bexhoma_start_epoch=$(date -u +%s)
 
 ######################## Show general parameters ########################
 echo "BEXHOMA_CONNECTION:$BEXHOMA_CONNECTION"
@@ -121,7 +120,15 @@ then
 	done
 fi
 
+######################## Start timing, after all pods of the job are there ########################
+bexhoma_start_epoch=$(date -u +%s)
+
 ######################## Helpers ###################
+not_working() {
+	# not_working <epoch>: since then, this pod has waited for another one, which is not
+	# generating; the start moves by it, so that end - start is the time this pod worked
+	bexhoma_start_epoch=$((bexhoma_start_epoch+$(date -u +%s)-$1))
+}
 finish() {
 	# finish <exit code>: timing lines and exit
 	bexhoma_end_epoch=$(date -u +%s)
@@ -168,7 +175,10 @@ with_lock() {
 		if test $((waited % 60)) -eq 0; then
 			echo "Waiting for $folder (lock $key held by $(redis-cli -h 'bexhoma-messagequeue' get "$key"))"
 		fi
+		local waiting_since
+		waiting_since=$(date -u +%s)
 		sleep 5
+		not_working $waiting_since
 		waited=$((waited+5))
 		if test $waited -gt ${CLICKBENCH_WAIT_TIMEOUT:-21600}; then
 			echo "FATAL: waited $waited seconds for $folder"
@@ -380,15 +390,18 @@ then
 else
 	echo "Pod $BEXHOMA_CHILD: waiting for pod 1 to provide $rows_folder"
 	waited=0
+	waiting_since=$(date -u +%s)
+	# short steps: this pod ends the timespan of the job
 	while [ ! -f "$rows_folder/.complete" ]; do
-		sleep 5
-		waited=$((waited+5))
+		sleep 1
+		waited=$((waited+1))
 		if test $((waited % 60)) -eq 0; then echo "Waiting for $rows_folder/.complete ($waited s)"; fi
 		if test $waited -gt ${CLICKBENCH_WAIT_TIMEOUT:-21600}; then
 			echo "FATAL: waited $waited seconds for $rows_folder/.complete"
 			finish 1
 		fi
 	done
+	not_working $waiting_since
 fi
 
 ######################## Provenance ###################

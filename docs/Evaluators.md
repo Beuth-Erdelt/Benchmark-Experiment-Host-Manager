@@ -143,7 +143,7 @@ and the connection-metadata helpers that underpin all downstream aggregation.
 | `self.code` | `__init__` | Experiment identifier string |
 | `self.include_loading` | `__init__` | Flag: loading-phase results expected |
 | `self.include_benchmarking` | `__init__` | Flag: benchmarking-phase results expected |
-| `self.workflow_errors` | `log_to_df` | Dict of parse errors keyed by filename |
+| `self.workflow_errors` | `log_to_df` | Dict of parse errors and unreadable files, keyed by filename; shown as errors in the summary |
 
 ### `get_connections_of_experiment()`
 
@@ -158,6 +158,15 @@ Key columns:
   `type_tenants`, `num_tenants`, `vol_tenants`, plus flattened `host_*`,
   `loading_parameters_*`, `benchmarking_parameters_*`, `sut_parameters_*`, and
   `arg_*` fields.
+
+The loading times are running times in seconds; waiting for pods never counts:
+
+`time_load` = `time_preload` + `time_generate` + `time_ingest` + `time_postload`
+
+With parallel pods, each part runs from the first start to the last end, over all loading jobs of the
+repetition. The definition is the same for every workload and tenancy type. The sum is computed from the
+stored parts, so results of older versions, whose `time_loading` includes the gap between generator and
+loader, are evaluated the same way.
 
 `benchmark_run` (`numBenchmark`) is the 1-based index of the parallel benchmark job
 within a phase.  Each job produces its own entry with a unique `job` string.
@@ -184,8 +193,14 @@ max across connections and recomputing the throughput from the aggregated load t
 
 ### `get_loading_per_run_multitenant()`
 
-Like `get_loading_per_run()` but groups by
-`(code, experiment_run, type_tenants, vol_tenants, num_tenants)`.
+Like `get_loading_per_run()` but with one row per tenant: groups by
+`(code, configuration, experiment_run, type_tenants, vol_tenants, num_tenants, tenant_id)`.
+
+With schema or database tenancy all tenants share one SUT.
+Each tenant gets its own `time_ingest`, from `BEXHOMA_START` and `BEXHOMA_END` in the logs of its loader pods
+(first start to last end); the other parts are shared, and `time_load` is again the sum.
+A repetition that reused the volume takes the times of the repetition that filled it.
+Without such logs there is one row with an empty `tenant_id`.
 
 ---
 
