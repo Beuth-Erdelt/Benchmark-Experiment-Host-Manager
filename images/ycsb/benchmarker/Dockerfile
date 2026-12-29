@@ -5,7 +5,7 @@
 # This Dockerfile builds an image for a Bexhoma benchmarker running YCSB workloads
 # against an already-loaded DBMS.
 #
-# Base Image: alpine:3.15
+# Base Image: alpine:3.22
 #
 # Author: Patrick K. Erdelt
 # Email: patrick.erdelt@bht-berlin.de
@@ -14,7 +14,7 @@
 # Description: Runs the YCSB 'run' phase against a target DBMS.
 #   Configuration is supplied via environment variables.
 #   A Redis message queue is consulted for pod-assignment details.
-#   Java 8 JRE, Python 2 (bin/ycsb), redis-cli and JDBC drivers are installed.
+#   Java 8 JRE, Python 3 (bin/ycsb), redis-cli and JDBC drivers are installed.
 #   Build and download stages keep compilers and archives out of the image; of the
 #   bindings of YCSB only those Bexhoma uses are kept.
 ######################################################################################
@@ -26,7 +26,7 @@
 # Aerospike supports for server 8.x (6.0.0), and replaces a record on update (all fields
 # not updated are lost). aerospike/AerospikeClient.java is that binding with two changes,
 # see its header. The jars come from Maven Central and are checked by their SHA-1.
-FROM alpine:3.15 AS aerospike-binding
+FROM alpine:3.22 AS aerospike-binding
 RUN apk add --no-cache openjdk8 curl
 WORKDIR /build
 RUN mkdir -p lib core src/site/ycsb/db classes && \
@@ -51,7 +51,7 @@ RUN javac -source 8 -target 8 -cp "lib/*:core/*" -d classes src/site/ycsb/db/Aer
 ######################################################################################
 # Build stage: redis-cli from source
 ######################################################################################
-FROM alpine:3.15 AS redis-cli
+FROM alpine:3.22 AS redis-cli
 RUN apk add --no-cache build-base linux-headers
 RUN mkdir -p /out/licenses/redis && cd /tmp && \
     wget -q http://download.redis.io/redis-stable.tar.gz && \
@@ -65,8 +65,8 @@ RUN mkdir -p /out/licenses/redis && cd /tmp && \
 ######################################################################################
 # Download stage: YCSB with the bindings Bexhoma uses, JDBC drivers, licence texts
 ######################################################################################
-FROM alpine:3.15 AS download
-RUN apk add --no-cache curl
+FROM alpine:3.22 AS download
+RUN apk add --no-cache curl python3
 ENV YCSB_VERSION=0.17.0
 WORKDIR /download
 
@@ -83,6 +83,12 @@ RUN curl -sSfL -O https://github.com/brianfrankcooper/YCSB/releases/download/${Y
             *) rm -rf "$d" ;; \
         esac; \
     done
+
+# bin/ycsb of YCSB 0.17.0 is written in Python 2, which Alpine no longer has: convert it to
+# Python 3 (lib2to3 is part of Python up to 3.12)
+RUN sed -i -e '1s/python$/python3/' -e 's/io\.BytesIO/io.StringIO/' ycsb/bin/ycsb && \
+    python3 -W ignore -m lib2to3 -w -n ycsb/bin/ycsb && \
+    python3 -m py_compile ycsb/bin/ycsb && rm -rf ycsb/bin/__pycache__
 
 # aerospike binding from the build stage instead of the one of YCSB 0.17.0
 COPY --from=aerospike-binding /build/lib/ /tmp/aerospike-lib/
@@ -134,7 +140,7 @@ RUN mkdir -p licenses/ycsb && \
 ######################################################################################
 # Final image
 ######################################################################################
-FROM alpine:3.15
+FROM alpine:3.22
 
 ######################################################################################
 # Environment variables — runtime configuration
@@ -186,8 +192,7 @@ ENV YCSB_INSERTORDER=hashed
 # Install bash, Java 8 JRE and Python 2 (bin/ycsb is a Python 2 script)
 ######################################################################################
 ENV PYTHONUNBUFFERED=1
-RUN apk add --no-cache bash openjdk8-jre python2 && \
-    ln -sf /usr/bin/python2.7 /usr/bin/python
+RUN apk add --no-cache bash openjdk8-jre python3
 
 ######################################################################################
 # YCSB, JDBC drivers, redis-cli and licence texts from the build stages

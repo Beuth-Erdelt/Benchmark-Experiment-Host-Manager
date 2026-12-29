@@ -246,7 +246,7 @@ class AerospikeImageTest(unittest.TestCase):
         stages = []
         for image in ('generator', 'benchmarker'):
             text = _read('images', 'ycsb', image, 'Dockerfile')
-            start = text.index('FROM alpine:3.15 AS aerospike-binding')
+            start = text.index('FROM alpine:3.22 AS aerospike-binding')
             stage = text[start:text.index('\nFROM ', start)]
             stages.append(stage)
             # the download stage replaces the jars of the binding of YCSB 0.17.0

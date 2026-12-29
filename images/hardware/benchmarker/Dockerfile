@@ -5,7 +5,7 @@
 # This Dockerfile builds an image for a Bexhoma benchmarker running sysbench, fio, or
 # sockperf hardware workloads against a SUT container.
 #
-# Base Image: alpine:3.20
+# Base Image: alpine:3.22
 #
 # Author: Patrick K. Erdelt
 # Email: patrick.erdelt@bht-berlin.de
@@ -25,7 +25,7 @@
 # Build sockperf from source (not packaged for Alpine/musl) — same build as
 # images/hardware/sut/Dockerfile, kept in sync with it.
 ######################################################################################
-FROM alpine:3.20 AS sockperf-builder
+FROM alpine:3.22 AS sockperf-builder
 RUN apk add --no-cache git gcc g++ make automake autoconf libtool linux-headers musl-dev
 RUN git clone --depth 1 https://github.com/Mellanox/sockperf.git /src
 WORKDIR /src
@@ -42,18 +42,19 @@ RUN ./autogen.sh && ./configure && make -j$(nproc)
 # images/hardware/sut/Dockerfile, kept in sync with it. Only the client binary is
 # needed here (netserver runs on the SUT side).
 ######################################################################################
-FROM alpine:3.20 AS netperf-builder
+FROM alpine:3.22 AS netperf-builder
 RUN apk add --no-cache git gcc g++ make automake autoconf libtool linux-headers musl-dev
 RUN git clone --depth 1 https://github.com/HewlettPackard/netperf.git /src
 WORKDIR /src
 RUN ./autogen.sh && ./configure --enable-histogram
-RUN make -C src -j$(nproc)
+# netperf calls splice() and sched_setaffinity() without a declaration: an error since GCC 14, a warning before
+RUN make -C src CPPFLAGS=-Wno-error=implicit-function-declaration -j$(nproc)
 
 ######################################################################################
 # Download elbencho: the static binary of the release, which contains S3 support. The
 # image breuner/elbencho of the same version stops with "Illegal instruction" on some CPUs.
 ######################################################################################
-FROM alpine:3.20 AS elbencho-download
+FROM alpine:3.22 AS elbencho-download
 ARG ELBENCHO_VERSION=3.4-3
 ARG ELBENCHO_SHA256=8e4ea36ea849fd2df402125c011caef9e467c68d7538ee957dde3421865f0ab3
 RUN wget -q -O /tmp/elbencho.tar.gz https://github.com/breuner/elbencho/releases/download/v${ELBENCHO_VERSION}/elbencho-static-x86_64.tar.gz \
@@ -61,7 +62,7 @@ RUN wget -q -O /tmp/elbencho.tar.gz https://github.com/breuner/elbencho/releases
     && tar xzf /tmp/elbencho.tar.gz -C /usr/local/bin elbencho \
     && wget -q -O /tmp/elbencho-LICENSE https://raw.githubusercontent.com/breuner/elbencho/v${ELBENCHO_VERSION}/LICENSE
 
-FROM alpine:3.20
+FROM alpine:3.22
 
 ######################################################################################
 # Environment variables — runtime configuration
