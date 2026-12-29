@@ -125,7 +125,10 @@ class ConfigurationTest(unittest.TestCase):
     def test_scripts_and_benchmarks_of_the_base(self):
         self.assertEqual(self.entry['base_system'], _BASE)
         self.assertIs(self.entry['object_storage'], True)
-        self.assertEqual(self.entry['benchmarks'], self.dockers[_BASE]['benchmarks'])
+        # Parquet in a bucket (ClickBench -xsrc) is an option of the base only
+        base = {name: {key: value for key, value in benchmark.items() if key not in ('data_sources', 'variants')}
+                for name, benchmark in self.dockers[_BASE]['benchmarks'].items()}
+        self.assertEqual(self.entry['benchmarks'], base)
         self.assertFalse([name for name, benchmark in self.entry['benchmarks'].items() if benchmark.get('default')])
 
     def test_names_are_its_own(self):

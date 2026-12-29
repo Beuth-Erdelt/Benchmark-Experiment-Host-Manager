@@ -44,6 +44,8 @@ Packages installed with the package manager of a base image (apt, apk, dnf) brin
 | `tpcds` | TPC-DS `dsdgen` | [TPC](https://www.tpc.org/tpcds/), supplied by the user | TPC EULA |
 | `ssb` | SSB `dbgen` | [eyalroz/ssb-dbgen](https://github.com/eyalroz/ssb-dbgen), derived from TPC-H `dbgen` | No licence stated; TPC EULA included |
 | loaders in `tpch`, `tpcds`, `ssb`, `clickbench` | Client tools of the DBMS (e.g. `psql`, `mysql`, `clickhouse-client`, `mclient`, `sqlcmd`, `sqlplus`, `db2`, DuckDB CLI) | Base images and packages of the vendors | Licence of each vendor |
+| `clickbench` (generator) | DuckDB CLI (cuts the Parquet file) | [duckdb/duckdb](https://github.com/duckdb/duckdb) | MIT |
+| `clickbench` (`loader_s3`) | rclone (Alpine package) | [rclone/rclone](https://github.com/rclone/rclone) | MIT |
 | `hardware` | fio | [axboe/fio](https://github.com/axboe/fio) | GPL-2.0 |
 | `hardware` | sysbench | [akopytov/sysbench](https://github.com/akopytov/sysbench) | GPL-2.0 |
 | `hardware` | elbencho | [breuner/elbencho](https://github.com/breuner/elbencho) | GPL-3.0 |

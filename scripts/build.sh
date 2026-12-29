@@ -334,7 +334,7 @@ build_and_push_clickbench() {
 
   # the loaders share loader-common.sh, so their build context is images/clickbench
   local loader
-  for loader in postgresql clickhouse monetdb mariadb starrocks; do
+  for loader in postgresql clickhouse monetdb mariadb starrocks s3; do
     (
       set -e
       cd images/clickbench

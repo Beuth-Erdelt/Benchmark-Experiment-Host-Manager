@@ -10,7 +10,7 @@ This page explains what to know before running such an experiment, and where to 
 | How does a DBMS template use the bucket? | [Object storage of a DBMS](DBMS.md#object-storage-of-a-dbms) |
 | Which metrics show the traffic? | [Object Storage Metrics](Monitoring.md#object-storage-metrics) |
 | How fast is the store itself? | [S3 benchmark](Example-Hardware.md#s3) |
-| Which DBMS can use it? | `ClickHouseS3` ([S3 Disk](Example-ClickHouse.md#s3-disk)), `StarRocksS3` ([Shared-Data](Example-StarRocks.md#shared-data)); `Trino` ([Object Storage](Example-Trino.md#object-storage)) always does |
+| Which DBMS can use it? | `ClickHouseS3` ([S3 Disk](Example-ClickHouse.md#s3-disk)), `StarRocksS3` ([Shared-Data](Example-StarRocks.md#shared-data)), `PgDuckDB`, `ClickHouse` and `StarRocks` in ClickBench with `-xsrc parquet-s3` ([PgDuckDB](DBMS.md#pgduckdb), [ClickHouse](DBMS.md#clickhouse), [StarRocks](DBMS.md#starrocks)); `Trino` ([Object Storage](Example-Trino.md#object-storage)) always does |
 
 ## Getting Started
 

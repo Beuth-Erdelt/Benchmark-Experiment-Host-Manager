@@ -19,26 +19,32 @@ See LICENSE for details.
 """
 import ast
 import contextlib
+import copy
 import io
 import math
 import os
 import re
 import runpy
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from unittest import mock
 
 import pandas as pd
+import yaml
 
 from bexhoma import ddl_parameters
 from bexhoma.benchmarks import registry
 from bexhoma.benchmarks.base import Section
 from bexhoma.benchmarks.clickbench.benchmark import (NUM_QUERIES, NUM_RUNS, ClickBench, first_and_hot_runs,
-                                                     resolve_indexing_key, resolve_queryfile, runs_totals,
-                                                     storage_label)
+                                                     resolve_data_sources, resolve_indexing_key, resolve_queryfile,
+                                                     runs_totals, storage_label)
 from bexhoma.benchmarks.clickbench.experiment import ClickBenchExperiment
 from bexhoma.benchmarks.dbmsbenchmarker.benchmark import DBMSBenchmarkerBenchmark
+from bexhoma.configurations.base import SutConfiguration
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.system_descriptors import base_system, compatible_dockers, dialect, load_dockers
 
@@ -64,6 +70,20 @@ def _volume() -> dict:
 
 def _folder(docker: str) -> str:
     return base_system(_DOCKERS, docker) or docker
+
+
+def _entries() -> list:
+    """``(docker, entry)`` of every DBMS and of each variant of it (``-xsrc``), as declared in the repository."""
+    result = []
+    for docker in compatible_dockers(_DOCKERS, 'clickbench'):
+        entry = _DOCKERS[docker]['benchmarks']['clickbench']
+        result += [(docker, entry)] + [(docker, {**entry, **variant}) for variant in entry.get('variants', [])]
+    return result
+
+
+def _manifest(name: str, kind: str) -> dict:
+    with open(os.path.join(_REPO, 'k8s', name), encoding='utf-8') as f:
+        return next(d for d in yaml.safe_load_all(f) if d and d['kind'] == kind)
 
 
 class QueryFilesTest(unittest.TestCase):
@@ -136,20 +156,22 @@ class ScriptListsTest(unittest.TestCase):
 
     def test_scripts_exist(self):
         scripts = {s for lst in _volume()['initscripts'].values() for s in lst} - _PLACEHOLDERS
-        for docker in compatible_dockers(_DOCKERS, 'clickbench'):
-            folder = _folder(docker)
-            entry = _DOCKERS[docker]['benchmarks']['clickbench']
-            for name in sorted(scripts | set(entry.get('reset_scripts', []))):
-                with self.subTest(docker=docker, script=name):
+        for docker, entry in _entries():
+            folder = entry.get('script_folder') or _folder(docker)
+            # copies a Parquet file to the volume of the SUT, or defines the view on it: only in these folders
+            copies = {'initdata-clickbench.sh'} if folder not in ('PgDuckDB/parquet', 'StarRocks/parquet') else set()
+            for name in sorted((scripts - copies) | set(entry.get('reset_scripts', []))):
+                with self.subTest(folder=folder, script=name):
                     self.assertTrue(os.path.isfile(os.path.join(_EXP, folder, name)))
 
     def test_no_braces_in_scripts(self):
         """Braces only as placeholders of the DDL parameters the folder declares."""
-        for folder in os.listdir(_EXP):
-            if not os.path.isdir(os.path.join(_EXP, folder)):
+        for path, _, names in os.walk(_EXP):
+            folder = os.path.relpath(path, _EXP)
+            if folder == '.' or '__pycache__' in folder:
                 continue
             declared = set(ddl_parameters.load_declarations(_EXP, folder))
-            for name in os.listdir(os.path.join(_EXP, folder)):
+            for name in names:
                 if name == ddl_parameters.FILENAME:
                     continue
                 with self.subTest(folder=folder, name=name):
@@ -163,12 +185,16 @@ class ImagesTest(unittest.TestCase):
     """Loading templates name images that are built from ``images/clickbench``."""
 
     def test_templates_and_images(self):
-        for docker in compatible_dockers(_DOCKERS, 'clickbench'):
-            template = _DOCKERS[docker]['benchmarks']['clickbench']['loading_template']
-            with self.subTest(docker=docker):
+        for _, entry in _entries():
+            template = entry['loading_template']
+            with self.subTest(template=template):
                 with open(os.path.join(_REPO, 'k8s', template), encoding='utf-8') as f:
                     images = re.findall(r'image: bexhoma/(\w+):BEXHOMA_PACKAGE_VERSION', f.read())
                 self.assertEqual(images[0], 'generator_clickbench')
+                if template == 'jobtemplate-loading-clickbench-Parquet.yml':
+                    # provides the file only, the SUT copies it
+                    self.assertEqual(images, ['generator_clickbench'] * 2)
+                    continue
                 self.assertTrue(images[1].startswith('loader_clickbench_'))
                 loader = images[1][len('loader_clickbench_'):]
                 self.assertTrue(os.path.isfile(os.path.join(_IMAGES, f'loader_{loader}', 'Dockerfile')))
@@ -181,7 +207,7 @@ class ImagesTest(unittest.TestCase):
             ps1 = f.read()
         with open(os.path.join(_REPO, 'scripts', 'build.sh'), encoding='utf-8') as f:
             sh = f.read()
-        loop = re.search(r'for loader in ([a-z ]+); do', sh)
+        loop = re.search(r'for loader in ([a-z0-9 ]+); do', sh)
         self.assertIsNotNone(loop)
         self.assertIn('bexhoma/generator_clickbench:', sh)
         for image in images:
@@ -193,9 +219,12 @@ class ImagesTest(unittest.TestCase):
     def test_pinned_url(self):
         """The generator pins the URL that the README of the query folder names."""
         with open(os.path.join(_IMAGES, 'generator', 'Dockerfile'), encoding='utf-8') as f:
-            url = re.search(r'^ENV CLICKBENCH_URL=(\S+)$', f.read(), re.M).group(1)
+            text = f.read()
         with open(os.path.join(_EXP, 'README.md'), encoding='utf-8') as f:
-            self.assertIn(f'<{url}>', f.read())
+            readme = f.read()
+        for variable in ('CLICKBENCH_URL', 'CLICKBENCH_PARQUET_URL'):
+            with self.subTest(variable=variable):
+                self.assertIn('<' + re.search(rf'^ENV {variable}=(\S+)$', text, re.M).group(1) + '>', readme)
 
     def test_verification_record(self):
         """A reused download skips hashing only by default and only on an unchanged record."""
@@ -206,8 +235,25 @@ class ImagesTest(unittest.TestCase):
         self.assertIn("stat -c '%s %Y'", script)
         self.assertIn('"${CLICKBENCH_VERIFY:-marker}" != "full"', script)
         # a new download drops the old record with the old file, a failed check drops it too
-        self.assertIn('rm -f $base_raw/.complete $base_raw/hits.tsv.gz.verified', script)
-        self.assertIn('rm -f $base_raw/hits.tsv.gz.verified', script)
+        self.assertIn('rm -f $base_raw/.complete $base_raw/$download_file.verified', script)
+        self.assertIn('rm -f $base_raw/$download_file.verified', script)
+
+    def test_formats(self):
+        """The TSV stays the default; both formats go through the same download and check."""
+        with open(os.path.join(_IMAGES, 'generator', 'Dockerfile'), encoding='utf-8') as f:
+            dockerfile = f.read()
+        self.assertRegex(dockerfile, r'(?m)^ENV CLICKBENCH_FORMAT=tsv$')
+        # DuckDB is pinned by version and checksum
+        self.assertRegex(dockerfile, r'(?m)^ARG DUCKDB_VERSION=\d+\.\d+\.\d+$')
+        self.assertRegex(dockerfile, r'(?m)^ARG DUCKDB_SHA256_amd64=[0-9a-f]{64}$')
+        self.assertIn('sha256sum -c -', dockerfile)
+        with open(os.path.join(_IMAGES, 'generator', 'generator.sh'), encoding='utf-8') as f:
+            script = f.read()
+        self.assertIn('download_file=hits.tsv.gz\n\t\tdata_file=hits.tsv\n', script)
+        self.assertIn('download_file=hits.parquet\n\t\tdata_file=hits.parquet\n', script)
+        self.assertIn('base_raw=/bexhoma-data/clickbench/$CLICKBENCH_FORMAT', script)
+        # the first N rows of the TSV and of the Parquet file are the same only in the order of the source
+        self.assertIn('SET preserve_insertion_order=true;', script)
 
 
 class RunsTest(unittest.TestCase):
@@ -364,7 +410,7 @@ class RunsTableTest(unittest.TestCase):
         self.assertEqual([s.heading for s in sections], ["Errors"])
 
 
-class EntryScriptTest(unittest.TestCase):
+class _EntryScriptTestBase(unittest.TestCase):
     """``clickbench.py`` up to ``process()`` against a stub cluster with the real ``volumes.clickbench``."""
 
     def run_script(self, *argv: str):
@@ -388,6 +434,10 @@ class EntryScriptTest(unittest.TestCase):
                     return exit_.code
         self.assertEqual(len(captured), 1)
         return captured[0]
+
+
+class EntryScriptTest(_EntryScriptTestBase):
+    """What the options of ``clickbench.py`` select."""
 
     def test_defaults(self):
         experiment = self.run_script('run')
@@ -458,7 +508,8 @@ class EntryScriptTest(unittest.TestCase):
         # every loader sends its rows through the shared clickbench_load, so -xbatch means the same everywhere
         with open(os.path.join(_IMAGES, 'loader-common.sh'), encoding='utf-8') as f:
             self.assertIn('clickbench_load()', f.read())
-        loaders = [d for d in os.listdir(_IMAGES) if d.startswith('loader_')]
+        # loader_s3 uploads a file, it sends no rows
+        loaders = [d for d in os.listdir(_IMAGES) if d.startswith('loader_') and d != 'loader_s3']
         self.assertEqual(len(loaders), 5)
         for loader in loaders:
             with self.subTest(loader=loader):
@@ -472,6 +523,413 @@ class EntryScriptTest(unittest.TestCase):
         self.assertEqual(self.run_script('run', '-mtn', '2', '-mtb', 'schema'), 2)
         self.assertEqual(self.run_script('run', '-xrows', '-1'), 2)
         self.assertEqual(self.run_script('run', '-xbatch', '-1'), 2)
+
+
+class ParquetS3Test(_EntryScriptTestBase):
+    """``-xsrc parquet-s3``, as the repository declares it."""
+
+    TEMPLATE = 'deploymenttemplate-PgDuckDBParquetS3.yml'
+    SCHEMA = os.path.join(_EXP, 'PgDuckDB', 'parquet', 'initschema-clickbench.sql')
+
+    def test_configuration(self):
+        experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-xsrc', 'table,parquet-s3', '-nlp', '4')
+        for config in experiment.configurations:
+            s3 = config.eval_parameters['DATA_SOURCE'] == 'parquet-s3'
+            with self.subTest(configuration=config.configuration):
+                self.assertEqual(config.uses_object_storage(), s3)
+                self.assertEqual(config.loading_parameters['PODS_TOTAL'], '1' if s3 else '4')
+                self.assertEqual(config.path_experiment_docker, 'PgDuckDB/parquet' if s3 else 'PostgreSQL')
+                if s3:
+                    self.assertEqual(config.sut_template, self.TEMPLATE)
+                    self.assertEqual(config.jobtemplate_loading, 'jobtemplate-loading-clickbench-ParquetS3.yml')
+                    self.assertTrue(config.object_storage_use().jobs)
+
+    def test_template_differs_in_the_command_only(self):
+        """The same server for every source, and the same names, so that ``--set`` reaches all of them."""
+        mine, other = (_manifest(name, 'Deployment') for name in (self.TEMPLATE, 'deploymenttemplate-PgDuckDB.yml'))
+        command = mine['spec']['template']['spec']['containers'][0].pop('command')
+        other['spec']['template']['spec']['containers'][0].pop('command')
+        self.assertEqual(mine, other)
+        # the keys are taken from the environment of the pod
+        for name in ('ACCESS_KEY_ID="$BEXHOMA_S3_ACCESS_KEY"', 'SECRET_ACCESS_KEY="$BEXHOMA_S3_SECRET_KEY"'):
+            self.assertIn(f' AWS_{name}', command[2])
+        for kind in ('Service', 'PersistentVolumeClaim'):
+            self.assertEqual(_manifest(self.TEMPLATE, kind), _manifest('deploymenttemplate-PgDuckDB.yml', kind))
+
+    def test_format_of_generator_and_loader(self):
+        spec = _manifest('jobtemplate-loading-clickbench-ParquetS3.yml', 'Job')['spec']['template']['spec']
+        for container in spec['initContainers'] + spec['containers']:
+            self.assertIn({'name': 'CLICKBENCH_FORMAT', 'value': 'parquet'}, container['env'])
+
+    def test_no_key_in_scripts(self):
+        """The SQL scripts never see the keys; the loader does not print them."""
+        folder = os.path.dirname(self.SCHEMA)
+        for name in os.listdir(folder):
+            with open(os.path.join(folder, name), encoding='utf-8') as f:
+                self.assertNotRegex(f.read(), r'ACCESS_KEY|SECRET')
+        with open(os.path.join(_IMAGES, 'loader_s3', 'loader.sh'), encoding='utf-8') as f:
+            for line in f:
+                if re.search(r'S3_(ACCESS|SECRET)_KEY|AWS_', line):
+                    self.assertNotIn('echo', line)
+                    self.assertNotIn('set -x', line)
+
+    def test_view_has_the_columns_of_the_table(self):
+        with open(self.SCHEMA, encoding='utf-8') as f:
+            view = re.findall(r'\bAS (\w+)(?:,|\nfrom read_parquet)', f.read().split('CREATE VIEW')[1])
+        with open(os.path.join(_EXP, 'PostgreSQL', 'initschema-clickbench.sql'), encoding='utf-8') as f:
+            table = re.findall(r'(?m)^    (\w+) .*(?:NOT NULL)', f.read())
+        self.assertEqual(len(table), 105)
+        self.assertEqual(view, table)
+
+
+class ClickHouseParquetS3Test(_EntryScriptTestBase):
+    """``-xsrc parquet-s3`` of ClickHouse, as the repository declares it."""
+
+    TEMPLATE = 'deploymenttemplate-ClickHouseParquetS3.yml'
+    FOLDER = os.path.join(_EXP, 'ClickHouse', 'parquet')
+
+    def test_configuration(self):
+        experiment = self.run_script('run', '-dbms', 'ClickHouse', '-xsrc', 'table,parquet-s3', '-nlp', '4')
+        table, s3 = experiment.configurations
+        self.assertEqual([c.uses_object_storage() for c in (table, s3)], [False, True])
+        self.assertTrue(s3.object_storage_use().jobs)
+        self.assertEqual([c.path_experiment_docker for c in (table, s3)], ['ClickHouse', 'ClickHouse/parquet'])
+        self.assertEqual([c.loading_parameters['PODS_TOTAL'] for c in (table, s3)], ['4', '1'])
+        self.assertEqual(s3.sut_template, self.TEMPLATE)
+        self.assertEqual(s3.jobtemplate_loading, 'jobtemplate-loading-clickbench-ParquetS3.yml')
+        # the volume source is PgDuckDB's only
+        self.assertEqual(self.run_script('run', '-dbms', 'ClickHouse', '-xsrc', 'parquet'), 2)
+
+    def test_template_differs_in_the_command_only(self):
+        """The same server for every source, and the same names, so that ``--set`` reaches all of them."""
+        mine, other = (_manifest(name, 'Deployment') for name in (self.TEMPLATE, 'deploymenttemplate-ClickHouse.yml'))
+        command, plain = (m['spec']['template']['spec']['containers'][0].pop('command')[2] for m in (mine, other))
+        self.assertEqual(mine, other)
+        for kind in ('Service', 'PersistentVolumeClaim'):
+            self.assertEqual(_manifest(self.TEMPLATE, kind), _manifest('deploymenttemplate-ClickHouse.yml', kind))
+        # every line of the plain server is kept
+        lines = [line.strip() for line in command.splitlines()]
+        self.assertEqual([line.strip() for line in plain.splitlines()
+                          if line.strip() not in lines and not line.strip().startswith('#')], [])
+        # the keys only go to the environment, never to a file
+        keys = [line for line in lines if re.search(r'BEXHOMA_S3_(ACCESS|SECRET)_KEY', line)]
+        self.assertEqual(keys, ['export AWS_ACCESS_KEY_ID="$BEXHOMA_S3_ACCESS_KEY" '
+                                'AWS_SECRET_ACCESS_KEY="$BEXHOMA_S3_SECRET_KEY"'])
+
+    def test_same_columns_as_the_table(self):
+        columns = {}
+        for folder in (self.FOLDER, os.path.join(_EXP, 'ClickHouse')):
+            with open(os.path.join(folder, 'initschema-clickbench.sql'), encoding='utf-8') as f:
+                text = f.read()
+            columns[folder] = re.findall(r'(?m)^    (\w+ .*? NOT NULL)', text)
+        mine, table = columns.values()
+        self.assertEqual(len(mine), 105)
+        self.assertEqual(mine, table)
+
+    def test_collection_of_the_server(self):
+        with open(os.path.join(self.FOLDER, 'initschema-clickbench.sql'), encoding='utf-8') as f:
+            name = re.search(r'ENGINE = S3\((\w+)\);', f.read()).group(1)
+        command = _manifest(self.TEMPLATE, 'Deployment')['spec']['template']['spec']['containers'][0]['command'][2]
+        self.assertIn(f'<{name}>', command)
+        self.assertIn('<url>${url}hits.parquet</url>', command)
+
+    def _start(self, **environment):
+        """Run the start script up to the server start.
+
+        :return: The configuration of the bucket as XML and as text.
+        """
+        bash = shutil.which('bash')
+        if not bash:
+            self.skipTest('bash not available')
+        script = _manifest(self.TEMPLATE, 'Deployment')['spec']['template']['spec']['containers'][0]['command'][2]
+        variables = {'ENDPOINT': 'http://store:3900', 'REGION': 'region-1', 'BUCKET': 'b1', 'PREFIX': '',
+                     'PATH_STYLE': 'true', 'TLS_VERIFY': 'true', 'ACCESS_KEY': 'the-access-key',
+                     'SECRET_KEY': 'the-secret-key', **environment}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = tmp.replace(os.sep, '/')
+            for sub in ('config.d', 'users.d'):
+                os.makedirs(os.path.join(tmp, sub))
+            with open(os.path.join(tmp, 'ca.crt'), 'w', encoding='utf-8') as f:
+                f.write('certificate')
+            script = script.replace('/etc/clickhouse-server/', root + '/').replace('/etc/bexhoma-s3-ca/', root + '/')
+            script = script.replace('exec /entrypoint.sh', 'echo "$AWS_ACCESS_KEY_ID $AWS_SECRET_ACCESS_KEY"')
+            result = subprocess.run([bash, '-c', script], capture_output=True, text=True, timeout=60,
+                                    env={**os.environ, **{f'BEXHOMA_S3_{k}': v for k, v in variables.items()}})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.split(), ['the-access-key', 'the-secret-key'])
+            with open(os.path.join(tmp, 'config.d', 'bexhoma-s3.xml'), encoding='utf-8') as f:
+                text = f.read()
+        return ET.fromstring(text), text
+
+    def test_start_script(self):
+        url = 'named_collections/bexhoma_s3/url'
+        root, text = self._start()
+        self.assertEqual(root.findtext(url), 'http://store:3900/b1/hits.parquet')
+        self.assertEqual(root.findtext('s3/bexhoma/endpoint'), 'http://store:3900/b1/')
+        self.assertEqual(root.findtext('s3/bexhoma/region'), 'region-1')
+        self.assertTrue(root.findtext('openSSL/client/caConfig').endswith('/ca.crt'))
+        # ClickHouse writes its merged configuration to the volume
+        self.assertNotRegex(text, 'the-access-key|the-secret-key')
+        root, _ = self._start(PREFIX='bexhoma/x', TLS_VERIFY='false')
+        self.assertEqual(root.findtext(url), 'http://store:3900/b1/bexhoma/x/hits.parquet')
+        self.assertEqual(root.findtext('openSSL/client/verificationMode'), 'none')
+        root, _ = self._start(PATH_STYLE='false', ENDPOINT='https://s3.example.org')
+        self.assertEqual(root.findtext(url), 'https://b1.s3.example.org/hits.parquet')
+
+    def test_no_key_in_scripts(self):
+        for name in os.listdir(self.FOLDER):
+            with open(os.path.join(self.FOLDER, name), encoding='utf-8') as f:
+                self.assertNotRegex(f.read(), r'ACCESS_KEY|SECRET')
+
+
+class StarRocksParquetS3Test(_EntryScriptTestBase):
+    """``-xsrc parquet-s3`` of StarRocks, as the repository declares it."""
+
+    TEMPLATE = 'deploymenttemplate-StarRocksParquetS3.yml'
+    FOLDER = os.path.join(_EXP, 'StarRocks', 'parquet')
+    ENVIRONMENT = {
+        'BEXHOMA_S3_ENDPOINT': 'http://store:3900', 'BEXHOMA_S3_REGION': 'region-1', 'BEXHOMA_S3_BUCKET': 'b1',
+        'BEXHOMA_S3_PREFIX': '', 'BEXHOMA_S3_PATH_STYLE': 'true', 'BEXHOMA_S3_TLS_VERIFY': 'true',
+        'BEXHOMA_S3_ACCESS_KEY': 'the-access-key', 'BEXHOMA_S3_SECRET_KEY': 'the-secret-key'}
+
+    def setUp(self):
+        super().setUp()
+        self.bash = shutil.which('bash')
+
+    def _run(self, script, **environment):
+        if not self.bash:
+            self.skipTest('bash not available')
+        return subprocess.run([self.bash, '-ec', script], env={**os.environ, **self.ENVIRONMENT, **environment},
+                              capture_output=True, text=True, timeout=60)
+
+    def _script(self):
+        with open(os.path.join(self.FOLDER, 'initdata-clickbench.sh'), encoding='utf-8') as f:
+            return f.read()
+
+    def test_configuration(self):
+        experiment = self.run_script('run', '-dbms', 'StarRocks', '-xsrc', 'table,parquet-s3', '-nlp', '4')
+        table, s3 = experiment.configurations
+        self.assertEqual([c.uses_object_storage() for c in (table, s3)], [False, True])
+        self.assertTrue(s3.object_storage_use().jobs)
+        self.assertEqual([c.path_experiment_docker for c in (table, s3)], ['StarRocks', 'StarRocks/parquet'])
+        self.assertEqual([c.loading_parameters['PODS_TOTAL'] for c in (table, s3)], ['4', '1'])
+        self.assertEqual(s3.sut_template, self.TEMPLATE)
+        self.assertEqual(s3.jobtemplate_loading, 'jobtemplate-loading-clickbench-ParquetS3.yml')
+        # the volume source is PgDuckDB's only
+        self.assertEqual(self.run_script('run', '-dbms', 'StarRocks', '-xsrc', 'parquet'), 2)
+
+    def test_template_differs_in_the_command_only(self):
+        """The same server for every source, and the same names, so that ``--set`` reaches all of them."""
+        mine, other = (_manifest(name, 'Deployment') for name in (self.TEMPLATE, 'deploymenttemplate-StarRocks.yml'))
+        command, plain = (m['spec']['template']['spec']['containers'][0].pop('command')[2] for m in (mine, other))
+        self.assertEqual(mine, other)
+        for kind in ('Service', 'PersistentVolumeClaim'):
+            self.assertEqual(_manifest(self.TEMPLATE, kind), _manifest('deploymenttemplate-StarRocks.yml', kind))
+        end = 'cd /data/deploy\n'
+        self.assertTrue(command.startswith(plain.split(end)[0]))
+        self.assertTrue(command.endswith(end + plain.split(end)[1]))
+
+    def test_start_script(self):
+        command = _manifest(self.TEMPLATE, 'Deployment')['spec']['template']['spec']['containers'][0]['command'][2]
+        command = command[:command.index('cd /data/deploy\n')] + 'echo "$AWS_ACCESS_KEY_ID $AWS_REGION" >&2'
+        with tempfile.TemporaryDirectory() as tmp:
+            root = tmp.replace(os.sep, '/')
+            for sub in ('fe/conf', 'be/conf', 'be/storage/datacache'):
+                os.makedirs(os.path.join(tmp, sub))
+            result = self._run(command, SR_HOME=root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('the-access-key region-1', result.stderr)
+            self.assertNotRegex(result.stdout, 'the-access-key|the-secret-key')
+            self.assertEqual(os.listdir(os.path.join(tmp, 'be', 'storage')), [], 'cache is not emptied')
+            result = self._run(command, SR_HOME=root, BEXHOMA_S3_TLS_VERIFY='false')
+            self.assertEqual(result.returncode, 1)
+            self.assertIn('not supported by StarRocks', result.stderr)
+
+    def test_definition(self):
+        """The script hands mysql the address of the bucket, and no key."""
+        mysql = 'mysql() { cat; }\n'
+        for prefix, path in (('', 's3://b1/hits.parquet'), ('bexhoma/x', 's3://b1/bexhoma/x/hits.parquet'),
+                             ('bexhoma/x/', 's3://b1/bexhoma/x/hits.parquet')):
+            with self.subTest(prefix):
+                result = self._run(mysql + self._script(), BEXHOMA_S3_PREFIX=prefix)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f'"path" = "{path}"', result.stdout)
+                self.assertIn('"aws.s3.endpoint" = "http://store:3900"', result.stdout)
+                self.assertIn('"aws.s3.use_aws_sdk_default_behavior" = "true"', result.stdout)
+                self.assertNotRegex(result.stdout, 'the-access-key|the-secret-key')
+        # a failure of the client ends the script
+        self.assertNotEqual(self._run('mysql() { cat > /dev/null; return 1; }\n' + self._script()).returncode, 0)
+
+    def test_same_columns_as_the_table(self):
+        with open(os.path.join(_EXP, 'StarRocks', 'initschema-clickbench.sql'), encoding='utf-8') as f:
+            table = re.findall(r'(?m)^    (\w+) (.+?) NOT NULL', f.read())
+        self.assertEqual(len(table), 105)
+        external, view = self._script().split('CREATE EXTERNAL TABLE', 1)[1].split('CREATE VIEW', 1)
+        # the file has times as seconds, dates as days
+        types = {'DateTime': 'BIGINT', 'Date': 'INT', 'CHAR': 'STRING'}
+        self.assertEqual(re.findall(r'(?m)^    (\w+) ([A-Z]\S*?),?$', external),
+                         [(name, types.get(kind, kind)) for name, kind in table])
+        self.assertEqual(re.findall(r'(?m)^    (?:.* AS )?(\w+),?$', view), [name for name, _ in table])
+        self.assertEqual(re.findall(r'(?m) AS (\w+),?$', view),
+                         [name for name, kind in table if kind in ('DateTime', 'Date')])
+
+
+class ParquetVolumeTest(_EntryScriptTestBase):
+    """``-xsrc parquet``, as the repository declares it: the SUT copies the file to its volume."""
+
+    FOLDER = os.path.join(_EXP, 'PgDuckDB', 'parquet')
+
+    def _script(self, name: str) -> str:
+        with open(os.path.join(self.FOLDER, name), encoding='utf-8') as f:
+            return f.read()
+
+    def test_configuration(self):
+        for rows in ('0', '1000000'):
+            experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-xsrc', 'table,parquet,parquet-s3',
+                                         '-xrows', rows, '-nlp', '4')
+            table, parquet, s3 = experiment.configurations
+            with self.subTest(rows=rows):
+                self.assertFalse(parquet.uses_object_storage())
+                self.assertEqual(str(parquet.sut_parameters['CLICKBENCH_ROWS']), rows)
+                self.assertEqual(parquet.loading_parameters['PODS_TOTAL'], '1')
+                self.assertEqual(parquet.path_experiment_docker, 'PgDuckDB/parquet')
+                self.assertEqual(parquet.jobtemplate_loading, 'jobtemplate-loading-clickbench-Parquet.yml')
+                # the server is set up as for the table
+                self.assertEqual(parquet.sut_template, table.sut_template)
+                # without it, bexhoma removes the shared data volume from the pod of the SUT
+                self.assertEqual([c.use_distributed_datasource for c in (table, parquet, s3)], [False, True, False])
+                # the scripts take it as the sign of a file on the volume
+                for config in (table, s3):
+                    self.assertNotIn('CLICKBENCH_ROWS', config.sut_parameters)
+
+    def test_file_is_copied_before_every_other_post_load_script(self):
+        for key, scripts in _volume()['initscripts'].items():
+            if key != 'Schema':
+                self.assertEqual(scripts[0], 'initdata-clickbench.sh', key)
+
+    def test_same_file_in_schema_and_copy(self):
+        copy_script = self._script('initdata-clickbench.sh')
+        folder = re.search(r'(?m)^target_folder=(\S+)$', copy_script).group(1)
+        self.assertIn('target_file=$target_folder/hits.parquet', copy_script)
+        self.assertIn(f'\\set url {folder}/hits.parquet\n', self._script('initschema-clickbench.sql'))
+        # on the volume of the SUT, but not among the files of PostgreSQL
+        pod = _manifest('deploymenttemplate-PgDuckDB.yml', 'Deployment')['spec']['template']['spec']
+        dbms = pod['containers'][0]
+        mount = next(m['mountPath'] for m in dbms['volumeMounts'] if m['name'] == 'benchmark-storage-volume')
+        pgdata = next(e['value'] for e in dbms['env'] if e['name'] == 'PGDATA')
+        self.assertTrue(folder.startswith(mount + '/'))
+        self.assertFalse((folder + '/').startswith(pgdata + '/'))
+        self.assertIn('/bexhoma-data', [m['mountPath'] for m in dbms['volumeMounts']])
+
+    def test_job_provides_the_file(self):
+        spec = _manifest('jobtemplate-loading-clickbench-Parquet.yml', 'Job')['spec']['template']['spec']
+        generator, sensor = spec['initContainers'][0], spec['containers'][0]
+        self.assertIn({'name': 'CLICKBENCH_FORMAT', 'value': 'parquet'}, generator['env'])
+        # bexhoma reads the times of the container with this name
+        self.assertEqual(sensor['name'], 'sensor')
+        for name in ('BEXHOMA_START', 'BEXHOMA_END'):
+            self.assertIn(name, sensor['command'][2])
+
+
+#: PgDuckDB's Parquet sources with template names of the test.
+_PARQUET = {
+    'data_sources': ['table', 'parquet', 'parquet-s3'],
+    'variants': [
+        {'when': "data_source == 'parquet'", 'script_folder': 'PgDuckDB/parquet', 'max_loading_pods': 1,
+         'loading_template': 'job-parquet.yml'},
+        {'when': "data_source == 'parquet-s3'", 'script_folder': 'PgDuckDB/parquet', 'max_loading_pods': 1,
+         'loading_template': 'job-parquet-s3.yml', 'sut_template': 'sut-parquet-s3.yml',
+         'object_storage': {'jobs': True}},
+    ],
+}
+
+
+class DataSourceTest(_EntryScriptTestBase):
+    """``-xsrc``: one configuration per DBMS and data source."""
+
+    def setUp(self) -> None:
+        # the numbers of the names count per process
+        patch = mock.patch.dict(SutConfiguration.configurations, clear=True)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def run_script(self, *argv: str):
+        """As the parent, with PgDuckDB's entry extended by :data:`_PARQUET`."""
+        original = _SweepStubCluster.__init__
+
+        def init(cluster, resultfolder):
+            original(cluster, resultfolder)
+            cluster.dockers = copy.deepcopy(dict(cluster.dockers))
+            cluster.dockers['PgDuckDB']['benchmarks']['clickbench'].update(copy.deepcopy(_PARQUET))
+        with mock.patch.object(_SweepStubCluster, '__init__', init):
+            return super().run_script(*argv)
+
+    def test_without_the_option_nothing_changes(self):
+        for argv in ((), ('-xsrc', 'table')):
+            with self.subTest(argv=argv):
+                SutConfiguration.configurations.clear()
+                experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-nlp', '4', *argv)
+                config = experiment.configurations[0]
+                self.assertEqual(len(experiment.configurations), 1)
+                self.assertEqual(config.configuration, 'PgDuckDB-1')
+                self.assertEqual(config.storage_label, 'clickbench-all')
+                self.assertEqual(config.path_experiment_docker, 'PostgreSQL')
+                self.assertEqual(config.jobtemplate_loading, 'jobtemplate-loading-clickbench-PostgreSQL.yml')
+                self.assertEqual(config.loading_parameters['PODS_TOTAL'], '4')
+                self.assertFalse(config.uses_object_storage())
+                self.assertNotIn('-xsrc', experiment.workload['info'])
+                self.assertNotIn('DATA_SOURCE', config.eval_parameters)
+
+    def test_all_sources(self):
+        experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-xsrc', 'table,parquet,parquet-s3',
+                                     '-xrows', '10000000', '-nlp', '4', '-rst', 'shared')
+        table, parquet, s3 = experiment.configurations
+        self.assertEqual([c.configuration for c in (table, parquet, s3)],
+                         ['PgDuckDB-1', 'PgDuckDB-2', 'PgDuckDB-3'])
+        self.assertEqual([c.eval_parameters['DATA_SOURCE'] for c in (table, parquet, s3)],
+                         ['table', 'parquet', 'parquet-s3'])
+        self.assertEqual([c.storage_label for c in (table, parquet, s3)],
+                         ['clickbench-10000000', 'clickbench-parquet-10000000', 'clickbench-parquet-s3-10000000'])
+        self.assertEqual([c.path_experiment_docker for c in (table, parquet, s3)],
+                         ['PostgreSQL', 'PgDuckDB/parquet', 'PgDuckDB/parquet'])
+        self.assertEqual([c.jobtemplate_loading for c in (table, parquet, s3)],
+                         ['jobtemplate-loading-clickbench-PostgreSQL.yml', 'job-parquet.yml', 'job-parquet-s3.yml'])
+        self.assertEqual([c.loading_parameters['PODS_TOTAL'] for c in (table, parquet, s3)], ['4', '1', '1'])
+        self.assertEqual(s3.sut_template, 'sut-parquet-s3.yml')
+        # one DBMS: same docker entry and alias, but only one configuration gets a bucket
+        self.assertEqual({c.docker for c in (table, parquet, s3)}, {'PgDuckDB'})
+        self.assertEqual([c.uses_object_storage() for c in (table, parquet, s3)], [False, False, True])
+        self.assertTrue(s3.object_storage_use().jobs)
+        self.assertNotIn('object_storage', experiment.cluster.dockers['PgDuckDB'])
+        # the volumes are named by storage configuration and label: all different, short enough for a label
+        names = {f'bexhoma-storage-{c.get_storage_configuration()}-{c.storage_label}' for c in (table, parquet, s3)}
+        self.assertEqual(len(names), 3)
+        self.assertIn('table, parquet, parquet-s3 (-xsrc)', experiment.workload['info'])
+
+    def test_every_source_passes_the_check_of_a_run(self):
+        """``process()`` starts with the check of the job names."""
+        experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-xsrc', 'table,parquet,parquet-s3', '-nc', '2')
+        for config in experiment.configurations:
+            config.check_job_name_lengths()
+
+    def test_layouts_and_sources(self):
+        experiment = self.run_script('run', '-dbms', 'PgDuckDB', '-xsrc', 'parquet-s3', '-rr', '16Gi')
+        self.assertEqual([c.configuration for c in experiment.configurations], ['PgDuckDB-1'])
+
+    def test_refused_sources(self):
+        for argv in (('-xsrc', 'csv'), ('-xsrc', ''), ('-dbms', 'PostgreSQL', '-xsrc', 'parquet'),
+                     ('-dbms', 'PgDuckDB', 'PostgreSQL', '-xsrc', 'table,parquet-s3')):
+            with self.subTest(argv=argv):
+                self.assertEqual(self.run_script('run', *argv), 2)
+
+    def test_resolve_data_sources(self):
+        self.assertEqual(resolve_data_sources('parquet-s3, table,parquet-s3'), ['parquet-s3', 'table'])
+        with self.assertRaisesRegex(ValueError, "'csv'"):
+            resolve_data_sources('table,csv')
+
+    def test_storage_label(self):
+        self.assertEqual(storage_label(0), 'clickbench-all')
+        self.assertEqual(storage_label(0, 'parquet'), 'clickbench-parquet-all')
 
 
 class RegistryTest(unittest.TestCase):

@@ -378,8 +378,13 @@ def build_configuration(experiment, docker: str, benchmark: str, args,
         options['worker'] = context['num_worker']
     config = configurations.default(
         experiment=experiment, docker=config_docker, **options)
-    if descriptors.base_system(dockers, docker) != config_docker:
+    if entry.get('script_folder'):
+        config.path_experiment_docker = entry['script_folder']
+    elif descriptors.base_system(dockers, docker) != config_docker:
         config.path_experiment_docker = descriptors.base_system(dockers, docker)
+    if entry.get('object_storage'):
+        # the configuration's own copy of the docker entry: other configurations of the DBMS stay without a bucket
+        config.dockertemplate = {**config.dockertemplate, 'object_storage': dict(entry['object_storage'])}
     if entry.get('sut_template'):
         config.sut_template = entry['sut_template']
     # how the SUT is set up: the DBMS's attributes, a selected variant's on top
