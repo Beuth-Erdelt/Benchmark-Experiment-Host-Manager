@@ -47,16 +47,15 @@ def _pod(name='sut-0', app='bexhoma', phase='Running', uid='uid-1', node='cl-wor
 
 
 _HOST_OUTPUTS = {
-    'grep MemTotal': '2113450364\n',
-    "grep -m1 'model name' /proc/cpuinfo": 'model name\t: INTEL(R) XEON(R) PLATINUM 8570\n',
-    'grep -c ^processor': '224\n',
+    'cat /proc/meminfo': 'MemTotal:       2113450364 kB\nMemFree:        1000 kB\n'
+                         'HugePages_Total:       4\nHugePages_Free:        3\nHugePages_Rsvd:        0\n',
+    'head -n 30 /proc/cpuinfo': 'processor\t: 0\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8570\n',
+    'cat /proc/stat': 'cpu  1 2 3\n' + ''.join(f'cpu{i} 1 2 3\n' for i in range(224)) + 'intr 5 0\n',
     'uname -r': '6.8.0-137-generic\n',
     'df -m /': 'Filesystem     1M-blocks   Used Available Use% Mounted on\noverlay 1800943 856817 852572  51% /\n',
     'du -m': '1234\t/data\n',
     'df -hP /data': 'Filesystem Size Used Avail Use% Mounted on\n/dev/rbd0 100G 55G 46G 55% /data\n',
-    'cat /proc/meminfo | grep HugePages_Total': 'HugePages_Total:       0\n',
-    'cat /proc/meminfo | grep HugePages_Free': 'HugePages_Free:        0\n',
-    'grep ^Cpus_allowed_list': '0-223\n',
+    'cat /proc/self/status': 'Name:\tcat\nCpus_allowed:\tff\nCpus_allowed_list:\t0-223\n',
 }
 
 
@@ -105,17 +104,29 @@ class HostProbeTest(unittest.TestCase):
         probe, commands = _probe({
             'df -hP /cockroach/cockroach-data': 'Filesystem Size Used Avail Use% Mounted on\n'
                                                 'overlay 879G 680G 155G 82% /\n',
-            'df -hP | grep volumes': 'csi-cephfs-node@x=/volumes/csi/csi-vol-1/2 1000G 674G 327G 68% '
+            'df -hP': 'csi-cephfs-node@x=/volumes/csi/csi-vol-1/2 1000G 674G 327G 68% '
                                      '/cockroach/cockroach-data/extern/data\n',
         })
         self.assertEqual(probe.get_host_volume(mount_path='/cockroach/cockroach-data'), ('', ''))
         self.assertEqual(commands, ['df -hP /cockroach/cockroach-data'])
 
     def test_volume_fallback_only_without_path(self) -> None:
-        probe, commands = _probe({'df -hP | grep volumes': 'dev/x 100G 55G 46G 55% /var/lib/kubelet/volumes/x\n'})
+        probe, commands = _probe({'df -hP': 'Filesystem Size Used Avail Use% Mounted on\noverlay 879G 680G 155G 82% /\n'
+                                            'dev/x 100G 55G 46G 55% /var/lib/kubelet/volumes/x\n'})
         probe._config.deployment_infos = {}
         self.assertEqual(probe.get_host_volume(), ('100G', '55G'))
-        self.assertEqual(commands, ['df -hP | grep volumes'])
+        self.assertEqual(commands, ['df -hP'])
+
+    def test_proc_values(self) -> None:
+        """The files are searched here: the image of Trino has neither grep nor awk (#832)."""
+        probe, commands = _probe(_HOST_OUTPUTS)
+        self.assertEqual(probe.get_host_memory(), 2113450364 * 1024)
+        self.assertEqual(probe.get_host_hugepages_total(), 4)
+        self.assertEqual(probe.get_host_hugepages_free(), 3)
+        self.assertEqual(probe.get_host_cpu(), 'INTEL(R) XEON(R) PLATINUM 8570')
+        self.assertEqual(probe.get_host_cores(), 224)
+        self.assertEqual(probe.get_host_cpulist(), '0-223')
+        self.assertFalse([command for command in commands if 'grep' in command or 'awk' in command])
 
     def test_failed_probes_give_none(self) -> None:
         """A failed probe is unknown (None), not a size or count of 0 (#1003)."""
@@ -197,7 +208,7 @@ class HostProbeTest(unittest.TestCase):
         second = probe.get_host_all()
         self.assertEqual(second, first)
         self.assertEqual(commands, ['df -m /', 'du -m -xLs /data', 'df -hP /data',
-                                    'cat /proc/meminfo | grep HugePages_Free'])
+                                    'cat /proc/meminfo'])
         # a recreated pod (same name, new uid) is measured again
         pod.metadata.uid = 'uid-2'
         commands.clear()

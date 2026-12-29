@@ -250,14 +250,16 @@ as well (`tests/test_tcp_keepalive.py` checks the URLs).
 
 After the SUT starts, bexhoma collects the following from inside the container and attaches it to the connection record:
 
-- Total RAM (from `/proc/meminfo`)
-- CPU model and core count (from `/proc/cpuinfo`)
+- Total RAM and huge pages (from `/proc/meminfo`)
+- CPU model (from `/proc/cpuinfo`), core count (from `/proc/stat`) and the CPUs the container may use (from `/proc/self/status`)
 - Kernel version (`uname -r`)
-- Disk space used on `/` and in the data directory (`du` on `datadir`)
+- Disk space used on `/` (`df`) and in the data directory (`du` on `datadir`), size and use of the storage volume (`df`)
 - GPU count and model (via `nvidia-smi`, if present)
 - Kubernetes node name (from the pod spec)
 
 This information appears in the **Connections** section of every experiment summary.
+The image needs `cat`, `head`, `df`, `du` and `uname` for it; `grep` and `awk` are not needed, except `grep` for the CUDA version on GPU nodes.
+A value that cannot be read is reported, see [Malfunctions](Malfunctions.md).
 
 ### Deployment Manifests
 

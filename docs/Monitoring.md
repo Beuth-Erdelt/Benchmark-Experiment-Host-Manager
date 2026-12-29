@@ -160,7 +160,7 @@ The cAdvisor queries in `k8s-cluster.config` handle this in two ways:
   | `metrics` | `(<deployment>\|...)-.*`, e.g. `(bexhoma-pool-pg-1-<experiment>\|bexhoma-sut-pg-1-<experiment>)-.*` | the SUT and the other Deployments of the configuration (e.g. a pool), not its loading and benchmarker jobs. Without Deployments of bexhoma: `bexhoma-[a-z0-9]+-<configuration>-<experiment>-.*` |
   | `metrics_benchmarker` | `<benchmarker job name>-[a-z0-9]{5}` | the benchmarker job of exactly this connection |
   | `metrics_loading` | `bexhoma-loading-<configuration>-<experiment>-<run>-.+` | all loading jobs of this repetition (loader, data generator) |
-  | `metrics_<statefulset>` | `(.*)<worker name>-(.*)` | workers |
+  | `metrics_<statefulset>` | `(.*)<worker name>-(.*)` | workers; left out when the DBMS runs without workers |
 
   The job names are those of the job manifests, so a job's queries see only its own pods, whatever the gap to the previous round.
   The SUT's network and "CPU Others" queries have no `container="dbms"` filter; they select the pods of the configuration's Deployments, not its loading and benchmarker pods.
