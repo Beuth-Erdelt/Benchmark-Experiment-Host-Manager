@@ -292,7 +292,7 @@ class EvaluatorBase:
         Scans a pod log file for known errors and records them in ``self.workflow_errors``.
 
         Returns an empty DataFrame; subclasses override this method to also parse
-        benchmark results out of the log.
+        benchmark results out of the log. A log that cannot be read is an error too.
 
         :param filename: Absolute path to the log file.
         :type filename: str
@@ -301,7 +301,7 @@ class EvaluatorBase:
         """
         self.workflow_errors[filename] = dict()
         try:
-            with open(filename) as f:
+            with open(filename, encoding='utf-8', errors='replace') as f:
                 lines = f.readlines()
             stdout = "".join(lines)
             def test_for_known_errors(text, error_message):
@@ -312,8 +312,8 @@ class EvaluatorBase:
                 if matches:
                     self.workflow_errors[filename][error_message] = matches
             test_for_known_errors(stdout, 'Temporary failure in name resolution')
-        except Exception:
-            pass
+        except OSError as error:
+            self.workflow_errors[filename]['log could not be read'] = [str(error)]
         if not self.workflow_errors[filename]:
             del self.workflow_errors[filename]
         return pd.DataFrame()
@@ -620,6 +620,8 @@ class EvaluatorBase:
         ``sut_parameters_*``, ``arg_*``).  Non-scalar values (lists and dicts) are
         skipped.
 
+        ``time_load`` is ``time_preload + time_generate + time_ingest + time_postload``.
+
         :param c: Single connection entry from ``connections.config``.
         :type c: dict
         :param connection_id: Key to use when inserting into ``result``.
@@ -627,6 +629,10 @@ class EvaluatorBase:
         :param result: Accumulator dict that maps connection IDs to metadata rows.
         :type result: dict
         """
+        # Waiting for pods is not loading: the load time is the sum of its parts (#1160),
+        # also for results whose time_loading was recorded with the gaps between them.
+        # Without any part, only the recorded value is left.
+        parts = [float(c[key]) for key in ('time_schema', 'time_generated', 'time_ingested', 'time_index')]
         num_loading_pods = 0
         if 'loading_timespans' in c['hostsystem'] and 'sensor' in c['hostsystem']['loading_timespans']:
             num_loading_pods = len(c['hostsystem']['loading_timespans']['sensor'])
@@ -644,7 +650,7 @@ class EvaluatorBase:
             'benchmark_run': int(c['parameter'].get('numBenchmark', 0) or 0),
             'client': int(c['parameter']['client']),
             'dockerimage': c['parameter']['dockerimage'],
-            'time_load': float(c['time_loading']),
+            'time_load': sum(parts) or float(c['time_loading']),
             'time_preload': float(c['time_schema']),
             'time_generate': float(c['time_generated']),
             'time_ingest': float(c['time_ingested']),
@@ -746,8 +752,10 @@ class EvaluatorBase:
                         connections.append(indiv_conn)
                         covered_names.add(conn_name)
                         break
-            except Exception:
-                pass
+            except (OSError, ValueError, SyntaxError, TypeError, AttributeError) as error:
+                # the connection is missing in all tables: say so in the summary
+                print(f"WARN: connection {conn_name} is left out, {entry} could not be read: {error}")
+                self.workflow_errors[self.path + "/" + entry] = {'connection could not be read': [str(error)]}
         connections_sorted = sorted(connections, key=lambda conn: conn['name'])
         result = dict()
         for conn in connections_sorted:
@@ -850,81 +858,124 @@ class EvaluatorBase:
         df.drop('client', axis=1, inplace=True, errors='ignore')
         df.drop('pods', axis=1, inplace=True, errors='ignore')
         return df
-    def _get_tenant_loading_from_logs(self) -> dict:
+    def _tenant_ingest_times(self, configuration: str, experiment_run: str) -> dict:
         """
-        Reads per-pod sensor log files and extracts per-tenant loading durations.
+        Ingest time per tenant of one repetition, from the logs of its loader pods.
 
-        Parses ``BEXHOMA_TENANT_ID <N>`` (space-separated, echoed by the loader
-        script) and ``BEXHOMA_DURATION:N`` from every loader sensor log file
-        (``bexhoma-loading-*.sensor.log``) in the experiment result folder.
-        When multiple pods serve the same tenant (parallel loading), the maximum
-        duration across those pods is kept so that the returned value reflects
-        the full tenant loading span.
+        Reads ``BEXHOMA_TENANT_ID``, ``BEXHOMA_START`` and ``BEXHOMA_END`` of the
+        logs ``bexhoma-loading-<configuration>-<code>-<experiment_run>-*.sensor.log``.
+        The loader scripts take start and end after they have waited for the other
+        pods, unlike ``BEXHOMA_DURATION``, so waiting does not count (#1159).
+        With several pods per tenant, it is the first start to the last end.
 
-        :return: Dict mapping tenant_id (int) to loading duration in seconds (int).
+        :param configuration: Name of the SUT configuration.
+        :type configuration: str
+        :param experiment_run: Number of the repetition.
+        :type experiment_run: str
+        :return: Dict mapping tenant_id (int) to its ingest time in seconds (int);
+            empty if the repetition has no such logs.
         :rtype: dict
         """
-        tenant_durations: dict = {}
-        try:
-            directory = os.fsencode(self.path)
-            for file in os.listdir(directory):
-                filename = os.fsdecode(file)
-                if not (filename.startswith("bexhoma-loading") and filename.endswith(".sensor.log")):
-                    continue
-                log_path = os.path.join(self.path, filename)
-                try:
-                    with open(log_path, encoding='utf-8', errors='ignore') as f:
-                        content = f.read()
-                    tenant_match = re.search(r'BEXHOMA_TENANT_ID:(\d+)', content)
-                    duration_match = re.search(r'BEXHOMA_DURATION:(\d+)', content)
-                    if tenant_match and duration_match:
-                        tenant_id = int(tenant_match.group(1))
-                        duration = int(duration_match.group(1))
-                        tenant_durations[tenant_id] = max(tenant_durations.get(tenant_id, 0), duration)
-                except Exception:
-                    pass
-        except Exception:
-            pass
-        return tenant_durations
+        # <job>-<5 characters> as in ExperimentBase.extract_job_timing()
+        prefix = f"bexhoma-loading-{configuration}-{self.code}-{experiment_run}-".lower()
+        pattern = re.compile(re.escape(prefix) + r"\d+(-\d+)?-[a-z0-9]{5}\.sensor\.log")
+        spans: dict = {}
+        for filename in sorted(os.listdir(self.path)):
+            if not pattern.fullmatch(filename):
+                continue
+            with open(os.path.join(self.path, filename), encoding='utf-8', errors='replace') as f:
+                content = f.read()
+            found = [re.search(rf'BEXHOMA_{key}:(\d+)', content) for key in ('TENANT_ID', 'START', 'END')]
+            if not all(found):
+                continue
+            tenant_id, start, end = (int(match.group(1)) for match in found)
+            first, last = spans.get(tenant_id, (start, end))
+            spans[tenant_id] = (min(first, start), max(last, end))
+        return {tenant_id: last - first for tenant_id, (first, last) in sorted(spans.items())}
+
+    def _tenant_ingest_times_of_connection(self, row: pd.Series) -> dict:
+        """
+        Ingest time per tenant for the load a connection ran on.
+
+        A repetition that found a loaded volume (``loading_inherited``) has no
+        loader logs. It takes the times of the closest earlier repetition with
+        logs, which is the one that filled the volume.
+
+        :param row: Row of :meth:`get_loading_per_connection`.
+        :type row: pandas.Series
+        :return: As :meth:`_tenant_ingest_times`; empty if the volume was filled
+            by another experiment.
+        :rtype: dict
+        """
+        run = int(row['experiment_run'])
+        times = self._tenant_ingest_times(row['configuration'], str(run))
+        # not recorded in old results: an earlier load may be the one of this repetition
+        inherited = row.get('loading_inherited', True)
+        while not times and inherited and run > 1:
+            run -= 1
+            times = self._tenant_ingest_times(row['configuration'], str(run))
+        return times
+
+    def _expand_loading_per_tenant(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        One row per tenant for the connections with schema or database tenancy.
+
+        All tenants share the SUT, so a connection has one set of loading times.
+        Each tenant gets its own ``time_ingest``; the other parts are shared, and
+        ``time_load`` is the sum of the parts, as for container tenancy (#1160).
+        Connections without loader logs per tenant stay one row.
+
+        :param df: DataFrame of :meth:`get_loading_per_connection`.
+        :type df: pandas.DataFrame
+        :return: The expanded DataFrame.
+        :rtype: pandas.DataFrame
+        """
+        expanded = []
+        cache: dict = {}
+        for _, row in df.iterrows():
+            times: dict = {}
+            if row['type_tenants'] in ('schema', 'database'):
+                key = (row['configuration'], row['experiment_run'])
+                if key not in cache:
+                    cache[key] = self._tenant_ingest_times_of_connection(row)
+                times = cache[key]
+            if not times:
+                expanded.append(row)
+            for tenant_id, time_ingest in times.items():
+                new_row = row.copy()
+                new_row['tenant_id'] = str(tenant_id)
+                new_row['time_ingest'] = float(time_ingest)
+                new_row['time_load'] = sum(
+                    float(new_row[part]) for part in ('time_preload', 'time_generate', 'time_ingest', 'time_postload'))
+                expanded.append(new_row)
+        return pd.DataFrame(expanded)
 
     def get_loading_per_run_multitenant(self):
         """
         Returns loading metrics aggregated per
-        ``(code, experiment_run, type_tenants, vol_tenants, num_tenants, tenant_id)``
+        ``(code, configuration, experiment_run, type_tenants, vol_tenants, num_tenants, tenant_id)``
         for multi-tenant experiments.
 
         For container tenancy the ``tenant_id`` key distinguishes individual tenant
         loading times.
 
-        For schema/database tenancy, reads per-pod sensor log files via
-        :meth:`_get_tenant_loading_from_logs` to expand the single shared
-        connection row into one row per tenant.  Each row carries the tenant's
-        own loading duration (``time_ingest`` / ``time_load``) and a matching
-        ``tenant_id``.  If the sensor logs are absent the result collapses to
-        one row with ``tenant_id = ''`` (same as before).
+        For schema/database tenancy, the single shared connection row is expanded
+        into one row per tenant with the tenant's own ``time_ingest``, read from
+        the logs of its loader pods (:meth:`_expand_loading_per_tenant`).  If the
+        sensor logs are absent the result collapses to one row with
+        ``tenant_id = ''``.
+
+        ``time_load`` is the sum of the parts for every tenancy type, and
+        ``'Throughput [SF/h]'`` follows from it.
 
         :return: DataFrame with one row per tenant per experiment run.
         :rtype: pandas.DataFrame
         """
         df = self.get_loading_per_connection()
         if (df['type_tenants'].isin(['schema', 'database'])).any():
-            tenant_durations = self._get_tenant_loading_from_logs()
-            if tenant_durations:
-                expanded = []
-                for _, row in df.iterrows():
-                    if row['type_tenants'] in ('schema', 'database'):
-                        for tid, duration in tenant_durations.items():
-                            new_row = row.copy()
-                            new_row['tenant_id'] = str(tid)
-                            new_row['time_ingest'] = float(duration)
-                            new_row['time_load'] = float(duration)
-                            sf = float(row['SF'])
-                            new_row['Throughput [SF/h]'] = sf * 3600.0 / duration if duration > 0 else 0.0
-                            expanded.append(new_row)
-                    else:
-                        expanded.append(row)
-                df = pd.DataFrame(expanded)
-        df = df.groupby(["code", "experiment_run", "type_tenants", 'vol_tenants', "num_tenants", "tenant_id"]).max()
+            df = self._expand_loading_per_tenant(df)
+        df = df.groupby(["code", "configuration", "experiment_run", "type_tenants", 'vol_tenants',
+                         "num_tenants", "tenant_id"]).max()
         df = df.reset_index()
         df.index = (df['code'].astype(str) + "-" +
                     df['configuration'].astype(str) + "-" +

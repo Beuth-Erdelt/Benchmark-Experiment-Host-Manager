@@ -512,17 +512,11 @@ class LifecycleManager:
             'volume': cfg.volume,
         }
         with open(cfg.experiment.cluster.yamlfolder + deployment_template) as stream:
-            try:
-                result = [data for data in yaml.safe_load_all(stream)]
-                for dep in result:
-                    self._patch_monitoring_doc(dep, name, labels, configuration, name_sut, prometheus_config)
-            except yaml.YAMLError as exc:
-                print(exc)
+            result = list(yaml.safe_load_all(stream))
+        for dep in result:
+            self._patch_monitoring_doc(dep, name, labels, configuration, name_sut, prometheus_config)
         with open(deployment_experiment, "w+") as stream:
-            try:
-                stream.write(yaml.dump_all(result))
-            except yaml.YAMLError as exc:
-                print(exc)
+            stream.write(yaml.dump_all(result))
         cfg.logger.debug("Deploy " + deployment_template)
         cfg.experiment.cluster.create_object_from_file(deployment_experiment)
 
@@ -916,12 +910,8 @@ scrape_configs:"""
         cfg.object_storage.ensure(start, already_deployed)
         self._sut_environment(start)
         with open(sut_manifest_file) as stream:
-            try:
-                result = yaml.safe_load_all(stream)
-                result = [data for data in result]
-                result = cfg.manifest.patch_dbms_args(result, cfg.experiment.dbms_args)
-            except yaml.YAMLError as exc:
-                print(exc)
+            result = list(yaml.safe_load_all(stream))
+        result = cfg.manifest.patch_dbms_args(result, cfg.experiment.dbms_args)
         # in reverse: a document may be removed; copies appended for tenants are not patched again
         for key in reversed(range(len(result))):
             self._patch_document(start, result, key)
@@ -938,10 +928,7 @@ scrape_configs:"""
         record_manifest_containers(cfg.deployment_infos, result)
         self._forget_undeployed_statefulsets(sut_manifest_file, result)
         with open(deployment_experiment, "w+") as stream:
-            try:
-                stream.write(yaml.dump_all(result))
-            except yaml.YAMLError as exc:
-                print(exc)
+            stream.write(yaml.dump_all(result))
         if already_deployed:
             cfg.logger.debug(
                 "SUT already running; archived this run's manifest only: " + deployment_experiment)
@@ -1370,13 +1357,11 @@ scrape_configs:"""
         self._name_statefulset(start, dep, statefulset, statefulset_type)
         pod_spec = dep['spec']['template']['spec']
         if 'initContainers' in pod_spec:
-            for i_container, container in enumerate(pod_spec['initContainers']):
+            for container in pod_spec['initContainers']:
                 cfg.logger.debug(f'LifecycleManager.start_sut(create_manifest_statefulset({start.env}))')
-                # the condition looks at containers[i_container], not at the init container
-                if ('env' not in pod_spec['initContainers'][i_container]
-                        or pod_spec['containers'][i_container]['env'] is None):
-                    pod_spec['initContainers'][i_container]['env'] = []
-                merge_env(pod_spec['initContainers'][i_container]['env'], start.env)
+                if container.get('env') is None:
+                    container['env'] = []
+                merge_env(container['env'], start.env)
         for i_container, container in enumerate(pod_spec['containers']):
             cfg.deployment_infos['statefulset'][statefulset_type]['containers'].append(container['name'])
             cfg.logger.debug(f'LifecycleManager.start_sut(create_manifest_statefulset({start.env}))')

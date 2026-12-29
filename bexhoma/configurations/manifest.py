@@ -553,11 +553,7 @@ class ManifestBuilder:
             cfg.experiment.path
             + f'/{app}-{spec.component}-{spec.configuration}-{code}-{experiment_run}-{spec.client}{benchmark_run_suffix}.yml'.lower()
         )
-        try:
-            result = self.get_patched_yaml(
-                cfg.experiment.cluster.yamlfolder + template, patch_yaml)
-        except yaml.YAMLError as exc:
-            print(exc)
+        result = self.get_patched_yaml(cfg.experiment.cluster.yamlfolder + template, patch_yaml)
         labels = {
             'app': app,
             'component': spec.component,
@@ -598,10 +594,7 @@ class ManifestBuilder:
                     pod_spec['nodeSelector'] = dict()
                 pod_spec['nodeSelector']['type'] = cfg.nodes[nodegroup]
         with open(job_experiment, "w+") as stream:
-            try:
-                stream.write(yaml.dump_all(result))
-            except yaml.YAMLError as exc:
-                print(exc)
+            stream.write(yaml.dump_all(result))
         return job_experiment
 
     def _set_job_labels(self, metadata: dict, labels: dict, start_time: int) -> None:

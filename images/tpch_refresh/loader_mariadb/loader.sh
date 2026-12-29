@@ -1,5 +1,44 @@
 #!/bin/bash
 
+######################## Wait for the other pods ########################
+# The same in every script (tests/test_pod_scripts.py compares the copies).
+bexhoma_wait_for_pods() {
+    # bexhoma_wait_for_pods <counter> <what>: check in at a Redis counter and wait until all pods did.
+    # Gives up when the counter cannot be read for BEXHOMA_COUNTER_TIMEOUT seconds (Redis gone or
+    # restarted): it never comes back. Waiting for slow pods has no limit here, bexhoma watches that.
+    local _reply _limit="${BEXHOMA_COUNTER_TIMEOUT:-900}" _readable=$SECONDS
+    while : ; do
+        _reply="$(redis-cli -h 'bexhoma-messagequeue' decr "$1" 2>&1)"
+        echo "$_reply"
+        # only without a connection it is certain that the counter was not changed
+        [[ "$_reply" == *"Could not connect"* ]] || break
+        if test $((SECONDS - _readable)) -ge "$_limit"
+        then
+            echo "FATAL: counter $1 not reachable for $_limit seconds"
+            exit 1
+        fi
+        sleep 1
+    done
+    while : ; do
+        PODS_MISSING="$(redis-cli -h 'bexhoma-messagequeue' get "$1")"
+        echo "Pods still missing in $2: $PODS_MISSING"
+        if [[ "$PODS_MISSING" =~ ^-?[0-9]+$ ]]
+        then
+            _readable=$SECONDS
+            if test "$PODS_MISSING" -le 0
+            then
+                echo "OK, all pods in $2 are ready."
+                break
+            fi
+        elif test $((SECONDS - _readable)) -ge "$_limit"
+        then
+            echo "FATAL: counter $1 not readable for $_limit seconds"
+            exit 1
+        fi
+        sleep 1
+    done
+}
+
 ######################## Start timing ########################
 DATEANDTIME=$(date '+%d.%m.%Y %H:%M:%S');
 echo "NOW: $DATEANDTIME"
@@ -54,33 +93,11 @@ echo "LINEITEM_ENGINE:$LINEITEM_ENGINE"
 
 ######################## Wait until all pods of job are ready ########################
 echo "Decrementing job counter bexhoma-benchmarker-podcount-job-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT"
-redis-cli -h 'bexhoma-messagequeue' decr "bexhoma-benchmarker-podcount-job-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT"
-while : ; do
-    PODS_MISSING="$(redis-cli -h 'bexhoma-messagequeue' get bexhoma-benchmarker-podcount-job-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT)"
-    echo "Pods still missing in job: $PODS_MISSING"
-    if [[ "$PODS_MISSING" =~ ^-?[0-9]+$ ]] && test "$PODS_MISSING" -le 0
-    then
-        echo "OK, all pods in job are ready."
-        break
-    else
-        sleep 1
-    fi
-done
+bexhoma_wait_for_pods "bexhoma-benchmarker-podcount-job-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT" "job"
 
 ######################## Wait until all pods of round are ready ########################
 echo "Decrementing round counter bexhoma-benchmarker-podcount-round-$BEXHOMA_EXPERIMENT_RUN-$BEXHOMA_CLIENT-$BEXHOMA_CONFIGURATION-$BEXHOMA_EXPERIMENT"
-redis-cli -h 'bexhoma-messagequeue' decr "bexhoma-benchmarker-podcount-round-$BEXHOMA_EXPERIMENT_RUN-$BEXHOMA_CLIENT-$BEXHOMA_CONFIGURATION-$BEXHOMA_EXPERIMENT"
-while : ; do
-    PODS_MISSING="$(redis-cli -h 'bexhoma-messagequeue' get bexhoma-benchmarker-podcount-round-$BEXHOMA_EXPERIMENT_RUN-$BEXHOMA_CLIENT-$BEXHOMA_CONFIGURATION-$BEXHOMA_EXPERIMENT)"
-    echo "Pods still missing in round: $PODS_MISSING"
-    if [[ "$PODS_MISSING" =~ ^-?[0-9]+$ ]] && test "$PODS_MISSING" -le 0
-    then
-        echo "OK, all pods in round are ready."
-        break
-    else
-        sleep 1
-    fi
-done
+bexhoma_wait_for_pods "bexhoma-benchmarker-podcount-round-$BEXHOMA_EXPERIMENT_RUN-$BEXHOMA_CLIENT-$BEXHOMA_CONFIGURATION-$BEXHOMA_EXPERIMENT" "round"
 
 ######################## Start measurement of time ########################
 bexhoma_start_epoch=$(date -u +%s)

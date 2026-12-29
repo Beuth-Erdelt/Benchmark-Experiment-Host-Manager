@@ -22,12 +22,12 @@ import pandas as pd
 import copy
 from collections import Counter
 from types import SimpleNamespace
-from importlib.metadata import version
 from pathlib import Path
 import math
 from typing import Tuple, Optional
 
 from bexhoma import evaluators
+from bexhoma.__version__ import __version__
 from bexhoma.benchmarks.base import MONITORING_KEY_PREFIX, Section, render_stdout, text_section
 from bexhoma import expected_metrics
 from bexhoma import missing_metrics
@@ -36,6 +36,7 @@ from bexhoma.monitoring_math import (counter_total, job_lifetime, min_measurable
                                      scoped_job_connections, DEFAULT_SCRAPE_INTERVAL_SECONDS, JOB_COMPONENTS)
 from bexhoma.cli_args import split_storage_types, resource_cells, set_cell_storage, resolve_keep_sut, split_worker_nodes, check_tenant_loading_pods
 from bexhoma import ddl_parameters
+from bexhoma.cluster.process import EXEC_LONG_TIMEOUT_SECONDS
 from bexhoma.load_durability import DEFAULT_LEVEL as LOAD_DURABILITY_DEFAULT
 from bexhoma import live_checks, object_storage, sut_restarts
 from bexhoma.experiments.fail_fast import STOPPED_EARLY
@@ -658,7 +659,7 @@ class ExperimentBase():
         self.cluster.components.start_resultdir()
         self.cluster.components.start_dashboard()
         self.cluster.components.start_messagequeue()
-        self._info(f"\nExperiment uses bexhoma version {version('bexhoma')}.")
+        self._info(f"\nExperiment uses bexhoma version {__version__}.")
 
     def _set_monitoring(self, args: SimpleNamespace, num_run: int, datatransfer) -> None:
         """System and application metrics (-m/-mc/-ma) (step of :meth:`prepare_testbed`).
@@ -1550,7 +1551,8 @@ class ExperimentBase():
             for component_type in component_types:
                 print("{:30s}: transforming metrics for {}".format("Experiment", component_type))
                 cmd = f'python metrics.evaluation.py -r /results/ -db -ct {component_type} -e {self.code}'
-                _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd, pod=pod_dashboard, container="dashboard")
+                _, stdout, _ = self.cluster.exec.execute_command_in_pod(
+                    command=cmd, pod=pod_dashboard, container="dashboard", timeout=EXEC_LONG_TIMEOUT_SECONDS)
                 self.cluster.logger.debug(stdout)
                 print("{:30s}: transforming metrics for {} completed".format("Experiment", component_type))
         # download evaluation cubes

@@ -53,7 +53,8 @@ API_CALLS = {
 EXEC_CALLS = {'execute_command_in_pod': ('', '', ''), '_port_forward': True}
 JOBS_CALLS = {'get_jobs': [], 'get_job_status': False, 'delete_job': None, 'get_job_pods': []}
 #: Replaced on the component itself: binding a local port depends on the host.
-COMPONENT_CALLS = {'find_free_local_port': 9091}
+#: Why a pod waits is read in test_component_waits.py.
+COMPONENT_CALLS = {'find_free_local_port': 9091, '_pod_waiting_reason': ''}
 
 MONITORING = {'credentials': {'k8s': {'monitor': {
     'service_monitoring': 'http://bexhoma-service-{service}-{namespace}.{namespace}.svc.cluster.local:9090/api/v1/'}}}}

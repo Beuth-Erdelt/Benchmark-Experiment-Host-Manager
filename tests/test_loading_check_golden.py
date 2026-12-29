@@ -168,10 +168,14 @@ class RecordingCluster:
 
     def label_pod(self, pod, labels):
         self._record('label_pod', pod, labels)
+        if self.state.get('labels_rejected'):
+            return None
         self.state['pod_labels'][pod].update({key: str(value) for key, value in labels.items()})
+        return True
 
     def label_pvc(self, volume, labels):
         self._record('label_pvc', volume, labels)
+        return None if self.state.get('labels_rejected') else True
 
 
 def _config(cluster: RecordingCluster, **overrides) -> types.SimpleNamespace:
@@ -228,6 +232,10 @@ SCENARIOS = {
                        'job_success': {JOB: True}, 'job_pods': {JOB: ['loader-a']},
                        'pod_status': {'loader-a': 'Succeeded'}, 'timing': TIMING},
                       {'loading_active': True, 'storage': True, 'time_loading': 6, 'time_loading_start': 1000}),
+    'job-succeeded-labels-rejected': (
+        {'pod_labels': _labels(schema=True), 'jobs': [JOB], 'job_success': {JOB: True}, 'job_pods': {JOB: ['loader-a']},
+         'pod_status': {'loader-a': 'Succeeded'}, 'timing': TIMING, 'labels_rejected': True},
+        {'loading_active': True, 'storage': True, 'indexscript': ['index.sql']}),
     'job-succeeded-no-timing': ({'pod_labels': _labels(schema=True, time_loading_start=1000), 'jobs': [JOB],
                                  'job_success': {JOB: True}, 'job_pods': {JOB: []}},
                                 {'loading_active': True, 'time_loading_start': 1000}),
@@ -279,7 +287,8 @@ class LoadingCheckGoldenTest(unittest.TestCase):
                 raise RuntimeError('kubectl cp failed')
         coordinator.load_data = load_data
         out = io.StringIO()
-        with mock.patch.object(loading, 'datetime', FixedDatetime), contextlib.redirect_stdout(out):
+        with mock.patch.object(loading, 'datetime', FixedDatetime), \
+                mock.patch.object(loading, 'LABEL_WRITE_RETRY_SECONDS', 0), contextlib.redirect_stdout(out):
             coordinator.check()
         result = {
             'calls': cluster.calls,

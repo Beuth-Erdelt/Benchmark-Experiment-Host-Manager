@@ -2,92 +2,81 @@
   result: pod-1 pod-2
   printed: []
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx get pods
     - timeout: 600
-      check: true
 - step: kubectl warning in stdout
   result: pod-1
   printed: []
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx get pods
     - timeout: 600
-      check: true
 - step: kubectl failed
   result: null
   printed:
   - 'Experiment                    : kubectl failed (exit code 1: error: the server has no pods) when calling get pods'
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx get pods
     - timeout: 600
-      check: true
 - step: kubectl unauthorized
   result: pod-1
   printed:
   - 'Experiment                    : failure in connecting (Unauthorized) when calling kubectl, new access token'
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx get pods
     - timeout: 600
-      check: true
   - - cluster_access
   - - wait
     - 2
-  - - run
+  - - run_process
     - kubectl --context ctx get pods
     - timeout: 600
-      check: true
 - step: kubectl unreachable
   result: pod-1
   printed:
   - 'Experiment                    : kubectl failed (exit code 1: Unable to connect to the server: dial tcp: i/o timeout) when calling get pods'
   - 'Experiment                    : cluster unreachable, retrying in 10s (giving up in 297s)'
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx get pods
     - timeout: 600
-      check: true
   - - sleep
     - 10
-  - - run
+  - - run_process
     - kubectl --context ctx get pods
     - timeout: 600
-      check: true
 - step: kubectl timeout
   result: log
   printed:
   - 'Experiment                    : kubectl failed (timed out after 600s) when calling logs pod-1'
-  - 'Experiment                    : cluster unreachable, retrying in 10s (giving up in 297s)'
+  - 'Experiment                    : cluster unreachable, retrying in 10s (giving up in 299s)'
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx logs pod-1
     - timeout: 600
-      check: true
   - - sleep
     - 10
-  - - run
+  - - run_process
     - kubectl --context ctx logs pod-1
     - timeout: 600
-      check: true
 - step: kubectl latin1
   result: Größe
   printed: []
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx logs pod-1
     - timeout: 600
-      check: true
 - step: kubectl error
   result: null
   printed:
   - 'Experiment                    : kubectl failed (OSError: no kubectl) when calling get pods'
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx get pods
     - timeout: 600
-      check: true
 - step: kubectl_result
   result:
     ok: false
@@ -97,10 +86,9 @@
   printed:
   - 'Experiment                    : kubectl failed (exit code 2: outerror: bad) when calling get pods'
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx get pods
     - timeout: 600
-      check: true
 - step: kubectl_result already exists after retry
   result:
     ok: true
@@ -111,16 +99,14 @@
   - 'Experiment                    : kubectl failed (exit code 1: Unable to connect to the server: dial tcp: i/o timeout) when calling create -f a.yml'
   - 'Experiment                    : cluster unreachable, retrying in 10s (giving up in 297s)'
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx create -f a.yml
     - timeout: 600
-      check: true
   - - sleep
     - 10
-  - - run
+  - - run_process
     - kubectl --context ctx create -f a.yml
     - timeout: 600
-      check: true
 - step: kubectl_result already exists at once
   result:
     ok: false
@@ -130,28 +116,25 @@
   printed:
   - 'Experiment                    : kubectl failed (exit code 1: Error from server (AlreadyExists): a exists) when calling create -f a.yml'
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx create -f a.yml
     - timeout: 600
-      check: true
 - step: kubectl_checked
   result: true
   printed: []
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx delete pod p
     - timeout: 600
-      check: true
 - step: kubectl_checked failed
   result: false
   printed:
   - 'Experiment                    : kubectl failed (exit code 1: Error from server (NotFound): pods "p" not found) when calling delete pod p'
   - 'Experiment                    : ERROR - kubectl delete pod p failed: Error from server (NotFound): pods "p" not found'
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx delete pod p
     - timeout: 600
-      check: true
   calls_failed:
   - 'kubectl delete pod p: Error from server (NotFound): pods "p" not found'
 - step: kubectl_checked missing ok
@@ -159,20 +142,18 @@
   printed:
   - 'Experiment                    : kubectl failed (exit code 1: Error from server (NotFound): pods "p" not found) when calling delete pod p'
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx delete pod p
     - timeout: 600
-      check: true
 - step: kubectl_checked failed without message
   result: false
   printed:
   - 'Experiment                    : kubectl failed (exit code 3) when calling delete pod p'
   - 'Experiment                    : ERROR - kubectl delete pod p failed: exit code 3'
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx delete pod p
     - timeout: 600
-      check: true
   calls_failed:
   - 'kubectl delete pod p: exit code 3'
 - step: execute_command_in_pod no pod
@@ -191,9 +172,9 @@
   - ''
   printed: []
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 --container=dbms -- sh -c "echo \"a b\""
-    - {}
+    - timeout: 600
 - step: execute_command_in_pod no container
   result:
   - ''
@@ -201,9 +182,9 @@
   - ''
   printed: []
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 -- sh -c "ls"
-    - {}
+    - timeout: 600
 - step: execute_command_in_pod report_exit
   result:
   - ''
@@ -218,9 +199,9 @@
     '
   printed: []
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 --container=dbms -- sh -c "( psql -f s.sql ) && echo BEXHOMA_SCRIPT_END:ok || echo BEXHOMA_SCRIPT_END:failed"
-    - {}
+    - timeout: 600
 - step: execute_command_in_pod report_exit ended
   result:
   - ''
@@ -230,9 +211,9 @@
   - ''
   printed: []
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 -- sh -c "( psql -f s.sql ) && echo BEXHOMA_SCRIPT_END:ok || echo BEXHOMA_SCRIPT_END:failed"
-    - {}
+    - timeout: 600
 - step: execute_command_in_pod unreachable
   result:
   - ''
@@ -241,14 +222,14 @@
   printed:
   - 'Experiment                    : cluster unreachable, retrying in 10s (giving up in 297s)'
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 -- sh -c "ls"
-    - {}
+    - timeout: 600
   - - sleep
     - 10
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 -- sh -c "ls"
-    - {}
+    - timeout: 600
 - step: execute_command_in_pod interrupted
   result:
   - ''
@@ -257,14 +238,14 @@
   printed:
   - 'Experiment                    : cluster unreachable, retrying in 10s (giving up in 297s)'
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 -- sh -c "ls"
-    - {}
+    - timeout: 600
   - - sleep
     - 10
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 -- sh -c "ls"
-    - {}
+    - timeout: 600
 - step: execute_command_in_pod interrupted not repeated
   result:
   - ''
@@ -272,20 +253,19 @@
   - 'error: unexpected EOF'
   printed: []
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 -- sh -c "psql -f s.sql"
-    - {}
+    - timeout: 600
 - step: execute_command_in_pod not utf8
   result:
   - ''
-  - Größe
+  - Gr��e
   - ''
-  printed:
-  - 'Experiment                    : kubectl failed (output not in UTF-8: ''utf-8'' codec can''t decode byte 0xf6 in position 2: invalid start byte) when calling exec pod-1'
+  printed: []
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 -- sh -c "cat f"
-    - {}
+    - timeout: 600
 - step: execute_command_in_pod_api no pod
   result:
   - ''
@@ -300,9 +280,9 @@
   - ''
   printed: []
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 --container=dbms -- sh -c "ls"
-    - {}
+    - timeout: 600
 - step: execute_command_in_pod_api
   result:
   - ''
@@ -425,9 +405,9 @@
       stdout: true
       tty: false
       _preload_content: false
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 -- sh -c "ls"
-    - {}
+    - timeout: 600
 - step: execute_command_in_pod_api rejected
   result:
   - ''
@@ -448,9 +428,9 @@
       stdout: true
       tty: false
       _preload_content: false
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 -- sh -c "ls"
-    - {}
+    - timeout: 600
 - step: execute_command_in_pod_api broken
   result:
   - ''
@@ -471,9 +451,9 @@
       stdout: true
       tty: false
       _preload_content: false
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 -- sh -c "ls"
-    - {}
+    - timeout: 600
 - step: execute_command_in_pod_api timeout
   result:
   - ''
@@ -497,9 +477,9 @@
   - - stream.run_forever
     - 1
   - - stream.close
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec pod-1 -- sh -c "sleep 100"
-    - {}
+    - timeout: 1
 - step: exec clients in parallel
   result:
   - ExecClient(1)
@@ -516,153 +496,141 @@
   result: 'tar: done'
   printed: []
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mkdir -p '/results/42'"
-    - {}
-  - - run
+    - timeout: 600
+  - - run_process
     - kubectl --context ctx cp "queries.config" dash-1:/results/42/queries.config.uploadtmp -c dashboard --retries 20
     - timeout: 600
-      check: true
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mv '/results/42/queries.config.uploadtmp' '/results/42/queries.config' && test -s '/results/42/queries.config' && echo UPLOAD_OK"
-    - {}
+    - timeout: 600
 - step: upload_file directory known
   result: cp
   printed: []
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx cp "queries.config" dash-1:/results/42/other.config.uploadtmp -c dashboard --retries 20
     - timeout: 600
-      check: true
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mv '/results/42/other.config.uploadtmp' '/results/42/other.config' && test -s '/results/42/other.config' && echo UPLOAD_OK"
-    - {}
+    - timeout: 600
 - step: upload_file not verified
   result: copied
   printed:
   - 'upload_file: upload could not be verified for dash-1:/results/43/queries.config (attempt 1/2)'
   - 'upload_file: attempt 1/2 failed, retrying in 10s ...'
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dbms -- sh -c "mkdir -p '/results/43'"
-    - {}
-  - - run
+    - timeout: 600
+  - - run_process
     - kubectl --context ctx cp "queries.config" dash-1:/results/43/queries.config.uploadtmp -c dbms --retries 20
     - timeout: 600
-      check: true
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dbms -- sh -c "mv '/results/43/queries.config.uploadtmp' '/results/43/queries.config' && test -s '/results/43/queries.config' && echo UPLOAD_OK"
-    - {}
+    - timeout: 600
   - - wait
     - 10
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dbms -- sh -c "mkdir -p '/results/43'"
-    - {}
-  - - run
+    - timeout: 600
+  - - run_process
     - kubectl --context ctx cp "queries.config" dash-1:/results/43/queries.config.uploadtmp -c dbms --retries 20
     - timeout: 600
-      check: true
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dbms -- sh -c "mv '/results/43/queries.config.uploadtmp' '/results/43/queries.config' && test -s '/results/43/queries.config' && echo UPLOAD_OK"
-    - {}
+    - timeout: 600
 - step: upload_file failed
   result: 'raised RuntimeError: upload_file failed after 2 attempts: queries.config -> dash-1:/results/44/queries.config'
   printed:
   - 'Experiment                    : kubectl failed (exit code 1: error: unexpected EOF) when calling cp "queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20'
   - 'Experiment                    : cluster unreachable, retrying in 10s (giving up in 297s)'
   - 'Experiment                    : kubectl failed (timed out after 600s) when calling cp "queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20'
-  - 'Experiment                    : cluster unreachable, retrying in 10s (giving up in 294s)'
+  - 'Experiment                    : cluster unreachable, retrying in 10s (giving up in 299s)'
   - 'upload_file: upload could not be verified for dash-1:/results/44/queries.config (attempt 1/2)'
   - 'upload_file: attempt 1/2 failed, retrying in 10s ...'
   - 'upload_file: upload could not be verified for dash-1:/results/44/queries.config (attempt 2/2)'
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mkdir -p '/results/44'"
-    - {}
-  - - run
+    - timeout: 600
+  - - run_process
     - kubectl --context ctx cp "queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20
     - timeout: 600
-      check: true
   - - sleep
     - 10
-  - - run
+  - - run_process
     - kubectl --context ctx cp "queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20
     - timeout: 600
-      check: true
   - - sleep
     - 10
-  - - run
+  - - run_process
     - kubectl --context ctx cp "queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20
     - timeout: 600
-      check: true
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mv '/results/44/queries.config.uploadtmp' '/results/44/queries.config' && test -s '/results/44/queries.config' && echo UPLOAD_OK"
-    - {}
+    - timeout: 600
   - - wait
     - 10
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mkdir -p '/results/44'"
-    - {}
-  - - run
+    - timeout: 600
+  - - run_process
     - kubectl --context ctx cp "queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20
     - timeout: 600
-      check: true
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mv '/results/44/queries.config.uploadtmp' '/results/44/queries.config' && test -s '/results/44/queries.config' && echo UPLOAD_OK"
-    - {}
+    - timeout: 600
 - step: upload_file folder
   result: cp
   printed: []
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx cp "./." dash-1:/results/42/ -c dashboard --retries 20
     - timeout: 600
-      check: true
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "test -d '/results/42/' && echo UPLOAD_OK"
-    - {}
+    - timeout: 600
 - step: upload_files
   result: cp
   printed: []
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx cp "<tmp>/<dir>/files" dash-1:/results/42/.upload-0123abcd -c dashboard --retries 20
     - timeout: 600
-      check: true
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mv '/results/42/.upload-0123abcd/queries.config' '/results/42/queries.config' && mv '/results/42/.upload-0123abcd/connections.config' '/results/42/connections.config' && rmdir '/results/42/.upload-0123abcd' && test -s '/results/42/queries.config' && test -s '/results/42/connections.config' && echo UPLOAD_OK"
-    - {}
+    - timeout: 600
 - step: upload_files not verified
   result: cp
   printed:
   - 'upload_files: upload could not be verified for dash-1:/results/45 [''queries.config''] (attempt 1/2)'
   - 'upload_files: attempt 1/2 failed, retrying in 10s ...'
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mkdir -p '/results/45'"
-    - {}
-  - - run
+    - timeout: 600
+  - - run_process
     - kubectl --context ctx cp "<tmp>/<dir>/files" dash-1:/results/45/.upload-0123abcd -c dashboard --retries 20
     - timeout: 600
-      check: true
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mv '/results/45/.upload-0123abcd/queries.config' '/results/45/queries.config' && rmdir '/results/45/.upload-0123abcd' && test -s '/results/45/queries.config' && echo UPLOAD_OK"
-    - {}
-  - - Popen
+    - timeout: 600
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "rm -rf '/results/45/.upload-0123abcd'"
-    - {}
+    - timeout: 600
   - - wait
     - 10
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mkdir -p '/results/45'"
-    - {}
-  - - run
+    - timeout: 600
+  - - run_process
     - kubectl --context ctx cp "<tmp>/<dir>/files" dash-1:/results/45/.upload-0123abcd -c dashboard --retries 20
     - timeout: 600
-      check: true
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mv '/results/45/.upload-0123abcd/queries.config' '/results/45/queries.config' && rmdir '/results/45/.upload-0123abcd' && test -s '/results/45/queries.config' && echo UPLOAD_OK"
-    - {}
+    - timeout: 600
 - step: upload_files same names
   result: 'raised ValueError: upload_files: file names must be unique: [''queries.config'', ''queries.config'']'
   printed: []
@@ -675,10 +643,9 @@
   result: tar
   printed: []
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx cp dash-1:/results/42/queries.config "q.config" -c dashboard --retries 20
     - timeout: 600
-      check: true
 - step: download_file failed
   result: 'raised RuntimeError: download_file failed after 2 attempts: dash-1:/results/42/queries.config -> q.config'
   printed:
@@ -686,89 +653,83 @@
   - 'download_file: attempt 1/2 failed, retrying in 10s ...'
   - 'Experiment                    : kubectl failed (exit code 1: error: no file) when calling cp dash-1:/results/42/queries.config "q.config" -c dbms --retries 20'
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx cp dash-1:/results/42/queries.config "q.config" -c dbms --retries 20
     - timeout: 600
-      check: true
   - - wait
     - 10
-  - - run
+  - - run_process
     - kubectl --context ctx cp dash-1:/results/42/queries.config "q.config" -c dbms --retries 20
     - timeout: 600
-      check: true
 - step: download_folder missing
   result: ''
   printed:
   - 'download_folder: /results/42 does not exist in pod dash-1, nothing to download'
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "test -d /results/42 || echo BEXHOMA_FOLDER_MISSING"
-    - {}
+    - timeout: 600
 - step: download_folder
   result:
   - query-1.csv
   printed: []
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "test -d /results/42 || echo BEXHOMA_FOLDER_MISSING"
-    - {}
-  - - Popen
+    - timeout: 600
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "timeout -s KILL 600 tar czf /tmp/bexhoma-download-42.tar.gz -C /results/42 . && echo BEXHOMA_ARCHIVE_OK"
-    - {}
-  - - run
+    - timeout: 660
+  - - run_process
     - kubectl --context ctx cp dash-1:/tmp/bexhoma-download-42.tar.gz "downloaded/bexhoma-download-42.tar.gz" -c dashboard --retries 20
     - timeout: 600
-      check: true
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "rm -f /tmp/bexhoma-download-42.tar.gz"
-    - {}
+    - timeout: 600
 - step: download_folder packing failed
   result: copied
   printed:
   - 'download_folder: packing /results/42 in pod dash-1 failed, falling back to plain copy: tar: no space left'
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "test -d /results/42 || echo BEXHOMA_FOLDER_MISSING"
-    - {}
-  - - Popen
+    - timeout: 600
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "timeout -s KILL 60 tar czf /tmp/bexhoma-download-42.tar.gz -C /results/42 . && echo BEXHOMA_ARCHIVE_OK"
-    - {}
-  - - Popen
+    - timeout: 120
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "rm -f /tmp/bexhoma-download-42.tar.gz"
-    - {}
-  - - run
+    - timeout: 600
+  - - run_process
     - kubectl --context ctx cp dash-1:/results/42/. "downloaded" -c dashboard --retries 20
     - timeout: 600
-      check: true
 - step: download_folder packing hangs
   result: 'raised RuntimeError: download_folder: packing /results/42 in pod dash-1 did not finish within 1s; a read on the volume behind it probably hangs'
   printed: []
   calls:
-  - - Popen
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "test -d /results/42 || echo BEXHOMA_FOLDER_MISSING"
-    - {}
-  - - Popen
+    - timeout: 600
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "timeout -s KILL 1 tar czf /tmp/bexhoma-download-42.tar.gz -C /results/42 . && echo BEXHOMA_ARCHIVE_OK"
-    - {}
-  - - Popen
+    - timeout: 61
+  - - run_process
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "rm -f /tmp/bexhoma-download-42.tar.gz"
-    - {}
+    - timeout: 600
 - step: pod_description
   result: 'Name: pod-1'
   printed: []
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx describe pod pod-1
     - timeout: 600
-      check: true
 - step: job_description
   result: 'Name: job-1'
   printed: []
   calls:
-  - - run
+  - - run_process
     - kubectl --context ctx describe job job-1
     - timeout: 600
-      check: true
 - step: _port_forward
   result: true
   printed: []

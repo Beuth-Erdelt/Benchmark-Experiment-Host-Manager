@@ -15,13 +15,13 @@ See LICENSE for details.
 import ast
 import os
 import re
-import shutil
 import subprocess
 import unittest
 
 import yaml
 
 from bexhoma import ddl_parameters
+from tests.bash import BASH
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -136,7 +136,7 @@ class ScyllaDBTemplateTest(unittest.TestCase):
         script = script.replace('AIO_MAX=$(cat /proc/sys/fs/aio-max-nr)', 'AIO_MAX=$AIO_MAX_NODE')
         script = script.replace('$(cat /proc/sys/fs/aio-nr)', '$AIO_NR')
         script = re.sub(r'until getent hosts .*\n', '', script)
-        bash = shutil.which('bash')
+        bash = BASH
         if not bash:
             self.skipTest('bash not available')
         # the whole environment: bash of Git for Windows does not start without it

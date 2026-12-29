@@ -25,7 +25,6 @@ import math
 import os
 import re
 import runpy
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -47,6 +46,7 @@ from bexhoma.benchmarks.dbmsbenchmarker.benchmark import DBMSBenchmarkerBenchmar
 from bexhoma.configurations.base import SutConfiguration
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.system_descriptors import base_system, compatible_dockers, dialect, load_dockers
+from tests.bash import BASH
 
 from .test_resource_sweep import _AnyDockers, _SweepStubCluster
 
@@ -638,7 +638,7 @@ class ClickHouseParquetS3Test(_EntryScriptTestBase):
 
         :return: The configuration of the bucket as XML and as text.
         """
-        bash = shutil.which('bash')
+        bash = BASH
         if not bash:
             self.skipTest('bash not available')
         script = _manifest(self.TEMPLATE, 'Deployment')['spec']['template']['spec']['containers'][0]['command'][2]
@@ -694,7 +694,7 @@ class StarRocksParquetS3Test(_EntryScriptTestBase):
 
     def setUp(self):
         super().setUp()
-        self.bash = shutil.which('bash')
+        self.bash = BASH
 
     def _run(self, script, **environment):
         if not self.bash:

@@ -23,7 +23,7 @@ _POD = 'bexhoma-sut-starrocks-1-1796423222-bc54f7fd9-sf64r'
 
 
 def _archive(folder, files):
-    """An archive whose pod has ``files`` (path -> bytes); other paths do not exist."""
+    """An archive whose pod has ``files`` (path -> text); other paths do not exist."""
     commands = []
 
     def execute_command_in_pod(command, pod='', container=''):
@@ -58,13 +58,13 @@ class StorePodLogFilesTest(unittest.TestCase):
     def test_stored_next_to_the_container_log(self):
         with tempfile.TemporaryDirectory() as folder:
             os.makedirs(os.path.join(folder, '1796423222'))
-            archive, commands = _archive(folder, {'/fe/fe.log': 'started\n', '/be/be.INFO': b'\xff binary'})
+            archive, commands = _archive(folder, {'/fe/fe.log': 'started\n', '/be/be.INFO': '\ufffd binary'})
             archive.store_pod_log_files(_POD, 'dbms', ['/fe/fe.log', '/be/be.INFO'], number=1)
             stored = sorted(os.listdir(os.path.join(folder, '1796423222')))
             label = 'bexhoma-sut-starrocks-1-1796423222-1-bc54f7fd9-sf64r.dbms.logfile'
             self.assertEqual(stored, [f'{label}.be.INFO.log', f'{label}.fe.log'])
             with open(os.path.join(folder, '1796423222', f'{label}.be.INFO.log'), 'rb') as f:
-                self.assertEqual(f.read(), b'\xff binary')
+                self.assertEqual(f.read().decode('utf-8'), '\ufffd binary')
             self.assertEqual(commands, [("cat '/fe/fe.log'", _POD, 'dbms'), ("cat '/be/be.INFO'", _POD, 'dbms')])
             # once per experiment run: a second call reads nothing again
             archive.store_pod_log_files(_POD, 'dbms', ['/fe/fe.log', '/be/be.INFO'], number=1)

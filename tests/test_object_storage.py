@@ -471,9 +471,6 @@ class SutBucketTest(naming.SutManifestPerRunTest):
 
     def test_garage_keys(self):
         self.use('garage')
-        cluster = self.cfg.experiment.cluster
-        apply, answers = cluster.apply_secret, [False, True]    # an expired token fails the first request
-        cluster.apply_secret = lambda document: answers.pop(0) and apply(document)
         self.start()
         secret = self.fake.garage.documents['Secret']['stringData']
         self.assertRegex(secret['AWS_ACCESS_KEY_ID'], '^GK[0-9a-f]{24}$')

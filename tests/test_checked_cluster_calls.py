@@ -24,6 +24,7 @@ from unittest import mock
 from bexhoma import clusters
 from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.archive import ClusterArchive
+from bexhoma.cluster import exec as exec_module
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.process import KubectlResult
 from bexhoma.clusters import AWS, Kubernetes
@@ -31,20 +32,20 @@ from bexhoma.clusters import AWS, Kubernetes
 from .test_cluster_outage import _bare_cluster
 
 
-def _rejected(stderr: str, returncode: int = 1) -> subprocess.CalledProcessError:
-    return subprocess.CalledProcessError(returncode, 'kubectl', output=b'', stderr=stderr.encode())
+def _rejected(stderr: str, returncode: int = 1) -> subprocess.CompletedProcess:
+    return subprocess.CompletedProcess('kubectl', returncode, b'', stderr.encode())
 
 
 class KubectlResultTest(unittest.TestCase):
 
     def run_with(self, *outcomes):
         cluster = _bare_cluster()
-        with mock.patch.object(clusters.subprocess, 'run', side_effect=list(outcomes)), \
+        with mock.patch.object(exec_module, 'run_process', side_effect=list(outcomes)), \
                 mock.patch.object(clusters.time, 'sleep'), contextlib.redirect_stdout(io.StringIO()):
             return cluster, cluster.exec.kubectl_result('get pods')
 
     def test_success(self):
-        _, result = self.run_with(mock.Mock(stdout=b'pod-1', stderr=b''))
+        _, result = self.run_with(mock.Mock(stdout=b'pod-1', stderr=b'', returncode=0))
         self.assertEqual(result, KubectlResult(True, 'pod-1', '', 0))
 
     def test_failure_keeps_stderr(self):
@@ -55,7 +56,7 @@ class KubectlResultTest(unittest.TestCase):
 
     def test_kubectl_keeps_returning_none(self):
         cluster = _bare_cluster()
-        with mock.patch.object(clusters.subprocess, 'run', side_effect=_rejected('error: bad', 1)), \
+        with mock.patch.object(exec_module, 'run_process', return_value=_rejected('error: bad', 1)), \
                 contextlib.redirect_stdout(io.StringIO()):
             self.assertIsNone(cluster.exec.kubectl('get pods'))
 
@@ -133,8 +134,8 @@ class EksctlTest(unittest.TestCase):
 
     def test_failure_is_recorded(self):
         aws = self.aws()
-        failed = mock.Mock(returncode=1, stdout='', stderr='Error: nodegroup not found')
-        with mock.patch.object(clusters.subprocess, 'run', return_value=failed) as run, \
+        failed = mock.Mock(returncode=1, stdout=b'', stderr=b'Error: nodegroup not found')
+        with mock.patch.object(clusters, 'run_process', return_value=failed) as run, \
                 contextlib.redirect_stdout(io.StringIO()):
             self.assertIsNone(aws.eksctl('scale nodegroup --name=x'))
         self.assertEqual(run.call_args.kwargs['timeout'], clusters.EKSCTL_TIMEOUT_SECONDS)
@@ -142,14 +143,14 @@ class EksctlTest(unittest.TestCase):
 
     def test_timeout_is_recorded(self):
         aws = self.aws()
-        with mock.patch.object(clusters.subprocess, 'run', side_effect=subprocess.TimeoutExpired('eksctl', 1)), \
+        with mock.patch.object(clusters, 'run_process', side_effect=subprocess.TimeoutExpired('eksctl', 1)), \
                 contextlib.redirect_stdout(io.StringIO()):
             self.assertIsNone(aws.eksctl('get nodegroup'))
         self.assertIn('timed out', aws.calls_failed[0])
 
     def test_success(self):
         aws = self.aws()
-        with mock.patch.object(clusters.subprocess, 'run', return_value=mock.Mock(returncode=0, stdout='ok')):
+        with mock.patch.object(clusters, 'run_process', return_value=mock.Mock(returncode=0, stdout=b'ok')):
             self.assertEqual(aws.eksctl('get nodegroup'), 'ok')
 
 
