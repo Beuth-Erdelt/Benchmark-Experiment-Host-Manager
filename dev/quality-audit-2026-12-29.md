@@ -316,26 +316,6 @@ looked up for exactly this commit; recent runs on `dev` were green.
   loader and generator scripts, the DBMS scripts in `experiments/`, and the text of the documentation.
 - DBMS-Benchmarker is a separate project and was not audited.
 
-## 8. Proposed section for plan-quality-audit.md
+## 8. Section in plan-quality-audit.md
 
-Not written to the plan. If you agree, insert this after section 2:
-
-```text
-## Audit 2026-12-29 (`8ead24fa`)
-
-Report: dev/quality-audit-2026-12-29.md. Scope: bexhoma/ (129 files, 48,616 lines, 1,576 functions), plus shell
-scripts, templates, images and CI by tools and samples. Metrics: section 3 of the report.
-
-| Step | Finding | Priority | State |
-|---|---|---|---|
-| R1 | Loading times per tenant: mixed across configurations and repetitions (F1), time_load not comparable between tenancy types (F2); recorded version (F15) | high | #1159, #1160, #1161 |
-| R2 | Commands with a limit: kubectl timeout without effect on Windows, exec without timeout, token recursion, non-UTF-8 output (F3, F4, F9, F10) | high | #1162 |
-| R3 | Unchecked results: worker scripts, loading labels, SUT Secrets, index upload with container tenancy (F5, F6, F12, F13) | high | #1163 |
-| R4 | Waits without a limit: start of components, pod counter (F7, F11) | high | #1164 |
-| R5 | Small fixes: 404 on delete, stop -c, exit code of a missing manifest, L1, L2 (F8, F14, F16) | medium | #1165, #1166 |
-| R6 | Swallowed errors in the evaluator (F17, was Q4) | medium | #1167 |
-| R7 | Undeclared packages, logging, type coverage, images (F18, M1-M8, was Q5) | low | #1168, #1169, #1170 |
-
-For the next audit: use ruff for complexity, keep the counting script, state the audited commit, and run the
-tests with matching package version and a working bash.
-```
+The steps R1-R7 of this audit, with their issues, are in [plan-quality-audit.md](plan-quality-audit.md), after section 2.

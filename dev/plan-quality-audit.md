@@ -1,7 +1,7 @@
 # Plan: recurring software quality audit
 
 Status: first audit 2026-11-29 on `dev` at `76e71bf5`. Q1 was #1003, closed 2026-12-04; Q2 was #1014 and #959
-(`work_benchmark_list()`), both closed 2026-12-03, leftovers #1046 and #1047; Q3 is #1015 (closed 2026-12-04, rest in #1052); Q6 is #960; Q4-Q5 are not tracked yet. Order of work for Q1-Q3
+(`work_benchmark_list()`), both closed 2026-12-03, leftovers #1046 and #1047; Q3 is #1015 (closed 2026-12-04, rest in #1052); Q6 is #960; Q4 is #1167, Q5 is #1168 and #1170. Second audit 2026-12-29: issues #1159-#1170, see its section below section 2. Order of work for Q1-Q3
 in section 3 (planned 2026-11-30). Steps 1-13 merged (2026-12-02); cluster runs done (2026-12-04); step 14 open (#1052);
 follow-ups in section 3. The summary is not part of step 14: it is #1041.
 
@@ -104,8 +104,8 @@ Highest complexity (AST script; complexity / lines / nesting):
 | Q1 | Control path: 1.1 loader label writes unchecked (`loading.py:132-152`, writes at 180/185/290/295), a rejected label hangs the `schema=True` wait; 1.2 `-lt`/`-et` default to no limit; 1.3 `kubectl()` returns `None` and `create -f`, cleanup `delete`s and `get_container_restart_counts()` (`{}` = "no restarts") don't check; 1.4 `HostProbe` returns `0`/`""`/`(0, 0)` on errors, mixed types, volume/disk/hugepages not covered by S9's `Host information complete`; 1.5 four shell paths with different error handling (`kubectl()`, `execute_command_in_pod()`, the two in `loading.py`, `AWS.eksctl()`) | critical | #1003 closed 2026-12-04: steps 1, 3, 4, 6 merged, docs runs (TPC-H, YCSB, others) rerun 2026-12-04 |
 | Q2 | Complexity: `start_sut` (complexity 256, 917 lines), `work_benchmark_list` (149), `LoadingCoordinator.check` (91), `prepare_testbed` (87), `manage` (86, nesting 16), `hardware/cli.py main` (nesting 14). Splitting `work_benchmark_list()` is #959, the rest and a C901 gate are #1014 | high | #1014, #959 closed: gate and the six splits merged (steps 2, 5, 7-10); 10 smaller `# noqa: C901` left (#1047), legacy path (#1046) |
 | Q3 | God classes `Kubernetes` (API, kubectl, Prometheus, Ceph, dashboard, AWS) and `ExperimentBase` (CLI, workflow, results, summary, upload); the composition used in `configurations/` is not applied to them. Data clumps: `load_data_asynch` 19 parameters, `run_pod` 17, `create_manifest_job` 16 | high | #1015 closed, rest in #1052 (section 3) |
-| Q4 | Swallowed errors in the evaluator: `evaluators/base.py:310` (unreadable log = "no known errors"), `:730` (broken individual `.config` drops the connection), `:865-868` (double `except: pass` drops tenant loading durations). `print(e)` without context: `clusters.py:3130`, `experiments/base.py:3671`. `clusters.py:554` goes on after "Could not connect to Kubernetes". `connections.config` uploads (`experiments/base.py:3912, 3949, 3986`) only logged at debug level. Broad `except Exception` also hides own `KeyError`/`TypeError` | medium | open |
-| Q5 | Hygiene: about 68 commented-out code lines and `"""` blocks in `experiments/base.py` (around 3886-3920, one names an undefined `stderr`); 125 `getattr`/`hasattr` on attributes that always exist (e.g. `max_loading_minutes`); commands built by concatenation with `shell=True` and no `shlex.quote` (label values come from configuration); 552 prints vs. 177 logger calls | medium | open |
+| Q4 | Swallowed errors in the evaluator: `evaluators/base.py:310` (unreadable log = "no known errors"), `:730` (broken individual `.config` drops the connection), `:865-868` (double `except: pass` drops tenant loading durations). `print(e)` without context: `clusters.py:3130`, `experiments/base.py:3671`. `clusters.py:554` goes on after "Could not connect to Kubernetes". `connections.config` uploads (`experiments/base.py:3912, 3949, 3986`) only logged at debug level. Broad `except Exception` also hides own `KeyError`/`TypeError` | medium | #1167 |
+| Q5 | Hygiene: about 68 commented-out code lines and `"""` blocks in `experiments/base.py` (around 3886-3920, one names an undefined `stderr`); 125 `getattr`/`hasattr` on attributes that always exist (e.g. `max_loading_minutes`); commands built by concatenation with `shell=True` and no `shlex.quote` (label values come from configuration); 552 prints vs. 177 logger calls | medium | #1168, #1170 |
 | Q6 | Lint leftovers and type checks | low | #960 |
 
 Strengths to keep: no core→extension imports and no DBMS names in Python, both enforced by tests;
@@ -116,6 +116,24 @@ median function.
 
 Corrections to the report as given in the chat: ruff already runs in CI (#931) and diff coverage is
 blocking (#957); "add ruff" there means only adding the complexity rules (C901) as a gate for new code.
+
+## Audit 2026-12-29 (`8ead24fa`)
+
+Report: [quality-audit-2026-12-29.md](quality-audit-2026-12-29.md). Scope: bexhoma/ (129 files, 48,616 lines, 1,576 functions), plus shell
+scripts, templates, images and CI by tools and samples. Metrics: section 3 of the report.
+
+| Step | Finding | Priority | State |
+|---|---|---|---|
+| R1 | Loading times per tenant: mixed across configurations and repetitions (F1), time_load not comparable between tenancy types (F2, definition decided in #1160); recorded version (F15) | high | #1159, #1160, #1161 |
+| R2 | Commands with a limit: kubectl timeout without effect on Windows, exec without timeout, token recursion, non-UTF-8 output (F3, F4, F9, F10) | high | #1162 |
+| R3 | Unchecked results: worker scripts, loading labels, SUT Secrets, index upload with container tenancy (F5, F6, F12, F13) | high | #1163 |
+| R4 | Waits without a limit: start of components, pod counter (F7, F11) | high | #1164 |
+| R5 | Small fixes: 404 on delete, stop -c, exit code of a missing manifest, L1, L2 (F8, F14, F16) | medium | #1165, #1166 |
+| R6 | Swallowed errors in the evaluator (F17, was Q4) | medium | #1167 |
+| R7 | Undeclared packages, logging, type coverage, images (F18, M1-M8, was Q5) | low | #1168, #1169, #1170 |
+
+For the next audit: use ruff for complexity, keep the counting script, state the audited commit, and run the
+tests with matching package version and a working bash.
 
 ## 3. Plan for Q1-Q3 (2026-11-30)
 
