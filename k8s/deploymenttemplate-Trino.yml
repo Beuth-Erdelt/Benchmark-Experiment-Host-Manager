@@ -1,0 +1,302 @@
+# Trino: distributed SQL query engine without storage of its own. One coordinator (the SUT pod) and
+# -nw workers (StatefulSet); without workers the coordinator also executes the queries.
+# - tables are Iceberg tables (Parquet or ORC files) in object storage: the SUT needs a bucket, bexhoma
+#   sets BEXHOMA_S3_* (docker entry: 'object_storage')
+# - Iceberg catalog: PostgreSQL (container catalog, Trino's Iceberg JDBC catalog). It says which files
+#   are a table, so its volume and the bucket belong together. The workers do not use it
+# - catalogs tpch and tpcds: Trino's built-in generators, the loader fills the Iceberg tables from them
+# - the keys stay in the environment (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY), no property has them
+# - server options: every env var TRINO_CONFIG_<key> becomes "<key>=<value>" in
+#   config.properties, TRINO_ICEBERG_<key> to the properties of the Iceberg catalog, so --set
+#   ...container[dbms].env.TRINO_CONFIG_query.max-memory=50GB works. Some options must be the same on
+#   the coordinator (deployment) and the workers (statefulset)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: shared
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-service
+spec:
+  # a worker looks for the coordinator before it is ready
+  publishNotReadyAddresses: true
+  ports:
+  # HTTP of the coordinator: JDBC, loaders, discovery of the workers
+  - {port: 9091, protocol: TCP, name: port-dbms, targetPort: 8080}
+  selector: {app: bexhoma, component: sut, configuration: default, experiment: default}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bexhoma-worker
+  labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+spec:
+  selector:
+    {app: bexhoma, component: worker, configuration: default, experiment: default}
+  clusterIP: None
+  ports:
+  - {port: 8080, protocol: TCP, name: port-dbms, targetPort: 8080}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: bexhoma-worker
+  labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+spec:
+  selector:
+    matchLabels:
+      {app: bexhoma, component: worker, configuration: default, experiment: default}
+  serviceName: bexhoma-worker
+  replicas: 2
+  podManagementPolicy: Parallel
+  template:
+    metadata:
+      labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - {name: dockerhub}
+      nodeSelector:
+      tolerations:
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: dbms
+        image: trinodb/trino:484
+        # as the coordinator's script, without what belongs to the coordinator
+        command:
+          - bash
+          - -ec
+          - |
+            etc=/etc/trino
+            # set_property FILE KEY [VALUE]: a key may be in a file only once, without VALUE it is removed.
+            # The image has neither sed nor grep
+            set_property() {
+              local line lines=
+              while IFS= read -r line; do
+                [[ $line == "$2="* ]] || lines+="$line"$'\n'
+              done < "$1"
+              printf '%s' "$lines" > "$1"
+              if [ $# -gt 2 ]; then echo "$2=$3" >> "$1"; fi
+            }
+            set_property $etc/config.properties coordinator false
+            set_property $etc/config.properties node-scheduler.include-coordinator
+            set_property $etc/config.properties discovery.uri "http://$BEXHOMA_SUT_NAME:9091"
+            # iceberg is the only catalog with a configuration of its own
+            rm -f $etc/catalog/*.properties
+            printf '%s\n' 'connector.name=tpch' 'tpch.column-naming=STANDARD' 'tpch.double-type-mapping=DECIMAL' > $etc/catalog/tpch.properties
+            printf '%s\n' 'connector.name=tpcds' > $etc/catalog/tpcds.properties
+            cat > $etc/catalog/iceberg.properties <<'EOF'
+            connector.name=iceberg
+            iceberg.catalog.type=jdbc
+            iceberg.jdbc-catalog.catalog-name=bexhoma
+            iceberg.jdbc-catalog.driver-class=org.postgresql.Driver
+            iceberg.jdbc-catalog.connection-url=jdbc:postgresql://127.0.0.1:5432/iceberg
+            iceberg.jdbc-catalog.connection-user=iceberg
+            iceberg.jdbc-catalog.connection-password=iceberg
+            fs.s3.enabled=true
+            s3.endpoint=${ENV:BEXHOMA_S3_ENDPOINT}
+            s3.region=${ENV:BEXHOMA_S3_REGION}
+            s3.path-style-access=${ENV:BEXHOMA_S3_PATH_STYLE}
+            EOF
+            echo "iceberg.jdbc-catalog.default-warehouse-dir=s3://$BEXHOMA_S3_BUCKET/${BEXHOMA_S3_PREFIX:+$BEXHOMA_S3_PREFIX/}trino" >> $etc/catalog/iceberg.properties
+            if [ "$BEXHOMA_S3_CACHE_SIZE" != "0" ]; then
+              # 10Gi -> 10GB, which means GiB for Trino; the disk cache is a second cache manager next to the one of
+              # the image, which caches metadata files in the memory of the coordinator
+              mkdir -p /tmp/bexhoma-cache
+              printf '%s\n' 'cache-manager.name=alluxio' 'fs.cache.directories=/tmp/bexhoma-cache' "fs.cache.max-sizes=${BEXHOMA_S3_CACHE_SIZE%i}B" > $etc/cache-manager-alluxio.properties
+              set_property $etc/config.properties cache-manager.config-files "$etc/cache-manager-alluxio.properties,$etc/cache-manager-memory.properties"
+              echo 'fs.cache.enabled=true' >> $etc/catalog/iceberg.properties
+            fi
+            if [ "$BEXHOMA_S3_TLS_VERIFY" = "false" ]; then
+              echo "tls_verify = False is not supported by Trino: use ca_secret" >&2
+              exit 1
+            fi
+            if [ -f /etc/bexhoma-s3-ca/ca.crt ]; then
+              # Java has a trust store of its own, which only root can change
+              cp "$JAVA_HOME/lib/security/cacerts" /tmp/bexhoma-cacerts
+              chmod u+w /tmp/bexhoma-cacerts
+              "$JAVA_HOME/bin/keytool" -importcert -noprompt -keystore /tmp/bexhoma-cacerts -storepass changeit -alias bexhoma-s3 -file /etc/bexhoma-s3-ca/ca.crt
+              echo '-Djavax.net.ssl.trustStore=/tmp/bexhoma-cacerts' >> $etc/jvm.config
+            fi
+            while IFS='=' read -r name value; do
+              case $name in
+                TRINO_CONFIG_*) set_property $etc/config.properties "${name#TRINO_CONFIG_}" "$value" ;;
+                TRINO_ICEBERG_*) set_property $etc/catalog/iceberg.properties "${name#TRINO_ICEBERG_}" "$value" ;;
+                *) continue ;;
+              esac
+              echo "option of bexhoma: $name=$value"
+            done < <(env)
+            # not as properties: Trino prints s3.aws-access-key to its log
+            export AWS_ACCESS_KEY_ID="$BEXHOMA_S3_ACCESS_KEY" AWS_SECRET_ACCESS_KEY="$BEXHOMA_S3_SECRET_KEY"
+            exec /usr/lib/trino/bin/launcher run --etc-dir $etc
+        env:
+        # size of the cache of the tables on the disk of the node, e.g. 10Gi; 0: no cache (Trino's default)
+        - {name: BEXHOMA_S3_CACHE_SIZE, value: '0'}
+        ports:
+        - {containerPort: 8080, name: http}
+        # the Java heap follows the memory limit (80%, jvm.config of the image)
+        resources:
+          limits: {cpu: 16000m, memory: 128Gi}
+          requests: {cpu: 1000m, memory: 1Gi}
+        readinessProbe:
+          exec:
+            command: ["/usr/lib/trino/bin/health-check"]
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 10
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-deployment-trino
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  template:
+    metadata:
+      labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - {name: dockerhub}
+      nodeSelector:
+      tolerations:
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: dbms
+        image: trinodb/trino:484
+        command:
+          - bash
+          - -ec
+          - |
+            etc=/etc/trino
+            # set_property FILE KEY [VALUE]: a key may be in a file only once, without VALUE it is removed.
+            # The image has neither sed nor grep
+            set_property() {
+              local line lines=
+              while IFS= read -r line; do
+                [[ $line == "$2="* ]] || lines+="$line"$'\n'
+              done < "$1"
+              printf '%s' "$lines" > "$1"
+              if [ $# -gt 2 ]; then echo "$2=$3" >> "$1"; fi
+            }
+            set_property $etc/config.properties coordinator true
+            if [ -z "$BEXHOMA_WORKER_LIST" ]; then
+              set_property $etc/config.properties node-scheduler.include-coordinator true
+            else
+              # a query waits until all workers have registered, so none runs on fewer
+              IFS=',' read -ra workers <<< "$BEXHOMA_WORKER_LIST"
+              set_property $etc/config.properties node-scheduler.include-coordinator false
+              set_property $etc/config.properties query-manager.required-workers "${#workers[@]}"
+            fi
+            # iceberg is the only catalog with a configuration of its own
+            rm -f $etc/catalog/*.properties
+            printf '%s\n' 'connector.name=tpch' 'tpch.column-naming=STANDARD' 'tpch.double-type-mapping=DECIMAL' > $etc/catalog/tpch.properties
+            printf '%s\n' 'connector.name=tpcds' > $etc/catalog/tpcds.properties
+            cat > $etc/catalog/iceberg.properties <<'EOF'
+            connector.name=iceberg
+            iceberg.catalog.type=jdbc
+            iceberg.jdbc-catalog.catalog-name=bexhoma
+            iceberg.jdbc-catalog.driver-class=org.postgresql.Driver
+            iceberg.jdbc-catalog.connection-url=jdbc:postgresql://127.0.0.1:5432/iceberg
+            iceberg.jdbc-catalog.connection-user=iceberg
+            iceberg.jdbc-catalog.connection-password=iceberg
+            fs.s3.enabled=true
+            s3.endpoint=${ENV:BEXHOMA_S3_ENDPOINT}
+            s3.region=${ENV:BEXHOMA_S3_REGION}
+            s3.path-style-access=${ENV:BEXHOMA_S3_PATH_STYLE}
+            EOF
+            echo "iceberg.jdbc-catalog.default-warehouse-dir=s3://$BEXHOMA_S3_BUCKET/${BEXHOMA_S3_PREFIX:+$BEXHOMA_S3_PREFIX/}trino" >> $etc/catalog/iceberg.properties
+            if [ "$BEXHOMA_S3_CACHE_SIZE" != "0" ]; then
+              # 10Gi -> 10GB, which means GiB for Trino; the disk cache is a second cache manager next to the one of
+              # the image, which caches metadata files in the memory of the coordinator
+              mkdir -p /tmp/bexhoma-cache
+              printf '%s\n' 'cache-manager.name=alluxio' 'fs.cache.directories=/tmp/bexhoma-cache' "fs.cache.max-sizes=${BEXHOMA_S3_CACHE_SIZE%i}B" > $etc/cache-manager-alluxio.properties
+              set_property $etc/config.properties cache-manager.config-files "$etc/cache-manager-alluxio.properties,$etc/cache-manager-memory.properties"
+              echo 'fs.cache.enabled=true' >> $etc/catalog/iceberg.properties
+            fi
+            if [ "$BEXHOMA_S3_TLS_VERIFY" = "false" ]; then
+              echo "tls_verify = False is not supported by Trino: use ca_secret" >&2
+              exit 1
+            fi
+            if [ -f /etc/bexhoma-s3-ca/ca.crt ]; then
+              # Java has a trust store of its own, which only root can change
+              cp "$JAVA_HOME/lib/security/cacerts" /tmp/bexhoma-cacerts
+              chmod u+w /tmp/bexhoma-cacerts
+              "$JAVA_HOME/bin/keytool" -importcert -noprompt -keystore /tmp/bexhoma-cacerts -storepass changeit -alias bexhoma-s3 -file /etc/bexhoma-s3-ca/ca.crt
+              echo '-Djavax.net.ssl.trustStore=/tmp/bexhoma-cacerts' >> $etc/jvm.config
+            fi
+            while IFS='=' read -r name value; do
+              case $name in
+                TRINO_CONFIG_*) set_property $etc/config.properties "${name#TRINO_CONFIG_}" "$value" ;;
+                TRINO_ICEBERG_*) set_property $etc/catalog/iceberg.properties "${name#TRINO_ICEBERG_}" "$value" ;;
+                *) continue ;;
+              esac
+              echo "option of bexhoma: $name=$value"
+            done < <(env)
+            # not as properties: Trino prints s3.aws-access-key to its log
+            export AWS_ACCESS_KEY_ID="$BEXHOMA_S3_ACCESS_KEY" AWS_SECRET_ACCESS_KEY="$BEXHOMA_S3_SECRET_KEY"
+            exec /usr/lib/trino/bin/launcher run --etc-dir $etc
+        env:
+        # size of the cache of the tables on the disk of the node, e.g. 10Gi; 0: no cache (Trino's default)
+        - {name: BEXHOMA_S3_CACHE_SIZE, value: '0'}
+        ports:
+        - {containerPort: 8080, name: http}
+        # the Java heap follows the memory limit (80%, jvm.config of the image)
+        resources:
+          limits: {cpu: 16000m, memory: 128Gi}
+          requests: {cpu: 1000m, memory: 1Gi}
+        readinessProbe:
+          exec:
+            command: ["/usr/lib/trino/bin/health-check"]
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 10
+      - name: catalog
+        image: postgres:18.7-alpine
+        # Trino expects the tables of the Iceberg JDBC catalog to exist; the script runs only on an empty volume
+        command:
+          - sh
+          - -ec
+          - |
+            cat > /docker-entrypoint-initdb.d/iceberg.sql <<'EOF'
+            CREATE TABLE iceberg_tables (
+              catalog_name VARCHAR(255) NOT NULL, table_namespace VARCHAR(255) NOT NULL, table_name VARCHAR(255) NOT NULL,
+              metadata_location VARCHAR(1000), previous_metadata_location VARCHAR(1000), iceberg_type VARCHAR(5),
+              PRIMARY KEY (catalog_name, table_namespace, table_name));
+            CREATE TABLE iceberg_namespace_properties (
+              catalog_name VARCHAR(255) NOT NULL, namespace VARCHAR(255) NOT NULL, property_key VARCHAR(255) NOT NULL,
+              property_value VARCHAR(1000), PRIMARY KEY (catalog_name, namespace, property_key));
+            EOF
+            exec docker-entrypoint.sh postgres -c listen_addresses=127.0.0.1 -c max_wal_size=128MB
+        env:
+        # reachable inside the pod only
+        - {name: POSTGRES_USER, value: iceberg}
+        - {name: POSTGRES_PASSWORD, value: iceberg}
+        - {name: POSTGRES_DB, value: iceberg}
+        resources:
+          limits: {cpu: 1000m, memory: 1Gi}
+          requests: {cpu: 100m, memory: 128Mi}
+        readinessProbe:
+          exec:
+            command: ["pg_isready", "-h", "127.0.0.1", "-U", "iceberg", "-d", "iceberg"]
+          periodSeconds: 5
+          timeoutSeconds: 5
+        volumeMounts:
+        - {mountPath: /var/lib/postgresql, name: benchmark-storage-volume}
+      volumes:
+      - name: benchmark-storage-volume
+        persistentVolumeClaim: {claimName: bexhoma-storage}

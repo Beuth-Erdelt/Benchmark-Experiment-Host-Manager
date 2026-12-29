@@ -82,6 +82,25 @@ jobs:
         env:
           BEXHOMA_TEST_GARAGE: "1"
 
+  # ClickBench on a Parquet file in a bucket (-xsrc parquet-s3, #1073): the servers of bexhoma's
+  # templates with the scripts of experiments/clickbench read a small file from Garage.
+  parquet-s3:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dbms: [PgDuckDB, ClickHouse, StarRocks]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pytest boto3 -e .
+      - run: python -m pytest tests/test_parquet_s3.py -q
+        env:
+          BEXHOMA_TEST_PARQUET_S3: ${{ matrix.dbms }}
+
   # On a pull request into master (the release PR): would the merge publish?
   # Same rule as the publish workflow, without the tag. Informational only, the
   # job never fails the workflow.

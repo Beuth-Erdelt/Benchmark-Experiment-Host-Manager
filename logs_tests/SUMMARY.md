@@ -4,7 +4,7 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**441 passed, 0 failed, 8 warn, 0 unchecked** (449 runs)
+**444 passed, 0 failed, 8 warn, 0 unchecked** (452 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
@@ -91,11 +91,14 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_benchbase_yugabytedb_keytime.log | Example-YugaByteDB.md | 2026-11-26 | 0.12.4 | 7849s |  |
 | passed | docs_clickbench_clickhouse.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 765s |  |
 | passed | docs_clickbench_clickhouse_clients.log | Example-Clients.md | 2026-12-23 | 0.14.3 | 2136s |  |
+| passed | docs_clickbench_clickhouse_sources.log | Example-ClickBench.md | 2026-12-28 | 0.14.4 | 1288s |  |
 | passed | docs_clickbench_mariadbcs.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 3246s |  |
 | passed | docs_clickbench_monetdb.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 3514s |  |
 | passed | docs_clickbench_pgduckdb.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 3909s |  |
+| passed | docs_clickbench_pgduckdb_sources.log | Example-ClickBench.md | 2026-12-28 | 0.14.4 | 3689s |  |
 | passed | docs_clickbench_postgresql.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 2783s |  |
 | passed | docs_clickbench_starrocks.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 698s |  |
+| passed | docs_clickbench_starrocks_sources.log | Example-ClickBench.md | 2026-12-28 | 0.14.4 | 1333s |  |
 | passed | docs_clickbench_starrockscluster.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 801s |  |
 | passed | docs_durability_benchbase_citus_relaxed.log | Test-Durability.md | 2026-12-06 | 0.13.5 | 824s |  |
 | passed | docs_durability_benchbase_mysql_relaxed.log | Test-Durability.md | 2026-12-06 | 0.13.5 | 567s |  |

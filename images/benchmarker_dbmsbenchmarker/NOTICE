@@ -29,6 +29,8 @@ JDBC drivers in jars/
   Oracle JDBC ojdbc8 23.26.3.0.0 (Maven Central, com.oracle.database.jdbc)
     Licence: Oracle Free Use Terms and Conditions, /licenses/jdbc/ojdbc8-oracle-free-use-terms.html
     Redistributed unmodified and without charge.
+  Trino JDBC 484 (https://github.com/trinodb/trino)
+    Licence: Apache-2.0, /licenses/jdbc/trino-jdbc-LICENSE
 
 Java runtime in /opt/java, made with jlink from Eclipse Temurin 21 (https://adoptium.net)
   Licence: GPL-2.0 with the Classpath Exception, /opt/java/legal/ (per module)

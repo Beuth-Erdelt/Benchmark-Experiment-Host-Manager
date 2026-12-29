@@ -20,10 +20,12 @@ import urllib3
 from bexhoma.experiments.call import remember_call
 from bexhoma import clusters
 from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser
-from bexhoma.benchmarks.clickbench.benchmark import QUERY_VARIANTS, DATASET_ROWS, NUM_RUNS
+from bexhoma.benchmarks.clickbench.benchmark import (QUERY_VARIANTS, DATASET_ROWS, NUM_RUNS, resolve_data_sources,
+                                                     storage_label)
 from bexhoma.benchmarks.clickbench.experiment import ClickBenchExperiment
-from bexhoma.experiments.system_builder import build_configuration, entry_parameters, loading_layouts
-from bexhoma.system_descriptors import dbms_choices
+from bexhoma.experiments.system_builder import (build_configuration, entry_of, entry_parameters, limit_loading_pods,
+                                                loading_layouts, selected_dockers)
+from bexhoma.system_descriptors import DATA_SOURCES, dbms_choices, unsupported_data_source
 
 
 urllib3.disable_warnings()
@@ -48,6 +50,7 @@ def main() -> None:
     parser.add_argument('-dbms', '--dbms', help='one or more DBMS engines to test (default: the DBMS marked default for ClickBench in cluster.config)', choices=dbms_choices('clickbench'), default=[], nargs='*')
     parser.add_argument('-xqv',   '--xquery-variant', help='fixed: the 43 queries with the constants of upstream ClickBench', choices=QUERY_VARIANTS, default='fixed', dest='query_variant')
     parser.add_argument('-xrows', '--xrows', help=f'load only the first N rows of hits, e.g. for tests (0 = all {DATASET_ROWS:,} rows); a subset gets a database volume of its own', default=0, type=int, dest='rows')
+    parser.add_argument('-xsrc', '--xdata-source', help=f'comma-separated list of where the queries read their data from ({", ".join(DATA_SOURCES)}): a table the data is loaded into, a Parquet file on the volume of the SUT, or a Parquet file in its S3 bucket; one configuration per DBMS and source, each with a volume of its own; only for DBMS that declare the source', default='table', dest='data_sources')
     parser.add_argument('-xbatch', '--xbatch', help='rows per load command of a loading pod, each committed on its own, the same for all DBMS (0 = one load command for all rows, as upstream)', default=0, type=int, dest='batch')
     parser.add_argument('-xdt',   '--xdata-transfer', help='also measure data transfer volume per query', action='store_true', default=False, dest='datatransfer')
     parser.add_argument('-xqr',   '--xnum-query-runs', help=f'number of times to run each query (upstream: {NUM_RUNS}; run 1 and the hot run need 3)', default=NUM_RUNS, dest='num_run')
@@ -70,6 +73,10 @@ def main() -> None:
         parser.error('-xrows must be 0 (all rows) or positive')
     if args.batch < 0:
         parser.error('-xbatch must be 0 (one load command) or positive')
+    try:
+        data_sources = resolve_data_sources(args.data_sources)
+    except ValueError as error:
+        parser.error(f'-xsrc: {error}')
     command_args = vars(args)
     code = args.experiment
     timeout = int(args.timeout)
@@ -85,6 +92,10 @@ def main() -> None:
         cluster = clusters.Kubernetes(context=args.context)
     if args.max_sut is not None:
         cluster.max_sut = int(args.max_sut)
+    unsupported = unsupported_data_source(
+        cluster.dockers, 'clickbench', selected_dockers(cluster.dockers, 'clickbench', args.dbms), data_sources)
+    if unsupported:
+        parser.error(f'-xsrc: {unsupported}')
     ##############
     ### prepare and configure experiment
     ##############
@@ -130,13 +141,26 @@ def main() -> None:
     ### add configs of dbms to be tested
     ##############
     # every DBMS that can run ClickBench (or the ones named by -dbms), as declared in
-    # cluster.config, once per way to load it (-nlp, -nlt); no loading split (-nls)
-    for docker, entry, pods_total, pods_parallel, loading_parameters in loading_layouts(
+    # cluster.config, once per way to load it (-nlp, -nlt) and data source (-xsrc); no loading split (-nls)
+    for docker, _, layout_total, layout_parallel, loading_parameters in loading_layouts(
             cluster.dockers, 'clickbench', args, [1], num_loading_pods, num_loading_threads):
-        config = build_configuration(experiment, docker, 'clickbench', args, loading_parameters=loading_parameters)
-        config.set_benchmarking_parameters(
-            **entry_parameters(cluster.dockers, docker, 'clickbench', 'benchmarking_parameters', args))
-        config.set_loading(parallel=pods_parallel, num_pods=pods_total)
+        for source in data_sources:
+            context = {'data_source': source}
+            # a source may tolerate fewer loading pods than the DBMS's table
+            pods_total, pods_parallel = limit_loading_pods(
+                entry_of(cluster.dockers, docker, 'clickbench', args, context), docker, layout_total, layout_parallel)
+            config = build_configuration(
+                experiment, docker, 'clickbench', args, context=context,
+                loading_parameters={**loading_parameters,
+                                    'PODS_TOTAL': str(pods_total), 'PODS_PARALLEL': str(pods_parallel)})
+            config.set_benchmarking_parameters(
+                **entry_parameters(cluster.dockers, docker, 'clickbench', 'benchmarking_parameters', args, context))
+            config.set_loading(parallel=pods_parallel, num_pods=pods_total)
+            if data_sources != ['table']:
+                # tells the configurations of a DBMS apart in the results
+                config.set_eval_parameters(DATA_SOURCE=source)
+            # data of another source must not be reused
+            config.storage_label = storage_label(args.rows, source)
     ##############
     ### branch for workflows
     ##############

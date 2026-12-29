@@ -289,6 +289,19 @@ def component_labels_of_manifest(file_path: str) -> tuple:
     return deployments, statefulsets, pvcs
 
 
+def components_with_claims(file_path: str) -> set:
+    """Return the ``component`` labels of the StatefulSets of a manifest file that claim volumes.
+
+    :param file_path: The SUT template.
+    :return: Component labels; without the StatefulSets that keep no data (the workers of Trino).
+    :rtype: set
+    """
+    with open(file_path, 'r') as yaml_file:
+        return {doc['metadata']['labels']['component'] for doc in yaml.safe_load_all(yaml_file)
+                if isinstance(doc, dict) and doc.get('kind') == 'StatefulSet'
+                and doc['spec'].get('volumeClaimTemplates')}
+
+
 def merge_env(env_list: list, env: dict) -> None:
     """Set environment variables in a container's ``env`` list, replacing a value of the same name.
 
@@ -990,7 +1003,7 @@ scrape_configs:"""
             num_worker_component = cfg.get_num_worker(component=stateful_set)
             info = {'name': worker_name, 'name_service': worker_name,
                     'pods': [f"{worker_name}-{i}" for i in range(num_worker_component)], 'containers': []}
-            if with_volumes:
+            if with_volumes and stateful_set in components_with_claims(sut_manifest_file):
                 info['pvc'] = [f"bxw-{worker_name}-{worker}" for worker in range(num_worker_component)]
             cfg.deployment_infos['statefulset'][stateful_set] = info
         cfg.logger.debug(cfg.deployment_infos)
@@ -1683,6 +1696,10 @@ scrape_configs:"""
             container['env'] = []
         merge_env(container['env'], start.env)
         if container['name'] != 'dbms':
+            if not start.use_storage and container.get('volumeMounts'):
+                # the volume is dropped, so a sidecar cannot mount it either (the catalog of Trino)
+                container['volumeMounts'] = [
+                    vol for vol in container['volumeMounts'] if vol['name'] != 'benchmark-storage-volume']
             return
         if 'args' in container and start.store_args:
             cfg.sut_startup_args = container['args']

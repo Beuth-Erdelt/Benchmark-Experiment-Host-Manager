@@ -1,0 +1,70 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  labels: {app: bexhoma, component: loading, configuration: default, experiment: default, client: default}
+  name: bexhoma-sensor
+spec:
+  backoffLimit: 0
+  completions: 1
+  parallelism: 1
+  template:
+    metadata:
+      labels: {app: bexhoma, component: loading, configuration: default, experiment: default, client: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - name: dockerhub
+      tolerations:
+      initContainers:
+      # downloads hits.parquet once to the shared data volume, or cuts it (images/clickbench/generator)
+      - name: datagenerator
+        image: bexhoma/generator_clickbench:BEXHOMA_PACKAGE_VERSION
+        imagePullPolicy: Always
+        env:
+        - {name: BEXHOMA_HOST, value: 'bexhoma-sut-postgresql-1234567890'}
+        - {name: BEXHOMA_PORT, value: '9091'}
+        - {name: BEXHOMA_CONNECTION, value: 'postgresql'}
+        - {name: BEXHOMA_EXPERIMENT, value: '1234567890'}
+        - {name: SF, value: '1'}
+        - {name: CLICKBENCH_FORMAT, value: 'parquet'}
+        resources:
+          requests: {memory: 256Mi}
+          limits: {memory: 4Gi}
+        volumeMounts:
+        - name: datadir
+          mountPath: "/tmp/clickbench/"
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
+      containers:
+      # nothing to send: the SUT copies the file from the shared data volume to its own volume
+      # (experiments/clickbench/<script folder>/initdata-clickbench.sh); this container only
+      # reports the end of the job, so the ingestion takes 0 s
+      - name: sensor
+        image: bexhoma/generator_clickbench:BEXHOMA_PACKAGE_VERSION
+        imagePullPolicy: Always
+        command:
+          - bash
+          - -c
+          - |
+            now=$(date -u +%s)
+            echo "The SUT copies the file from the shared data volume after this job (post-load script initdata-clickbench.sh)"
+            echo "BEXHOMA_DURATION:0"
+            echo "BEXHOMA_START:$now"
+            echo "BEXHOMA_END:$now"
+        env:
+        - {name: BEXHOMA_CONNECTION, value: 'postgresql'}
+        - {name: BEXHOMA_EXPERIMENT, value: '1234567890'}
+        - {name: CLICKBENCH_FORMAT, value: 'parquet'}
+        resources:
+          requests: {memory: 64Mi}
+          limits: {memory: 256Mi}
+        volumeMounts:
+        - name: datadir
+          mountPath: "/tmp/clickbench/"
+      restartPolicy: Never
+      volumes:
+      # child index of the generator
+      - name: datadir
+        emptyDir:
+          medium: Memory
+      - name: benchmark-data-volume
+        persistentVolumeClaim: {claimName: bexhoma-data}

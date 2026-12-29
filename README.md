@@ -37,14 +37,14 @@ It lets you configure hardware and software setups and repeat tests across varyi
 
 **Benchmarks:** YCSB · TPC-H · TPC-DS · TPC-C (HammerDB and Benchbase) · SSB (star and flat) · ClickBench
 
-**Tested DBMSs:** Aerospike, Apache Cassandra, Apache Doris, CedarDB, Citus, ClickHouse, CockroachDB, Dragonfly, Garnet, IBM Db2, MariaDB, MariaDB ColumnStore, MonetDB, MySQL, Oracle Database, OrioleDB, PgDuckDB, PostgreSQL, Redis, ScyllaDB, SQL Server, StarRocks, TiDB, Valkey, YugabyteDB
+**Tested DBMSs:** Aerospike, Apache Cassandra, Apache Doris, CedarDB, Citus, ClickHouse, CockroachDB, Dragonfly, Garnet, IBM Db2, MariaDB, MariaDB ColumnStore, MonetDB, MySQL, Oracle Database, OrioleDB, PgDuckDB, PostgreSQL, Redis, ScyllaDB, SQL Server, StarRocks, TiDB, Trino, Valkey, YugabyteDB
 
 **Tested cloud platforms:** Amazon Web Services · Google Cloud · Microsoft Azure · IBM Cloud · Oracle Cloud · Minikube
 
 Bexhoma acts as the **orchestrator** [2] for distributed parallel benchmarking experiments.
 The basic workflow is: start a containerised DBMS, deploy monitoring, import data, run benchmarks, and shut everything down — with a single command.
 A more advanced workflow plans a sequence of such experiments, runs them as a batch, and joins results for comparison.
-ClickHouse and StarRocks can also keep their tables in an S3-compatible object store, see [Object Storage](https://bexhoma.readthedocs.io/en/latest/Object-Storage.html).
+ClickHouse and StarRocks can also keep their tables in an S3-compatible object store, Trino always does, see [Object Storage](https://bexhoma.readthedocs.io/en/latest/Object-Storage.html).
 
 Bexhoma also supports scaling out data-loading and benchmarking drivers to simulate cloud-native environments, as described in [4].
 See [example results](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/TPCTC23) from [A Cloud-Native Adoption of Classical DBMS Performance Benchmarks and Tools](http://dx.doi.org/10.13140/RG.2.2.29866.18880).

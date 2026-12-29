@@ -284,7 +284,7 @@ Used by: **PostgreSQL**, **PgDuckDB**
 The exporter automatically exposes metrics for all databases in the instance via its default metrics endpoint.
 No per-database probing is needed; `blackbox` is `False` or left out.
 
-Used by: **MySQL**, **PGBouncer**, **TiDB**, **TiKV**, **Placement Driver**, **YugabyteDB**, **CockroachDB**, **Dragonfly**, **Redis**, **Cassandra**, **Aerospike**, **ClickHouse** (its own endpoint on port 9363, no exporter sidecar), **ScyllaDB** (its own endpoint on port 9180, no exporter sidecar)
+Used by: **MySQL**, **PGBouncer**, **TiDB**, **TiKV**, **Placement Driver**, **YugabyteDB**, **CockroachDB**, **Dragonfly**, **Redis**, **Cassandra**, **Aerospike**, **ClickHouse** (its own endpoint on port 9363, no exporter sidecar), **ScyllaDB** (its own endpoint on port 9180, no exporter sidecar), **Trino** (its own endpoint on port 8080, no exporter sidecar)
 
 ### Which pods are scraped
 
@@ -319,6 +319,7 @@ Each DBMS configuration in `dockers` references the relevant set by component (`
 | `scylladb` | ScyllaDB (SUT), ScyllaDBCluster (worker nodes) |
 | `aerospike` | Aerospike (SUT), AerospikeCluster (worker nodes) |
 | `clickhouse` | ClickHouse and ClickHouseS3 (SUT), ClickHouseCluster and ClickHouseKeeper (coordinator and shards, summed) |
+| `trino` | Trino (coordinator and workers, summed) |
 
 Each named set follows the same metric schema as the hardware metrics (`type`, `active`, `metric`, `query`, `title`, optional `sparse`).
 The `type` field must be `application` so bexhoma routes queries to `service_monitoring_application` rather than `service_monitoring`.

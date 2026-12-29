@@ -10,12 +10,15 @@
 # See LICENSE for details.
 
 clickbench_source() {
-    # sets source_file, part_name and lines (rows of this pod's part)
+    # sets source_file, part_name and lines (rows of this pod's part);
+    # CLICKBENCH_FORMAT=parquet: the one Parquet file instead of the TSV
+    local _cb_format="${CLICKBENCH_FORMAT:-tsv}"
+    local _cb_file=hits.$_cb_format
     if test $STORE_RAW_DATA -gt 0
     then
-        base_raw=/bexhoma-data/clickbench/tsv
+        base_raw=/bexhoma-data/clickbench/$_cb_format
     else
-        base_raw=/tmp/clickbench/tsv
+        base_raw=/tmp/clickbench/$_cb_format
     fi
     if test "${CLICKBENCH_ROWS:-0}" -gt 0
     then
@@ -23,7 +26,7 @@ clickbench_source() {
     else
         rows_folder=$base_raw/all
     fi
-    source_file=$rows_folder/hits.tsv
+    source_file=$rows_folder/$_cb_file
     echo "source_file:$source_file"
     if [ ! -f "$rows_folder/.complete" ]; then
         echo "FATAL: $rows_folder/.complete missing; the generator did not provide the data"
@@ -32,12 +35,12 @@ clickbench_source() {
     ls -l $rows_folder
     if test $BEXHOMA_NUM_PODS -gt 1
     then
-        part_name=hits.tsv.$BEXHOMA_CHILD
+        part_name=$_cb_file.$BEXHOMA_CHILD
         # counted before the time measurement, so the load time is the load only
         lines=$(clickbench_part | wc -l)
     else
-        part_name=hits.tsv
-        lines=$(cat $rows_folder/hits.tsv.rows)
+        part_name=$_cb_file
+        lines=$(cat $rows_folder/$_cb_file.rows)
     fi
     echo "Rows of this pod's part ($part_name): $lines"
 }
