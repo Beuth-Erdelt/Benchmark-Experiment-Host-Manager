@@ -239,13 +239,21 @@
     - bexhoma-messagequeue-7d9f8-abcde
     - {}
 - step: no Redis pod found
-  result: null
-  printed: []
+  result: 'raised RuntimeError: Pod counter q-counter could not be set to 1 in 3 attempts (''''); the pods would wait for it'
+  printed:
+  - 'set_pod_counter: q-counter not confirmed ('''', attempt 1/3), retrying in 10s ...'
+  - 'set_pod_counter: q-counter not confirmed ('''', attempt 2/3), retrying in 10s ...'
   calls:
   - - get_pods
     - []
     - component: messagequeue
-  - - exec_api
-    - 'redis-cli set q-counter 1 '
-    - bexhoma-messagequeue-5ff94984ff-mv9zn
-    - {}
+  - - wait
+    - 10
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - wait
+    - 10
+  - - get_pods
+    - []
+    - component: messagequeue

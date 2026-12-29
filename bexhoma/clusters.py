@@ -37,6 +37,9 @@ from .object_storage import parse_stores
 #: Hard ceiling on one eksctl call, in seconds; scaling a nodegroup waits for the nodes.
 EKSCTL_TIMEOUT_SECONDS = 1800
 
+#: Seconds an EKS nodegroup may take to reach its size (:meth:`AWS.wait_for_nodegroup`).
+NODEGROUP_TIMEOUT_SECONDS = 3600
+
 #: Attempts at writing a Secret (:meth:`Kubernetes.apply_secret`).
 SECRET_ATTEMPTS = 3
 
@@ -810,12 +813,18 @@ class AWS(Kubernetes):
         :param nodegroup_name: EKS nodegroup name.
         :param num_nodes_aux_planned: Desired node count.
         :return: ``True`` once the nodegroup is at the target size.
+        :raises RuntimeError: Not at the target size after :data:`NODEGROUP_TIMEOUT_SECONDS`.
         """
+        started = time.monotonic()
         while not self.check_nodegroup(
             nodegroup_type=nodegroup_type,
             nodegroup_name=nodegroup_name,
             num_nodes_aux_planned=num_nodes_aux_planned,
         ):
+            if time.monotonic() - started >= NODEGROUP_TIMEOUT_SECONDS:
+                raise RuntimeError(
+                    f"Nodegroup {nodegroup_type},{nodegroup_name} did not reach {num_nodes_aux_planned} nodes "
+                    f"within {NODEGROUP_TIMEOUT_SECONDS}s")
             self.wait(30)
         print(f"Nodegroup {nodegroup_type},{nodegroup_name} ready")
         return True

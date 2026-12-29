@@ -11,26 +11,17 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import os
-import shutil
 import subprocess
 import unittest
 
 import yaml
 
 from bexhoma import system_descriptors as sd
+from tests.bash import BASH
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _LOADER = os.path.join(_REPO, 'images', 'tpch_refresh', 'loader_clickhouse', 'loader.sh')
 _K8S = os.path.join(_REPO, 'k8s')
-
-
-def _bash_works() -> bool:
-    if not shutil.which('bash'):
-        return False
-    try:
-        return subprocess.run(['bash', '-c', 'true'], capture_output=True, timeout=30).returncode == 0
-    except (OSError, subprocess.SubprocessError):
-        return False
 
 
 def _template(name: str) -> dict:
@@ -44,9 +35,9 @@ def _env(container: dict) -> dict:
 
 class ClickHouseLoaderTest(unittest.TestCase):
 
-    @unittest.skipUnless(_bash_works(), 'no working bash (not installed, or a WSL launcher without a distribution)')
+    @unittest.skipUnless(BASH, 'no working bash (not installed, or a WSL launcher without a distribution)')
     def test_script_parses(self) -> None:
-        result = subprocess.run(['bash', '-n', _LOADER], capture_output=True, text=True)
+        result = subprocess.run([BASH, '-n', _LOADER], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_script_does_what_the_readme_says(self) -> None:

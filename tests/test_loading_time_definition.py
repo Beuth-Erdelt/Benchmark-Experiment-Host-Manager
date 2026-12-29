@@ -21,6 +21,7 @@ from unittest import mock
 from bexhoma.configurations import loading
 from bexhoma.configurations.loading import LoadingCoordinator
 from bexhoma.evaluators.base import EvaluatorBase
+from tests.bash import BASH
 
 _CODE = '1234567890'
 _GENERATOR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -186,18 +187,7 @@ class LabelLoadingTimesTest(unittest.TestCase):
         self.assertEqual(labels['time_loading'], labels['time_index'] + 100)
 
 
-def _bash() -> str | None:
-    """A bash that runs; on Windows the one on PATH may be the WSL stub without a distribution."""
-    bash = shutil.which('bash')
-    if bash is None:
-        return None
-    try:
-        return bash if subprocess.run([bash, '-c', 'true'], capture_output=True, timeout=30).returncode == 0 else None
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-
-
-@unittest.skipIf(_bash() is None, 'needs a working bash')
+@unittest.skipIf(BASH is None, 'needs a working bash')
 class ClickBenchGeneratorClockTest(unittest.TestCase):
     """generator.sh of ClickBench: waiting for other pods is not generating."""
 
@@ -205,7 +195,7 @@ class ClickBenchGeneratorClockTest(unittest.TestCase):
         """The clock lines of the script, with sleep instead of the wait for pod 1."""
         with open(_GENERATOR, encoding='utf-8') as file:
             script = file.read()
-        self.assertLess(script.index('OK, all pods in job are ready.'), script.index('bexhoma_start_epoch=$(date'))
+        self.assertLess(script.index('bexhoma_wait_for_pods "'), script.index('bexhoma_start_epoch=$(date'))
         helpers = script[script.index('bexhoma_start_epoch=$(date'):script.index('LOCK_TTL=')]
         wait = script[script.index('\twaited=0\n\twaiting_since='):script.index('######################## Provenance')]
         wait = wait[:wait.rindex('\nfi')]
@@ -214,7 +204,7 @@ class ClickBenchGeneratorClockTest(unittest.TestCase):
                     f'( sleep 3; touch .complete ) &\n{wait}\nfinish 0\n')
             with open(os.path.join(folder, 'wait.sh'), 'w', encoding='utf-8', newline='\n') as file:
                 file.write(text)
-            result = subprocess.run([_bash(), 'wait.sh'], cwd=folder, capture_output=True, text=True, timeout=60)
+            result = subprocess.run([BASH, 'wait.sh'], cwd=folder, capture_output=True, text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
         values = dict(line.split(':', 1) for line in result.stdout.splitlines() if line.startswith('BEXHOMA_'))
         self.assertGreaterEqual(int(values['BEXHOMA_DURATION']), 2)

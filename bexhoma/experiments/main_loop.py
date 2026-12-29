@@ -112,6 +112,7 @@ class MainLoop:
         self._experiment = experiment
         # configuration -> (round counter key, submission time) until all pods of the round started
         self._benchmark_rounds_starting: dict[str, tuple[str, datetime]] = {}
+        self._round_counters_unreadable: dict[str, datetime] = {}  # round counter key -> since when
         self._image_pull_waits_seen: set[str] = set()           # loading pods reported as waiting for their image
         self._follow_up_waits_in_a_row = 0                       # short waits in a row, see _follow_up_wait()
         self._jobs_ended: set = set()                            # jobs whose end was handled, see _ended_jobs()
@@ -334,10 +335,17 @@ class MainLoop:
             return None
         round_counter_key, submitted_at = starting
         pods_missing = self._cluster.queue.get_pod_counter(round_counter_key)
-        # An unreadable counter is no evidence of a stuck round, so it never
-        # triggers the skip; the round is then simply waited for as before.
+        # An unreadable counter is no evidence of a stuck round. Only one that stays
+        # unreadable is: the key is gone, so the pods wait for it for good.
         if pods_missing is None:
-            return None
+            unreadable_since = self._round_counters_unreadable.setdefault(round_counter_key, now)
+            if (now - unreadable_since).total_seconds() < BENCHMARK_START_TIMEOUT_MINUTES * SECONDS_PER_MINUTE:
+                return None
+            return (
+                f"Benchmark round of {config.configuration} counts as not started: its pod counter "
+                f"could not be read for {BENCHMARK_START_TIMEOUT_MINUTES} minutes"
+            )
+        self._round_counters_unreadable.pop(round_counter_key, None)
         if pods_missing <= 0:
             del self._benchmark_rounds_starting[config.configuration]
             return None
@@ -371,6 +379,7 @@ class MainLoop:
             return False
         print(f"{config.configuration:30s}: {reason}; capturing diagnostics and skipping the round")
         self._experiment.results.record_runtime_failure(reason)
+        self._round_counters_unreadable.pop(self._benchmark_rounds_starting[config.configuration][0], None)
         pods = self._cluster.jobs.get_job_pods(
             app=self._cluster.appname, component='benchmarker',
             experiment=self._experiment.code, configuration=config.configuration)

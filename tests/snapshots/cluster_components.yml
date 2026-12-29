@@ -69,6 +69,9 @@
   - - api.get_pods
     - []
     - component: dashboard
+  - - _pod_waiting_reason
+    - - dashboard
+    - {}
   - - wait
     - - 10
     - silent: true
@@ -77,6 +80,9 @@
     - component: dashboard
   - - api.get_pod_status
     - - dash-1
+    - {}
+  - - _pod_waiting_reason
+    - - dashboard
     - {}
   - - wait
     - - 10
@@ -225,6 +231,9 @@
   - - api.get_pods
     - []
     - component: messagequeue
+  - - _pod_waiting_reason
+    - - messagequeue
+    - {}
   - - wait
     - - 10
     - silent: true
@@ -711,6 +720,9 @@
   - - api.get_service_endpoints
     - []
     - service_name: bexhoma-service-monitoring-default
+  - - _pod_waiting_reason
+    - - monitoring
+    - {}
   - - wait
     - - 10
     - silent: true
