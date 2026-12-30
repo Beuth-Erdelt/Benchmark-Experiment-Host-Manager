@@ -24,7 +24,7 @@ from collections import Counter
 from types import SimpleNamespace
 from pathlib import Path
 import math
-from typing import Tuple, Optional
+from typing import Any, Tuple, Optional
 
 from bexhoma import evaluators
 from bexhoma.__version__ import __version__
@@ -264,7 +264,7 @@ class ExperimentBase():
         self.jobtemplate_benchmarking = ""                              # name of YAML manifest for benchmarking component
         self.query_management = {}                                      # parameters for query.config
         self.additional_labels = dict()                                 # dict of additional labels for components
-        self.workload = {}                                              # dict containing workload infos - will be written to query.config
+        self.workload: dict = {}                                              # dict containing workload infos - will be written to query.config
         self.workload['monitoring_components'] = {}                     # dict for infos about which components are monitored
         self.workload['optional_monitoring_components'] = []            # component types whose empty/zero CPU metrics are not a test failure
         self.monitoring_active = True                                   # Bool, tells if monitoring is active
@@ -285,7 +285,7 @@ class ExperimentBase():
         self.volumeid = ""                                              # cluster-internal ID of the persistent volume
         self.queryfile = ""                                             # name of the query config file for dbmsbenchmarker
         # command line parameters
-        self.args = None                                                # command line parameters as an object
+        self.args: Any = None                                           # command line parameters as an object
         self.args_dict = dict()                                         # command line parameters as a dict
         self.dbms_args = []                                             # parsed --set selector/value pairs from CLI
         # k8s:
@@ -299,8 +299,8 @@ class ExperimentBase():
             code=self.code, path=self.cluster.resultfolder, include_loading=True, include_benchmarking=True)
         self.benchmarks: list = []                                        # ordered Benchmark objects; index+1 = benchmark_index
         self.evaluators: dict = {}                                        # benchmark.name → evaluator instance
-        self._test_results: list[tuple[bool, str]] = []                  # collected (passed, label) pairs for show_summary; passed: True/False/None/test_status.WARNING
-        self._runtime_test_results: list[tuple[bool, str]] = []          # failures detected before show_summary rebuilds its test list
+        self._test_results: list[tuple[Any, str]] = []                   # collected (passed, label) pairs for show_summary; passed: True/False/None/test_status.WARNING
+        self._runtime_test_results: list[tuple[Any, str]] = []           # failures detected before show_summary rebuilds its test list
         self._tests_printed = 0                                          # tests printed by all summaries of this process (never reset)
         self._tests_failed = 0                                           # failed tests among them; non-zero makes process() return 1
         self.exit_code = 0                                               # what process() returned: 1 if a test failed
@@ -327,7 +327,7 @@ class ExperimentBase():
             print("{:30s}: starts at {} ({})".format("Experiment", start_datetime, start))
             print("{:30s}: {}".format("Experiment", self.workload['info']))
             # configure number of clients per config = 0
-            list_clients = []
+            list_clients: list = []
             self.add_benchmark_list(list_clients)
             self.benchmarking_active = False
             # persist workflow_planned before work_benchmark_list() so a crash mid-run
@@ -482,12 +482,7 @@ class ExperimentBase():
             value = self.args_dict[parameter]
         else:
             return []
-        if len(value) > 0:
-            values = value.split(",")
-            value = [int(entry) for entry in values]
-        elif value.isdigit():
-            value = list(int(value))
-        return value
+        return [int(entry) for entry in value.split(",")] if value else []
     def get_parameter_as_list_str(self,
                                   parameter: str) -> list:
         """
@@ -1157,7 +1152,7 @@ class ExperimentBase():
         """
         self.default_benchmarking_parameters = kwargs
     def add_configuration(self,
-                          configuration: object) -> None:
+                          configuration: Any) -> None:
         """
         Adds a configuration object to the list of configurations of this experiment.
         When a new configuration object is instanciated, an experiment object has to be provided.
@@ -2096,7 +2091,8 @@ class ExperimentBase():
         """
         configurations = {c.get('configuration', c['name']) for c in connections_sorted}
         errors = self._init_script_errors(list(configurations))
-        volume_errors, unknown = {}, set()
+        volume_errors: dict = {}
+        unknown: set = set()
         for c in connections_sorted:
             if not c.get('storage_reused'):
                 continue
@@ -2148,7 +2144,7 @@ class ExperimentBase():
         recorded = [c for c in connections_sorted if 'volume_check' in c]
         if not recorded:
             return []
-        checks = {}
+        checks: dict = {}
         for c in recorded:
             if c['volume_check']:
                 checks.setdefault(c.get('configuration', c['name']), c['volume_check'])
@@ -2292,7 +2288,7 @@ class ExperimentBase():
         """
         if not self.loading_is_active():
             return {}
-        skipped = {}
+        skipped: dict = {}
         for config in self.configurations:
             if getattr(config, 'loading_deactivated', False):
                 continue
@@ -2433,7 +2429,7 @@ class ExperimentBase():
         return timing
     def end_benchmarking(self,
                          jobname: str,
-                         config: Optional[object] = None,
+                         config: Any = None,
                          fetch_batch: Optional[MetricFetchBatch] = None,
                          pending_uploads: Optional[list] = None) -> None:
         """
@@ -2758,7 +2754,7 @@ class ExperimentBase():
         :rtype: pandas.DataFrame | None
         """
         data = {}
-        shown = {}
+        shown: dict = {}
         for connection in connections:
             column = connection.get('orig_name', connection['name'])
             number = 0
@@ -2887,7 +2883,7 @@ class ExperimentBase():
             return float(monitor.get('scrape_interval', DEFAULT_SCRAPE_INTERVAL_SECONDS))
         except (AttributeError, KeyError, TypeError, ValueError):
             return float(DEFAULT_SCRAPE_INTERVAL_SECONDS)
-    def short_phase_connections(self, evaluate: object, component: str, connections) -> set:
+    def short_phase_connections(self, evaluate: Any, component: str, connections) -> set:
         """
         Connections whose phase window was too short to measure the component's CPU.
 
@@ -2940,7 +2936,7 @@ class ExperimentBase():
         df[column] = ["n/a" if connection in short else f"{value:.2f}"
                       for connection, value in df[column].items()]
         return df
-    def show_summary_monitoring_table(self, evaluate: object, component: str) -> Tuple[list, set]:
+    def show_summary_monitoring_table(self, evaluate: Any, component: str) -> Tuple[list, set]:
         """
         Build a list of DataFrames containing CPU and RAM monitoring metrics for one component.
 

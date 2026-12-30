@@ -125,24 +125,17 @@ How the Python code that orchestrates them is organised is described in [Archite
 
 ### System Under Test (SUT)
 
-The SUT is the DBMS deployment — a Kubernetes `Deployment` backed by a persistent volume (PVC).
+The SUT is the DBMS deployment — a Kubernetes `Deployment`, optionally backed by a persistent volume (PVC).
 For distributed DBMS (e.g., Citus, CockroachDB, YugabyteDB), additional **worker** pods form the sharding or replication layer.
 
 ### Storage Volume
 
-Data is stored in a dedicated PVC whose name encodes the DBMS, benchmark, and scale factor (e.g., `bexhoma-storage-postgresql-tpch-10`).
-Volumes are **reused** across experiments: once data is loaded it is not re-imported unless explicitly requested, saving time for large scale factors.
-The same holds for the repetitions of one experiment (`-nc`): repetition 2 and later find the volume of repetition 1, skip loading and copy its loading times.
+With `-rst`, the data is stored in a dedicated PVC whose name encodes the DBMS (abbreviated), storage class, benchmark, and scale factor (e.g., `bexhoma-storage-pg-shared-tpch-10`).
+Volumes are **reused** by later experiments and by the repetitions of one experiment (`-nc`): once data is loaded it is not imported again unless requested (`-rsr`, `-rsrp`), saving time for large scale factors.
+Without `-rst`, the data is on ephemeral storage and gone with the pod of the SUT.
+Some DBMS keep their data in object storage and get a bucket besides the volume.
 
-* `-rsr` deletes an existing volume before the first repetition, so the experiment loads once into a fresh volume.
-* `-rsrp` deletes it before every repetition, so each repetition loads into a fresh volume and measures its own loading, as with ephemeral storage. This costs one load per repetition.
-
-A DBMS that keeps data in object storage gets a bucket besides its volume.
-With `-rst` the two are a pair with a common id (label `s3_pair`): they are reused together and removed together (`-rsr`, `-rsrp`).
-If only one of them exists, or their ids differ, the experiment stops with "remove it (-rsr)".
-Without `-rst` the bucket is removed after the SUT; see [Object Storage (S3)](Object-Storage.md).
-
-A repetition that skipped loading carries `loading_inherited = True` in its connection and in the loading table of the summary; its loading times are copies, not measurements.
+See [Storage](Storage.md) for how to choose storage, how long data lives and when a volume is refused.
 
 ### Loaders
 
@@ -188,9 +181,9 @@ An experiment proceeds through the following stages:
 5. **Post-Load Init** — Post-loading scripts run (e.g., index creation, statistics gathering).
 6. **Benchmark** — Benchmarker pods execute the workload for each configured phase; metrics and logs are collected.
 7. **Evaluate** — Results are written to the result folder; a summary is printed.
-8. **Stop & Clean** — All ephemeral components (SUT, loaders, benchmarkers, monitoring) are removed from the cluster; the data volume is retained.
+8. **Stop & Clean** — All ephemeral components (SUT, loaders, benchmarkers, monitoring) are removed from the cluster; a data volume (`-rst`) is retained.
 
-Steps 1–5 are skipped when the data volume already exists for the chosen DBMS/scale combination.
+Steps 3–5 are skipped when a loaded data volume already exists, see [Reuse](Storage.md#reuse).
 A volume whose load did not finish or failed (`loaded=False`, `loading_failed=True`) is not reused: the experiment stops with "remove it (-rsr)".
 
 ---

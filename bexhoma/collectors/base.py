@@ -496,7 +496,7 @@ class CollectorBase:
             evaluation = self.get_evaluator()
         connections = read_literal_file(self.path + "/" + evaluation.code + "/connections.config")
         connections_sorted = sorted(connections, key=lambda conn: conn['name'])
-        metrics_dict = dict()
+        metrics_dict: dict = dict()
         for conn in connections_sorted:
             if 'metrics' not in conn['monitoring']:
                 self.with_monitoring = False

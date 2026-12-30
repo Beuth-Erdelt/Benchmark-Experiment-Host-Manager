@@ -4,7 +4,7 @@
 # Runs a parameterised sequence of bexhoma experiments, waits for each to
 # complete, writes logs, and extracts summaries into separate files.
 # Trino keeps its tables in object storage: the cluster context needs an entry
-# in object_stores, see docs/Object-Storage.md.
+# in object_stores, see docs/Storage.md.
 #
 # Author: Patrick K. Erdelt
 # Copyright (C) 2026 Patrick K. Erdelt

@@ -13,6 +13,7 @@ See LICENSE for details.
 import pandas as pd
 import os
 import shutil
+from typing import Any
 from dbmsbenchmarker import parameter, inspector
 from datetime import datetime
 import numpy as np
@@ -75,7 +76,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
             benchmark's experiment dict entries; empty means unset.
         :type name: str
         """
-        self.evaluation = None
+        self.evaluation: Any = None
         self.path_base = path
         super().__init__(code, path, True, True, benchmark_run=benchmark_run, name=name)
         self.load_inspector()
@@ -147,7 +148,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
             self.load_inspector()
         if self.evaluation is None:
             return pd.DataFrame()
-        loading_times = {}
+        loading_times: dict = {}
         for conn_name, connection in self.evaluation.benchmarks.dbms.items():
             loading_times[conn_name] = {}
             for time_key in ('time_generated', 'time_ingested', 'time_schema', 'time_index', 'time_loading'):
@@ -242,7 +243,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
                  datetimes; phases without timing data are left out.
         :rtype: dict[str, tuple[datetime, datetime]]
         """
-        windows = {}
+        windows: dict = {}
         for connection, phase in self.get_connection_phases().items():
             times = self.evaluation.get_experiment_connection_properties(connection).get('times', {})
             total = times.get('total', {}).get(connection, {})

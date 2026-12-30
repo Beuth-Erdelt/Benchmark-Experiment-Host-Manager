@@ -108,7 +108,7 @@ def build_tls_secret(name: str, service: str, namespace: str, labels: Optional[d
     )
 
     server_key = rsa.generate_private_key(public_exponent=65537, key_size=_RSA_KEY_SIZE)
-    sans = [x509.DNSName(n) for n in tls_dns_names(service, namespace)]
+    sans: list[x509.GeneralName] = [x509.DNSName(n) for n in tls_dns_names(service, namespace)]
     sans.append(x509.IPAddress(ipaddress.ip_address('127.0.0.1')))
     server_cert = (
         x509.CertificateBuilder()

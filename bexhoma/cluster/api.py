@@ -61,7 +61,7 @@ class ClusterApi:
         self._storage_class_info: dict = {}
         self._ceph_metrics_support: dict = {}
         # answer of get_ceph_gateway_metrics_support() (None: Prometheus could not be asked)
-        self._ceph_gateway_support = None
+        self._ceph_gateway_support: bool | None = None
         self._ceph_gateway_support_known = False
 
     @bounded_api_retry
@@ -1037,11 +1037,11 @@ class ClusterApi:
                 return {}
             # unknown, not "no restarts"
             return None
-        names = names.stdout.split()
-        counts = counts.stdout.split()
-        if len(names) != len(counts):
+        container_names = names.stdout.split()
+        container_counts = counts.stdout.split()
+        if len(container_names) != len(container_counts):
             return None
-        return {name: int(count) for name, count in zip(names, counts) if count.isdigit()}
+        return {name: int(count) for name, count in zip(container_names, container_counts) if count.isdigit()}
 
     def get_terminated_containers(self, pod):
         """

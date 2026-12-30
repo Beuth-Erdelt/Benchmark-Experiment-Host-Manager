@@ -49,7 +49,7 @@ Done in `main` since the baseline:
 | ClickBench (1.1) | ✅ benchmark folder `bexhoma/benchmarks/clickbench`, generator that downloads `hits` (URL and SHA-256 in its log), loaders for ClickHouse, MariaDB, MonetDB, PostgreSQL; `clickbench` key in ClickHouse, MonetDB, MariaDBCS, PgDuckDB, PostgreSQL, CedarDB; `docs/Example-ClickBench.md` |
 | Aerospike (part of 3.1) | ✅ single node and cluster (`aerospike/aerospike-server:8.2.0.2`, CE, AGPL-3.0), YCSB `aerospike` binding, Prometheus exporter, `docs/Example-Aerospike.md` |
 | StarRocks (not in the lists) | ✅ single node (`starrocks/allin1-ubuntu:4.1.8`) and cluster (FE/BE images), TPC-H, TPC-DS, SSB; Apache-2.0. Covers the MPP role that Doris was planned for (§1.2) |
-| Apache Doris (3.2a, #823) | ✅ single node (`apache/doris:all-in-one-4.1.5`), TPC-H, TPC-DS, SSB; Apache-2.0; `docs/Example-Doris.md`. Open: cluster (FE/BE images), ClickBench |
+| Apache Doris (3.2a, #823, #1191, #1192) | ✅ single node (`apache/doris:all-in-one-4.1.5`) and cluster (`DorisCluster`, FE/BE images 4.1.5), TPC-H, TPC-DS, SSB, ClickBench; Apache-2.0; `docs/Example-Doris.md`. Open: cluster runs |
 | OrioleDB (not in the lists) | ✅ PostgreSQL with the OrioleDB storage engine, YCSB, Benchbase, HammerDB |
 | ScyllaDB (1.2) | ✅ single node and cluster, `scylladb/scylla:2026.4.0` (source-available licence); `docs/Example-ScyllaDB.md` documents the licence conditions, and the cluster template keeps all nodes within a vCPU budget (default 50, `SCYLLA_VCPU_BUDGET`); run clusters one after the other (`-ms 1`) |
 | Cleanup TPC-H folders | ✅ `experiments/tpch/CockroachDB` and `experiments/tpch/YugabyteDB` removed |
@@ -132,7 +132,7 @@ Notes
 | MonetDB | ✅ | ClickBench | S | medium |
 | DuckDB | 🟡 via PgDuckDB only | standalone embedded DuckDB | L (new SUT pattern, see §4.1) | medium |
 | StarRocks | ✅ (added 2026-12) | TPC-H, TPC-DS, SSB, ClickBench | — | — |
-| Apache Doris | ✅ single node (added 2026-12) — GitHub issue #823 | TPC-H, TPC-DS, SSB | open: FE + BE StatefulSets (cluster), ClickBench | M | medium |
+| Apache Doris | ✅ single node and cluster (added 2026-12) — GitHub issues #823, #1191, #1192 | TPC-H, TPC-DS, SSB, ClickBench | FE + BE StatefulSets | M | medium |
 | Apache Pinot | ❌ | ZooKeeper + controller + broker + server (+ minion); batch ingestion job; JDBC driver; limited joins (multi-stage engine) | L | medium |
 | Apache Druid | ❌ | ZooKeeper + coordinator/overlord + broker + historical + middleManager + metadata DB + deep storage (PVC; no MinIO, §4.3); Avatica JDBC | L–XL | medium–low |
 

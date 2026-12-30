@@ -336,7 +336,8 @@ OPT_IN = {
     'StarRocks': ('tpch', 'tpcds', 'ssb', 'clickbench'),
     'StarRocksCluster': ('tpch', 'tpcds', 'ssb', 'clickbench'),
     'StarRocksClusterS3': ('tpch', 'tpcds', 'ssb', 'clickbench'),
-    'Doris': ('tpch', 'tpcds', 'ssb'),
+    'Doris': ('tpch', 'tpcds', 'ssb', 'clickbench'),
+    'DorisCluster': ('tpch', 'tpcds', 'ssb', 'clickbench'),
 }
 
 

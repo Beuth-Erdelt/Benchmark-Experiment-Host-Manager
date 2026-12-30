@@ -564,7 +564,7 @@ bexhoma tpch \
 ```
 
 The volume holds the catalog, the bucket holds the tables.
-Neither is of use without the other, so bexhoma keeps, reuses and removes them as a pair (`-rsr`), see [Lifetime of the Data](Object-Storage.md#lifetime-of-the-data).
+Neither is of use without the other, so bexhoma keeps, reuses and removes them as a pair (`-rsr`), see [Lifetime of the Data](Storage.md#lifetime-of-the-data).
 The catalog is small: the volume has 1Gi, and `-rst` chooses its storage class, not that of the tables.
 
 <details>

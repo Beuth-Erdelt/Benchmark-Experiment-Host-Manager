@@ -4,7 +4,7 @@ from __future__ import annotations
 import copy
 import re
 import textwrap
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 
 import yaml
 
@@ -231,7 +231,7 @@ def sum_requested_resources(docs: list) -> dict:
     :rtype: dict
     """
     from ..spec import SpecError, parse_cpu_quantity, parse_memory_quantity
-    total = {'cpu': 0.0, 'memory_gib': 0.0, 'pods': 0, 'components': {}}
+    total: dict[str, Any] = {'cpu': 0.0, 'memory_gib': 0.0, 'pods': 0, 'components': {}}
     for doc in docs:
         if not isinstance(doc, dict) or doc.get('kind') not in ('Deployment', 'StatefulSet'):
             continue
@@ -399,7 +399,7 @@ class SutStart:
         self.env: dict = {}
         self.store_args = True
         #: labels copied from a loaded volume, [] if there is none
-        self.labels_on_existing_pvc = []
+        self.labels_on_existing_pvc: list = []
 
 
 class LifecycleManager:
@@ -917,8 +917,8 @@ scrape_configs:"""
             self._patch_document(start, result, key)
         for dep in result:
             if isinstance(dep, dict) and dep.get('kind') in ('Deployment', 'StatefulSet'):
-                apply_tls_volume(dep['spec']['template']['spec'], getattr(cfg, 'tls_secret', ''))
-                apply_ssh_volume(dep['spec']['template']['spec'], getattr(cfg, 'ssh_secret', ''))
+                apply_tls_volume(dep['spec']['template']['spec'], getattr(cfg, 'tls_secret', None))
+                apply_ssh_volume(dep['spec']['template']['spec'], getattr(cfg, 'ssh_secret', None))
             if (cfg.object_storage.bucket is not None and isinstance(dep, dict)
                     and dep.get('kind') in ('Deployment', 'StatefulSet', 'Job')):
                 self._add_bucket(dep)
@@ -1250,7 +1250,7 @@ scrape_configs:"""
             self._patch_pod_disruption_budget(start, result, key)
 
     def _set_labels(self, start: SutStart, metadata: dict, configuration: str, experiment: str,
-                    component: str = None) -> None:
+                    component: str | None = None) -> None:
         """Set the bexhoma labels of an object, and the additional labels of the configuration.
 
         :param start: The values of this start.
@@ -1978,11 +1978,11 @@ scrape_configs:"""
             app=app, component=component, experiment=experiment, configuration=configuration)
         for service in services:
             cfg.experiment.cluster.delete_service(service)
-        if component == 'sut' and getattr(cfg, 'tls_secret', ''):
+        if component == 'sut' and getattr(cfg, 'tls_secret', None):
             # not part of "delete all": Secrets must go explicitly
             cfg.experiment.cluster.delete_secret(cfg.tls_secret)
             cfg.tls_secret = ''
-        if component == 'sut' and getattr(cfg, 'ssh_secret', ''):
+        if component == 'sut' and getattr(cfg, 'ssh_secret', None):
             cfg.experiment.cluster.delete_secret(cfg.ssh_secret)
             cfg.ssh_secret = ''
         if cfg.experiment.monitoring_active and component == 'sut':

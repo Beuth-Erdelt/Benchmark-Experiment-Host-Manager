@@ -72,6 +72,7 @@ $images = [ordered]@{
     'loader_clickbench_monetdb'        = 'images\clickbench\README.md'
     'loader_clickbench_mariadb'        = 'images\clickbench\README.md'
     'loader_clickbench_starrocks'      = 'images\clickbench\README.md'
+    'loader_clickbench_doris'          = 'images\clickbench\README.md'
     'loader_clickbench_s3'             = 'images\clickbench\README.md'
     'benchmarker_hardware'       = 'images\hardware\benchmarker\README.md'
     'sut_hardware'               = 'images\hardware\sut\README.md'

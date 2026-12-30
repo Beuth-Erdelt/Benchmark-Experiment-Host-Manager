@@ -10,6 +10,7 @@ Copyright (C) 2020 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
+from collections.abc import Sequence
 import pandas as pd
 from bexhoma import failure_timeline
 from bexhoma.benchmarks.base import Benchmark, Section, _key_metrics_section_from_columns
@@ -21,7 +22,7 @@ __all__ = ["DBMSBenchmarkerBenchmark", "DIMENSION_VARIANTS", "dimension_folder",
 #: copy on every node (default), or spread over the nodes like the fact table.
 DIMENSION_VARIANTS = ('replicated', 'distributed')
 
-def dimension_folder(docker: str, dimensions: str, applies_to: tuple, folder: str = '') -> str:
+def dimension_folder(docker: str, dimensions: str, applies_to: Sequence, folder: str = '') -> str:
     """Script folder (in ``experiments/<benchmark>``) of a DBMS for a dimension placement.
 
     The default placement's scripts are in the DBMS folder, the other's in its
@@ -42,7 +43,7 @@ def dimension_folder(docker: str, dimensions: str, applies_to: tuple, folder: st
     return folder
 
 
-def dimension_info(dbms: list, dimensions: str, fact: str, applies_to: tuple) -> str:
+def dimension_info(dbms: list | None, dimensions: str, fact: str, applies_to: Sequence) -> str:
     """Workload info line on the dimension placement, empty without a DBMS it applies to.
 
     :param dbms: The ``-dbms`` list.

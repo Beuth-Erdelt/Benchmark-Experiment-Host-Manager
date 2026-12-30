@@ -129,7 +129,7 @@ class EvaluatorBase:
         self.name: str = name
         self._experiment_dict_cache: dict = {}
         self.experiment = None
-        self.workflow_errors = dict()
+        self.workflow_errors: dict = dict()
         self.num_missing_benchmarking_dfs = 0
         self.num_missing_loading_dfs = 0
 
@@ -757,7 +757,7 @@ class EvaluatorBase:
                 print(f"WARN: connection {conn_name} is left out, {entry} could not be read: {error}")
                 self.workflow_errors[self.path + "/" + entry] = {'connection could not be read': [str(error)]}
         connections_sorted = sorted(connections, key=lambda conn: conn['name'])
-        result = dict()
+        result: dict = dict()
         for conn in connections_sorted:
             code = conn['parameter']['code']
             benchmark_run_num = str(int(conn['parameter'].get('numBenchmark', 0) or 0))
@@ -888,7 +888,7 @@ class EvaluatorBase:
             found = [re.search(rf'BEXHOMA_{key}:(\d+)', content) for key in ('TENANT_ID', 'START', 'END')]
             if not all(found):
                 continue
-            tenant_id, start, end = (int(match.group(1)) for match in found)
+            tenant_id, start, end = (int(match.group(1)) for match in found if match)
             first, last = spans.get(tenant_id, (start, end))
             spans[tenant_id] = (min(first, start), max(last, end))
         return {tenant_id: last - first for tenant_id, (first, last) in sorted(spans.items())}

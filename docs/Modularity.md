@@ -164,6 +164,10 @@ if __name__ == '__main__':
 
 `bexhoma mybench run ...` and `python mybench.py run ...` then both work.
 
+The steps all benchmarks share are in `bexhoma/experiments/cli_setup.py`: debug logging
+(`-db`), the numbers of clients (`-ne`), the cluster (`-cx`, `-aws`, `-ms`), and the limits
+and scrape interval of the experiment.
+
 ### Outside the folder
 
 | What | Where |

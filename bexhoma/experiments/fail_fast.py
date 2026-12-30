@@ -23,7 +23,7 @@ See LICENSE for details.
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional
+from typing import Optional, Sequence, TYPE_CHECKING
 
 from bexhoma import live_checks
 from bexhoma.loading_checks import check_benchmarker_pods, check_loader_pods
@@ -213,7 +213,7 @@ class FailFast:
         self._pod_uids[key] = {pod: uid for pod, uid in self._sut_pod_uids(config).items() if uid}
         return False
 
-    def after_jobs(self, config: SutConfiguration, jobs: list = ()) -> bool:
+    def after_jobs(self, config: SutConfiguration, jobs: Sequence = ()) -> bool:
         """Run the checks of a configuration after benchmarker jobs of it ended.
 
         Failed benchmarker pods, the checks of the benchmark of each job

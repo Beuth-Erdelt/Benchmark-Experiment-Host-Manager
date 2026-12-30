@@ -1434,7 +1434,7 @@ def _collect_storage_class_section(cluster: Any, previous: list[dict[str, Any]])
     if ceph_checked is not None:
         ceph_classes = [storage_class for storage_class in storage_classes if storage_class.ceph]
         if ceph_checked:
-            with_metrics = sum(1 for storage_class in ceph_classes if storage_class.ceph.get("pool_metrics"))
+            with_metrics = sum(1 for storage_class in ceph_classes if (storage_class.ceph or {}).get("pool_metrics"))
             _progress("Storage classes", f"{len(ceph_classes)} on Ceph, {with_metrics} with Ceph metrics in Prometheus")
         else:
             _progress("Storage classes", f"{len(ceph_classes)} on Ceph, Ceph metrics not checked")
@@ -1551,7 +1551,7 @@ def refresh_environment(
         resource_limits = previous.get("resource_limits") or {}
 
     if "monitoring" in requested:
-        monitoring = _collect_monitoring_section(cluster)
+        monitoring: dict[str, Any] | None = _collect_monitoring_section(cluster)
         collected_at["monitoring"] = _now()
     else:
         monitoring = previous.get("monitoring")

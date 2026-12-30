@@ -59,7 +59,7 @@ or when the connection's `dialect` equals it. MariaDB and MySQL connections both
 `mariadb-…` connection also matches the `MariaDB` key, so the two can run different SQL.
 A `mariadbcs-…` connection (MariaDB ColumnStore) matches the keys `MariaDB` and `MariaDBCS`; the last key in the query wins, so `MariaDBCS` comes last.
 StarRocks and its variants (StarRocksS3, StarRocksCluster, StarRocksClusterS3) have the dialect `PostgreSQL`, and their connections (`starrocks-…`, `starrockscluster-…`) also match the key `StarRocks`.
-Doris has the dialect `PostgreSQL`, and its connections (`doris-…`) also match the key `Doris`.
+Doris and DorisCluster have the dialect `PostgreSQL`, and their connections (`doris-…`, `doriscluster-…`) also match the key `Doris`.
 Trino has the dialect `PostgreSQL`, too, and its connections (`trino-…`) also match the key `Trino`.
 
 61 queries carry a `'DBMS'` key with dialect-specific SQL for one or more systems:
