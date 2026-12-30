@@ -909,7 +909,7 @@ Example:
 ```bash
 bexhoma benchbase \
   -dbms PostgreSQL \
-  -sf 1000 \
+  -sf 1 \
   -xbt ycsb \
   -xwl c \
   -xsd 5 \
@@ -928,7 +928,7 @@ This
   * data directory inside a Docker container
 * starts 1 loader pod (per DBMS) that
   * creates the schema in the database
-  * imports data for scale factor 1000 (`-sf`) (i.e., 1000 * 1000 the number of rows) into the DBMS
+  * imports data for scale factor 1 (`-sf`) (i.e., 1,000,000 rows, as for the [YCSB tool](Example-YCSB.md)) into the DBMS
   * using all threads of driver machine (benchbase setting)
 * runs streams of ycsb (`--benchmark`) queries (per DBMS) workload c (`--workload`)
     * running for 5 (`-xsd`) minutes
@@ -1090,7 +1090,7 @@ Example:
 ```bash
 bexhoma benchbase \
   -dbms PostgreSQL \
-  -sf 1000 \
+  -sf 1 \
   -xbt ycsb \
   -xwl a \
   -xsd 5 \
@@ -1256,7 +1256,7 @@ Example:
 ```bash
 bexhoma benchbase \
   -dbms PostgreSQL \
-  -sf 1000 \
+  -sf 1 \
   -xbt ycsb \
   -xwl b \
   -xsd 5 \
@@ -1424,7 +1424,7 @@ Example:
 ```bash
 bexhoma benchbase \
   -dbms PostgreSQL \
-  -sf 1000 \
+  -sf 1 \
   -xbt ycsb \
   -xwl d \
   -xsd 5 \
@@ -1570,7 +1570,7 @@ Example:
 ```bash
 bexhoma benchbase \
   -dbms PostgreSQL \
-  -sf 1000 \
+  -sf 1 \
   -xbt ycsb \
   -xwl e \
   -xsd 5 \
@@ -1716,7 +1716,7 @@ Example:
 ```bash
 bexhoma benchbase \
   -dbms PostgreSQL \
-  -sf 1000 \
+  -sf 1 \
   -xbt ycsb \
   -xwl f \
   -xsd 5 \

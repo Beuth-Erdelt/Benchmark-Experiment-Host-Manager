@@ -110,7 +110,7 @@ Write-ExperimentResult $LASTEXITCODE "Benchbase chbenchmark scale  sf=100  nbp=1
 #### Benchbase YCSB Workload C (Example-Benchbase-Others.md)
 bexhoma benchbase `
   -dbms PostgreSQL              <# DBMS under test #> `
-  -sf 1000                      <# scaling factor (controls database size) #> `
+  -sf 1                         <# scaling factor (controls database size) #> `
   -xbt ycsb                     <# Benchbase benchmark type #> `
   -xwl c                        <# YCSB workload template (c = 100% read) #> `
   -xsd 5                        <# benchmark duration in minutes #> `
@@ -131,7 +131,7 @@ Write-ExperimentResult $LASTEXITCODE "Benchbase YCSB workload c  sf=1000  nbp=1,
 #### Benchbase YCSB Workload A (Example-Benchbase-Others.md)
 bexhoma benchbase `
   -dbms PostgreSQL              <# DBMS under test #> `
-  -sf 1000                      <# scaling factor (controls database size) #> `
+  -sf 1                         <# scaling factor (controls database size) #> `
   -xbt ycsb                     <# Benchbase benchmark type #> `
   -xwl a                        <# YCSB workload template (a = 50% read / 50% update) #> `
   -xsd 5                        <# benchmark duration in minutes #> `
@@ -152,7 +152,7 @@ Write-ExperimentResult $LASTEXITCODE "Benchbase YCSB workload a  sf=1000  nbp=1,
 #### Benchbase YCSB Workload B (Example-Benchbase-Others.md)
 bexhoma benchbase `
   -dbms PostgreSQL              <# DBMS under test #> `
-  -sf 1000                      <# scaling factor (controls database size) #> `
+  -sf 1                         <# scaling factor (controls database size) #> `
   -xbt ycsb                     <# Benchbase benchmark type #> `
   -xwl b                        <# YCSB workload template (b = 95% read / 5% update) #> `
   -xsd 5                        <# benchmark duration in minutes #> `
@@ -173,7 +173,7 @@ Write-ExperimentResult $LASTEXITCODE "Benchbase YCSB workload b  sf=1000  nbp=1,
 #### Benchbase YCSB Workload D (Example-Benchbase-Others.md)
 bexhoma benchbase `
   -dbms PostgreSQL              <# DBMS under test #> `
-  -sf 1000                      <# scaling factor (controls database size) #> `
+  -sf 1                         <# scaling factor (controls database size) #> `
   -xbt ycsb                     <# Benchbase benchmark type #> `
   -xwl d                        <# YCSB workload template (d = read latest) #> `
   -xsd 5                        <# benchmark duration in minutes #> `
@@ -194,7 +194,7 @@ Write-ExperimentResult $LASTEXITCODE "Benchbase YCSB workload d  sf=1000  nbp=1"
 #### Benchbase YCSB Workload E (Example-Benchbase-Others.md)
 bexhoma benchbase `
   -dbms PostgreSQL              <# DBMS under test #> `
-  -sf 1000                      <# scaling factor (controls database size) #> `
+  -sf 1                         <# scaling factor (controls database size) #> `
   -xbt ycsb                     <# Benchbase benchmark type #> `
   -xwl e                        <# YCSB workload template (e = scan) #> `
   -xsd 5                        <# benchmark duration in minutes #> `
@@ -215,7 +215,7 @@ Write-ExperimentResult $LASTEXITCODE "Benchbase YCSB workload e  sf=1000  nbp=1"
 #### Benchbase YCSB Workload F (Example-Benchbase-Others.md)
 bexhoma benchbase `
   -dbms PostgreSQL              <# DBMS under test #> `
-  -sf 1000                      <# scaling factor (controls database size) #> `
+  -sf 1                         <# scaling factor (controls database size) #> `
   -xbt ycsb                     <# Benchbase benchmark type #> `
   -xwl f                        <# YCSB workload template (f = read-modify-write) #> `
   -xsd 5                        <# benchmark duration in minutes #> `
