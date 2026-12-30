@@ -59,7 +59,7 @@ class ClusterComponents:
 
         :param component: ``component`` label value.
         """
-        reasons = []
+        reasons: list = []
         for pod in self._cluster.api.get_pods(component=component) or []:
             reasons += self._cluster.api.get_pod_waiting_reasons(pod) or []
             unschedulable = self._cluster.api.get_pod_unschedulable(pod)

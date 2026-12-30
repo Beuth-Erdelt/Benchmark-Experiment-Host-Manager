@@ -7,7 +7,8 @@ It also dispatches to root-level benchmark scripts, e.g. `bexhoma tpch run`, and
 
 ```
 usage: bexhoma [-h] [-db] [-fe] [-rp] [-ex EXPORT] [-e EXPERIMENT]
-               [-c CONNECTION] [-v] [-cx CONTEXT] [-o OUTPUT] [-rd REDACT] [-ow]
+               [-c CONNECTION] [-y] [-v] [-cx CONTEXT] [-o OUTPUT] [-rd REDACT]
+               [-ow]
                {stop,status,dashboard,messagequeue,localdashboard,localresults,jupyter,master,data,summary,run,publish}
                [{start,shutdown}]
 
@@ -19,6 +20,7 @@ options:
   -ex, --export         also write the summary in these formats, comma-separated: report, rocrate
   -e, --experiment      code of experiment
   -c, --connection      name of DBMS
+  -y, --yes             stop all experiments without asking (used with stop, without -e and -c)
   -v, --verbose         show more details about Kubernetes objects (used with status)
   -cx, --context        Kubernetes context to use (default: current context)
   -o, --output          folder of the cleaned copy (used with publish; default: publish)
@@ -28,7 +30,7 @@ options:
 
 | Command | Purpose |
 |---|---|
-| `stop [-e CODE]` | Remove an experiment's components (SUT, loader, monitoring, ...) from the cluster. Without `-e`, stops everything. Does not touch persistent storage. |
+| `stop [-e CODE] [-c DBMS] [-y]` | Remove an experiment's components (SUT, loader, monitoring, ...) from the cluster. `-c` without `-e` stops a DBMS in all experiments. Without both, stops everything after a confirmation (`-y`: without asking). Does not touch persistent storage. |
 | `status [-v]` | Show cluster health and per-experiment/per-component status. `-v` adds full Kubernetes object detail. |
 | `dashboard` | Port-forward the in-cluster dashboard and Jupyter notebook for inspecting results stored in the cluster. |
 | `dashboard start` | Start the dashboard component if it isn't already running. |
@@ -49,6 +51,10 @@ options:
 `bexhoma stop -e 12345678` removes all components of experiment `12345678`. If a driving
 Python script for that experiment is still running, stop it too — otherwise it keeps
 creating new components after they've been removed.
+
+`bexhoma stop` without `-e` and `-c` stops all experiments of the namespace, also those of
+other people who share it. It lists them and asks first. In a script there is nobody to
+ask: it stops nothing and exits with 1, unless `-y` is given.
 
 ## status
 

@@ -11,6 +11,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import pandas as pd
+from typing import Any
 import os
 import re
 import json
@@ -143,7 +144,7 @@ class BenchbaseEvaluator(LogEvaluator):
             configuration_name = re.findall('BEXHOMA_CONFIGURATION:(.+?)\n', stdout)[0]
             experiment_run = re.findall('BEXHOMA_EXPERIMENT_RUN:(.+?)\n', stdout)[0]
             client = re.findall('BEXHOMA_CLIENT:(.+?)\n', stdout)[0]
-            benchmark_run = re.findall('BEXHOMA_BENCHMARK_RUN:(.+?)\n', stdout)
+            benchmark_run: Any = re.findall('BEXHOMA_BENCHMARK_RUN:(.+?)\n', stdout)
             benchmark_run = benchmark_run[0] if benchmark_run else '1'
             code = re.findall('BEXHOMA_EXPERIMENT:(.+?)\n', stdout)[0]
             error_timesynch = re.findall('start time has already passed', stdout)
@@ -157,7 +158,7 @@ class BenchbaseEvaluator(LogEvaluator):
             if target == "unlimited":
                 target = 0
             time = re.findall('BENCHBASE_TIME:(.+?)\n', stdout)[0]
-            warmup = re.findall('BENCHBASE_WARMUP:(.+?)\n', stdout)
+            warmup: Any = re.findall('BENCHBASE_WARMUP:(.+?)\n', stdout)
             warmup = warmup[0] if warmup else '0'   # missing in logs of older images
             batchsize = re.findall('BENCHBASE_BATCHSIZE:(.+?)\n', stdout)[0]
             keyandthink = re.findall('BENCHBASE_KEY_AND_THINK:(.+?)\n', stdout)[0]
@@ -409,17 +410,19 @@ class BenchbaseEvaluator(LogEvaluator):
         :return: List of ``{'second': int, 'throughput': float}`` dicts.
         :rtype: list[dict]
         """
-        datetime_first_measure = 0
+        datetime_first_measure: datetime | None = None
         def parse_string(log):
             nonlocal datetime_first_measure
             try:
                 # Extract the date and time
                 pattern = r'\[INFO\s*\]\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d+)\s*\[([\w-]+)\].*?Throughput:\s*([\d\.]+) txn/sec'
                 match = re.match(pattern, log)
+                if match is None:
+                    return None
                 date_time, thread_id, throughput = match.groups()
                 fmt = '%Y-%m-%d %H:%M:%S,%f'
                 dt = datetime.strptime(date_time, fmt)
-                if datetime_first_measure == 0:
+                if datetime_first_measure is None:
                     datetime_first_measure = dt
                 second = int((dt - datetime_first_measure).total_seconds())
                 return {
@@ -461,7 +464,7 @@ class BenchbaseEvaluator(LogEvaluator):
         def find_matching_files(directory, pattern):
             return glob.glob(os.path.abspath(os.path.normpath(os.path.join(directory, pattern))))
         if not aggregate:
-            df_total = []
+            df_total: Any = []
         else:
             df_total = pd.DataFrame()
         num_logs = 0

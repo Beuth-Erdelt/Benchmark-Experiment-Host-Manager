@@ -13,8 +13,9 @@ See LICENSE for details.
 """
 import sys
 from bexhoma.experiments.call import remember_call
-from bexhoma import clusters
 from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
+from bexhoma.experiments.cli_setup import (active_queries, apply_experiment_settings, client_counts, connect_cluster,
+                                           dbmsbenchmarker_parameters, enable_debug_logging, set_aws_nodes)
 from bexhoma.experiments.system_builder import build_configuration, entry_parameters, loading_layouts, argument_error
 from bexhoma.system_descriptors import dbms_choices
 import logging
@@ -26,14 +27,13 @@ from bexhoma.benchmarks.tpcds.experiment import TpcdsExperiment
 urllib3.disable_warnings()
 logging.basicConfig(level=logging.ERROR)
 
-def main() -> None:
-    """Run the entry script with the command line in ``sys.argv``."""
-    remember_call('tpcds')
+
+def build_parser() -> argparse.ArgumentParser:
+    """Build the argument parser of the entry script."""
     description = """Run TPC-DS benchmark queries against a DBMS in Kubernetes.
     Data is generated on a shared distributed filesystem and loaded in parallel.
     Supports optional index, constraint, and statistics creation; multi-stream query ordering.
     """
-    # argparse
     parser = argparse.ArgumentParser(description=description,
                                      parents=[make_base_parser(unused=QUERY_CLIENT_SPLIT_UNUSED)])
     parser.add_argument('mode', help='experiment phase: profile import, run queries, start SUT only, load data, empty tables, or summarize results', choices=['profiling', 'run', 'start', 'load', 'empty', 'summary'])
@@ -53,97 +53,49 @@ def main() -> None:
     parser.add_argument('-xve',   '--xverbose-explain', help='run and print configured EXPLAIN statements after each benchmark query (requires an \'explain\' key in the DBMS connection\'s JDBC config)', action='store_true', default=False, dest='verbose_explain')
     parser.add_argument('-xse',   '--xstore-explain', help='run configured EXPLAIN statements after the first run of each benchmark query and store the result in the protocol (requires an \'explain\' key in the DBMS connection\'s JDBC config)', action='store_true', default=False, dest='store_explain')
     parser.add_argument('-xrw',   '--xreconnect-wait', help='seconds the benchmarker waits for the DBMS after a broken connection before it connects again (0: no reconnect)', type=int, default=300, dest='reconnect_wait')
-    # evaluate args
+    return parser
+
+
+def _add_configurations(experiment, args: argparse.Namespace) -> None:
+    """Add the configurations: per way to load and DBMS.
+
+    :param experiment: The experiment.
+    :param args: Parsed command line.
+    """
+    dockers = experiment.cluster.dockers
+    # every DBMS that can run TPC-DS (or the ones named by -dbms), as declared in cluster.config,
+    # once per way to load it (-nls, -nlp, -nlt)
+    for docker, _, pods_total, pods_parallel, loading_parameters in loading_layouts(
+            dockers, 'tpcds', args, experiment.get_parameter_as_list('num_loading_split'),
+            experiment.get_parameter_as_list('num_loading_pods'),
+            experiment.get_parameter_as_list('num_loading_threads')):
+        config = build_configuration(experiment, docker, 'tpcds', args, loading_parameters=loading_parameters)
+        config.set_benchmarking_parameters(
+            **entry_parameters(dockers, docker, 'tpcds', 'benchmarking_parameters', args))
+        config.set_loading(parallel=pods_parallel, num_pods=pods_total)
+
+
+def main() -> None:
+    """Run the entry script with the command line in ``sys.argv``."""
+    remember_call('tpcds')
+    parser = build_parser()
     args = parser.parse_args()
     reason = argument_error('tpcds', args)
     if reason:
         parser.error(reason)
-    if args.debug:
-        logging.basicConfig(level=logging.DEBUG)
-    debugging = int(args.debug)
-    if args.debug:
-        logger_bexhoma = logging.getLogger('bexhoma')
-        logger_bexhoma.setLevel(logging.DEBUG)
-        logger_loader = logging.getLogger('load_data_asynch')
-        logger_loader.setLevel(logging.DEBUG)
-    ##############
-    ### set parameters
-    ##############
-    command_args = vars(args)
-    ##############
-    ### workflow parameters
-    ##############
-    # start with old experiment?
-    code = args.experiment
-    # only create testbed or also run a benchmark?
-    mode = str(args.mode)
-    # scaling of data
-    SF = str(args.scaling_factor)
-    # timeout of a benchmark
-    timeout = int(args.timeout)
-    # how often to repeat experiment?
-    num_experiment_to_apply = int(args.num_config)
-    # should results be tested for validity?
-    # configure number of clients per config
-    list_clients = args.num_query_executors.split(",")
-    if len(list_clients) > 0:
-        list_clients = [int(x) for x in list_clients if len(x) > 0]
-    else:
-        list_clients = []
-    ##############
-    ### specific to: dbmsbenchmarker TPC-DS
-    ##############
-    # shuffle ordering and random parameters
-    recreate_parameter = args.recreate_parameter
-    shuffle_queries = args.shuffle_queries
-    # run and print configured EXPLAIN statements after each query
-    verbose_explain = args.verbose_explain
-    # run and store configured EXPLAIN statements in the protocol
-    store_explain = args.store_explain
-    # limit to one table
-    limit_import_table = args.limit_import_table
-    # restrict to a subset of queries by 1-based query number
-    active_queries = [int(x) for x in args.active_queries.split(",") if len(x) > 0] or None
-    ##############
-    ### set cluster
-    ##############
-    aws = args.aws
-    if aws:
-        cluster = clusters.AWS(context=args.context)
-        # scale up
-        #cluster.scale_nodegroups(node_sizes)
-    else:
-        cluster = clusters.Kubernetes(context=args.context)
-    # limit number of sut
-    if args.max_sut is not None:
-        cluster.max_sut = int(args.max_sut)
+    enable_debug_logging(args)
+    list_clients = client_counts(args)
+    queries = active_queries(args)
+    cluster = connect_cluster(args)
     # summary mode resumes an existing experiment: use its own persisted SF
     # instead of the -sf CLI default (see resolve_scaling_factor docstring)
-    SF = resolve_scaling_factor(cluster, code, mode, args.scaling_factor)
-    ##############
-    ### prepare and configure experiment
-    ##############
-    experiment = TpcdsExperiment(cluster=cluster, SF=SF, timeout=timeout, code=code, num_experiment_to_apply=num_experiment_to_apply)
-    if args.max_sut_experiment is not None:
-        experiment.max_sut = int(args.max_sut_experiment)
-    experiment.prometheus_interval = "30s"
-    experiment.prometheus_timeout = "30s"
-    experiment.set_active_queries(active_queries)
-    # remove running dbms
-    #experiment.clean()
-    experiment.prepare_testbed(command_args)
-    num_loading_pods = experiment.get_parameter_as_list('num_loading_pods')
-    num_loading_threads = experiment.get_parameter_as_list('num_loading_threads')
-    num_loading_split = experiment.get_parameter_as_list('num_loading_split')
-    # set node groups for components
-    if aws:
-        # set node labes for components
-        experiment.set_nodes(
-            sut = 'sut',
-            loading = 'auxiliary',
-            monitoring = 'auxiliary',
-            benchmarking = 'auxiliary',
-            )
+    SF = resolve_scaling_factor(cluster, args.experiment, str(args.mode), args.scaling_factor)
+    experiment = TpcdsExperiment(cluster=cluster, SF=SF, timeout=int(args.timeout), code=args.experiment,
+                                 num_experiment_to_apply=int(args.num_config))
+    apply_experiment_settings(experiment, args, "30s")
+    experiment.set_active_queries(queries)
+    experiment.prepare_testbed(vars(args))
+    set_aws_nodes(experiment, args, loading='auxiliary', benchmarking='auxiliary')
     # add labels about the use case
     experiment.set_additional_labels(
         usecase="tpc-ds",
@@ -156,37 +108,10 @@ def main() -> None:
         BEXHOMA_SYNCH_LOAD = 1,
         BEXHOMA_SYNCH_GENERATE = 1,
         TRANSFORM_RAW_DATA = 1,
-        TPCDS_TABLE = limit_import_table,
+        TPCDS_TABLE = args.limit_import_table,
     )
-    experiment.set_default_benchmarking_parameters(
-        SF = SF,
-        DBMSBENCHMARKER_RECREATE_PARAMETER = recreate_parameter,
-        DBMSBENCHMARKER_SHUFFLE_QUERIES = shuffle_queries,
-        DBMSBENCHMARKER_DEV = debugging,
-        DBMSBENCHMARKER_VERBOSE_EXPLAIN = verbose_explain,
-        DBMSBENCHMARKER_STORE_EXPLAIN = store_explain,
-        DBMSBENCHMARKER_RECONNECT_WAIT = str(args.reconnect_wait),
-    )
-    ##############
-    ### add configs of dbms to be tested
-    ##############
-    # every DBMS that can run TPC-DS (or the ones named by -dbms), as declared in cluster.config,
-    # once per way to load it (-nls, -nlp, -nlt)
-    for docker, entry, pods_total, pods_parallel, loading_parameters in loading_layouts(
-            cluster.dockers, 'tpcds', args, num_loading_split, num_loading_pods, num_loading_threads):
-        config = build_configuration(experiment, docker, 'tpcds', args, loading_parameters=loading_parameters)
-        config.set_benchmarking_parameters(
-            **entry_parameters(cluster.dockers, docker, 'tpcds', 'benchmarking_parameters', args))
-        config.set_loading(parallel=pods_parallel, num_pods=pods_total)
-    ##############
-    ### wait for necessary nodegroups to have planned size
-    ##############
-    if aws:
-        #cluster.wait_for_nodegroups(node_sizes)
-        pass
-    ##############
-    ### branch for workflows
-    ##############
+    experiment.set_default_benchmarking_parameters(SF=SF, **dbmsbenchmarker_parameters(args))
+    _add_configurations(experiment, args)
     experiment.add_benchmark_list(list_clients)
     sys.exit(experiment.process())
 

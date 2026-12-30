@@ -323,7 +323,7 @@ class ClickBench(DBMSBenchmarkerBenchmark):
         df_first, df_hot = runs
         if df_hot is None:
             # tabulate formats row-wise, so the query counts need a format of their own
-            floatfmt = ("", "g", ".3f", ".3f")
+            floatfmt: tuple[str, ...] = ("", "g", ".3f", ".3f")
             note = ("Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so "
                     "there is no hot run. No caches are dropped before run 1. Sum and geometric mean "
                     "over the queries with a value; `queries` counts them.")

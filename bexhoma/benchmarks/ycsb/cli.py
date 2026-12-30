@@ -8,11 +8,13 @@ See LICENSE for details.
 """
 import sys
 from bexhoma.experiments.call import remember_call
-from bexhoma import clusters
 from bexhoma.cli_args import make_base_parser, resolve_scaling_factor
+from bexhoma.experiments.cli_setup import (apply_experiment_settings, client_counts, connect_cluster,
+                                           enable_debug_logging, set_aws_nodes)
 from bexhoma.experiments.system_builder import (build_configuration, entry_of, entry_parameters, pooling_variants,
                                                 selected_dockers, argument_error)
 from bexhoma.system_descriptors import dbms_choices
+import itertools
 import logging
 import urllib3
 import argparse
@@ -60,6 +62,105 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _data_size(args: argparse.Namespace) -> tuple[int, int]:
+    """Number of rows to load (``-sf``, in millions of 1 kB) and of operations to run (``-xop``, default: the same)."""
+    operations = args.scaling_factor if args.scaling_factor_operations is None else args.scaling_factor_operations
+    return int(args.scaling_factor)*1000000, int(operations)*1000000
+
+
+def _job_parameters(args: argparse.Namespace, rows: int) -> dict:
+    """Parameters that the loaders and the benchmarkers have in common.
+
+    :param args: Parsed command line.
+    :param rows: Number of rows to load.
+    :return: Name -> value of the parameters.
+    """
+    return dict(
+        BEXHOMA_SYNCH_LOAD = 1,
+        YCSB_STATUS = 1,
+        YCSB_WORKLOAD = args.workload,
+        YCSB_ROWS = rows,
+        YCSB_BATCHSIZE = args.scaling_batchsize,
+        YCSB_STATUS_INTERVAL = int(args.scaling_logging),
+        YCSB_INSERTORDER = args.extra_insert_order,
+    )
+
+
+def _add_rounds(config, experiment, benchmarking_parameters: dict, operations: int, target_base: int,
+                list_clients: list) -> None:
+    """Add one benchmark round per target factor, thread count, pod count and client count.
+
+    :param config: The configuration.
+    :param experiment: The experiment, for the values of ``-xnbf``, ``-nbt`` and ``-nbp``.
+    :param benchmarking_parameters: Benchmarking parameters of the DBMS entry.
+    :param operations: Operations of all pods together.
+    :param target_base: Base ops-per-second target (``-xtb``).
+    :param list_clients: Client counts (``-ne``).
+    """
+    executor_list = []
+    for factor, threads, pods, num_executor in itertools.product(
+            experiment.get_parameter_as_list('num_benchmarking_target_factors'),
+            experiment.get_parameter_as_list('num_benchmarking_threads'),
+            experiment.get_parameter_as_list('num_benchmarking_pods'),
+            list_clients):
+        pods_scaled = num_executor*pods
+        executor_list.append(pods_scaled)
+        config.add_benchmarking_parameters(
+            **benchmarking_parameters,
+            PARALLEL = str(pods_scaled),
+            YCSB_THREADCOUNT = int(threads/pods),
+            YCSB_TARGET = int(target_base*factor/pods),
+            YCSB_OPERATIONS = int(operations/pods_scaled),
+            )
+    config.add_benchmark_list(executor_list)
+
+
+def _add_configurations(experiment, args: argparse.Namespace, operations: int, target_base: int,
+                        list_clients: list) -> None:
+    """Add the configurations: per loading setting, DBMS and pooler setting.
+
+    :param experiment: The experiment.
+    :param args: Parsed command line.
+    :param operations: Operations of all pods together.
+    :param target_base: Base ops-per-second target (``-xtb``).
+    :param list_clients: Client counts (``-ne``).
+    """
+    dockers = experiment.cluster.dockers
+    for threads, pods, factor in itertools.product(
+            experiment.get_parameter_as_list('num_loading_threads'),
+            experiment.get_parameter_as_list('num_loading_pods'),
+            experiment.get_parameter_as_list('num_loading_target_factors')):
+        # every DBMS that can run YCSB (or the ones named by -dbms), as declared in cluster.config
+        for docker in selected_dockers(dockers, 'ycsb', args.dbms, args):
+            # the entry of the DBMS, with the variants the command line selects (e.g. a cluster with -nw)
+            entry = entry_of(dockers, docker, 'ycsb', args)
+            # a DBMS behind a connection pooler gets a configuration per pooler setting
+            for pooling in pooling_variants(entry, experiment.get_parameter_as_list('num_pooling_pods'),
+                                            experiment.get_parameter_as_list('num_pooling_in') or [int(threads)],
+                                            experiment.get_parameter_as_list('num_pooling_out') or [int(threads)]):
+                config = build_configuration(
+                    experiment, docker, 'ycsb', args,
+                    loading_parameters={
+                        'PARALLEL': str(pods),
+                        'YCSB_THREADCOUNT': int(threads/pods),
+                        'YCSB_TARGET': int(target_base*factor/pods),
+                        'YCSB_OPERATIONS': int(operations/pods),
+                    },
+                    pooling=pooling or None)
+                # A catalog-driven run (experiment.py) sets apply_sut_resources
+                # when the experiment.yml carries a resources: block; a plain
+                # `python ycsb.py` invocation leaves it unset and the SUT pod
+                # keeps running without resource requests/limits, as before.
+                if getattr(args, 'apply_sut_resources', False):
+                    config.set_resources(
+                        requests = {'cpu': args.request_cpu, 'memory': args.request_ram, 'gpu': 0},
+                        limits = {'cpu': args.limit_cpu, 'memory': args.limit_ram},
+                        )
+                config.set_loading(parallel=pods, num_pods=pods)
+                _add_rounds(config, experiment, entry_parameters(dockers, docker, 'ycsb', 'benchmarking_parameters', args),
+                            operations, target_base, list_clients)
+
+
 def run(args: argparse.Namespace, on_experiment_built=None) -> int:
     """
     Build and run a YCSB experiment from an already-parsed argparse Namespace.
@@ -86,201 +187,36 @@ def run(args: argparse.Namespace, on_experiment_built=None) -> int:
     reason = argument_error('ycsb', args)
     if reason:
         raise SystemExit(f"ycsb: {reason}")
-    if args.debug:
-        logging.basicConfig(level=logging.DEBUG)
-    if args.debug:
-        logger_bexhoma = logging.getLogger('bexhoma')
-        logger_bexhoma.setLevel(logging.DEBUG)
-        logger_loader = logging.getLogger('load_data_asynch')
-        logger_loader.setLevel(logging.DEBUG)
-    ##############
-    ### set parameters
-    ##############
-    command_args = vars(args)
-    ##############
-    ### workflow parameters
-    ##############
-    # start with old experiment?
-    code = args.experiment
-    # only create testbed or also run a benchmark?
-    mode = str(args.mode)
-    # scaling of data
-    SF = str(args.scaling_factor)
-    # timeout of a benchmark
-    timeout = int(args.timeout)
-    # how often to repeat experiment?
-    num_experiment_to_apply = int(args.num_config)
-    # configure number of clients per config
-    list_clients = args.num_query_executors.split(",")
-    if len(list_clients) > 0:
-        list_clients = [int(x) for x in list_clients if len(x) > 0]
-    else:
-        list_clients = []
-    ##############
-    ### specific to: YCSB
-    ##############
-    SFO = str(args.scaling_factor_operations)
-    if SFO == 'None':
-        SFO = SF
-    ycsb_rows = int(SF)*1000000 # 1kb each, that is SF is size in GB
-    ycsb_operations = int(SFO)*1000000
+    enable_debug_logging(args)
+    list_clients = client_counts(args)
+    rows, operations = _data_size(args)
     target_base = int(args.target_base)
-    batchsize = args.scaling_batchsize
-    scaling_logging = int(args.scaling_logging) # ycsb expects seconds? *1000 # adjust unit to miliseconds
-    extra_insert_order = args.extra_insert_order                 # insert keys by ordering or by hashed value
-    workload = args.workload
-    max_execution_time = int(args.max_execution_time)
-    ##############
-    ### set cluster
-    ##############
-    aws = args.aws
-    if aws:
-        cluster = clusters.AWS(context=args.context)
-        # scale up
-        #cluster.scale_nodegroups(node_sizes)
-    else:
-        cluster = clusters.Kubernetes(context=args.context)
-    if args.max_sut is not None:
-        cluster.max_sut = int(args.max_sut)
+    parameters = _job_parameters(args, rows)
+    cluster = connect_cluster(args)
     # summary mode resumes an existing experiment: use its own persisted SF
     # instead of the -sf CLI default (see resolve_scaling_factor docstring)
-    SF = resolve_scaling_factor(cluster, code, mode, args.scaling_factor)
-    ##############
-    ### prepare and configure experiment
-    ##############
-    experiment = YcsbExperiment(cluster=cluster, SF=SF, timeout=timeout, code=code, num_experiment_to_apply=num_experiment_to_apply)
+    SF = resolve_scaling_factor(cluster, args.experiment, str(args.mode), args.scaling_factor)
+    experiment = YcsbExperiment(cluster=cluster, SF=SF, timeout=int(args.timeout), code=args.experiment,
+                                num_experiment_to_apply=int(args.num_config))
     if on_experiment_built is not None:
         on_experiment_built(experiment)
-    if args.max_sut_experiment is not None:
-        experiment.max_sut = int(args.max_sut_experiment)
-    experiment.prometheus_interval = "30s"
-    experiment.prometheus_timeout = "30s"
-    # remove running dbms
-    #experiment.clean()
-    experiment.prepare_testbed(command_args)
+    apply_experiment_settings(experiment, args, "30s")
+    experiment.prepare_testbed(vars(args))
     # the key order of the loaded data: stored on volumes (load_insert_order), compared on reuse
     experiment.data_parameters['insert_order'] = args.extra_insert_order
-    num_loading_pods = experiment.get_parameter_as_list('num_loading_pods')
-    num_loading_threads = experiment.get_parameter_as_list('num_loading_threads')
-    num_loading_target_factors = experiment.get_parameter_as_list('num_loading_target_factors')
-    num_benchmarking_pods = experiment.get_parameter_as_list('num_benchmarking_pods')
-    num_benchmarking_threads = experiment.get_parameter_as_list('num_benchmarking_threads')
-    num_benchmarking_target_factors = experiment.get_parameter_as_list('num_benchmarking_target_factors')
-    num_pooling_pods = experiment.get_parameter_as_list('num_pooling_pods')
-    num_pooling_in = experiment.get_parameter_as_list('num_pooling_in')
-    num_pooling_out = experiment.get_parameter_as_list('num_pooling_out')
-    # if we want to loop over pooling pods, we only allow 1 configuration of loading pods (number and target)
-    # this is because naming length is limited in k8s
-    # deactivated: truncating the loading sweep silently drops requested configurations
-    #if len(num_pooling_pods) > 1:
-    #    num_loading_pods = [num_loading_pods[0]]
-    #    num_loading_threads = [num_loading_threads[0]]
-    # set node labes for components
-    if aws:
-        # set node labes for components
-        experiment.set_nodes(
-            sut = 'sut',
-            loading = 'sut',
-            monitoring = 'auxiliary',
-            benchmarking = 'auxiliary',
-            )
+    set_aws_nodes(experiment, args, loading='sut', benchmarking='auxiliary')
     # add labels about the use case
     experiment.set_additional_labels(
         usecase="ycsb",
         experiment_design="compare-scaleout",
-        rows=ycsb_rows,
-        operations=ycsb_operations,
-        workload=workload,
+        rows=rows,
+        operations=operations,
+        workload=args.workload,
         )
-    experiment.set_default_loading_parameters(
-        SF = SF,
-        BEXHOMA_SYNCH_LOAD = 1,
-        YCSB_STATUS = 1,
-        YCSB_WORKLOAD = workload,
-        YCSB_ROWS = ycsb_rows,
-        YCSB_BATCHSIZE = batchsize,
-        YCSB_STATUS_INTERVAL = scaling_logging,
-        YCSB_INSERTORDER = extra_insert_order,
-        YCSB_MAX_EXECUTION = 0, #max_execution_time, # we always load the full dataset
-    )
-    experiment.set_default_benchmarking_parameters(
-        SF = SF,
-        BEXHOMA_SYNCH_LOAD = 1,
-        YCSB_STATUS = 1,
-        YCSB_WORKLOAD = workload,
-        YCSB_ROWS = ycsb_rows,
-        YCSB_BATCHSIZE = batchsize,
-        YCSB_STATUS_INTERVAL = scaling_logging,
-        YCSB_INSERTORDER = extra_insert_order,
-        YCSB_MAX_EXECUTION = max_execution_time,
-    )
-    ##############
-    ### add configs of dbms to be tested
-    ##############
-    for loading_threads in num_loading_threads:
-        for loading_pods in num_loading_pods:
-            for factor_loading in num_loading_target_factors:
-                loading_target = target_base*factor_loading
-                loading_threads_per_pod = int(loading_threads/loading_pods)
-                ycsb_operations_per_pod = int(ycsb_operations/loading_pods)
-                loading_target_per_pod = int(loading_target/loading_pods)
-                # every DBMS that can run YCSB (or the ones named by -dbms), as declared in cluster.config
-                for docker in selected_dockers(cluster.dockers, 'ycsb', args.dbms, args):
-                    # the entry of the DBMS, with the variants the command line selects (e.g. a cluster with -nw)
-                    entry = entry_of(cluster.dockers, docker, 'ycsb', args)
-                    # a DBMS behind a connection pooler gets a configuration per pooler setting
-                    for pooling in pooling_variants(entry, num_pooling_pods,
-                                                    num_pooling_in or [int(loading_threads)],
-                                                    num_pooling_out or [int(loading_threads)]):
-                        config = build_configuration(
-                            experiment, docker, 'ycsb', args,
-                            loading_parameters={
-                                'PARALLEL': str(loading_pods),
-                                'YCSB_THREADCOUNT': loading_threads_per_pod,
-                                'YCSB_TARGET': loading_target_per_pod,
-                                'YCSB_OPERATIONS': ycsb_operations_per_pod,
-                            },
-                            pooling=pooling or None)
-                        # A catalog-driven run (experiment.py) sets apply_sut_resources
-                        # when the experiment.yml carries a resources: block; a plain
-                        # `python ycsb.py` invocation leaves it unset and the SUT pod
-                        # keeps running without resource requests/limits, as before.
-                        if getattr(args, 'apply_sut_resources', False):
-                            config.set_resources(
-                                requests = {'cpu': args.request_cpu, 'memory': args.request_ram, 'gpu': 0},
-                                limits = {'cpu': args.limit_cpu, 'memory': args.limit_ram},
-                                )
-                        config.set_loading(parallel=loading_pods, num_pods=loading_pods)
-                        benchmarking_parameters = entry_parameters(
-                            cluster.dockers, docker, 'ycsb', 'benchmarking_parameters', args)
-                        executor_list = []
-                        for factor_benchmarking in num_benchmarking_target_factors:
-                            benchmarking_target = target_base*factor_benchmarking
-                            for benchmarking_threads in num_benchmarking_threads:
-                                for benchmarking_pods in num_benchmarking_pods:
-                                    for num_executor in list_clients:
-                                        benchmarking_pods_scaled = num_executor*benchmarking_pods
-                                        benchmarking_threads_per_pod = int(benchmarking_threads/benchmarking_pods)
-                                        ycsb_operations_per_pod = int(ycsb_operations/benchmarking_pods_scaled)
-                                        benchmarking_target_per_pod = int(benchmarking_target/benchmarking_pods)
-                                        executor_list.append(benchmarking_pods_scaled)
-                                        config.add_benchmarking_parameters(
-                                            **benchmarking_parameters,
-                                            PARALLEL = str(benchmarking_pods_scaled),
-                                            YCSB_THREADCOUNT = benchmarking_threads_per_pod,
-                                            YCSB_TARGET = benchmarking_target_per_pod,
-                                            YCSB_OPERATIONS = ycsb_operations_per_pod,
-                                            )
-                        config.add_benchmark_list(executor_list)
-    ##############
-    ### wait for necessary nodegroups to have planned size
-    ##############
-    if aws:
-        #cluster.wait_for_nodegroups(node_sizes)
-        pass
-    ##############
-    ### branch for workflows
-    ##############
+    # the full dataset is always loaded: -xmet limits the benchmark only
+    experiment.set_default_loading_parameters(SF=SF, **parameters, YCSB_MAX_EXECUTION=0)
+    experiment.set_default_benchmarking_parameters(SF=SF, **parameters, YCSB_MAX_EXECUTION=int(args.max_execution_time))
+    _add_configurations(experiment, args, operations, target_base, list_clients)
     return experiment.process()
 
 

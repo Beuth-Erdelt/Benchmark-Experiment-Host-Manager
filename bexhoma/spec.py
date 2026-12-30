@@ -293,7 +293,7 @@ def _eval_derive_node(node: ast.AST, inputs: dict[str, float]) -> float:
     raise SpecError(f"derive expression contains a disallowed construct: {ast.dump(node)}")
 
 
-def evaluate_derive_expression(expression: str, inputs: dict[str, float]) -> float:
+def evaluate_derive_expression(expression: str, inputs: dict[str, Any]) -> float:
     """Evaluate a ``derive:`` formula.
 
     Deliberately minimal: arithmetic over exactly :data:`DERIVE_INPUTS`, no
@@ -1156,7 +1156,7 @@ def entry_script_for_workload(workload_name: str) -> str:
     from bexhoma.benchmarks import registry
     catalog_driven = [d for d in registry.descriptors() if d.argv_builder is not None]
     descriptor = registry.descriptor_of(workload_name)
-    if descriptor not in catalog_driven:
+    if descriptor is None or descriptor not in catalog_driven:
         descriptor = catalog_driven[0]
     return descriptor.entry_script
 

@@ -6,6 +6,7 @@ Copyright (C) 2026 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
+from collections.abc import Sequence
 from types import SimpleNamespace
 
 from bexhoma.system_descriptors import dimension_dockers, notes
@@ -21,7 +22,7 @@ SCHEMA_VARIANTS = ('normal', 'flat')
 QUERY_VARIANTS = ('spec', 'random')
 
 
-def resolve_dimension_folder(docker: str, schema_variant: str, dimensions: str, applies_to: tuple,
+def resolve_dimension_folder(docker: str, schema_variant: str, dimensions: str, applies_to: Sequence,
                              folder: str = '') -> str:
     """Script folder (in ``experiments/ssb``) of a DBMS for a dimension placement.
 

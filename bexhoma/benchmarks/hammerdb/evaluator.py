@@ -10,6 +10,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import pandas as pd
+from typing import Any
 import os
 import re
 import traceback
@@ -123,7 +124,7 @@ class HammerdbEvaluator(LogEvaluator):
             sf = re.findall('SF:(.+?)\n', stdout)[0]
             vusers_loading = re.findall('HAMMERDB_NUM_VU:(.+?)\n', stdout)[0]
             client = re.findall('BEXHOMA_CLIENT:(.+?)\n', stdout)[0]
-            benchmark_run = re.findall('BEXHOMA_BENCHMARK_RUN:(.+?)\n', stdout)
+            benchmark_run: Any = re.findall('BEXHOMA_BENCHMARK_RUN:(.+?)\n', stdout)
             benchmark_run = benchmark_run[0] if benchmark_run else '1'
             # not used, but required: a log without these lines is not parsed (IndexError below)
             _ = re.findall('HAMMERDB_TIMEPROFILE:(.+?)\n', stdout)[0]

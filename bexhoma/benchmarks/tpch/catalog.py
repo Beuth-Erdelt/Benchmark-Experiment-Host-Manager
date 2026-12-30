@@ -158,7 +158,7 @@ def build_tpch_argv(catalog: dict[str, Any], experiment: dict[str, Any]) -> list
     effective_post_loads = [spec.effective_post_load(system_spec, shared_post_load) for system_spec in system_specs]
     post_load_diverges = any(post_load != effective_post_loads[0] for post_load in effective_post_loads[1:])
     if post_load_diverges:
-        post_load = {}
+        post_load: dict = {}
     else:
         post_load = effective_post_loads[0] if effective_post_loads else shared_post_load
 
