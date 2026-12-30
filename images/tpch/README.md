@@ -45,6 +45,10 @@ images/tpch/
 │   ├── loader.sh          — loads .tbl via load.py
 │   ├── load.py            — remote external table insert, one transaction per chunk
 │   └── README.md          — environment variable reference + execution flow
+├── loader_trino/
+│   ├── Dockerfile         — Trino loader image
+│   ├── loader.sh          — INSERT ... SELECT from Trino's built-in generator, no files
+│   └── README.md          — environment variable reference + execution flow
 └── README.md              — this file
 ```
 
@@ -75,6 +79,7 @@ of them.
 | SQL Server | `bcp ... in` (mssql-tools18) | One transaction per file, `TABLOCK`; schema `dbo` unless `BEXHOMA_SCHEMA`; retries only on connection errors |
 | Oracle | `sqlldr` (Instant Client tools) | Conventional path, one commit per 50000 rows, `errors=0`; schema `BEXHOMA_DATABASE` unless `BEXHOMA_SCHEMA`; retries only on connection errors |
 | Db2 | `load.py` (`ibm_db`, IBM Data Server Driver for ODBC and CLI, installed from PyPI at the start) | Remote external table (`INSERT ... SELECT * FROM EXTERNAL ... REMOTESOURCE 'YES'`), one transaction per chunk of 20000 lines, `MAXERRORS 1`; default schema of the user unless `BEXHOMA_SCHEMA`; retries a chunk only on connection errors and deadlock rollbacks (`40001`) |
+| Trino | `curl` (REST protocol) | No generator pod and no files: `INSERT ... SELECT` from Trino's built-in generator, one pod only, no retry |
 
 ## Style conventions
 

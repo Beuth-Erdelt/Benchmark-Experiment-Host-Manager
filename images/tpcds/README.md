@@ -38,6 +38,10 @@ images/tpcds/
 │   ├── loader.sh          — loads .dat via load.py (empty field = NULL)
 │   ├── load.py            — copy of images/tpch/loader_db2/load.py
 │   └── README.md          — environment variable reference + execution flow
+├── loader_trino/
+│   ├── Dockerfile         — Trino loader image
+│   ├── loader.sh          — INSERT ... SELECT from Trino's built-in generator, no files (copy of images/tpch/loader_trino/loader.sh)
+│   └── README.md          — environment variable reference + execution flow
 └── README.md              — this file
 ```
 
@@ -72,6 +76,7 @@ No multi-tenant support exists anywhere in the TPC-DS generator or loaders
 | MySQL | `mysql LOAD DATA LOCAL INFILE` | No BEXHOMA_VOLUME override; per-table column mapping with NULLIF |
 | MariaDB | `mysql LOAD DATA LOCAL INFILE` | BEXHOMA_DATABASE=$BEXHOMA_VOLUME (same override as tpch); per-table NULLIF mappings |
 | MonetDB | `mclient COPY N RECORDS INTO ... FROM STDIN` | Writes `.monetdb` credentials; retries on thread errors |
+| Trino | `curl` (REST protocol) | No generator pod and no files: `INSERT ... SELECT` from Trino's built-in generator, one pod only, no retry |
 
 ## Style conventions
 
