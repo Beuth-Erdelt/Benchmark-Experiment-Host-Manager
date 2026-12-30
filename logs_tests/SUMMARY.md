@@ -4,7 +4,7 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**444 passed, 0 failed, 8 warn, 0 unchecked** (452 runs)
+**466 passed, 0 failed, 8 warn, 0 unchecked** (474 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
@@ -76,12 +76,12 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_benchbase_postgresql_unlimited.log | Example-Benchbase.md | 2026-12-28 | 0.14.4 | 793s |  |
 | passed | docs_benchbase_postgresql_voter_simple.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 427s |  |
 | passed | docs_benchbase_postgresql_wikipedia_simple.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 426s |  |
-| passed | docs_benchbase_postgresql_ycsb_a.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 959s |  |
-| passed | docs_benchbase_postgresql_ycsb_b.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 990s |  |
-| passed | docs_benchbase_postgresql_ycsb_c.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 999s |  |
-| passed | docs_benchbase_postgresql_ycsb_d.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 624s |  |
-| passed | docs_benchbase_postgresql_ycsb_e.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 652s |  |
-| passed | docs_benchbase_postgresql_ycsb_f.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 974s |  |
+| passed | docs_benchbase_postgresql_ycsb_a.log | Example-Benchbase-Others.md | 2026-12-30 | 0.15.0 | 1209s |  |
+| passed | docs_benchbase_postgresql_ycsb_b.log | Example-Benchbase-Others.md | 2026-12-30 | 0.15.0 | 1176s |  |
+| passed | docs_benchbase_postgresql_ycsb_c.log | Example-Benchbase-Others.md | 2026-12-30 | 0.15.0 | 1175s |  |
+| passed | docs_benchbase_postgresql_ycsb_d.log | Example-Benchbase-Others.md | 2026-12-30 | 0.15.0 | 794s |  |
+| passed | docs_benchbase_postgresql_ycsb_e.log | Example-Benchbase-Others.md | 2026-12-30 | 0.15.0 | 706s |  |
+| passed | docs_benchbase_postgresql_ycsb_f.log | Example-Benchbase-Others.md | 2026-12-30 | 0.15.0 | 1230s |  |
 | passed | docs_benchbase_tidb.log | Example-TiDB.md | 2026-11-14 | 0.11.17 | 1140s |  |
 | passed | docs_benchbase_tidb_appmetrics.log | Example-Metrics.md | 2026-12-06 | 0.13.5 | 1176s |  |
 | passed | docs_benchbase_tidb_storage.log | Example-TiDB.md | 2026-11-14 | 0.11.17 | 2225s |  |
@@ -91,6 +91,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_benchbase_yugabytedb_keytime.log | Example-YugaByteDB.md | 2026-11-26 | 0.12.4 | 7849s |  |
 | passed | docs_clickbench_clickhouse.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 765s |  |
 | passed | docs_clickbench_clickhouse_clients.log | Example-Clients.md | 2026-12-23 | 0.14.3 | 2136s |  |
+| passed | docs_clickbench_clickhouse_s3.log | Example-ClickHouse.md | 2026-12-30 | 0.15.0 | 1045s |  |
 | passed | docs_clickbench_clickhouse_sources.log | Example-ClickBench.md | 2026-12-28 | 0.14.4 | 1288s |  |
 | passed | docs_clickbench_mariadbcs.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 3246s |  |
 | passed | docs_clickbench_monetdb.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 3514s |  |
@@ -98,8 +99,10 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_clickbench_pgduckdb_sources.log | Example-ClickBench.md | 2026-12-28 | 0.14.4 | 3689s |  |
 | passed | docs_clickbench_postgresql.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 2783s |  |
 | passed | docs_clickbench_starrocks.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 698s |  |
+| passed | docs_clickbench_starrocks_s3.log | Example-StarRocks.md | 2026-12-30 | 0.15.0 | 2935s |  |
 | passed | docs_clickbench_starrocks_sources.log | Example-ClickBench.md | 2026-12-28 | 0.14.4 | 1333s |  |
 | passed | docs_clickbench_starrockscluster.log | Example-ClickBench.md | 2026-12-10 | 0.13.6 | 801s |  |
+| passed | docs_clickbench_starrocksclusters3.log | Example-StarRocks.md | 2026-12-30 | 0.15.0 | 3359s |  |
 | passed | docs_durability_benchbase_citus_relaxed.log | Test-Durability.md | 2026-12-06 | 0.13.5 | 824s |  |
 | passed | docs_durability_benchbase_mysql_relaxed.log | Test-Durability.md | 2026-12-06 | 0.13.5 | 567s |  |
 | passed | docs_durability_benchbase_mysql_unsafe.log | Test-Durability.md | 2026-12-06 | 0.13.5 | 550s |  |
@@ -160,7 +163,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_hardware_fio_depth_sweep_8k.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 2120s |  |
 | passed | docs_hardware_fio_depth_sweep_refine.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 1321s |  |
 | passed | docs_hardware_fio_numjobs_sweep.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 1378s |  |
-| passed | docs_hardware_fio_oltp_wal_contention_proxy.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 210s |  |
+| passed | docs_hardware_fio_oltp_wal_contention_proxy.log | Example-Hardware.md | 2026-12-30 | 0.15.0 | 214s |  |
 | passed | docs_hardware_fio_random_page_cost.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 378s |  |
 | passed | docs_hardware_fio_wal_group_commit.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 1047s |  |
 | passed | docs_hardware_fio_wal_record_size.log | Example-Hardware.md | 2026-12-23 | 0.14.3 | 655s |  |
@@ -215,6 +218,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_reset_ycsb_yugabytedb.log | Test-Reset.md | 2026-12-06 | 0.13.5 | 589s |  |
 | passed | docs_ssb_citus.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 752s |  |
 | passed | docs_ssb_clickhouse.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 343s |  |
+| passed | docs_ssb_clickhouse_s3.log | Example-ClickHouse.md | 2026-12-30 | 0.15.0 | 1253s |  |
 | passed | docs_ssb_clickhousecluster.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 348s |  |
 | passed | docs_ssb_clickhousecluster_distributed.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 307s |  |
 | passed | docs_ssb_doris.log | Example-Doris.md | 2026-12-28 | 0.14.4 | 432s |  |
@@ -237,7 +241,9 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_ssb_random.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 449s |  |
 | passed | docs_ssb_starrocks.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 410s |  |
 | passed | docs_ssb_starrocks_flat.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 429s |  |
+| passed | docs_ssb_starrocks_s3.log | Example-StarRocks.md | 2026-12-30 | 0.15.0 | 1174s |  |
 | passed | docs_ssb_starrockscluster.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 548s |  |
+| passed | docs_ssb_starrocksclusters3.log | Example-StarRocks.md | 2026-12-30 | 0.15.0 | 1448s |  |
 | passed | docs_ssb_storage.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 693s |  |
 | passed | docs_tpcds_clickhouse.log | Example-ClickHouse.md | 2026-11-04 | 0.11.12 | 385s |  |
 | passed | docs_tpcds_clickhouse_cluster.log | Example-ClickHouse.md | 2026-11-04 | 0.11.12 | 554s |  |
@@ -273,6 +279,8 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpcds_postgresql_throughput.log | Example-TPC-DS.md | 2026-12-10 | 0.13.6 | 863s |  |
 | passed | docs_tpcds_starrocks.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 453s |  |
 | passed | docs_tpcds_starrockscluster.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 466s |  |
+| passed | docs_tpcds_trino.log | Example-Trino.md | 2026-12-30 | 0.15.0 | 806s |  |
+| passed | docs_tpcds_trino_cluster.log | Example-Trino.md | 2026-12-30 | 0.15.0 | 949s |  |
 | passed | docs_tpch_citus.log | Example-Citus.md | 2026-12-05 | 0.13.5 | 931s |  |
 | passed | docs_tpch_citus_columnar.log | Example-Citus.md | 2026-12-05 | 0.13.5 | 2456s |  |
 | passed | docs_tpch_citus_refresh.log | Example-Citus.md | 2026-12-05 | 0.13.5 | 965s |  |
@@ -283,6 +291,8 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpch_clickhouse_cluster_refresh.log | Example-ClickHouse.md | 2026-11-07 | 0.11.13 | 378s |  |
 | passed | docs_tpch_clickhouse_monitoring.log | Example-ClickHouse.md | 2026-11-03 | 0.11.12 | 513s |  |
 | passed | docs_tpch_clickhouse_refresh.log | Example-ClickHouse.md | 2026-11-06 | 0.11.13 | 351s |  |
+| passed | docs_tpch_clickhouse_s3.log | Example-ClickHouse.md | 2026-12-30 | 0.15.0 | 1935s |  |
+| passed | docs_tpch_clickhouse_s3_nocache.log | Example-ClickHouse.md | 2026-12-30 | 0.15.0 | 644s |  |
 | passed | docs_tpch_clickhouse_storage.log | Example-ClickHouse.md | 2026-11-04 | 0.11.12 | 587s |  |
 | passed | docs_tpch_compare.log | TestCases.md | 2026-06-24 | 0.10.0 | 1432s |  |
 | passed | docs_tpch_databaseservice.log | Example-CloudDatabase.md | 2026-11-23 | 0.12.3 | 524s |  |
@@ -352,9 +362,21 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpch_starrocks_ddl.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 421s |  |
 | passed | docs_tpch_starrocks_monitoring.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 513s |  |
 | passed | docs_tpch_starrocks_refresh.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 432s |  |
+| passed | docs_tpch_starrocks_s3.log | Example-StarRocks.md | 2026-12-30 | 0.15.0 | 2024s |  |
+| passed | docs_tpch_starrocks_s3_nocache.log | Example-StarRocks.md | 2026-12-30 | 0.15.0 | 688s |  |
 | passed | docs_tpch_starrocks_storage.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 745s |  |
 | passed | docs_tpch_starrockscluster.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 894s |  |
 | passed | docs_tpch_starrockscluster_copies.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 696s |  |
+| passed | docs_tpch_starrocksclusters3.log | Example-StarRocks.md | 2026-12-30 | 0.15.0 | 2519s |  |
+| passed | docs_tpch_starrocksclusters3_nocache.log | Example-StarRocks.md | 2026-12-30 | 0.15.0 | 678s |  |
+| passed | docs_tpch_starrocksclusters3_nw2.log | Example-StarRocks.md | 2026-12-30 | 0.15.0 | 441s |  |
+| passed | docs_tpch_trino.log | Example-Trino.md | 2026-12-30 | 0.15.0 | 425s |  |
+| passed | docs_tpch_trino_cache.log | Example-Trino.md | 2026-12-30 | 0.15.0 | 1029s |  |
+| passed | docs_tpch_trino_cluster.log | Example-Trino.md | 2026-12-30 | 0.15.0 | 1082s |  |
+| passed | docs_tpch_trino_ddl.log | Example-Trino.md | 2026-12-30 | 0.15.0 | 2055s |  |
+| passed | docs_tpch_trino_monitoring.log | Example-Trino.md | 2026-12-30 | 0.15.0 | 922s |  |
+| passed | docs_tpch_trino_refresh.log | Example-Trino.md | 2026-12-30 | 0.15.0 | 539s |  |
+| passed | docs_tpch_trino_storage.log | Example-Trino.md | 2026-12-30 | 0.15.0 | 856s |  |
 | passed | docs_ycsb_aerospike.log | Example-Aerospike.md | 2026-11-30 | 0.13.1 | 156s |  |
 | passed | docs_ycsb_aerospike_cluster.log | Example-Aerospike.md | 2026-11-30 | 0.13.1 | 271s |  |
 | passed | docs_ycsb_aerospike_monitoring.log | Example-Aerospike.md | 2026-11-30 | 0.13.1 | 355s |  |

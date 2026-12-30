@@ -949,26 +949,28 @@ At the end of a benchmark you will see a summary like
 ## Show Summary
 
 ### Workload
-Benchbase Workload ycsb SF=1000
+Benchbase Workload ycsb SF=1
 * Type: benchbase
-* Duration: 999s 
-* Code: 1796498285
+* Duration: 1175s 
+* Code: 1798628473
 * Benchbase runs an YCSB experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
-  * Benchmark is 'ycsb'. Workload is 'c'. Scaling factor is 1000. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
+  * Benchmark is 'ycsb'. Workload is 'c'. Scaling factor is 1. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.15.0.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 1 processes (pods).
   * Loading is fixed to cl-worker38.
   * Benchmarking is fixed to cl-worker38.
   * SUT is fixed to cl-worker36.
-  * Database uses ephemeral storage of size 1000Gi.
+  * Database uses ephemeral storage of size 50Gi.
   * Loading is tested with [64] threads, split into [1] pods.
   * Benchmarking is tested with [32] threads, split into [1, 2] pods.
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * Distributed DBMS uses 1 worker nodes, 0 replicas and 0 shards per node.
   * SUT requests 4 CPU and 16Gi RAM.
@@ -980,10 +982,10 @@ Benchbase Workload ycsb SF=1000
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:889355
+  * disk:757302
   * datadisk:2298
   * volume_size:1.8T
-  * volume_used:869G
+  * volume_used:740G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -992,7 +994,7 @@ Benchbase Workload ycsb SF=1000
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796498285
+    * code:1798628473
     * TENANT_VOL:False
 * postgresql-1-1-2-1 uses docker image postgres:18.6
   * RAM:2164173156352
@@ -1000,10 +1002,10 @@ Benchbase Workload ycsb SF=1000
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:887783
+  * disk:764221
   * datadisk:2298
   * volume_size:1.8T
-  * volume_used:867G
+  * volume_used:747G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1012,14 +1014,14 @@ Benchbase Workload ycsb SF=1000
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796498285
+    * code:1798628473
     * TENANT_VOL:False
 
 ### Ingestion
 * PostgreSQL-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796498285-5d9cbd596-bfktx: 0
+* bexhoma-sut-postgresql-1-1798628473-7976c486f6-czl4m: 0
 
 ### Workflow
 
@@ -1039,24 +1041,33 @@ Benchbase Workload ycsb SF=1000
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 | 1000 |       19.00 |           7.00 |            0.00 |          5.00 |            7.00 |              1 |        64 |             |                |             0 | False         |           189473.68 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       36.00 |          19.00 |            0.00 |          5.00 |           12.00 |              1 |        64 |             |                |             0 | False         |              100.00 | False               |
 
 ### Benchmarking
+
+#### Phase Factors
+
+| phase            | configuration   |   client |   pods |   benchmarking_parameters_BENCHBASE_TARGET |   benchmarking_parameters_BENCHBASE_TERMINALS |
+|:-----------------|:----------------|---------:|-------:|-------------------------------------------:|----------------------------------------------:|
+| postgresql-1-1-1 | PostgreSQL-1    |        1 |      1 |                                      16384 |                                            32 |
+| postgresql-1-1-2 | PostgreSQL-1    |        2 |      2 |                                       8192 |                                            16 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
 
 #### Per Connection
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.37 |                    16384.38 |         0.00 |                                                       1161.00 |                                                502.00 |
-| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |        16 |     8192 |           0 | 300.00 |        0 |                        8192.06 |                     8192.08 |         0.00 |                                                       1139.00 |                                                514.00 |
-| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |        16 |     8192 |           0 | 300.00 |        0 |                        8192.10 |                     8192.11 |         0.00 |                                                       1008.00 |                                                460.00 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.22 |                    16384.23 |         0.00 |                                                        662.00 |                                                274.00 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |        16 |     8192 |           0 | 300.00 |        0 |                        8192.08 |                     8192.08 |         0.00 |                                                        493.00 |                                                268.00 |
+| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |        16 |     8192 |           0 | 300.00 |        0 |                        8192.04 |                     8192.04 |         0.00 |                                                        571.00 |                                                269.00 |
 
 #### Per Phase
 
-| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
-|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.37 |                    16384.38 |         0.00 |                                                       1161.00 |                                                502.00 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.17 |                    16384.19 |         0.00 |                                                       1139.00 |                                                487.00 |
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.pooled 95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|---------------------------------------------------------------------:|------------------------------------------------------:|
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.22 |                    16384.23 |         0.00 |                                                        662.00 |                                                               662.00 |                                                274.00 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.12 |                    16384.12 |         0.00 |                                                        571.00 |                                                               531.00 |                                                268.50 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -1116,26 +1127,28 @@ At the end of a benchmark you will see a summary like
 ## Show Summary
 
 ### Workload
-Benchbase Workload ycsb SF=1000
+Benchbase Workload ycsb SF=1
 * Type: benchbase
-* Duration: 959s 
-* Code: 1796499311
+* Duration: 1209s 
+* Code: 1798628539
 * Benchbase runs an YCSB experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
-  * Benchmark is 'ycsb'. Workload is 'a'. Scaling factor is 1000. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
+  * Benchmark is 'ycsb'. Workload is 'a'. Scaling factor is 1. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.15.0.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 1 processes (pods).
   * Loading is fixed to cl-worker38.
   * Benchmarking is fixed to cl-worker38.
   * SUT is fixed to cl-worker36.
-  * Database uses ephemeral storage of size 1000Gi.
+  * Database uses ephemeral storage of size 50Gi.
   * Loading is tested with [64] threads, split into [1] pods.
   * Benchmarking is tested with [32] threads, split into [1, 2] pods.
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * Distributed DBMS uses 1 worker nodes, 0 replicas and 0 shards per node.
   * SUT requests 4 CPU and 16Gi RAM.
@@ -1147,10 +1160,10 @@ Benchbase Workload ycsb SF=1000
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:893389
+  * disk:757302
   * datadisk:2298
   * volume_size:1.8T
-  * volume_used:873G
+  * volume_used:740G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1159,7 +1172,7 @@ Benchbase Workload ycsb SF=1000
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796499311
+    * code:1798628539
     * TENANT_VOL:False
 * postgresql-1-1-2-1 uses docker image postgres:18.6
   * RAM:2164173156352
@@ -1167,10 +1180,10 @@ Benchbase Workload ycsb SF=1000
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:925094
-  * datadisk:5823
+  * disk:764145
+  * datadisk:6006
   * volume_size:1.8T
-  * volume_used:904G
+  * volume_used:747G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1179,14 +1192,14 @@ Benchbase Workload ycsb SF=1000
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796499311
+    * code:1798628539
     * TENANT_VOL:False
 
 ### Ingestion
 * PostgreSQL-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796499311-6d84b666f-whb88: 0
+* bexhoma-sut-postgresql-1-1798628539-566d874f7-vxhd7: 0
 
 ### Workflow
 
@@ -1206,24 +1219,33 @@ Benchbase Workload ycsb SF=1000
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 | 1000 |       23.00 |           8.00 |            0.00 |          9.00 |            6.00 |              1 |        64 |             |                |             0 | False         |           156521.74 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       44.00 |          17.00 |            0.00 |          5.00 |           22.00 |              1 |        64 |             |                |             0 | False         |               81.82 | False               |
 
 ### Benchmarking
+
+#### Phase Factors
+
+| phase            | configuration   |   client |   pods |   benchmarking_parameters_BENCHBASE_TARGET |   benchmarking_parameters_BENCHBASE_TERMINALS |
+|:-----------------|:----------------|---------:|-------:|-------------------------------------------:|----------------------------------------------:|
+| postgresql-1-1-1 | PostgreSQL-1    |        1 |      1 |                                      16384 |                                            32 |
+| postgresql-1-1-2 | PostgreSQL-1    |        2 |      2 |                                       8192 |                                            16 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
 
 #### Per Connection
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |           0 | 300.00 |        0 |                       15359.17 |                    15359.18 |         0.00 |                                                       1519.00 |                                                902.00 |
-| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |        16 |     8192 |           0 | 300.00 |        0 |                        8040.62 |                     8040.63 |         0.00 |                                                       1559.00 |                                                847.00 |
-| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |        16 |     8192 |           0 | 300.00 |        0 |                        8042.14 |                     8042.16 |         0.00 |                                                       1508.00 |                                                814.00 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.07 |                    16384.08 |         0.00 |                                                        880.00 |                                                518.00 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |        16 |     8192 |           0 | 300.00 |        0 |                        8192.02 |                     8192.03 |         0.00 |                                                        891.00 |                                                527.00 |
+| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |        16 |     8192 |           0 | 300.00 |        0 |                        8192.08 |                     8192.08 |         0.00 |                                                        863.00 |                                                520.00 |
 
 #### Per Phase
 
-| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
-|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |           0 | 300.00 |        0 |                       15359.17 |                    15359.18 |         0.00 |                                                       1519.00 |                                                902.00 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |        32 |    16384 |           0 | 300.00 |        0 |                       16082.76 |                    16082.79 |         0.00 |                                                       1559.00 |                                                830.50 |
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.pooled 95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|---------------------------------------------------------------------:|------------------------------------------------------:|
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.07 |                    16384.08 |         0.00 |                                                        880.00 |                                                               880.00 |                                                518.00 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.11 |                    16384.11 |         0.00 |                                                        891.00 |                                                               877.00 |                                                523.50 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -1282,26 +1304,28 @@ At the end of a benchmark you will see a summary like
 ## Show Summary
 
 ### Workload
-Benchbase Workload ycsb SF=1000
+Benchbase Workload ycsb SF=1
 * Type: benchbase
-* Duration: 990s 
-* Code: 1796500294
+* Duration: 1176s 
+* Code: 1798628589
 * Benchbase runs an YCSB experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
-  * Benchmark is 'ycsb'. Workload is 'b'. Scaling factor is 1000. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
+  * Benchmark is 'ycsb'. Workload is 'b'. Scaling factor is 1. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.15.0.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 1 processes (pods).
   * Loading is fixed to cl-worker38.
   * Benchmarking is fixed to cl-worker38.
   * SUT is fixed to cl-worker36.
-  * Database uses ephemeral storage of size 1000Gi.
+  * Database uses ephemeral storage of size 50Gi.
   * Loading is tested with [64] threads, split into [1] pods.
   * Benchmarking is tested with [32] threads, split into [1, 2] pods.
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * Distributed DBMS uses 1 worker nodes, 0 replicas and 0 shards per node.
   * SUT requests 4 CPU and 16Gi RAM.
@@ -1313,10 +1337,10 @@ Benchbase Workload ycsb SF=1000
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:927487
+  * disk:759732
   * datadisk:2298
   * volume_size:1.8T
-  * volume_used:906G
+  * volume_used:742G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1325,7 +1349,7 @@ Benchbase Workload ycsb SF=1000
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796500294
+    * code:1798628589
     * TENANT_VOL:False
 * postgresql-1-1-2-1 uses docker image postgres:18.6
   * RAM:2164173156352
@@ -1333,10 +1357,10 @@ Benchbase Workload ycsb SF=1000
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:927906
-  * datadisk:2714
+  * disk:764217
+  * datadisk:2715
   * volume_size:1.8T
-  * volume_used:907G
+  * volume_used:747G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1345,14 +1369,14 @@ Benchbase Workload ycsb SF=1000
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796500294
+    * code:1798628589
     * TENANT_VOL:False
 
 ### Ingestion
 * PostgreSQL-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796500294-7d46d5bb7b-zq264: 0
+* bexhoma-sut-postgresql-1-1798628589-74d9677886-2w6j8: 0
 
 ### Workflow
 
@@ -1372,24 +1396,33 @@ Benchbase Workload ycsb SF=1000
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 | 1000 |       17.00 |           6.00 |            0.00 |          5.00 |            6.00 |              1 |        64 |             |                |             0 | False         |           211764.71 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       43.00 |          20.00 |            0.00 |          5.00 |           18.00 |              1 |        64 |             |                |             0 | False         |               83.72 | False               |
 
 ### Benchmarking
+
+#### Phase Factors
+
+| phase            | configuration   |   client |   pods |   benchmarking_parameters_BENCHBASE_TARGET |   benchmarking_parameters_BENCHBASE_TERMINALS |
+|:-----------------|:----------------|---------:|-------:|-------------------------------------------:|----------------------------------------------:|
+| postgresql-1-1-1 | PostgreSQL-1    |        1 |      1 |                                      16384 |                                            32 |
+| postgresql-1-1-2 | PostgreSQL-1    |        2 |      2 |                                       8192 |                                            16 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
 
 #### Per Connection
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.23 |                    16384.25 |         0.00 |                                                       1168.00 |                                                516.00 |
-| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |        16 |     8192 |           0 | 300.00 |        0 |                        8192.08 |                     8192.09 |         0.00 |                                                       1122.00 |                                                512.00 |
-| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |        16 |     8192 |           0 | 300.00 |        0 |                        8192.09 |                     8192.11 |         0.00 |                                                       1186.00 |                                                522.00 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.19 |                    16384.20 |         0.00 |                                                        619.00 |                                                295.00 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |        16 |     8192 |           0 | 300.00 |        0 |                        8192.07 |                     8192.07 |         0.00 |                                                        635.00 |                                                298.00 |
+| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |        16 |     8192 |           0 | 300.00 |        0 |                        8192.08 |                     8192.08 |         0.00 |                                                        709.00 |                                                313.00 |
 
 #### Per Phase
 
-| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
-|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.23 |                    16384.25 |         0.00 |                                                       1168.00 |                                                516.00 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.17 |                    16384.19 |         0.00 |                                                       1186.00 |                                                517.00 |
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.pooled 95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|---------------------------------------------------------------------:|------------------------------------------------------:|
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.19 |                    16384.20 |         0.00 |                                                        619.00 |                                                               619.00 |                                                295.00 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.15 |                    16384.16 |         0.00 |                                                        709.00 |                                                               680.00 |                                                305.50 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -1453,26 +1486,28 @@ At the end of a benchmark you will see a summary like
 ## Show Summary
 
 ### Workload
-Benchbase Workload ycsb SF=1000
+Benchbase Workload ycsb SF=1
 * Type: benchbase
-* Duration: 624s 
-* Code: 1796501318
+* Duration: 794s 
+* Code: 1798628659
 * Benchbase runs an YCSB experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
-  * Benchmark is 'ycsb'. Workload is 'd'. Scaling factor is 1000. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
+  * Benchmark is 'ycsb'. Workload is 'd'. Scaling factor is 1. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.15.0.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 1 processes (pods).
   * Loading is fixed to cl-worker38.
   * Benchmarking is fixed to cl-worker38.
   * SUT is fixed to cl-worker36.
-  * Database uses ephemeral storage of size 1000Gi.
+  * Database uses ephemeral storage of size 50Gi.
   * Loading is tested with [64] threads, split into [1] pods.
   * Benchmarking is tested with [32] threads, split into [1] pods.
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * Distributed DBMS uses 1 worker nodes, 0 replicas and 0 shards per node.
   * SUT requests 4 CPU and 16Gi RAM.
@@ -1484,10 +1519,10 @@ Benchbase Workload ycsb SF=1000
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:927684
+  * disk:760897
   * datadisk:2298
   * volume_size:1.8T
-  * volume_used:906G
+  * volume_used:744G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1496,14 +1531,14 @@ Benchbase Workload ycsb SF=1000
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796501318
+    * code:1798628659
     * TENANT_VOL:False
 
 ### Ingestion
 * PostgreSQL-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796501318-dd9b5df4c-rxjlf: 0
+* bexhoma-sut-postgresql-1-1798628659-5547fb5c-cqp9d: 0
 
 ### Workflow
 
@@ -1521,21 +1556,29 @@ Benchbase Workload ycsb SF=1000
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 | 1000 |       18.00 |           6.00 |            0.00 |          6.00 |            6.00 |              1 |        64 |             |                |             0 | False         |           200000.00 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       40.00 |          22.00 |            0.00 |          5.00 |           13.00 |              1 |        64 |             |                |             0 | False         |               90.00 | False               |
 
 ### Benchmarking
+
+#### Phase Factors
+
+| phase            | configuration   |
+|:-----------------|:----------------|
+| postgresql-1-1-1 | PostgreSQL-1    |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
 
 #### Per Connection
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.27 |                    16384.28 |         0.00 |                                                       1181.00 |                                                538.00 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.24 |                    16384.24 |         0.00 |                                                        612.00 |                                                288.00 |
 
 #### Per Phase
 
-| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
-|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.27 |                    16384.28 |         0.00 |                                                       1181.00 |                                                538.00 |
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.pooled 95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|---------------------------------------------------------------------:|------------------------------------------------------:|
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.24 |                    16384.24 |         0.00 |                                                        612.00 |                                                               612.00 |                                                288.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -1599,26 +1642,28 @@ At the end of a benchmark you will see a summary like
 ## Show Summary
 
 ### Workload
-Benchbase Workload ycsb SF=1000
+Benchbase Workload ycsb SF=1
 * Type: benchbase
-* Duration: 652s 
-* Code: 1796501967
+* Duration: 706s 
+* Code: 1798629546
 * Benchbase runs an YCSB experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
-  * Benchmark is 'ycsb'. Workload is 'e'. Scaling factor is 1000. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
+  * Benchmark is 'ycsb'. Workload is 'e'. Scaling factor is 1. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.15.0.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 1 processes (pods).
   * Loading is fixed to cl-worker38.
   * Benchmarking is fixed to cl-worker38.
   * SUT is fixed to cl-worker36.
-  * Database uses ephemeral storage of size 1000Gi.
+  * Database uses ephemeral storage of size 50Gi.
   * Loading is tested with [64] threads, split into [1] pods.
   * Benchmarking is tested with [32] threads, split into [1] pods.
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * Distributed DBMS uses 1 worker nodes, 0 replicas and 0 shards per node.
   * SUT requests 4 CPU and 16Gi RAM.
@@ -1630,10 +1675,10 @@ Benchbase Workload ycsb SF=1000
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:927774
+  * disk:752712
   * datadisk:2298
   * volume_size:1.8T
-  * volume_used:907G
+  * volume_used:736G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1642,14 +1687,14 @@ Benchbase Workload ycsb SF=1000
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796501967
+    * code:1798629546
     * TENANT_VOL:False
 
 ### Ingestion
 * PostgreSQL-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796501967-69d5bc899-4zbv7: 0
+* bexhoma-sut-postgresql-1-1798629546-5dbb5f9877-fmt47: 0
 
 ### Workflow
 
@@ -1667,21 +1712,29 @@ Benchbase Workload ycsb SF=1000
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 | 1000 |       19.00 |           7.00 |            0.00 |          6.00 |            6.00 |              1 |        64 |             |                |             0 | False         |           189473.68 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       35.00 |          15.00 |            0.00 |          6.00 |           14.00 |              1 |        64 |             |                |             0 | False         |              102.86 | False               |
 
 ### Benchmarking
+
+#### Phase Factors
+
+| phase            | configuration   |
+|:-----------------|:----------------|
+| postgresql-1-1-1 | PostgreSQL-1    |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
 
 #### Per Connection
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |           0 | 300.00 |        0 |                        5277.66 |                     5277.77 |         0.00 |                                                       8631.00 |                                               6054.00 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |           0 | 300.00 |        0 |                        5302.41 |                     5302.52 |         0.00 |                                                       8380.00 |                                               6029.00 |
 
 #### Per Phase
 
-| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
-|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |           0 | 300.00 |        0 |                        5277.66 |                     5277.77 |         0.00 |                                                       8631.00 |                                               6054.00 |
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.pooled 95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|---------------------------------------------------------------------:|------------------------------------------------------:|
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |           0 | 300.00 |        0 |                        5302.41 |                     5302.52 |         0.00 |                                                       8380.00 |                                                              8383.00 |                                               6029.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -1741,26 +1794,28 @@ At the end of a benchmark you will see a summary like
 ## Show Summary
 
 ### Workload
-Benchbase Workload ycsb SF=1000
+Benchbase Workload ycsb SF=1
 * Type: benchbase
-* Duration: 974s 
-* Code: 1796502645
+* Duration: 1230s 
+* Code: 1798629700
 * Benchbase runs an YCSB experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
-  * Benchmark is 'ycsb'. Workload is 'f'. Scaling factor is 1000. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
+  * Benchmark is 'ycsb'. Workload is 'f'. Scaling factor is 1. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.15.0.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 1 processes (pods).
   * Loading is fixed to cl-worker38.
   * Benchmarking is fixed to cl-worker38.
   * SUT is fixed to cl-worker36.
-  * Database uses ephemeral storage of size 1000Gi.
+  * Database uses ephemeral storage of size 50Gi.
   * Loading is tested with [64] threads, split into [1] pods.
   * Benchmarking is tested with [32] threads, split into [1, 2] pods.
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
   * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * Distributed DBMS uses 1 worker nodes, 0 replicas and 0 shards per node.
   * SUT requests 4 CPU and 16Gi RAM.
@@ -1772,10 +1827,10 @@ Benchbase Workload ycsb SF=1000
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:928228
+  * disk:755035
   * datadisk:2298
   * volume_size:1.8T
-  * volume_used:907G
+  * volume_used:738G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1784,7 +1839,7 @@ Benchbase Workload ycsb SF=1000
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796502645
+    * code:1798629700
     * TENANT_VOL:False
 * postgresql-1-1-2-1 uses docker image postgres:18.6
   * RAM:2164173156352
@@ -1792,10 +1847,10 @@ Benchbase Workload ycsb SF=1000
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:932123
-  * datadisk:6186
+  * disk:755513
+  * datadisk:5135
   * volume_size:1.8T
-  * volume_used:911G
+  * volume_used:738G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1804,14 +1859,14 @@ Benchbase Workload ycsb SF=1000
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796502645
+    * code:1798629700
     * TENANT_VOL:False
 
 ### Ingestion
 * PostgreSQL-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796502645-75c94759f6-rgjp7: 0
+* bexhoma-sut-postgresql-1-1798629700-86df5cb778-9tp4h: 0
 
 ### Workflow
 
@@ -1831,24 +1886,33 @@ Benchbase Workload ycsb SF=1000
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 | 1000 |       18.00 |           6.00 |            0.00 |          6.00 |            6.00 |              1 |        64 |             |                |             0 | False         |           200000.00 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       33.00 |          17.00 |            0.00 |          4.00 |           12.00 |              1 |        64 |             |                |             0 | False         |              109.09 | False               |
 
 ### Benchmarking
+
+#### Phase Factors
+
+| phase            | configuration   |   client |   pods |   benchmarking_parameters_BENCHBASE_TARGET |   benchmarking_parameters_BENCHBASE_TERMINALS |
+|:-----------------|:----------------|---------:|-------:|-------------------------------------------:|----------------------------------------------:|
+| postgresql-1-1-1 | PostgreSQL-1    |        1 |      1 |                                      16384 |                                            32 |
+| postgresql-1-1-2 | PostgreSQL-1    |        2 |      2 |                                       8192 |                                            16 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
 
 #### Per Connection
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.30 |                    16384.32 |         0.00 |                                                       2211.00 |                                                999.00 |
-| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |        16 |     8192 |           0 | 300.00 |        0 |                        8192.08 |                     8192.09 |         0.00 |                                                       1858.00 |                                                800.00 |
-| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |        16 |     8192 |           0 | 300.00 |        0 |                        8192.09 |                     8192.11 |         0.00 |                                                       1823.00 |                                                789.00 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |           0 | 300.00 |        0 |                       11632.93 |                    11632.96 |         0.00 |                                                       6951.00 |                                               2097.00 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |        16 |     8192 |           0 | 300.00 |        0 |                        8192.08 |                     8192.09 |         0.00 |                                                       1907.00 |                                                812.00 |
+| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |        16 |     8192 |           0 | 300.00 |        0 |                        8192.06 |                     8192.07 |         0.00 |                                                       1959.00 |                                                847.00 |
 
 #### Per Phase
 
-| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
-|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.30 |                    16384.32 |         0.00 |                                                       2211.00 |                                                999.00 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.17 |                    16384.20 |         0.00 |                                                       1858.00 |                                                794.50 |
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.pooled 95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|---------------------------------------------------------------------:|------------------------------------------------------:|
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |           0 | 300.00 |        0 |                       11632.93 |                    11632.96 |         0.00 |                                                       6951.00 |                                                              6951.00 |                                               2097.00 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |        32 |    16384 |           0 | 300.00 |        0 |                       16384.13 |                    16384.16 |         0.00 |                                                       1959.00 |                                                              1933.00 |                                                829.50 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment

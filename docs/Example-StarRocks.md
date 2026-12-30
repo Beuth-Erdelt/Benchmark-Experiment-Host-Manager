@@ -2163,6 +2163,354 @@ bexhoma tpch \
 * `-ma` adds the S3 counters of the backend to the table "Object Storage I/O" of the summary, see [Monitoring](Monitoring.md). A benchmarking phase shorter than the scrape interval shows no or too small values.
 * A store with `'tls_verify': False` is refused, since StarRocks cannot skip the check of the certificate. Use `ca_secret` instead.
 
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_starrocks_s3_summary.md" target="_blank" rel="noopener">docs_tpch_starrocks_s3.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+TPC-H Queries SF=3
+* Type: tpch
+* Duration: 2024s 
+* Code: 1798622520
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=3) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['StarRocks', 'StarRocksS3'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Each query is repeated 2 times.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run 2 times.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* starrocks-1-1-1-1-1 uses docker image starrocks/allin1-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:752310
+  * datadisk:2922
+  * volume_size:49G
+  * volume_used:2.9G
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798622520
+* starrocks-1-2-1-1-1 uses docker image starrocks/allin1-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:751794
+  * datadisk:2925
+  * volume_size:49G
+  * volume_used:2.9G
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798622520
+* starrockss3-1-1-1-1-1 uses docker image starrocks/allin1-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:752314
+  * datadisk:949
+  * volume_size:49G
+  * volume_used:949M
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798622520
+* starrockss3-1-2-1-1-1 uses docker image starrocks/allin1-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:752818
+  * datadisk:45
+  * volume_size:49G
+  * volume_used:46M
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798622520
+
+### Object Storage
+* StarRocksS3-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-172e5409-440e-4a17-ad43-8e299def4a11
+  * prefix: data
+  * pair: 5f56a4827b6a452c
+  * reused: False
+  * after loading: 197 objects, 948000662 bytes
+* StarRocksS3-1-2
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-172e5409-440e-4a17-ad43-8e299def4a11
+  * prefix: data
+  * pair: 5f56a4827b6a452c
+  * reused: True
+  * after loading: 199 objects, 948088513 bytes
+
+### Inherited Loading
+* loading skipped, loading times copied from an earlier repetition: StarRocks-1-2, StarRocksS3-1-2
+
+### Data Parameters of Reused Volumes
+* StarRocks-1: DDL values of the volume: table_type=duplicate, sort_orders=key, sort_lineitem=key, partition_orders=none, partition_lineitem=none, buckets=auto, compression=lz4, replication_num=default, colocate_orders=off, colocate_part=off, bloom_lineitem=off, bloom_orders=off, bloom_partsupp=off
+* StarRocks-1: loading values of the volume: script=Schema, indexing=Checks
+* StarRocksS3-1: DDL values of the volume: table_type=duplicate, sort_orders=key, sort_lineitem=key, partition_orders=none, partition_lineitem=none, buckets=auto, compression=lz4, replication_num=default, colocate_orders=off, colocate_part=off, bloom_lineitem=off, bloom_orders=off, bloom_partsupp=off
+* StarRocksS3-1: loading values of the volume: script=Schema, indexing=Checks
+
+### Ingestion
+* StarRocks-1: 50 of 50 units ok
+* StarRocksS3-1: 50 of 50 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-starrocks-1-1798622520-7bbd98bbd5-vbq86: 0
+* bexhoma-sut-starrocks-1-1798622520-df897ccbc-87zmq: 0
+* bexhoma-sut-starrockss3-1-1798622520-84bf75df79-jrbp4: 0
+* bexhoma-sut-starrockss3-1-1798622520-794d9fbb87-p65s9: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS StarRocks-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS StarRocks-1 - Experiment 2 Client 1: tpch (1 pods)
+* DBMS StarRocksS3-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS StarRocksS3-1 - Experiment 2 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS StarRocks-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS StarRocks-1 - Experiment 2 Client 1: tpch (1 pods)
+* DBMS StarRocksS3-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS StarRocksS3-1 - Experiment 2 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS            |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| StarRocks-1-1   |                1 |    3 |       51.00 |          12.00 |           17.00 |         13.00 |            9.00 |              8 |         0 |             | None           |             0 | False         |              211.76 | False               |
+| StarRocks-1-2   |                2 |    3 |       51.00 |          12.00 |           17.00 |         13.00 |            9.00 |              8 |         0 |             | None           |             0 | False         |              211.76 | True                |
+| StarRocksS3-1-1 |                1 |    3 |       64.00 |          14.00 |           23.00 |         17.00 |           10.00 |              8 |         0 |             | None           |             0 | False         |              168.75 | False               |
+| StarRocksS3-1-2 |                2 |    3 |       64.00 |          14.00 |           23.00 |         17.00 |           10.00 |              8 |         0 |             | None           |             0 | False         |              168.75 | True                |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase             | configuration   |   experiment_run | sut_parameters_BEXHOMA_WORKER_NAME   | sut_parameters_BEXHOMA_WORKER_SERVICE   | sut_storage_storageConfiguration   | sut_parameters_BEXHOMA_S3_ENDPOINT                 | sut_parameters_BEXHOMA_S3_REGION   | sut_parameters_BEXHOMA_S3_PATH_STYLE   | sut_parameters_BEXHOMA_S3_TLS_VERIFY   |
+|:------------------|:----------------|-----------------:|:-------------------------------------|:----------------------------------------|:-----------------------------------|:---------------------------------------------------|:-----------------------------------|:---------------------------------------|:---------------------------------------|
+| starrocks-1-1-1   | StarRocks-1     |                1 | bx-w-sr-nvme-tpch-3                  | bx-w-sr-nvme-tpch-3                     | starrocks                          | nan                                                | nan                                | nan                                    | nan                                    |
+| starrocks-1-2-1   | StarRocks-1     |                2 | bx-w-sr-nvme-tpch-3                  | bx-w-sr-nvme-tpch-3                     | starrocks                          | nan                                                | nan                                | nan                                    | nan                                    |
+| starrockss3-1-1-1 | StarRocksS3-1   |                1 | bx-w-sr3-nvme-ceph-tpch-3            | bx-w-sr3-nvme-ceph-tpch-3               | starrockss3                        | http://rook-ceph-rgw-object-store.rook-ceph.svc:80 | us-east-1                          | true                                   | true                                   |
+| starrockss3-1-2-1 | StarRocksS3-1   |                2 | bx-w-sr3-nvme-ceph-tpch-3            | bx-w-sr3-nvme-ceph-tpch-3               | starrockss3                        | http://rook-ceph-rgw-object-store.rook-ceph.svc:80 | us-east-1                          | true                                   | true                                   |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection            | phase             | job                 |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:----------------------|:------------------|:--------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrocks-1-1-1-1-1   | starrocks-1-1-1   | starrocks-1-1-1-1   |                1 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         12 |            0.10 |           124928.77 |          39600.00 |          -1 |
+| starrocks-1-2-1-1-1   | starrocks-1-2-1   | starrocks-1-2-1-1   |                2 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         10 |            0.09 |           142655.99 |          47520.00 |          -1 |
+| starrockss3-1-1-1-1-1 | starrockss3-1-1-1 | starrockss3-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         13 |            0.11 |           115579.27 |          36553.85 |          -1 |
+| starrockss3-1-2-1-1-1 | starrockss3-1-2-1 | starrockss3-1-2-1-1 |                2 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         20 |            0.17 |            70255.27 |          23760.00 |          -1 |
+
+#### Per Phase
+
+| DBMS              | phase             |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:------------------|:------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrocks-1-1-1   | starrocks-1-1-1   |                1 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         12 |            0.10 |           124928.77 |          39600.00 |          -1 |
+| starrocks-1-2-1   | starrocks-1-2-1   |                2 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         10 |            0.09 |           142655.99 |          47520.00 |          -1 |
+| starrockss3-1-1-1 | starrockss3-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         13 |            0.11 |           115579.27 |          36553.85 |          -1 |
+| starrockss3-1-2-1 | starrockss3-1-2-1 |                2 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         20 |            0.17 |            70255.27 |          23760.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase             |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:------------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| starrocks-1-1-1   |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| starrocks-1-2-1   |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| starrockss3-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| starrockss3-1-2-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   starrocks-1-1-1-1-1 |   starrocks-1-2-1-1-1 |   starrockss3-1-1-1-1-1 |   starrockss3-1-2-1-1-1 |
+|:----------------------------------------------------|----------------------:|----------------------:|------------------------:|------------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |                187.83 |                194.08 |                  285.94 |                 1369.05 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                107.84 |                 94.26 |                  131.91 |                  803.49 |
+| Shipping Priority (TPC-H Q3)                        |                 88.38 |                 73.75 |                  101.09 |                  882.22 |
+| Order Priority Checking Query (TPC-H Q4)            |                 62.86 |                 46.39 |                   64.39 |                  383.24 |
+| Local Supplier Volume (TPC-H Q5)                    |                 95.85 |                 95.04 |                   98.39 |                  176.28 |
+| Forecasting Revenue Change (TPC-H Q6)               |                 41.45 |                 34.24 |                   38.00 |                   64.60 |
+| Volume Shipping Query (TPC-H Q7)                    |                 97.95 |                 88.33 |                   78.22 |                  163.18 |
+| National Market Share (TPC-H Q8)                    |                 98.16 |                 99.17 |                   85.36 |                  170.26 |
+| Product Type Profit Measure (TPC-H Q9)              |                157.78 |                152.55 |                  133.94 |                  230.97 |
+| Returned Item Reporting Query (TPC-H Q10)           |                119.76 |                 73.54 |                  106.13 |                  104.98 |
+| Important Stock Identification (TPC-H Q11)          |                 77.79 |                 55.50 |                   70.11 |                   76.49 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                 62.63 |                 48.33 |                   53.74 |                  237.19 |
+| Customer Distribution (TPC-H Q13)                   |                 90.62 |                 84.92 |                   88.09 |                   88.86 |
+| Promotion Effect Query (TPC-H Q14)                  |                 70.65 |                 50.84 |                   70.65 |                   65.12 |
+| Top Supplier Query (TPC-H Q15)                      |                 75.60 |                 84.69 |                   64.19 |                   69.53 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                152.16 |                142.41 |                  114.39 |                  118.12 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                 49.86 |                 45.63 |                   60.09 |                   54.89 |
+| Large Volume Customer (TPC-H Q18)                   |                108.70 |                117.13 |                  136.29 |                  130.30 |
+| Discounted Revenue (TPC-H Q19)                      |                 46.02 |                 50.62 |                   57.92 |                   55.07 |
+| Potential Part Promotion (TPC-H Q20)                |                 79.14 |                 54.94 |                  129.68 |                  112.90 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                134.20 |                115.56 |                  336.88 |                  142.31 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                 52.62 |                 45.65 |                   72.35 |                   82.45 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:--------------------|-------------:|----------:|---------------:|----------------------:|
+| starrocks-1-1-1-1   |        88.21 |      2.34 |           1.65 |                  3.95 |
+| starrockss3-1-1-1-1 |        72.74 |      1.36 |           1.82 |                  3.27 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS                | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:--------------------|:-------------|----------:|---------------:|----------------------:|
+| starrocks-1-1-1-1   | n/a          |      0.14 |           1.67 |                  3.97 |
+| starrocks-1-2-1-1   | n/a          |      0.16 |           1.34 |                  2.73 |
+| starrockss3-1-1-1-1 | n/a          |      0.16 |           1.87 |                  3.32 |
+| starrockss3-1-2-1-1 | n/a          |      1.02 |           3.68 |                  5.21 |
+
+### Object Storage I/O: Loading phase: SUT deployment
+
+| DBMS                |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:--------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrockss3-1-1-1-1 |            3175.46 |             912.67 |                    0.00 |                   393.77 |                                    0.00 |            0.00 |           904.05 |                       0.00 |                       169.00 |
+
+### Object Storage I/O: Benchmarking phase: SUT deployment
+
+| DBMS                | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:--------------------|:-------------------|:-------------------|:------------------------|:-------------------------|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrockss3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |                                    0.00 |            0.00 |             0.00 |                       0.00 |                         0.00 |
+| starrockss3-1-2-1-1 | n/a                | n/a                | n/a                     | n/a                      |                                  376.27 |          975.64 |             0.00 |                    1090.00 |                         0.00 |
+
+### Application Metrics
+
+#### Loading phase: SUT deployment
+
+| DBMS                |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:--------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrocks-1-1-1-1   |                  0.01 |                     0.00 |                                166.00 |                 0.00 |                0.00 |
+| starrockss3-1-1-1-1 |                  0.01 |                     0.00 |                                148.00 |                 0.00 |                0.00 |
+
+#### Benchmarking phase: SUT deployment
+
+| DBMS                |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:--------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrocks-1-1-1-1   |                  0.02 |                     0.00 |                                 66.00 |           1831338.64 |               40.49 |
+| starrocks-1-2-1-1   |                  0.00 |                     0.00 |                                102.00 |                 0.83 |                0.00 |
+| starrockss3-1-1-1-1 |                  0.02 |                     0.00 |                                 67.00 |                 0.07 |                0.00 |
+| starrockss3-1-2-1-1 |                  0.12 |                     0.00 |                               2496.00 |           1506432.76 |               25.58 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST skipped: Benchmarking phase: SUT deployment contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (255 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 ### Cold and Hot Runs
 
 The cache is empty whenever the server starts, and StarRocks fills it while loading.
@@ -2202,6 +2550,241 @@ bexhoma tpch \
   run &>$LOG_DIR/docs_tpch_starrocks_s3_nocache.log
 ```
 
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_starrocks_s3_nocache_summary.md" target="_blank" rel="noopener">docs_tpch_starrocks_s3_nocache.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+TPC-H Queries SF=3
+* Type: tpch
+* Duration: 688s 
+* Code: 1798624821
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=3) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['StarRocksS3'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Each query is repeated 2 times.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-starrocks-s3', 'config': '', 'container': 'dbms', 'param': 'env.BEXHOMA_S3_CACHE_SIZE', 'target': 'container'}, '0')].
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* starrockss3-1-1-1-1-1 uses docker image starrocks/allin1-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:752363
+  * datadisk:949
+  * volume_size:49G
+  * volume_used:949M
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798624821
+
+### Object Storage
+* StarRocksS3-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-f6e8d5c3-1cd4-4d39-a298-25782962b513
+  * prefix: data
+  * pair: 0675cf6940fc4647
+  * reused: False
+  * after loading: 202 objects, 948025111 bytes
+
+### Ingestion
+* StarRocksS3-1: 50 of 50 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-starrockss3-1-1798624821-6d4b96767d-dx46j: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS StarRocksS3-1 - Experiment 1 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS StarRocksS3-1 - Experiment 1 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS            |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| StarRocksS3-1-1 |                1 |    3 |       65.00 |          11.00 |           16.00 |         22.00 |           16.00 |              8 |         0 |             | None           |             0 | False         |              166.15 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase             | configuration   |
+|:------------------|:----------------|
+| starrockss3-1-1-1 | StarRocksS3-1   |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection            | phase             | job                 |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:----------------------|:------------------|:--------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrockss3-1-1-1-1-1 | starrockss3-1-1-1 | starrockss3-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         56 |            0.80 |            13956.64 |           8485.71 |          -1 |
+
+#### Per Phase
+
+| DBMS              | phase             |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:------------------|:------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrockss3-1-1-1 | starrockss3-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         56 |            0.80 |            13956.64 |           8485.71 |          -1 |
+
+#### Query Completion per Phase
+
+| phase             |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:------------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| starrockss3-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   starrockss3-1-1-1-1-1 |
+|:----------------------------------------------------|------------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |                 3952.99 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                 2277.48 |
+| Shipping Priority (TPC-H Q3)                        |                 3976.85 |
+| Order Priority Checking Query (TPC-H Q4)            |                 2007.62 |
+| Local Supplier Volume (TPC-H Q5)                    |                 1329.27 |
+| Forecasting Revenue Change (TPC-H Q6)               |                  644.27 |
+| Volume Shipping Query (TPC-H Q7)                    |                  619.64 |
+| National Market Share (TPC-H Q8)                    |                  748.20 |
+| Product Type Profit Measure (TPC-H Q9)              |                  472.77 |
+| Returned Item Reporting Query (TPC-H Q10)           |                 1500.33 |
+| Important Stock Identification (TPC-H Q11)          |                  958.48 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                 1598.46 |
+| Customer Distribution (TPC-H Q13)                   |                  769.34 |
+| Promotion Effect Query (TPC-H Q14)                  |                  122.07 |
+| Top Supplier Query (TPC-H Q15)                      |                  327.58 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                  619.34 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                  163.10 |
+| Large Volume Customer (TPC-H Q18)                   |                  502.25 |
+| Discounted Revenue (TPC-H Q19)                      |                  594.38 |
+| Potential Part Promotion (TPC-H Q20)                |                  305.34 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                  598.21 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                  675.35 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:--------------------|-------------:|----------:|---------------:|----------------------:|
+| starrockss3-1-1-1-1 |        95.27 |      1.86 |           1.87 |                  3.46 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:--------------------|-------------:|----------:|---------------:|----------------------:|
+| starrockss3-1-1-1-1 |        54.61 |      1.23 |           3.96 |                  5.66 |
+
+### Object Storage I/O: Loading phase: SUT deployment
+
+| DBMS                |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:--------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrockss3-1-1-1-1 |            3173.16 |             915.06 |                    0.00 |                   394.05 |                                    0.01 |            0.00 |           904.06 |                       1.00 |                       171.00 |
+
+### Object Storage I/O: Benchmarking phase: SUT deployment
+
+| DBMS                |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:--------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrockss3-1-1-1-1 |            8818.99 |              48.38 |                    0.00 |                     0.29 |                                   12.08 |         9556.54 |             0.05 |                   10890.00 |                         6.00 |
+
+### Application Metrics
+
+#### Loading phase: SUT deployment
+
+| DBMS                |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:--------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrockss3-1-1-1-1 |                  0.01 |                     0.00 |                                125.00 |                 0.00 |                0.00 |
+
+#### Benchmarking phase: SUT deployment
+
+| DBMS                |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:--------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrockss3-1-1-1-1 |                  0.09 |                     0.00 |                               7633.00 |           1858673.65 |               32.31 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (96 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 ### SSB and ClickBench
 
 ```bash
@@ -2228,6 +2811,265 @@ bexhoma ssb \
   run &>$LOG_DIR/docs_ssb_starrocks_s3.log
 ```
 
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_ssb_starrocks_s3_summary.md" target="_blank" rel="noopener">docs_ssb_starrocks_s3.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+SSB Queries SF=3
+* Type: ssb
+* Duration: 1174s 
+* Code: 1798622748
+* This includes the 13 queries of the Star Schema Benchmark (O'Neil et al., revision 3, 2009) with the constants of the specification (Q2.3: brand 'MFGR#2239', as used by ClickHouse and Doris; the specification's text and SQL disagree there).
+* This experiment compares run time and resource consumption of SSB queries in different DBMS.
+  * Schema is the star schema (-xsv normal).
+  * SSB (SF=3) data is loaded and benchmark is executed.
+  * Queries use the constants of the specification (-xqv spec).
+  * Query ordering is Q1.1 - Q4.3.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['StarRocks', 'StarRocksS3'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Each query is repeated 2 times.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* starrocks-1-1-1-1-1 uses docker image starrocks/allin1-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:751800
+  * datadisk:1946
+  * volume_size:49G
+  * volume_used:2.0G
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798622748
+* starrockss3-1-1-1-1-1 uses docker image starrocks/allin1-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:752317
+  * datadisk:467
+  * volume_size:49G
+  * volume_used:468M
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798622748
+
+### Object Storage
+* StarRocksS3-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-9f5fb4a7-d815-430c-a527-d5fc36dc79d9
+  * prefix: data
+  * pair: cedc7c97adf34d6b
+  * reused: False
+  * after loading: 83 objects, 443309919 bytes
+
+### Ingestion
+* StarRocks-1: 12 of 12 units ok
+* StarRocksS3-1: 12 of 12 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-starrocks-1-1798622748-67df45685b-qzr47: 0
+* bexhoma-sut-starrockss3-1-1798622748-5b464f9b96-r7nss: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS StarRocks-1 - Experiment 1 Client 1: ssb (1 pods)
+* DBMS StarRocksS3-1 - Experiment 1 Client 1: ssb (1 pods)
+
+#### Planned
+
+* DBMS StarRocks-1 - Experiment 1 Client 1: ssb (1 pods)
+* DBMS StarRocksS3-1 - Experiment 1 Client 1: ssb (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS            |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| StarRocks-1-1   |                1 |    3 |       48.00 |           9.00 |            6.00 |          7.00 |           26.00 |              8 |         0 |             | None           |             0 | False         |              225.00 | False               |
+| StarRocksS3-1-1 |                1 |    3 |       58.00 |          12.00 |           18.00 |         10.00 |           18.00 |              8 |         0 |             | None           |             0 | False         |              186.21 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase             | configuration   | sut_parameters_BEXHOMA_WORKER_NAME   | sut_parameters_BEXHOMA_WORKER_SERVICE   | sut_storage_storageConfiguration   | sut_parameters_BEXHOMA_S3_ENDPOINT                 | sut_parameters_BEXHOMA_S3_REGION   | sut_parameters_BEXHOMA_S3_PATH_STYLE   | sut_parameters_BEXHOMA_S3_TLS_VERIFY   |
+|:------------------|:----------------|:-------------------------------------|:----------------------------------------|:-----------------------------------|:---------------------------------------------------|:-----------------------------------|:---------------------------------------|:---------------------------------------|
+| starrocks-1-1-1   | StarRocks-1     | bx-w-sr-nvme-ssb-3                   | bx-w-sr-nvme-ssb-3                      | starrocks                          | nan                                                | nan                                | nan                                    | nan                                    |
+| starrockss3-1-1-1 | StarRocksS3-1   | bx-w-sr3-nvme-ceph-ssb-3             | bx-w-sr3-nvme-ceph-ssb-3                | starrockss3                        | http://rook-ceph-rgw-object-store.rook-ceph.svc:80 | us-east-1                          | true                                   | true                                   |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection            | phase             | job                 |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:----------------------|:------------------|:--------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrocks-1-1-1-1-1   | starrocks-1-1-1   | starrocks-1-1-1-1   |                1 |        1 |               1 |       1 | 3.00 |               13 |                  26 |          3 |            0.07 |           173417.21 |          93600.00 |          -1 |
+| starrockss3-1-1-1-1-1 | starrockss3-1-1-1 | starrockss3-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               13 |                  26 |          5 |            0.07 |           163160.25 |          56160.00 |          -1 |
+
+#### Per Phase
+
+| DBMS              | phase             |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:------------------|:------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrocks-1-1-1   | starrocks-1-1-1   |                1 |        1 |               1 |           1 | 3.00 |               13 |                  26 |          3 |            0.07 |           173417.21 |          93600.00 |          -1 |
+| starrockss3-1-1-1 | starrockss3-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               13 |                  26 |          5 |            0.07 |           163160.25 |          56160.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase             |   pods | Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)   | Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)   | Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)   | Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)   | Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)   | Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)   | Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)   | Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)   | Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)   | Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)   | Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1)   | Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)   | Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)   | complete   |
+|:------------------|-------:|:-------------------------------------------------------------------------|:--------------------------------------------------------------------------|:-------------------------------------------------------------------------|:----------------------------------------------------------------------------------------|:-----------------------------------------------------------------------------------|:---------------------------------------------------------------------|:------------------------------------------------------------------------------------|:----------------------------------------------------------------------------------|:---------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------|:-----------------------------------------------------------------------------------------|:------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------|:-----------|
+| starrocks-1-1-1   |      1 | 1/1                                                                      | 1/1                                                                       | 1/1                                                                      | 1/1                                                                                     | 1/1                                                                                | 1/1                                                                  | 1/1                                                                                 | 1/1                                                                               | 1/1                                                                              | 1/1                                                                                  | 1/1                                                                                      | 1/1                                                                           | 1/1                                                                                  | yes        |
+| starrockss3-1-1-1 |      1 | 1/1                                                                      | 1/1                                                                       | 1/1                                                                      | 1/1                                                                                     | 1/1                                                                                | 1/1                                                                  | 1/1                                                                                 | 1/1                                                                               | 1/1                                                                              | 1/1                                                                                  | 1/1                                                                                      | 1/1                                                                           | 1/1                                                                                  | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                                                                |   starrocks-1-1-1-1-1 |   starrockss3-1-1-1-1-1 |
+|:---------------------------------------------------------------------------------------|----------------------:|------------------------:|
+| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                 78.41 |                   86.28 |
+| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                 29.37 |                   27.97 |
+| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                 29.83 |                   29.04 |
+| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                 86.67 |                  152.74 |
+| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                 61.65 |                   94.21 |
+| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                 52.71 |                   89.29 |
+| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                 72.75 |                  105.02 |
+| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                 87.20 |                   61.15 |
+| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                 68.34 |                   56.73 |
+| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                 47.89 |                   44.75 |
+| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                125.97 |                   81.47 |
+| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                 67.03 |                   67.15 |
+| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                 62.49 |                   58.30 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:--------------------|-------------:|----------:|---------------:|----------------------:|
+| starrocks-1-1-1-1   |        70.75 |      1.23 |           1.50 |                  2.94 |
+| starrockss3-1-1-1-1 |        53.95 |      1.11 |           1.76 |                  2.70 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS                | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:--------------------|:-------------|----------:|---------------:|----------------------:|
+| starrocks-1-1-1-1   | n/a          |      0.14 |           1.54 |                  2.84 |
+| starrockss3-1-1-1-1 | n/a          |      0.12 |           1.80 |                  2.74 |
+
+### Object Storage I/O: Loading phase: SUT deployment
+
+| DBMS                |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:--------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrockss3-1-1-1-1 |            1770.17 |             430.32 |                    0.00 |                     0.71 |                                    0.01 |            0.00 |           422.76 |                       0.00 |                        54.00 |
+
+### Object Storage I/O: Benchmarking phase: SUT deployment
+
+| DBMS                | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:--------------------|:-------------------|:-------------------|:------------------------|:-------------------------|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrockss3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |                                   29.32 |            0.00 |             0.03 |                       0.00 |                         6.00 |
+
+### Application Metrics
+
+#### Loading phase: SUT deployment
+
+| DBMS                |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:--------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrocks-1-1-1-1   |                  0.01 |                     0.00 |                                175.00 |                 0.07 |                0.00 |
+| starrockss3-1-1-1-1 |                  0.01 |                     0.00 |                                142.00 |                 0.00 |                0.00 |
+
+#### Benchmarking phase: SUT deployment
+
+| DBMS                |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:--------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrocks-1-1-1-1   |                  0.01 |                     0.00 |                                 55.00 |                 0.27 |                0.00 |
+| starrockss3-1-1-1-1 |                  0.02 |                     0.00 |                                 65.00 |             56227.57 |                0.65 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST skipped: Benchmarking phase: SUT deployment contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (170 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 ```bash
 bexhoma clickbench \
   -dbms StarRocks StarRocksS3 \
@@ -2250,7 +3092,354 @@ bexhoma clickbench \
 ```
 
 Some ClickBench queries keep the first rows of a result (`LIMIT`) without saying which of equal rows come first.
-With `-xrows 10000000`, this concerns Q18, Q22, Q32, Q33, Q39, Q40 and Q41, so the summary may report "SQL warnings (result mismatch)" as a failed test although both DBMS hold the same data.
+With `-xrows 10000000`, this concerns Q18, Q22, Q32, Q33, Q39, Q40 and Q41: their results may differ although both DBMS hold the same data.
+So the run does not fetch and compare the results (no `-xdt`).
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_clickbench_starrocks_s3_summary.md" target="_blank" rel="noopener">docs_clickbench_starrocks_s3.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+ClickBench Queries (10,000,000 rows of hits)
+* Type: clickbench
+* Duration: 2935s 
+* Code: 1798631083
+* This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
+* This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
+  * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
+  * Import is limited to the first 10,000,000 rows (-xrows).
+  * ClickBench data is loaded and benchmark is executed.
+  * Queries use the constants of upstream ClickBench (-xqv fixed).
+  * Each query runs 3 times in one stream (upstream: 3). Run 1 is the first run of a query; the hot run is the smaller of runs 2 and 3. No caches are dropped before run 1.
+  * Timeout per query is 1800.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['StarRocks', 'StarRocksS3'].
+  * Import is handled by 4 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Each query is repeated 3 times.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [4] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* starrocks-1-1-1-1-1 uses docker image starrocks/allin1-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:751419
+  * datadisk:4279
+  * volume_size:49G
+  * volume_used:4.2G
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798631083
+* starrockss3-1-1-1-1-1 uses docker image starrocks/allin1-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:751421
+  * datadisk:1572
+  * volume_size:49G
+  * volume_used:1.6G
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798631083
+
+### Object Storage
+* StarRocksS3-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-ed83aa39-521c-4889-9cfa-c801b4c3dc7b
+  * prefix: data
+  * pair: dbe0229e6862479e
+  * reused: False
+  * after loading: 76 objects, 1601672913 bytes
+
+### Ingestion
+* StarRocks-1: 4 of 4 units ok
+* StarRocksS3-1: 4 of 4 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-starrocks-1-1798631083-5c7ffb574-76tv7: 0
+* bexhoma-sut-starrockss3-1-1798631083-b7b48bcdd-qbrm4: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS StarRocks-1 - Experiment 1 Client 1: clickbench (1 pods)
+* DBMS StarRocksS3-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+#### Planned
+
+* DBMS StarRocks-1 - Experiment 1 Client 1: clickbench (1 pods)
+* DBMS StarRocksS3-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS            |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| StarRocks-1-1   |                1 |    1 |       92.00 |          33.00 |            1.00 |         16.00 |           42.00 |              4 |         0 |             | None           |             0 | False         |               39.13 | False               |
+| StarRocksS3-1-1 |                1 |    1 |      214.00 |          27.00 |            1.00 |        139.00 |           47.00 |              4 |         0 |             | None           |             0 | False         |               16.82 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase             | configuration   | sut_parameters_BEXHOMA_WORKER_NAME     | sut_parameters_BEXHOMA_WORKER_SERVICE   | sut_storage_storageConfiguration   | sut_parameters_BEXHOMA_S3_ENDPOINT                 | sut_parameters_BEXHOMA_S3_REGION   | sut_parameters_BEXHOMA_S3_PATH_STYLE   | sut_parameters_BEXHOMA_S3_TLS_VERIFY   |
+|:------------------|:----------------|:---------------------------------------|:----------------------------------------|:-----------------------------------|:---------------------------------------------------|:-----------------------------------|:---------------------------------------|:---------------------------------------|
+| starrocks-1-1-1   | StarRocks-1     | bx-w-sr-nvme-clickbench-10000000       | bx-w-sr-nvme-clickbench-10000000        | starrocks                          | nan                                                | nan                                | nan                                    | nan                                    |
+| starrockss3-1-1-1 | StarRocksS3-1   | bx-w-sr3-nvme-ceph-clickbench-10000000 | bx-w-sr3-nvme-ceph-clickbench-10000000  | starrockss3                        | http://rook-ceph-rgw-object-store.rook-ceph.svc:80 | us-east-1                          | true                                   | true                                   |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection            | phase             | job                 |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:----------------------|:------------------|:--------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrocks-1-1-1-1-1   | starrocks-1-1-1   | starrocks-1-1-1-1   |                1 |        1 |               1 |       1 | 1.00 |               43 |                 129 |         13 |            0.05 |            74407.43 |          35723.08 |          -1 |
+| starrockss3-1-1-1-1-1 | starrockss3-1-1-1 | starrockss3-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                 129 |         14 |            0.05 |            70480.61 |          33171.43 |          -1 |
+
+#### Per Phase
+
+| DBMS              | phase             |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:------------------|:------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrocks-1-1-1   | starrocks-1-1-1   |                1 |        1 |               1 |           1 | 1.00 |               43 |                 129 |         13 |            0.05 |            74407.43 |          35723.08 |          -1 |
+| starrockss3-1-1-1 | starrockss3-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                 129 |         14 |            0.05 |            70480.61 |          33171.43 |          -1 |
+
+#### Query Completion per Phase
+
+| phase             |   pods | Q1 (ClickBench Q0)   | Q2 (ClickBench Q1)   | Q3 (ClickBench Q2)   | Q4 (ClickBench Q3)   | Q5 (ClickBench Q4)   | Q6 (ClickBench Q5)   | Q7 (ClickBench Q6)   | Q8 (ClickBench Q7)   | Q9 (ClickBench Q8)   | Q10 (ClickBench Q9)   | Q11 (ClickBench Q10)   | Q12 (ClickBench Q11)   | Q13 (ClickBench Q12)   | Q14 (ClickBench Q13)   | Q15 (ClickBench Q14)   | Q16 (ClickBench Q15)   | Q17 (ClickBench Q16)   | Q18 (ClickBench Q17)   | Q19 (ClickBench Q18)   | Q20 (ClickBench Q19)   | Q21 (ClickBench Q20)   | Q22 (ClickBench Q21)   | Q23 (ClickBench Q22)   | Q24 (ClickBench Q23)   | Q25 (ClickBench Q24)   | Q26 (ClickBench Q25)   | Q27 (ClickBench Q26)   | Q28 (ClickBench Q27)   | Q29 (ClickBench Q28)   | Q30 (ClickBench Q29)   | Q31 (ClickBench Q30)   | Q32 (ClickBench Q31)   | Q33 (ClickBench Q32)   | Q34 (ClickBench Q33)   | Q35 (ClickBench Q34)   | Q36 (ClickBench Q35)   | Q37 (ClickBench Q36)   | Q38 (ClickBench Q37)   | Q39 (ClickBench Q38)   | Q40 (ClickBench Q39)   | Q41 (ClickBench Q40)   | Q42 (ClickBench Q41)   | Q43 (ClickBench Q42)   | complete   |
+|:------------------|-------:|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------|
+| starrocks-1-1-1   |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+| starrockss3-1-1-1 |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### ClickBench Runs [s]
+
+| connection            |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |   queries hot |   hot sum [s] |   hot geo [s] |
+|:----------------------|----------------:|----------------:|----------------:|--------------:|--------------:|--------------:|
+| starrocks-1-1-1-1-1   |              43 |           3.773 |           0.059 |            43 |         2.968 |         0.043 |
+| starrockss3-1-1-1-1-1 |              43 |           4.531 |           0.065 |            43 |         3.200 |         0.046 |
+
+Run 1 = first run of each query, hot = smaller of runs 2 and 3 (missing unless both succeeded), as upstream ClickBench. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
+
+### ClickBench Runs per Query [s]
+
+| Queries              |   starrocks-1-1-1-1-1 run 1 |   starrocks-1-1-1-1-1 hot |   starrockss3-1-1-1-1-1 run 1 |   starrockss3-1-1-1-1-1 hot |
+|:---------------------|----------------------------:|--------------------------:|------------------------------:|----------------------------:|
+| Q1 (ClickBench Q0)   |                       0.071 |                     0.003 |                         0.060 |                       0.006 |
+| Q2 (ClickBench Q1)   |                       0.035 |                     0.024 |                         0.107 |                       0.029 |
+| Q3 (ClickBench Q2)   |                       0.029 |                     0.026 |                         0.044 |                       0.028 |
+| Q4 (ClickBench Q3)   |                       0.030 |                     0.024 |                         0.036 |                       0.025 |
+| Q5 (ClickBench Q4)   |                       0.051 |                     0.036 |                         0.049 |                       0.035 |
+| Q6 (ClickBench Q5)   |                       0.073 |                     0.072 |                         0.070 |                       0.065 |
+| Q7 (ClickBench Q6)   |                       0.030 |                     0.004 |                         0.029 |                       0.008 |
+| Q8 (ClickBench Q7)   |                       0.032 |                     0.017 |                         0.048 |                       0.028 |
+| Q9 (ClickBench Q8)   |                       0.055 |                     0.045 |                         0.058 |                       0.039 |
+| Q10 (ClickBench Q9)  |                       0.090 |                     0.064 |                         0.080 |                       0.071 |
+| Q11 (ClickBench Q10) |                       0.060 |                     0.052 |                         0.035 |                       0.031 |
+| Q12 (ClickBench Q11) |                       0.056 |                     0.047 |                         0.032 |                       0.029 |
+| Q13 (ClickBench Q12) |                       0.048 |                     0.043 |                         0.046 |                       0.042 |
+| Q14 (ClickBench Q13) |                       0.085 |                     0.079 |                         0.062 |                       0.061 |
+| Q15 (ClickBench Q14) |                       0.063 |                     0.048 |                         0.062 |                       0.058 |
+| Q16 (ClickBench Q15) |                       0.061 |                     0.056 |                         0.044 |                       0.035 |
+| Q17 (ClickBench Q16) |                       0.083 |                     0.092 |                         0.104 |                       0.091 |
+| Q18 (ClickBench Q17) |                       0.017 |                     0.016 |                         0.033 |                       0.034 |
+| Q19 (ClickBench Q18) |                       0.111 |                     0.116 |                         0.181 |                       0.152 |
+| Q20 (ClickBench Q19) |                       0.009 |                     0.006 |                         0.011 |                       0.008 |
+| Q21 (ClickBench Q20) |                       0.082 |                     0.034 |                         0.194 |                       0.058 |
+| Q22 (ClickBench Q21) |                       0.034 |                     0.029 |                         0.068 |                       0.062 |
+| Q23 (ClickBench Q22) |                       0.179 |                     0.079 |                         0.238 |                       0.111 |
+| Q24 (ClickBench Q23) |                       0.206 |                     0.063 |                         0.450 |                       0.200 |
+| Q25 (ClickBench Q24) |                       0.021 |                     0.029 |                         0.022 |                       0.017 |
+| Q26 (ClickBench Q25) |                       0.050 |                     0.035 |                         0.031 |                       0.025 |
+| Q27 (ClickBench Q26) |                       0.025 |                     0.020 |                         0.025 |                       0.019 |
+| Q28 (ClickBench Q27) |                       0.078 |                     0.084 |                         0.040 |                       0.036 |
+| Q29 (ClickBench Q28) |                       0.814 |                     0.633 |                         0.931 |                       0.642 |
+| Q30 (ClickBench Q29) |                       0.051 |                     0.041 |                         0.054 |                       0.037 |
+| Q31 (ClickBench Q30) |                       0.059 |                     0.052 |                         0.049 |                       0.040 |
+| Q32 (ClickBench Q31) |                       0.069 |                     0.063 |                         0.049 |                       0.047 |
+| Q33 (ClickBench Q32) |                       0.208 |                     0.210 |                         0.208 |                       0.233 |
+| Q34 (ClickBench Q33) |                       0.225 |                     0.173 |                         0.249 |                       0.245 |
+| Q35 (ClickBench Q34) |                       0.178 |                     0.194 |                         0.237 |                       0.185 |
+| Q36 (ClickBench Q35) |                       0.054 |                     0.039 |                         0.086 |                       0.075 |
+| Q37 (ClickBench Q36) |                       0.043 |                     0.043 |                         0.064 |                       0.060 |
+| Q38 (ClickBench Q37) |                       0.046 |                     0.046 |                         0.040 |                       0.040 |
+| Q39 (ClickBench Q38) |                       0.041 |                     0.041 |                         0.040 |                       0.040 |
+| Q40 (ClickBench Q39) |                       0.119 |                     0.103 |                         0.169 |                       0.073 |
+| Q41 (ClickBench Q40) |                       0.048 |                     0.035 |                         0.040 |                       0.027 |
+| Q42 (ClickBench Q41) |                       0.025 |                     0.024 |                         0.029 |                       0.029 |
+| Q43 (ClickBench Q42) |                       0.028 |                     0.028 |                         0.027 |                       0.025 |
+
+### Latency of Timer Execution [ms]
+| Queries              |   starrocks-1-1-1-1-1 |   starrockss3-1-1-1-1-1 |
+|:---------------------|----------------------:|------------------------:|
+| Q1 (ClickBench Q0)   |                 26.22 |                   23.92 |
+| Q2 (ClickBench Q1)   |                 27.94 |                   58.43 |
+| Q3 (ClickBench Q2)   |                 26.76 |                   33.48 |
+| Q4 (ClickBench Q3)   |                 26.38 |                   29.90 |
+| Q5 (ClickBench Q4)   |                 42.92 |                   40.03 |
+| Q6 (ClickBench Q5)   |                 74.05 |                   68.98 |
+| Q7 (ClickBench Q6)   |                 19.56 |                   19.60 |
+| Q8 (ClickBench Q7)   |                 25.02 |                   36.60 |
+| Q9 (ClickBench Q8)   |                 49.27 |                   50.35 |
+| Q10 (ClickBench Q9)  |                 75.44 |                   74.76 |
+| Q11 (ClickBench Q10) |                 56.28 |                   32.83 |
+| Q12 (ClickBench Q11) |                 52.99 |                   30.38 |
+| Q13 (ClickBench Q12) |                 45.52 |                   44.24 |
+| Q14 (ClickBench Q13) |                 82.82 |                   63.04 |
+| Q15 (ClickBench Q14) |                 52.95 |                   60.09 |
+| Q16 (ClickBench Q15) |                 59.40 |                   39.52 |
+| Q17 (ClickBench Q16) |                 89.82 |                   95.65 |
+| Q18 (ClickBench Q17) |                 16.58 |                   33.98 |
+| Q19 (ClickBench Q18) |                114.91 |                  166.79 |
+| Q20 (ClickBench Q19) |                  7.30 |                    8.68 |
+| Q21 (ClickBench Q20) |                 50.12 |                  105.64 |
+| Q22 (ClickBench Q21) |                 31.28 |                   64.26 |
+| Q23 (ClickBench Q22) |                113.29 |                  153.54 |
+| Q24 (ClickBench Q23) |                111.97 |                  302.54 |
+| Q25 (ClickBench Q24) |                 28.85 |                   19.06 |
+| Q26 (ClickBench Q25) |                 40.75 |                   28.23 |
+| Q27 (ClickBench Q26) |                 25.05 |                   21.73 |
+| Q28 (ClickBench Q27) |                 85.93 |                   37.54 |
+| Q29 (ClickBench Q28) |                709.97 |                  880.76 |
+| Q30 (ClickBench Q29) |                 45.49 |                   44.02 |
+| Q31 (ClickBench Q30) |                 55.37 |                   43.75 |
+| Q32 (ClickBench Q31) |                 66.22 |                   51.39 |
+| Q33 (ClickBench Q32) |                212.56 |                  227.37 |
+| Q34 (ClickBench Q33) |                208.03 |                  249.00 |
+| Q35 (ClickBench Q34) |                195.46 |                  206.37 |
+| Q36 (ClickBench Q35) |                 48.44 |                   81.09 |
+| Q37 (ClickBench Q36) |                 49.95 |                   61.30 |
+| Q38 (ClickBench Q37) |                 46.60 |                   40.92 |
+| Q39 (ClickBench Q38) |                 40.89 |                   40.51 |
+| Q40 (ClickBench Q39) |                109.20 |                  118.95 |
+| Q41 (ClickBench Q40) |                 40.21 |                   32.01 |
+| Q42 (ClickBench Q41) |                 24.31 |                   28.73 |
+| Q43 (ClickBench Q42) |                 30.56 |                   25.39 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:--------------------|-------------:|----------:|---------------:|----------------------:|
+| starrocks-1-1-1-1   |       202.39 |      4.00 |           4.44 |                  5.55 |
+| starrockss3-1-1-1-1 |       268.27 |      2.48 |           8.45 |                  9.62 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS                | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:--------------------|:-------------|----------:|---------------:|----------------------:|
+| starrocks-1-1-1-1   | n/a          |      1.87 |           7.47 |                 11.38 |
+| starrockss3-1-1-1-1 | n/a          |      0.13 |           2.06 |                  4.10 |
+
+### Object Storage I/O: Loading phase: SUT deployment
+
+| DBMS                |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:--------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrockss3-1-1-1-1 |            7166.22 |            1548.62 |                    0.00 |                  1018.49 |                                    0.18 |            0.00 |          1527.81 |                       0.00 |                        43.00 |
+
+### Object Storage I/O: Benchmarking phase: SUT deployment
+
+| DBMS                | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:--------------------|:-------------------|:-------------------|:------------------------|:-------------------------|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrockss3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |                                    0.00 |            0.00 |             0.00 |                       0.00 |                         0.00 |
+
+### Application Metrics
+
+#### Loading phase: SUT deployment
+
+| DBMS                |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:--------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrocks-1-1-1-1   |                  0.01 |                     0.00 |                                151.00 |                 0.22 |                0.00 |
+| starrockss3-1-1-1-1 |                  0.01 |                     0.00 |                                140.00 |                 0.61 |                0.00 |
+
+#### Benchmarking phase: SUT deployment
+
+| DBMS                |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:--------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrocks-1-1-1-1   |                  0.16 |                     0.00 |                                 87.00 |           5969060.28 |               66.87 |
+| starrockss3-1-1-1-1 |                  0.01 |                     0.00 |                                 18.00 |                 0.84 |                0.00 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST skipped: Benchmarking phase: SUT deployment contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (170 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
 
 ### Deployment of the Shared-Data Node
 
@@ -3637,6 +4826,577 @@ bexhoma tpch \
 * `-rss` is the size of the volume of each worker: tablets for `StarRocksCluster`, the cache for `StarRocksClusterS3`.
 * Cold and hot runs are those of [the single node](#cold-and-hot-runs): the cache of every compute node is empty at each start, and loading fills it.
 
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_starrocksclusters3_summary.md" target="_blank" rel="noopener">docs_tpch_starrocksclusters3.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+TPC-H Queries SF=3
+* Type: tpch
+* Duration: 2519s 
+* Code: 1798624015
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=3) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['StarRocksCluster', 'StarRocksClusterS3'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Each query is repeated 2 times.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run 2 times.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* starrockscluster-1-1-1-1-1 uses docker image starrocks/fe-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:751848
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:476179
+    * datadisk:1
+    * volume_size:9.8G
+    * volume_used:840K
+    * cpu_list:0-127
+  * worker 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:476179
+    * datadisk:2940
+    * volume_size:49G
+    * volume_used:2.9G
+    * cpu_list:0-127
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:665882
+    * datadisk:2941
+    * volume_size:49G
+    * volume_used:2.9G
+    * cpu_list:0-127
+  * worker 2
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:752045
+    * datadisk:2941
+    * volume_size:49G
+    * volume_used:2.9G
+    * cpu_list:0-223
+  * resources_total: 49.25 CPU, 196.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798624015
+    * BEXHOMA_WORKERS:3
+* starrockscluster-1-2-1-1-1 uses docker image starrocks/fe-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750831
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:475155
+    * datadisk:2
+    * volume_size:9.8G
+    * volume_used:1.7M
+    * cpu_list:0-127
+  * worker 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:475155
+    * datadisk:2942
+    * volume_size:49G
+    * volume_used:2.9G
+    * cpu_list:0-127
+  * worker 1
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:750831
+    * datadisk:2942
+    * volume_size:49G
+    * volume_used:2.9G
+    * cpu_list:0-223
+  * worker 2
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:664859
+    * datadisk:2943
+    * volume_size:49G
+    * volume_used:2.9G
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 196.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798624015
+    * BEXHOMA_WORKERS:3
+* starrocksclusters3-1-1-1-1-1 uses docker image starrocks/fe-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:752364
+  * datadisk:1
+  * volume_size:974M
+  * volume_used:24K
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:476182
+    * datadisk:1
+    * volume_size:9.8G
+    * volume_used:980K
+    * cpu_list:0-127
+  * worker 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:476182
+    * datadisk:329
+    * volume_size:49G
+    * volume_used:329M
+    * cpu_list:0-127
+  * worker 1
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:752364
+    * datadisk:337
+    * volume_size:49G
+    * volume_used:337M
+    * cpu_list:0-223
+  * worker 2
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:665882
+    * datadisk:370
+    * volume_size:49G
+    * volume_used:370M
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 196.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798624015
+    * BEXHOMA_WORKERS:3
+* starrocksclusters3-1-2-1-1-1 uses docker image starrocks/fe-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750832
+  * datadisk:1
+  * volume_size:974M
+  * volume_used:24K
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:475158
+    * datadisk:2
+    * volume_size:9.8G
+    * volume_used:1.9M
+    * cpu_list:0-127
+  * worker 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:475158
+    * datadisk:45
+    * volume_size:49G
+    * volume_used:45M
+    * cpu_list:0-127
+  * worker 1
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:750826
+    * datadisk:45
+    * volume_size:49G
+    * volume_used:45M
+    * cpu_list:0-223
+  * worker 2
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:664859
+    * datadisk:45
+    * volume_size:49G
+    * volume_used:45M
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 196.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798624015
+    * BEXHOMA_WORKERS:3
+
+### Object Storage
+* StarRocksClusterS3-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-1d539b7c-499c-4f55-ab7d-f151a2cbaf1c
+  * prefix: data
+  * pair: 0dbccb74a4b14fb8
+  * reused: False
+  * after loading: 288 objects, 947900378 bytes
+* StarRocksClusterS3-1-2
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-1d539b7c-499c-4f55-ab7d-f151a2cbaf1c
+  * prefix: data
+  * pair: 0dbccb74a4b14fb8
+  * reused: True
+  * after loading: 375 objects, 948750367 bytes
+
+### Inherited Loading
+* loading skipped, loading times copied from an earlier repetition: StarRocksCluster-1-2, StarRocksClusterS3-1-2
+
+### Data Parameters of Reused Volumes
+* StarRocksCluster-1: DDL values of the volume: table_type=duplicate, sort_orders=key, sort_lineitem=key, partition_orders=none, partition_lineitem=none, buckets=auto, compression=lz4, replication_num=default, colocate_orders=off, colocate_part=off, bloom_lineitem=off, bloom_orders=off, bloom_partsupp=off
+* StarRocksCluster-1: loading values of the volume: script=Schema, indexing=Checks
+* StarRocksClusterS3-1: DDL values of the volume: table_type=duplicate, sort_orders=key, sort_lineitem=key, partition_orders=none, partition_lineitem=none, buckets=auto, compression=lz4, replication_num=default, colocate_orders=off, colocate_part=off, bloom_lineitem=off, bloom_orders=off, bloom_partsupp=off
+* StarRocksClusterS3-1: loading values of the volume: script=Schema, indexing=Checks
+
+### Ingestion
+* StarRocksCluster-1: 50 of 50 units ok
+* StarRocksClusterS3-1: 50 of 50 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-starrockscluster-1-1798624015-848d767f86-7lwq4: 0
+* bx-fe-src-nvme-tpch-3-0: 0
+* bx-w-src-nvme-tpch-3-0: 0
+* bx-w-src-nvme-tpch-3-1: 0
+* bx-w-src-nvme-tpch-3-2: 0
+* bexhoma-sut-starrockscluster-1-1798624015-65cf5f6b6f-tskzs: 0
+* bexhoma-sut-starrocksclusters3-1-1798624015-7d6b8fbffb-4dhk6: 0
+* bx-fe-sc3-nvme-ceph-tpch-3-0: 0
+* bx-w-sc3-nvme-ceph-tpch-3-0: 0
+* bx-w-sc3-nvme-ceph-tpch-3-1: 0
+* bx-w-sc3-nvme-ceph-tpch-3-2: 0
+* bexhoma-sut-starrocksclusters3-1-1798624015-769f6cfbd-fqkt5: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS StarRocksCluster-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS StarRocksCluster-1 - Experiment 2 Client 1: tpch (1 pods)
+* DBMS StarRocksClusterS3-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS StarRocksClusterS3-1 - Experiment 2 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS StarRocksCluster-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS StarRocksCluster-1 - Experiment 2 Client 1: tpch (1 pods)
+* DBMS StarRocksClusterS3-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS StarRocksClusterS3-1 - Experiment 2 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS                   |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| StarRocksCluster-1-1   |                1 |    3 |       99.00 |          13.00 |           32.00 |         14.00 |           40.00 |              8 |         0 |             | None           |             0 | False         |              109.09 | False               |
+| StarRocksCluster-1-2   |                2 |    3 |       99.00 |          13.00 |           32.00 |         14.00 |           40.00 |              8 |         0 |             | None           |             0 | False         |              109.09 | True                |
+| StarRocksClusterS3-1-1 |                1 |    3 |       81.00 |          25.00 |           19.00 |         18.00 |           19.00 |              8 |         0 |             | None           |             0 | False         |              133.33 | False               |
+| StarRocksClusterS3-1-2 |                2 |    3 |       81.00 |          25.00 |           19.00 |         18.00 |           19.00 |              8 |         0 |             | None           |             0 | False         |              133.33 | True                |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase                    | configuration        |   experiment_run | sut_parameters_BEXHOMA_WORKER_LIST                                                                                                                                | sut_parameters_BEXHOMA_WORKER_LIST_SPACE                                                                                                                          | sut_parameters_BEXHOMA_WORKER_NAME   | sut_parameters_BEXHOMA_WORKER_SERVICE   | sut_parameters_BEXHOMA_WORKER_FIRST                   | sut_parameters_STATEFULSET_NAME   | sut_parameters_BEXHOMA_STORE_NAME   | sut_parameters_BEXHOMA_STORE_SERVICE   | sut_parameters_BEXHOMA_STORE_FIRST                            | sut_parameters_BEXHOMA_STORE_LIST                                                                                                                                                         | sut_parameters_BEXHOMA_FE_LIST                          | sut_parameters_BEXHOMA_FE_LIST_SPACE                    | sut_parameters_BEXHOMA_FE_NAME   | sut_parameters_BEXHOMA_FE_SERVICE   | sut_storage_storageConfiguration   | sut_parameters_BEXHOMA_S3_ENDPOINT                 | sut_parameters_BEXHOMA_S3_REGION   | sut_parameters_BEXHOMA_S3_PATH_STYLE   | sut_parameters_BEXHOMA_S3_TLS_VERIFY   |
+|:-------------------------|:---------------------|-----------------:|:------------------------------------------------------------------------------------------------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------|:-------------------------------------|:----------------------------------------|:------------------------------------------------------|:----------------------------------|:------------------------------------|:---------------------------------------|:--------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:--------------------------------------------------------|:--------------------------------------------------------|:---------------------------------|:------------------------------------|:-----------------------------------|:---------------------------------------------------|:-----------------------------------|:---------------------------------------|:---------------------------------------|
+| starrockscluster-1-1-1   | StarRocksCluster-1   |                1 | bx-w-src-nvme-tpch-3-0.bx-w-src-nvme-tpch-3,bx-w-src-nvme-tpch-3-1.bx-w-src-nvme-tpch-3,bx-w-src-nvme-tpch-3-2.bx-w-src-nvme-tpch-3                               | bx-w-src-nvme-tpch-3-0.bx-w-src-nvme-tpch-3 bx-w-src-nvme-tpch-3-1.bx-w-src-nvme-tpch-3 bx-w-src-nvme-tpch-3-2.bx-w-src-nvme-tpch-3                               | bx-w-src-nvme-tpch-3                 | bx-w-src-nvme-tpch-3                    | bx-w-src-nvme-tpch-3-0.bx-w-src-nvme-tpch-3           | bx-w-src-nvme-tpch-3              | bx-store-src-nvme-tpch-3            | bx-store-src-nvme-tpch-3               | bx-store-src-nvme-tpch-3-0.bx-store-src-nvme-tpch-3           | bx-store-src-nvme-tpch-3-0.bx-store-src-nvme-tpch-3,bx-store-src-nvme-tpch-3-1.bx-store-src-nvme-tpch-3,bx-store-src-nvme-tpch-3-2.bx-store-src-nvme-tpch-3                               | bx-fe-src-nvme-tpch-3-0.bx-fe-src-nvme-tpch-3           | bx-fe-src-nvme-tpch-3-0.bx-fe-src-nvme-tpch-3           | bx-fe-src-nvme-tpch-3            | bx-fe-src-nvme-tpch-3               | starrockscluster                   | nan                                                | nan                                | nan                                    | nan                                    |
+| starrockscluster-1-2-1   | StarRocksCluster-1   |                2 | bx-w-src-nvme-tpch-3-0.bx-w-src-nvme-tpch-3,bx-w-src-nvme-tpch-3-1.bx-w-src-nvme-tpch-3,bx-w-src-nvme-tpch-3-2.bx-w-src-nvme-tpch-3                               | bx-w-src-nvme-tpch-3-0.bx-w-src-nvme-tpch-3 bx-w-src-nvme-tpch-3-1.bx-w-src-nvme-tpch-3 bx-w-src-nvme-tpch-3-2.bx-w-src-nvme-tpch-3                               | bx-w-src-nvme-tpch-3                 | bx-w-src-nvme-tpch-3                    | bx-w-src-nvme-tpch-3-0.bx-w-src-nvme-tpch-3           | bx-w-src-nvme-tpch-3              | bx-store-src-nvme-tpch-3            | bx-store-src-nvme-tpch-3               | bx-store-src-nvme-tpch-3-0.bx-store-src-nvme-tpch-3           | bx-store-src-nvme-tpch-3-0.bx-store-src-nvme-tpch-3,bx-store-src-nvme-tpch-3-1.bx-store-src-nvme-tpch-3,bx-store-src-nvme-tpch-3-2.bx-store-src-nvme-tpch-3                               | bx-fe-src-nvme-tpch-3-0.bx-fe-src-nvme-tpch-3           | bx-fe-src-nvme-tpch-3-0.bx-fe-src-nvme-tpch-3           | bx-fe-src-nvme-tpch-3            | bx-fe-src-nvme-tpch-3               | starrockscluster                   | nan                                                | nan                                | nan                                    | nan                                    |
+| starrocksclusters3-1-1-1 | StarRocksClusterS3-1 |                1 | bx-w-sc3-nvme-ceph-tpch-3-0.bx-w-sc3-nvme-ceph-tpch-3,bx-w-sc3-nvme-ceph-tpch-3-1.bx-w-sc3-nvme-ceph-tpch-3,bx-w-sc3-nvme-ceph-tpch-3-2.bx-w-sc3-nvme-ceph-tpch-3 | bx-w-sc3-nvme-ceph-tpch-3-0.bx-w-sc3-nvme-ceph-tpch-3 bx-w-sc3-nvme-ceph-tpch-3-1.bx-w-sc3-nvme-ceph-tpch-3 bx-w-sc3-nvme-ceph-tpch-3-2.bx-w-sc3-nvme-ceph-tpch-3 | bx-w-sc3-nvme-ceph-tpch-3            | bx-w-sc3-nvme-ceph-tpch-3               | bx-w-sc3-nvme-ceph-tpch-3-0.bx-w-sc3-nvme-ceph-tpch-3 | bx-w-sc3-nvme-ceph-tpch-3         | bx-store-sc3-nvme-ceph-tpch-3       | bx-store-sc3-nvme-ceph-tpch-3          | bx-store-sc3-nvme-ceph-tpch-3-0.bx-store-sc3-nvme-ceph-tpch-3 | bx-store-sc3-nvme-ceph-tpch-3-0.bx-store-sc3-nvme-ceph-tpch-3,bx-store-sc3-nvme-ceph-tpch-3-1.bx-store-sc3-nvme-ceph-tpch-3,bx-store-sc3-nvme-ceph-tpch-3-2.bx-store-sc3-nvme-ceph-tpch-3 | bx-fe-sc3-nvme-ceph-tpch-3-0.bx-fe-sc3-nvme-ceph-tpch-3 | bx-fe-sc3-nvme-ceph-tpch-3-0.bx-fe-sc3-nvme-ceph-tpch-3 | bx-fe-sc3-nvme-ceph-tpch-3       | bx-fe-sc3-nvme-ceph-tpch-3          | starrocksclusters3                 | http://rook-ceph-rgw-object-store.rook-ceph.svc:80 | us-east-1                          | true                                   | true                                   |
+| starrocksclusters3-1-2-1 | StarRocksClusterS3-1 |                2 | bx-w-sc3-nvme-ceph-tpch-3-0.bx-w-sc3-nvme-ceph-tpch-3,bx-w-sc3-nvme-ceph-tpch-3-1.bx-w-sc3-nvme-ceph-tpch-3,bx-w-sc3-nvme-ceph-tpch-3-2.bx-w-sc3-nvme-ceph-tpch-3 | bx-w-sc3-nvme-ceph-tpch-3-0.bx-w-sc3-nvme-ceph-tpch-3 bx-w-sc3-nvme-ceph-tpch-3-1.bx-w-sc3-nvme-ceph-tpch-3 bx-w-sc3-nvme-ceph-tpch-3-2.bx-w-sc3-nvme-ceph-tpch-3 | bx-w-sc3-nvme-ceph-tpch-3            | bx-w-sc3-nvme-ceph-tpch-3               | bx-w-sc3-nvme-ceph-tpch-3-0.bx-w-sc3-nvme-ceph-tpch-3 | bx-w-sc3-nvme-ceph-tpch-3         | bx-store-sc3-nvme-ceph-tpch-3       | bx-store-sc3-nvme-ceph-tpch-3          | bx-store-sc3-nvme-ceph-tpch-3-0.bx-store-sc3-nvme-ceph-tpch-3 | bx-store-sc3-nvme-ceph-tpch-3-0.bx-store-sc3-nvme-ceph-tpch-3,bx-store-sc3-nvme-ceph-tpch-3-1.bx-store-sc3-nvme-ceph-tpch-3,bx-store-sc3-nvme-ceph-tpch-3-2.bx-store-sc3-nvme-ceph-tpch-3 | bx-fe-sc3-nvme-ceph-tpch-3-0.bx-fe-sc3-nvme-ceph-tpch-3 | bx-fe-sc3-nvme-ceph-tpch-3-0.bx-fe-sc3-nvme-ceph-tpch-3 | bx-fe-sc3-nvme-ceph-tpch-3       | bx-fe-sc3-nvme-ceph-tpch-3          | starrocksclusters3                 | http://rook-ceph-rgw-object-store.rook-ceph.svc:80 | us-east-1                          | true                                   | true                                   |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection                   | phase                    | job                        |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------------|:-------------------------|:---------------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrockscluster-1-1-1-1-1   | starrockscluster-1-1-1   | starrockscluster-1-1-1-1   |                1 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         16 |            0.20 |            57348.82 |          29700.00 |          -1 |
+| starrockscluster-1-2-1-1-1   | starrockscluster-1-2-1   | starrockscluster-1-2-1-1   |                2 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         18 |            0.23 |            49952.78 |          26400.00 |          -1 |
+| starrocksclusters3-1-1-1-1-1 | starrocksclusters3-1-1-1 | starrocksclusters3-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         16 |            0.20 |            57726.78 |          29700.00 |          -1 |
+| starrocksclusters3-1-2-1-1-1 | starrocksclusters3-1-2-1 | starrocksclusters3-1-2-1-1 |                2 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         23 |            0.26 |            45046.56 |          20660.87 |          -1 |
+
+#### Per Phase
+
+| DBMS                     | phase                    |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------------|:-------------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrockscluster-1-1-1   | starrockscluster-1-1-1   |                1 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         16 |            0.20 |            57348.82 |          29700.00 |          -1 |
+| starrockscluster-1-2-1   | starrockscluster-1-2-1   |                2 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         18 |            0.23 |            49952.78 |          26400.00 |          -1 |
+| starrocksclusters3-1-1-1 | starrocksclusters3-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         16 |            0.20 |            57726.78 |          29700.00 |          -1 |
+| starrocksclusters3-1-2-1 | starrocksclusters3-1-2-1 |                2 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         23 |            0.26 |            45046.56 |          20660.87 |          -1 |
+
+#### Query Completion per Phase
+
+| phase                    |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:-------------------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| starrockscluster-1-1-1   |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| starrockscluster-1-2-1   |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| starrocksclusters3-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| starrocksclusters3-1-2-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   starrockscluster-1-1-1-1-1 |   starrockscluster-1-2-1-1-1 |   starrocksclusters3-1-1-1-1-1 |   starrocksclusters3-1-2-1-1-1 |
+|:----------------------------------------------------|-----------------------------:|-----------------------------:|-------------------------------:|-------------------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |                       382.95 |                       477.75 |                         382.90 |                        1519.73 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                       225.17 |                       308.44 |                         319.48 |                        1136.29 |
+| Shipping Priority (TPC-H Q3)                        |                       240.13 |                       340.06 |                         238.56 |                        1044.18 |
+| Order Priority Checking Query (TPC-H Q4)            |                       158.82 |                       197.38 |                         142.92 |                         608.76 |
+| Local Supplier Volume (TPC-H Q5)                    |                       272.73 |                       329.56 |                         210.50 |                         248.95 |
+| Forecasting Revenue Change (TPC-H Q6)               |                       133.10 |                       143.66 |                          89.93 |                          86.31 |
+| Volume Shipping Query (TPC-H Q7)                    |                       252.05 |                       285.64 |                         195.53 |                         247.07 |
+| National Market Share (TPC-H Q8)                    |                       270.45 |                       317.85 |                         225.17 |                         263.40 |
+| Product Type Profit Measure (TPC-H Q9)              |                       284.76 |                       332.28 |                         264.64 |                         314.25 |
+| Returned Item Reporting Query (TPC-H Q10)           |                       192.41 |                       209.03 |                         242.87 |                         178.04 |
+| Important Stock Identification (TPC-H Q11)          |                       124.14 |                       147.32 |                         141.30 |                         132.75 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                       142.88 |                       146.15 |                         134.86 |                         126.49 |
+| Customer Distribution (TPC-H Q13)                   |                       218.12 |                       260.31 |                         238.17 |                         276.12 |
+| Promotion Effect Query (TPC-H Q14)                  |                        97.53 |                       130.67 |                         155.41 |                          90.22 |
+| Top Supplier Query (TPC-H Q15)                      |                       148.97 |                       161.18 |                         123.83 |                         151.60 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                       193.05 |                       181.63 |                         238.83 |                         175.72 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                       123.91 |                       134.24 |                         128.49 |                         126.53 |
+| Large Volume Customer (TPC-H Q18)                   |                       202.34 |                       206.80 |                         229.24 |                         211.73 |
+| Discounted Revenue (TPC-H Q19)                      |                       168.51 |                       187.49 |                         127.56 |                         127.04 |
+| Potential Part Promotion (TPC-H Q20)                |                       165.56 |                       180.01 |                         160.69 |                         200.79 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                       263.40 |                       301.97 |                         309.93 |                         277.95 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                       125.21 |                       129.97 |                         110.78 |                         124.52 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: component fe
+
+| DBMS                       |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|-------------:|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   |        17.71 |      0.11 |           0.74 |                  0.74 |
+| starrocksclusters3-1-1-1-1 |        17.37 |      0.13 |           0.85 |                  0.86 |
+
+### Loading phase: component worker
+
+| DBMS                       |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|-------------:|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   |       156.39 |      2.76 |           3.48 |                  8.35 |
+| starrocksclusters3-1-1-1-1 |        98.46 |      2.10 |           3.85 |                  6.95 |
+
+### Benchmarking phase: component fe
+
+| DBMS                       | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|:-------------|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   | n/a          |      0.03 |           0.78 |                  0.78 |
+| starrockscluster-1-2-1-1   | n/a          |      0.30 |           0.81 |                  0.81 |
+| starrocksclusters3-1-1-1-1 | n/a          |      0.10 |           0.90 |                  0.90 |
+| starrocksclusters3-1-2-1-1 | n/a          |      0.12 |           0.93 |                  0.94 |
+
+### Benchmarking phase: component worker
+
+| DBMS                       | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|:-------------|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   | n/a          |      1.01 |           3.20 |                 10.24 |
+| starrockscluster-1-2-1-1   | n/a          |      0.05 |           0.87 |                  2.38 |
+| starrocksclusters3-1-1-1-1 | n/a          |      0.06 |           1.29 |                  3.78 |
+| starrocksclusters3-1-2-1-1 | n/a          |      0.08 |           0.95 |                  2.46 |
+
+### Object Storage I/O: Loading phase: component fe
+
+| DBMS                       |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |
+|:---------------------------|-------------------:|-------------------:|------------------------:|-------------------------:|
+| starrocksclusters3-1-1-1-1 |               0.54 |               1.40 |                    0.00 |                     0.92 |
+
+### Object Storage I/O: Loading phase: component worker
+
+| DBMS                       |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:---------------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrocksclusters3-1-1-1-1 |            5406.36 |            3156.10 |                    0.00 |                     0.00 |                                    0.03 |            0.03 |           904.01 |                      42.00 |                       268.00 |
+
+### Object Storage I/O: Benchmarking phase: component fe
+
+| DBMS                       | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |
+|:---------------------------|:-------------------|:-------------------|:------------------------|:-------------------------|
+| starrocksclusters3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |
+| starrocksclusters3-1-2-1-1 | n/a                | n/a                | n/a                     | n/a                      |
+
+### Object Storage I/O: Benchmarking phase: component worker
+
+| DBMS                       | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:---------------------------|:-------------------|:-------------------|:------------------------|:-------------------------|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrocksclusters3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |                                  124.53 |            0.07 |             0.00 |                       2.00 |                         0.00 |
+| starrocksclusters3-1-2-1-1 | n/a                | n/a                | n/a                     | n/a                      |                                   58.58 |          327.29 |             0.07 |                     380.00 |                         8.00 |
+
+### Application Metrics
+
+#### Loading phase: component worker
+
+| DBMS                       |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrockscluster-1-1-1-1   |                  0.07 |                     0.00 |                                230.00 |                 0.25 |                0.00 |
+| starrocksclusters3-1-1-1-1 |                  0.14 |                     0.00 |                                341.00 |                 0.02 |                0.00 |
+
+#### Benchmarking phase: component worker
+
+| DBMS                       |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrockscluster-1-1-1-1   |                  0.09 |                     0.00 |                                354.00 |           1265378.18 |               11.61 |
+| starrockscluster-1-2-1-1   |                  0.02 |                     0.00 |                                 41.00 |            963632.89 |               21.33 |
+| starrocksclusters3-1-1-1-1 |                  0.14 |                     0.00 |                                428.00 |            501372.10 |                8.47 |
+| starrocksclusters3-1-2-1-1 |                  0.12 |                     0.00 |                               2695.00 |             92538.01 |                2.15 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: component fe contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST skipped: Benchmarking phase: component fe contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST skipped: Benchmarking phase: component worker contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (447 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 ### Number of Compute Nodes
 
 The compute nodes hold no data, so a bucket can be used with another number of them.
@@ -3672,6 +5432,277 @@ bexhoma tpch \
 * The number of tablets is chosen at loading time (`-xddl buckets=auto`). With more compute nodes than tablets of a table, some of the nodes have nothing to scan.
 * All other clusters refuse a volume that was loaded with another number of workers.
 
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_starrocksclusters3_nw2_summary.md" target="_blank" rel="noopener">docs_tpch_starrocksclusters3_nw2.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+TPC-H Queries SF=3
+* Type: tpch
+* Duration: 441s 
+* Code: 1798626681
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=3) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['StarRocksClusterS3'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Each query is repeated 2 times.
+  * Database is persisted to disk of type nvme and size 50Gi.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Distributed DBMS uses 2 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* starrocksclusters3-1-1-1-1-1 uses docker image starrocks/fe-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750338
+  * datadisk:1
+  * volume_size:974M
+  * volume_used:24K
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:475164
+    * datadisk:3
+    * volume_size:9.8G
+    * volume_used:2.3M
+    * cpu_list:0-127
+  * worker 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:475164
+    * datadisk:44
+    * volume_size:49G
+    * volume_used:44M
+    * cpu_list:0-127
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:664859
+    * datadisk:44
+    * volume_size:49G
+    * volume_used:45M
+    * cpu_list:0-127
+  * resources_total: 33.25 CPU, 132.5 GiB RAM requested in 4 pods
+    * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
+    * worker: 2 x, 32.0 CPU, 128.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * eval_parameters
+    * code:1798626681
+    * BEXHOMA_WORKERS:2
+
+### Object Storage
+* StarRocksClusterS3-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-1d539b7c-499c-4f55-ab7d-f151a2cbaf1c
+  * prefix: data
+  * pair: 0dbccb74a4b14fb8
+  * reused: True
+  * after loading: 383 objects, 948842725 bytes
+
+### Reused Storage
+* loading skipped, loading times inherited from an earlier experiment: StarRocksClusterS3-1
+
+### Data Parameters of Reused Volumes
+* StarRocksClusterS3-1: DDL values of the volume: table_type=duplicate, sort_orders=key, sort_lineitem=key, partition_orders=none, partition_lineitem=none, buckets=auto, compression=lz4, replication_num=default, colocate_orders=off, colocate_part=off, bloom_lineitem=off, bloom_orders=off, bloom_partsupp=off
+* StarRocksClusterS3-1: loading values of the volume: script=Schema, indexing=Checks
+
+### SUT Container Restarts
+* bexhoma-sut-starrocksclusters3-1-1798626681-75b8889b44-kvsh2: 0
+* bx-fe-sc3-nvme-ceph-tpch-3-0: 0
+* bx-w-sc3-nvme-ceph-tpch-3-0: 0
+* bx-w-sc3-nvme-ceph-tpch-3-1: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS StarRocksClusterS3-1 - Experiment 1 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS StarRocksClusterS3-1 - Experiment 1 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS                   |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| StarRocksClusterS3-1-1 |                1 |    3 |       81.00 |          25.00 |           19.00 |         18.00 |           19.00 |              0 |         0 |             | None           |             0 | False         |              133.33 | True                |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase                    | configuration        |
+|:-------------------------|:---------------------|
+| starrocksclusters3-1-1-1 | StarRocksClusterS3-1 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection                   | phase                    | job                        |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------------|:-------------------------|:---------------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrocksclusters3-1-1-1-1-1 | starrocksclusters3-1-1-1 | starrocksclusters3-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         25 |            0.27 |            43088.83 |          19008.00 |          -1 |
+
+#### Per Phase
+
+| DBMS                     | phase                    |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------------|:-------------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrocksclusters3-1-1-1 | starrocksclusters3-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         25 |            0.27 |            43088.83 |          19008.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase                    |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:-------------------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| starrocksclusters3-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   starrocksclusters3-1-1-1-1-1 |
+|:----------------------------------------------------|-------------------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |                        1896.60 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                         971.55 |
+| Shipping Priority (TPC-H Q3)                        |                        1319.39 |
+| Order Priority Checking Query (TPC-H Q4)            |                         577.38 |
+| Local Supplier Volume (TPC-H Q5)                    |                         266.13 |
+| Forecasting Revenue Change (TPC-H Q6)               |                         100.00 |
+| Volume Shipping Query (TPC-H Q7)                    |                         282.05 |
+| National Market Share (TPC-H Q8)                    |                         282.70 |
+| Product Type Profit Measure (TPC-H Q9)              |                         376.21 |
+| Returned Item Reporting Query (TPC-H Q10)           |                         202.81 |
+| Important Stock Identification (TPC-H Q11)          |                         148.07 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                         130.60 |
+| Customer Distribution (TPC-H Q13)                   |                         229.06 |
+| Promotion Effect Query (TPC-H Q14)                  |                          98.88 |
+| Top Supplier Query (TPC-H Q15)                      |                         150.32 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                         209.46 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                         119.99 |
+| Large Volume Customer (TPC-H Q18)                   |                         211.23 |
+| Discounted Revenue (TPC-H Q19)                      |                         130.07 |
+| Potential Part Promotion (TPC-H Q20)                |                         172.00 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                         261.86 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                         129.28 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Benchmarking phase: component fe
+
+| DBMS                       | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|:-------------|----------:|---------------:|----------------------:|
+| starrocksclusters3-1-1-1-1 | n/a          |      0.10 |           0.81 |                  0.82 |
+
+### Benchmarking phase: component worker
+
+| DBMS                       | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|:-------------|----------:|---------------:|----------------------:|
+| starrocksclusters3-1-1-1-1 | n/a          |      0.23 |           1.21 |                  2.41 |
+
+### Object Storage I/O: Benchmarking phase: component fe
+
+| DBMS                       | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |
+|:---------------------------|:-------------------|:-------------------|:------------------------|:-------------------------|
+| starrocksclusters3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |
+
+### Object Storage I/O: Benchmarking phase: component worker
+
+| DBMS                       | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:---------------------------|:-------------------|:-------------------|:------------------------|:-------------------------|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrocksclusters3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |                                    0.00 |            0.00 |             0.00 |                       0.00 |                         0.00 |
+
+### Application Metrics
+
+#### Benchmarking phase: component worker
+
+| DBMS                       |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrocksclusters3-1-1-1-1 |                  0.08 |                     0.00 |                                 64.00 |                 1.68 |                0.00 |
+
+### Tests
+* TEST skipped: Loading measured in this experiment (storage reused, loading times inherited: StarRocksClusterS3-1)
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST skipped: Benchmarking phase: component fe contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST skipped: Benchmarking phase: component worker contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (83 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 ### Cache Size of the Compute Nodes
 
 The cache takes up to 10 GiB on each compute node.
@@ -3704,6 +5735,320 @@ bexhoma tpch \
   run &>$LOG_DIR/docs_tpch_starrocksclusters3_nocache.log
 ```
 
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_starrocksclusters3_nocache_summary.md" target="_blank" rel="noopener">docs_tpch_starrocksclusters3_nocache.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+TPC-H Queries SF=3
+* Type: tpch
+* Duration: 678s 
+* Code: 1798627213
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=3) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['StarRocksClusterS3'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Each query is repeated 2 times.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Deployment parameter overrides: [({'kind': 'statefulset', 'workload': 'bexhoma-worker', 'config': '', 'container': 'dbms', 'param': 'env.BEXHOMA_S3_CACHE_SIZE', 'target': 'container'}, '0')].
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* starrocksclusters3-1-1-1-1-1 uses docker image starrocks/fe-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750877
+  * datadisk:1
+  * volume_size:974M
+  * volume_used:24K
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:475180
+    * datadisk:1
+    * volume_size:9.8G
+    * volume_used:980K
+    * cpu_list:0-127
+  * worker 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:475180
+    * datadisk:44
+    * volume_size:49G
+    * volume_used:44M
+    * cpu_list:0-127
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:664864
+    * datadisk:44
+    * volume_size:49G
+    * volume_used:44M
+    * cpu_list:0-127
+  * worker 2
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:750877
+    * datadisk:44
+    * volume_size:49G
+    * volume_used:44M
+    * cpu_list:0-223
+  * resources_total: 49.25 CPU, 196.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798627213
+    * BEXHOMA_WORKERS:3
+
+### Object Storage
+* StarRocksClusterS3-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-972187a8-2961-4063-8e88-d605b38b6f93
+  * prefix: data
+  * pair: 063e54b225814ffb
+  * reused: False
+  * after loading: 284 objects, 947837073 bytes
+
+### Ingestion
+* StarRocksClusterS3-1: 50 of 50 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-starrocksclusters3-1-1798627213-6946cf6b5-t89xk: 0
+* bx-fe-sc3-nvme-ceph-tpch-3-0: 0
+* bx-w-sc3-nvme-ceph-tpch-3-0: 0
+* bx-w-sc3-nvme-ceph-tpch-3-1: 0
+* bx-w-sc3-nvme-ceph-tpch-3-2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS StarRocksClusterS3-1 - Experiment 1 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS StarRocksClusterS3-1 - Experiment 1 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS                   |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| StarRocksClusterS3-1-1 |                1 |    3 |       63.00 |          12.00 |           23.00 |         18.00 |           10.00 |              8 |         0 |             | None           |             0 | False         |              171.43 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase                    | configuration        |
+|:-------------------------|:---------------------|
+| starrocksclusters3-1-1-1 | StarRocksClusterS3-1 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection                   | phase                    | job                        |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------------|:-------------------------|:---------------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrocksclusters3-1-1-1-1-1 | starrocksclusters3-1-1-1 | starrocksclusters3-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         62 |            1.06 |            10493.77 |           7664.52 |          -1 |
+
+#### Per Phase
+
+| DBMS                     | phase                    |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------------|:-------------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrocksclusters3-1-1-1 | starrocksclusters3-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         62 |            1.06 |            10493.77 |           7664.52 |          -1 |
+
+#### Query Completion per Phase
+
+| phase                    |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:-------------------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| starrocksclusters3-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   starrocksclusters3-1-1-1-1-1 |
+|:----------------------------------------------------|-------------------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |                        3387.45 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                        2330.80 |
+| Shipping Priority (TPC-H Q3)                        |                        3362.31 |
+| Order Priority Checking Query (TPC-H Q4)            |                        1942.47 |
+| Local Supplier Volume (TPC-H Q5)                    |                        1808.74 |
+| Forecasting Revenue Change (TPC-H Q6)               |                         855.67 |
+| Volume Shipping Query (TPC-H Q7)                    |                        1204.78 |
+| National Market Share (TPC-H Q8)                    |                        1336.36 |
+| Product Type Profit Measure (TPC-H Q9)              |                        1018.73 |
+| Returned Item Reporting Query (TPC-H Q10)           |                        1505.88 |
+| Important Stock Identification (TPC-H Q11)          |                        1072.60 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                        1448.48 |
+| Customer Distribution (TPC-H Q13)                   |                        1206.22 |
+| Promotion Effect Query (TPC-H Q14)                  |                         420.41 |
+| Top Supplier Query (TPC-H Q15)                      |                         351.92 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                         770.21 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                         415.46 |
+| Large Volume Customer (TPC-H Q18)                   |                         654.96 |
+| Discounted Revenue (TPC-H Q19)                      |                         769.51 |
+| Potential Part Promotion (TPC-H Q20)                |                         391.11 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                        1036.94 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                         526.72 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: component fe
+
+| DBMS                       |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|-------------:|----------:|---------------:|----------------------:|
+| starrocksclusters3-1-1-1-1 |        19.65 |      0.20 |           0.83 |                  0.83 |
+
+### Loading phase: component worker
+
+| DBMS                       |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|-------------:|----------:|---------------:|----------------------:|
+| starrocksclusters3-1-1-1-1 |       108.25 |      2.49 |           2.04 |                  4.67 |
+
+### Benchmarking phase: component fe
+
+| DBMS                       |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|-------------:|----------:|---------------:|----------------------:|
+| starrocksclusters3-1-1-1-1 |        20.62 |      0.36 |           0.99 |                  1.00 |
+
+### Benchmarking phase: component worker
+
+| DBMS                       |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|-------------:|----------:|---------------:|----------------------:|
+| starrocksclusters3-1-1-1-1 |       105.53 |      2.38 |           3.83 |                  5.84 |
+
+### Object Storage I/O: Loading phase: component fe
+
+| DBMS                       |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |
+|:---------------------------|-------------------:|-------------------:|------------------------:|-------------------------:|
+| starrocksclusters3-1-1-1-1 |               0.54 |               1.34 |                    0.00 |                     1.11 |
+
+### Object Storage I/O: Loading phase: component worker
+
+| DBMS                       |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:---------------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrocksclusters3-1-1-1-1 |            5379.16 |            3127.45 |                    0.00 |                     0.00 |                                    0.00 |            0.04 |           903.94 |                      47.00 |                       263.00 |
+
+### Object Storage I/O: Benchmarking phase: component fe
+
+| DBMS                       |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |
+|:---------------------------|-------------------:|-------------------:|------------------------:|-------------------------:|
+| starrocksclusters3-1-1-1-1 |               0.61 |               3.97 |                    0.00 |                     0.21 |
+
+### Object Storage I/O: Benchmarking phase: component worker
+
+| DBMS                       |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:---------------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrocksclusters3-1-1-1-1 |            6992.76 |             142.86 |                    0.00 |                     0.00 |                                    0.00 |         9001.78 |             0.06 |                   11466.00 |                        16.00 |
+
+### Application Metrics
+
+#### Loading phase: component worker
+
+| DBMS                       |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrocksclusters3-1-1-1-1 |                  0.16 |                     0.00 |                                312.00 |                 0.00 |                0.00 |
+
+#### Benchmarking phase: component worker
+
+| DBMS                       |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrocksclusters3-1-1-1-1 |                  0.10 |                     0.00 |                               6130.00 |           1785915.20 |               31.98 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: component fe contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: component fe contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (166 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 ### SSB and ClickBench on the Shared-Data Cluster
 
 ```bash
@@ -3732,6 +6077,394 @@ bexhoma ssb \
   run &>$LOG_DIR/docs_ssb_starrocksclusters3.log
 ```
 
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_ssb_starrocksclusters3_summary.md" target="_blank" rel="noopener">docs_ssb_starrocksclusters3.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+SSB Queries SF=3
+* Type: ssb
+* Duration: 1448s 
+* Code: 1798624077
+* This includes the 13 queries of the Star Schema Benchmark (O'Neil et al., revision 3, 2009) with the constants of the specification (Q2.3: brand 'MFGR#2239', as used by ClickHouse and Doris; the specification's text and SQL disagree there).
+* This experiment compares run time and resource consumption of SSB queries in different DBMS.
+  * Schema is the star schema (-xsv normal).
+  * SSB (SF=3) data is loaded and benchmark is executed.
+  * Queries use the constants of the specification (-xqv spec).
+  * Query ordering is Q1.1 - Q4.3.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['StarRocksCluster', 'StarRocksClusterS3'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Each query is repeated 2 times.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* starrockscluster-1-1-1-1-1 uses docker image starrocks/fe-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:751845
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:476179
+    * datadisk:1
+    * volume_size:9.8G
+    * volume_used:700K
+    * cpu_list:0-127
+  * worker 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:476179
+    * datadisk:1972
+    * volume_size:49G
+    * volume_used:2.0G
+    * cpu_list:0-127
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:665882
+    * datadisk:1972
+    * volume_size:49G
+    * volume_used:2.0G
+    * cpu_list:0-127
+  * worker 2
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:751846
+    * datadisk:1972
+    * volume_size:49G
+    * volume_used:2.0G
+    * cpu_list:0-223
+  * resources_total: 49.25 CPU, 196.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798624077
+    * BEXHOMA_WORKERS:3
+* starrocksclusters3-1-1-1-1-1 uses docker image starrocks/fe-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:752561
+  * datadisk:1
+  * volume_size:974M
+  * volume_used:24K
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:476181
+    * datadisk:1
+    * volume_size:9.8G
+    * volume_used:820K
+    * cpu_list:0-127
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:752561
+    * datadisk:202
+    * volume_size:49G
+    * volume_used:202M
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:665882
+    * datadisk:177
+    * volume_size:49G
+    * volume_used:177M
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:476181
+    * datadisk:176
+    * volume_size:49G
+    * volume_used:176M
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 196.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798624077
+    * BEXHOMA_WORKERS:3
+
+### Object Storage
+* StarRocksClusterS3-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-9fed283d-04ff-4697-a651-3683847947ee
+  * prefix: data
+  * pair: 80f65c40b7674256
+  * reused: False
+  * after loading: 120 objects, 443376174 bytes
+
+### Ingestion
+* StarRocksCluster-1: 12 of 12 units ok
+* StarRocksClusterS3-1: 12 of 12 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-starrockscluster-1-1798624077-65fb74cd85-6dqx2: 0
+* bx-fe-src-nvme-ssb-3-0: 0
+* bx-w-src-nvme-ssb-3-0: 0
+* bx-w-src-nvme-ssb-3-1: 0
+* bx-w-src-nvme-ssb-3-2: 0
+* bexhoma-sut-starrocksclusters3-1-1798624077-d766b9b48-tltz7: 0
+* bx-fe-sc3-nvme-ceph-ssb-3-0: 0
+* bx-w-sc3-nvme-ceph-ssb-3-0: 0
+* bx-w-sc3-nvme-ceph-ssb-3-1: 0
+* bx-w-sc3-nvme-ceph-ssb-3-2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS StarRocksCluster-1 - Experiment 1 Client 1: ssb (1 pods)
+* DBMS StarRocksClusterS3-1 - Experiment 1 Client 1: ssb (1 pods)
+
+#### Planned
+
+* DBMS StarRocksCluster-1 - Experiment 1 Client 1: ssb (1 pods)
+* DBMS StarRocksClusterS3-1 - Experiment 1 Client 1: ssb (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS                   |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| StarRocksCluster-1-1   |                1 |    3 |      101.00 |          14.00 |           37.00 |          8.00 |           42.00 |              8 |         0 |             | None           |             0 | False         |              106.93 | False               |
+| StarRocksClusterS3-1-1 |                1 |    3 |       44.00 |          17.00 |            6.00 |         11.00 |           10.00 |              8 |         0 |             | None           |             0 | False         |              245.45 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase                    | configuration        | sut_parameters_BEXHOMA_WORKER_LIST                                                                                                                          | sut_parameters_BEXHOMA_WORKER_LIST_SPACE                                                                                                                    | sut_parameters_BEXHOMA_WORKER_NAME   | sut_parameters_BEXHOMA_WORKER_SERVICE   | sut_parameters_BEXHOMA_WORKER_FIRST                 | sut_parameters_STATEFULSET_NAME   | sut_parameters_BEXHOMA_STORE_NAME   | sut_parameters_BEXHOMA_STORE_SERVICE   | sut_parameters_BEXHOMA_STORE_FIRST                          | sut_parameters_BEXHOMA_STORE_LIST                                                                                                                                                   | sut_parameters_BEXHOMA_FE_LIST                        | sut_parameters_BEXHOMA_FE_LIST_SPACE                  | sut_parameters_BEXHOMA_FE_NAME   | sut_parameters_BEXHOMA_FE_SERVICE   | sut_storage_storageConfiguration   | sut_parameters_BEXHOMA_S3_ENDPOINT                 | sut_parameters_BEXHOMA_S3_REGION   | sut_parameters_BEXHOMA_S3_PATH_STYLE   | sut_parameters_BEXHOMA_S3_TLS_VERIFY   |
+|:-------------------------|:---------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------|:-------------------------------------|:----------------------------------------|:----------------------------------------------------|:----------------------------------|:------------------------------------|:---------------------------------------|:------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:------------------------------------------------------|:------------------------------------------------------|:---------------------------------|:------------------------------------|:-----------------------------------|:---------------------------------------------------|:-----------------------------------|:---------------------------------------|:---------------------------------------|
+| starrockscluster-1-1-1   | StarRocksCluster-1   | bx-w-src-nvme-ssb-3-0.bx-w-src-nvme-ssb-3,bx-w-src-nvme-ssb-3-1.bx-w-src-nvme-ssb-3,bx-w-src-nvme-ssb-3-2.bx-w-src-nvme-ssb-3                               | bx-w-src-nvme-ssb-3-0.bx-w-src-nvme-ssb-3 bx-w-src-nvme-ssb-3-1.bx-w-src-nvme-ssb-3 bx-w-src-nvme-ssb-3-2.bx-w-src-nvme-ssb-3                               | bx-w-src-nvme-ssb-3                  | bx-w-src-nvme-ssb-3                     | bx-w-src-nvme-ssb-3-0.bx-w-src-nvme-ssb-3           | bx-w-src-nvme-ssb-3               | bx-store-src-nvme-ssb-3             | bx-store-src-nvme-ssb-3                | bx-store-src-nvme-ssb-3-0.bx-store-src-nvme-ssb-3           | bx-store-src-nvme-ssb-3-0.bx-store-src-nvme-ssb-3,bx-store-src-nvme-ssb-3-1.bx-store-src-nvme-ssb-3,bx-store-src-nvme-ssb-3-2.bx-store-src-nvme-ssb-3                               | bx-fe-src-nvme-ssb-3-0.bx-fe-src-nvme-ssb-3           | bx-fe-src-nvme-ssb-3-0.bx-fe-src-nvme-ssb-3           | bx-fe-src-nvme-ssb-3             | bx-fe-src-nvme-ssb-3                | starrockscluster                   | nan                                                | nan                                | nan                                    | nan                                    |
+| starrocksclusters3-1-1-1 | StarRocksClusterS3-1 | bx-w-sc3-nvme-ceph-ssb-3-0.bx-w-sc3-nvme-ceph-ssb-3,bx-w-sc3-nvme-ceph-ssb-3-1.bx-w-sc3-nvme-ceph-ssb-3,bx-w-sc3-nvme-ceph-ssb-3-2.bx-w-sc3-nvme-ceph-ssb-3 | bx-w-sc3-nvme-ceph-ssb-3-0.bx-w-sc3-nvme-ceph-ssb-3 bx-w-sc3-nvme-ceph-ssb-3-1.bx-w-sc3-nvme-ceph-ssb-3 bx-w-sc3-nvme-ceph-ssb-3-2.bx-w-sc3-nvme-ceph-ssb-3 | bx-w-sc3-nvme-ceph-ssb-3             | bx-w-sc3-nvme-ceph-ssb-3                | bx-w-sc3-nvme-ceph-ssb-3-0.bx-w-sc3-nvme-ceph-ssb-3 | bx-w-sc3-nvme-ceph-ssb-3          | bx-store-sc3-nvme-ceph-ssb-3        | bx-store-sc3-nvme-ceph-ssb-3           | bx-store-sc3-nvme-ceph-ssb-3-0.bx-store-sc3-nvme-ceph-ssb-3 | bx-store-sc3-nvme-ceph-ssb-3-0.bx-store-sc3-nvme-ceph-ssb-3,bx-store-sc3-nvme-ceph-ssb-3-1.bx-store-sc3-nvme-ceph-ssb-3,bx-store-sc3-nvme-ceph-ssb-3-2.bx-store-sc3-nvme-ceph-ssb-3 | bx-fe-sc3-nvme-ceph-ssb-3-0.bx-fe-sc3-nvme-ceph-ssb-3 | bx-fe-sc3-nvme-ceph-ssb-3-0.bx-fe-sc3-nvme-ceph-ssb-3 | bx-fe-sc3-nvme-ceph-ssb-3        | bx-fe-sc3-nvme-ceph-ssb-3           | starrocksclusters3                 | http://rook-ceph-rgw-object-store.rook-ceph.svc:80 | us-east-1                          | true                                   | true                                   |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection                   | phase                    | job                        |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------------|:-------------------------|:---------------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrockscluster-1-1-1-1-1   | starrockscluster-1-1-1   | starrockscluster-1-1-1-1   |                1 |        1 |               1 |       1 | 3.00 |               13 |                  26 |          7 |            0.15 |            71556.16 |          40114.29 |          -1 |
+| starrocksclusters3-1-1-1-1-1 | starrocksclusters3-1-1-1 | starrocksclusters3-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               13 |                  26 |          6 |            0.16 |            70783.16 |          46800.00 |          -1 |
+
+#### Per Phase
+
+| DBMS                     | phase                    |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------------|:-------------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrockscluster-1-1-1   | starrockscluster-1-1-1   |                1 |        1 |               1 |           1 | 3.00 |               13 |                  26 |          7 |            0.15 |            71556.16 |          40114.29 |          -1 |
+| starrocksclusters3-1-1-1 | starrocksclusters3-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               13 |                  26 |          6 |            0.16 |            70783.16 |          46800.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase                    |   pods | Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)   | Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)   | Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)   | Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)   | Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)   | Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)   | Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)   | Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)   | Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)   | Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)   | Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1)   | Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)   | Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)   | complete   |
+|:-------------------------|-------:|:-------------------------------------------------------------------------|:--------------------------------------------------------------------------|:-------------------------------------------------------------------------|:----------------------------------------------------------------------------------------|:-----------------------------------------------------------------------------------|:---------------------------------------------------------------------|:------------------------------------------------------------------------------------|:----------------------------------------------------------------------------------|:---------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------|:-----------------------------------------------------------------------------------------|:------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------|:-----------|
+| starrockscluster-1-1-1   |      1 | 1/1                                                                      | 1/1                                                                       | 1/1                                                                      | 1/1                                                                                     | 1/1                                                                                | 1/1                                                                  | 1/1                                                                                 | 1/1                                                                               | 1/1                                                                              | 1/1                                                                                  | 1/1                                                                                      | 1/1                                                                           | 1/1                                                                                  | yes        |
+| starrocksclusters3-1-1-1 |      1 | 1/1                                                                      | 1/1                                                                       | 1/1                                                                      | 1/1                                                                                     | 1/1                                                                                | 1/1                                                                  | 1/1                                                                                 | 1/1                                                                               | 1/1                                                                              | 1/1                                                                                  | 1/1                                                                                      | 1/1                                                                           | 1/1                                                                                  | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                                                                |   starrockscluster-1-1-1-1-1 |   starrocksclusters3-1-1-1-1-1 |
+|:---------------------------------------------------------------------------------------|-----------------------------:|-------------------------------:|
+| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                       177.27 |                         240.90 |
+| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                        84.74 |                          88.53 |
+| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                        80.33 |                          80.32 |
+| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                       234.81 |                         235.78 |
+| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                       195.51 |                         165.69 |
+| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                       173.11 |                         162.51 |
+| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                       171.41 |                         167.83 |
+| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                       165.66 |                         168.08 |
+| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                       140.45 |                         149.93 |
+| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                       104.50 |                         101.45 |
+| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                       220.74 |                         215.13 |
+| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                       162.59 |                         164.30 |
+| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                       147.06 |                         147.27 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: component fe
+
+| DBMS                       |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|-------------:|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   |        15.53 |      0.13 |           0.70 |                  0.70 |
+| starrocksclusters3-1-1-1-1 |        12.87 |      0.13 |           0.82 |                  0.82 |
+
+### Loading phase: component worker
+
+| DBMS                       |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|-------------:|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   |        87.60 |      2.23 |           2.12 |                  5.93 |
+| starrocksclusters3-1-1-1-1 |        59.33 |      1.61 |           1.36 |                  3.33 |
+
+### Benchmarking phase: component fe
+
+| DBMS                       | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|:-------------|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   | n/a          |      0.03 |           0.73 |                  0.73 |
+| starrocksclusters3-1-1-1-1 | n/a          |      0.05 |           0.84 |                  0.84 |
+
+### Benchmarking phase: component worker
+
+| DBMS                       | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|:-------------|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   | n/a          |      0.06 |           1.36 |                  5.32 |
+| starrocksclusters3-1-1-1-1 | n/a          |      0.07 |           1.36 |                  3.32 |
+
+### Object Storage I/O: Loading phase: component fe
+
+| DBMS                       |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |
+|:---------------------------|-------------------:|-------------------:|------------------------:|-------------------------:|
+| starrocksclusters3-1-1-1-1 |               0.48 |               1.11 |                    0.00 |                     0.54 |
+
+### Object Storage I/O: Loading phase: component worker
+
+| DBMS                       |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:---------------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrocksclusters3-1-1-1-1 |            2795.72 |            1461.91 |                    0.00 |                     0.00 |                                    0.04 |            0.03 |           422.80 |                      38.00 |                        99.00 |
+
+### Object Storage I/O: Benchmarking phase: component fe
+
+| DBMS                       | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |
+|:---------------------------|:-------------------|:-------------------|:------------------------|:-------------------------|
+| starrocksclusters3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |
+
+### Object Storage I/O: Benchmarking phase: component worker
+
+| DBMS                       | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:---------------------------|:-------------------|:-------------------|:------------------------|:-------------------------|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrocksclusters3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |                                    0.00 |            0.00 |             0.00 |                       0.00 |                         0.00 |
+
+### Application Metrics
+
+#### Loading phase: component worker
+
+| DBMS                       |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrockscluster-1-1-1-1   |                  0.06 |                     0.00 |                                200.00 |                 0.13 |                0.00 |
+| starrocksclusters3-1-1-1-1 |                  0.14 |                     0.00 |                                217.00 |                 0.04 |                0.00 |
+
+#### Benchmarking phase: component worker
+
+| DBMS                       |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrockscluster-1-1-1-1   |                  0.01 |                     0.00 |                                 72.00 |                 0.35 |                0.00 |
+| starrocksclusters3-1-1-1-1 |                  0.02 |                     0.00 |                                115.00 |                 0.13 |                0.00 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: component fe contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST skipped: Benchmarking phase: component fe contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST skipped: Benchmarking phase: component worker contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (298 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 ```bash
 bexhoma clickbench \
   -dbms StarRocksCluster StarRocksClusterS3 \
@@ -3754,6 +6487,481 @@ bexhoma clickbench \
   -ks no \
   run &>$LOG_DIR/docs_clickbench_starrocksclusters3.log
 ```
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_clickbench_starrocksclusters3_summary.md" target="_blank" rel="noopener">docs_clickbench_starrocksclusters3.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+ClickBench Queries (10,000,000 rows of hits)
+* Type: clickbench
+* Duration: 3359s 
+* Code: 1798631159
+* This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
+* This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
+  * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
+  * Import is limited to the first 10,000,000 rows (-xrows).
+  * ClickBench data is loaded and benchmark is executed.
+  * Queries use the constants of upstream ClickBench (-xqv fixed).
+  * Each query runs 3 times in one stream (upstream: 3). Run 1 is the first run of a query; the hot run is the smaller of runs 2 and 3. No caches are dropped before run 1.
+  * Timeout per query is 1800.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['StarRocksCluster', 'StarRocksClusterS3'].
+  * Import is handled by 4 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Each query is repeated 3 times.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [4] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* starrockscluster-1-1-1-1-1 uses docker image starrocks/fe-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:751422
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:751422
+    * datadisk:1
+    * volume_size:9.8G
+    * volume_used:984K
+    * cpu_list:0-223
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:751422
+    * datadisk:4280
+    * volume_size:49G
+    * volume_used:4.2G
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:475362
+    * datadisk:4280
+    * volume_size:49G
+    * volume_used:4.2G
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:664865
+    * datadisk:4280
+    * volume_size:49G
+    * volume_used:4.2G
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 196.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798631159
+    * BEXHOMA_WORKERS:3
+* starrocksclusters3-1-1-1-1-1 uses docker image starrocks/fe-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:751424
+  * datadisk:1
+  * volume_size:974M
+  * volume_used:24K
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:475375
+    * datadisk:2
+    * volume_size:9.8G
+    * volume_used:1.3M
+    * cpu_list:0-127
+  * worker 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:475375
+    * datadisk:554
+    * volume_size:49G
+    * volume_used:554M
+    * cpu_list:0-127
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:664860
+    * datadisk:555
+    * volume_size:49G
+    * volume_used:555M
+    * cpu_list:0-127
+  * worker 2
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:751424
+    * datadisk:552
+    * volume_size:49G
+    * volume_used:552M
+    * cpu_list:0-223
+  * resources_total: 49.25 CPU, 196.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798631159
+    * BEXHOMA_WORKERS:3
+
+### Object Storage
+* StarRocksClusterS3-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-eee89d5f-ff32-45b5-a67e-409b26f59fc9
+  * prefix: data
+  * pair: 42fc4e4454dc4b18
+  * reused: False
+  * after loading: 106 objects, 1601700504 bytes
+
+### Ingestion
+* StarRocksCluster-1: 4 of 4 units ok
+* StarRocksClusterS3-1: 4 of 4 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-starrockscluster-1-1798631159-76787f9f59-hpvhx: 0
+* bx-fe-src-nvme-clickbench-10000000-0: 0
+* bx-w-src-nvme-clickbench-10000000-0: 0
+* bx-w-src-nvme-clickbench-10000000-1: 0
+* bx-w-src-nvme-clickbench-10000000-2: 0
+* bexhoma-sut-starrocksclusters3-1-1798631159-7c86d5c6dc-cpc8q: 0
+* bx-fe-sc3-nvme-ceph-clickbench-10000000-0: 0
+* bx-w-sc3-nvme-ceph-clickbench-10000000-0: 0
+* bx-w-sc3-nvme-ceph-clickbench-10000000-1: 0
+* bx-w-sc3-nvme-ceph-clickbench-10000000-2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS StarRocksCluster-1 - Experiment 1 Client 1: clickbench (1 pods)
+* DBMS StarRocksClusterS3-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+#### Planned
+
+* DBMS StarRocksCluster-1 - Experiment 1 Client 1: clickbench (1 pods)
+* DBMS StarRocksClusterS3-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS                   |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| StarRocksCluster-1-1   |                1 |    1 |      130.00 |          60.00 |            1.00 |         26.00 |           43.00 |              4 |         0 |             | None           |             0 | False         |               27.69 | False               |
+| StarRocksClusterS3-1-1 |                1 |    1 |      163.00 |          51.00 |            1.00 |         38.00 |           73.00 |              4 |         0 |             | None           |             0 | False         |               22.09 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase                    | configuration        | sut_parameters_BEXHOMA_WORKER_LIST                                                                                                                                                                                                              | sut_parameters_BEXHOMA_WORKER_LIST_SPACE                                                                                                                                                                                                        | sut_parameters_BEXHOMA_WORKER_NAME     | sut_parameters_BEXHOMA_WORKER_SERVICE   | sut_parameters_BEXHOMA_WORKER_FIRST                                             | sut_parameters_STATEFULSET_NAME        | sut_parameters_BEXHOMA_STORE_NAME          | sut_parameters_BEXHOMA_STORE_SERVICE       | sut_parameters_BEXHOMA_STORE_FIRST                                                      | sut_parameters_BEXHOMA_STORE_LIST                                                                                                                                                                                                                                       | sut_parameters_BEXHOMA_FE_LIST                                                    | sut_parameters_BEXHOMA_FE_LIST_SPACE                                              | sut_parameters_BEXHOMA_FE_NAME          | sut_parameters_BEXHOMA_FE_SERVICE       | sut_storage_storageConfiguration   | sut_parameters_BEXHOMA_S3_ENDPOINT                 | sut_parameters_BEXHOMA_S3_REGION   | sut_parameters_BEXHOMA_S3_PATH_STYLE   | sut_parameters_BEXHOMA_S3_TLS_VERIFY   |
+|:-------------------------|:---------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:---------------------------------------|:----------------------------------------|:--------------------------------------------------------------------------------|:---------------------------------------|:-------------------------------------------|:-------------------------------------------|:----------------------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:----------------------------------------------------------------------------------|:----------------------------------------------------------------------------------|:----------------------------------------|:----------------------------------------|:-----------------------------------|:---------------------------------------------------|:-----------------------------------|:---------------------------------------|:---------------------------------------|
+| starrockscluster-1-1-1   | StarRocksCluster-1   | bx-w-src-nvme-clickbench-10000000-0.bx-w-src-nvme-clickbench-10000000,bx-w-src-nvme-clickbench-10000000-1.bx-w-src-nvme-clickbench-10000000,bx-w-src-nvme-clickbench-10000000-2.bx-w-src-nvme-clickbench-10000000                               | bx-w-src-nvme-clickbench-10000000-0.bx-w-src-nvme-clickbench-10000000 bx-w-src-nvme-clickbench-10000000-1.bx-w-src-nvme-clickbench-10000000 bx-w-src-nvme-clickbench-10000000-2.bx-w-src-nvme-clickbench-10000000                               | bx-w-src-nvme-clickbench-10000000      | bx-w-src-nvme-clickbench-10000000       | bx-w-src-nvme-clickbench-10000000-0.bx-w-src-nvme-clickbench-10000000           | bx-w-src-nvme-clickbench-10000000      | bx-store-src-nvme-clickbench-10000000      | bx-store-src-nvme-clickbench-10000000      | bx-store-src-nvme-clickbench-10000000-0.bx-store-src-nvme-clickbench-10000000           | bx-store-src-nvme-clickbench-10000000-0.bx-store-src-nvme-clickbench-10000000,bx-store-src-nvme-clickbench-10000000-1.bx-store-src-nvme-clickbench-10000000,bx-store-src-nvme-clickbench-10000000-2.bx-store-src-nvme-clickbench-10000000                               | bx-fe-src-nvme-clickbench-10000000-0.bx-fe-src-nvme-clickbench-10000000           | bx-fe-src-nvme-clickbench-10000000-0.bx-fe-src-nvme-clickbench-10000000           | bx-fe-src-nvme-clickbench-10000000      | bx-fe-src-nvme-clickbench-10000000      | starrockscluster                   | nan                                                | nan                                | nan                                    | nan                                    |
+| starrocksclusters3-1-1-1 | StarRocksClusterS3-1 | bx-w-sc3-nvme-ceph-clickbench-10000000-0.bx-w-sc3-nvme-ceph-clickbench-10000000,bx-w-sc3-nvme-ceph-clickbench-10000000-1.bx-w-sc3-nvme-ceph-clickbench-10000000,bx-w-sc3-nvme-ceph-clickbench-10000000-2.bx-w-sc3-nvme-ceph-clickbench-10000000 | bx-w-sc3-nvme-ceph-clickbench-10000000-0.bx-w-sc3-nvme-ceph-clickbench-10000000 bx-w-sc3-nvme-ceph-clickbench-10000000-1.bx-w-sc3-nvme-ceph-clickbench-10000000 bx-w-sc3-nvme-ceph-clickbench-10000000-2.bx-w-sc3-nvme-ceph-clickbench-10000000 | bx-w-sc3-nvme-ceph-clickbench-10000000 | bx-w-sc3-nvme-ceph-clickbench-10000000  | bx-w-sc3-nvme-ceph-clickbench-10000000-0.bx-w-sc3-nvme-ceph-clickbench-10000000 | bx-w-sc3-nvme-ceph-clickbench-10000000 | bx-store-sc3-nvme-ceph-clickbench-10000000 | bx-store-sc3-nvme-ceph-clickbench-10000000 | bx-store-sc3-nvme-ceph-clickbench-10000000-0.bx-store-sc3-nvme-ceph-clickbench-10000000 | bx-store-sc3-nvme-ceph-clickbench-10000000-0.bx-store-sc3-nvme-ceph-clickbench-10000000,bx-store-sc3-nvme-ceph-clickbench-10000000-1.bx-store-sc3-nvme-ceph-clickbench-10000000,bx-store-sc3-nvme-ceph-clickbench-10000000-2.bx-store-sc3-nvme-ceph-clickbench-10000000 | bx-fe-sc3-nvme-ceph-clickbench-10000000-0.bx-fe-sc3-nvme-ceph-clickbench-10000000 | bx-fe-sc3-nvme-ceph-clickbench-10000000-0.bx-fe-sc3-nvme-ceph-clickbench-10000000 | bx-fe-sc3-nvme-ceph-clickbench-10000000 | bx-fe-sc3-nvme-ceph-clickbench-10000000 | starrocksclusters3                 | http://rook-ceph-rgw-object-store.rook-ceph.svc:80 | us-east-1                          | true                                   | true                                   |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection                   | phase                    | job                        |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------------|:-------------------------|:---------------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrockscluster-1-1-1-1-1   | starrockscluster-1-1-1   | starrockscluster-1-1-1-1   |                1 |        1 |               1 |       1 | 1.00 |               43 |                 129 |         13 |            0.05 |            67780.66 |          35723.08 |          -1 |
+| starrocksclusters3-1-1-1-1-1 | starrocksclusters3-1-1-1 | starrocksclusters3-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                 129 |         15 |            0.07 |            52596.17 |          30960.00 |          -1 |
+
+#### Per Phase
+
+| DBMS                     | phase                    |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------------|:-------------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrockscluster-1-1-1   | starrockscluster-1-1-1   |                1 |        1 |               1 |           1 | 1.00 |               43 |                 129 |         13 |            0.05 |            67780.66 |          35723.08 |          -1 |
+| starrocksclusters3-1-1-1 | starrocksclusters3-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                 129 |         15 |            0.07 |            52596.17 |          30960.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase                    |   pods | Q1 (ClickBench Q0)   | Q2 (ClickBench Q1)   | Q3 (ClickBench Q2)   | Q4 (ClickBench Q3)   | Q5 (ClickBench Q4)   | Q6 (ClickBench Q5)   | Q7 (ClickBench Q6)   | Q8 (ClickBench Q7)   | Q9 (ClickBench Q8)   | Q10 (ClickBench Q9)   | Q11 (ClickBench Q10)   | Q12 (ClickBench Q11)   | Q13 (ClickBench Q12)   | Q14 (ClickBench Q13)   | Q15 (ClickBench Q14)   | Q16 (ClickBench Q15)   | Q17 (ClickBench Q16)   | Q18 (ClickBench Q17)   | Q19 (ClickBench Q18)   | Q20 (ClickBench Q19)   | Q21 (ClickBench Q20)   | Q22 (ClickBench Q21)   | Q23 (ClickBench Q22)   | Q24 (ClickBench Q23)   | Q25 (ClickBench Q24)   | Q26 (ClickBench Q25)   | Q27 (ClickBench Q26)   | Q28 (ClickBench Q27)   | Q29 (ClickBench Q28)   | Q30 (ClickBench Q29)   | Q31 (ClickBench Q30)   | Q32 (ClickBench Q31)   | Q33 (ClickBench Q32)   | Q34 (ClickBench Q33)   | Q35 (ClickBench Q34)   | Q36 (ClickBench Q35)   | Q37 (ClickBench Q36)   | Q38 (ClickBench Q37)   | Q39 (ClickBench Q38)   | Q40 (ClickBench Q39)   | Q41 (ClickBench Q40)   | Q42 (ClickBench Q41)   | Q43 (ClickBench Q42)   | complete   |
+|:-------------------------|-------:|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------|
+| starrockscluster-1-1-1   |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+| starrocksclusters3-1-1-1 |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### ClickBench Runs [s]
+
+| connection                   |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |   queries hot |   hot sum [s] |   hot geo [s] |
+|:-----------------------------|----------------:|----------------:|----------------:|--------------:|--------------:|--------------:|
+| starrockscluster-1-1-1-1-1   |              43 |           3.857 |           0.065 |            43 |         3.206 |         0.049 |
+| starrocksclusters3-1-1-1-1-1 |              43 |           4.641 |           0.081 |            43 |         3.910 |         0.065 |
+
+Run 1 = first run of each query, hot = smaller of runs 2 and 3 (missing unless both succeeded), as upstream ClickBench. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
+
+### ClickBench Runs per Query [s]
+
+| Queries              |   starrockscluster-1-1-1-1-1 run 1 |   starrockscluster-1-1-1-1-1 hot |   starrocksclusters3-1-1-1-1-1 run 1 |   starrocksclusters3-1-1-1-1-1 hot |
+|:---------------------|-----------------------------------:|---------------------------------:|-------------------------------------:|-----------------------------------:|
+| Q1 (ClickBench Q0)   |                              0.053 |                            0.003 |                                0.072 |                              0.009 |
+| Q2 (ClickBench Q1)   |                              0.039 |                            0.025 |                                0.048 |                              0.039 |
+| Q3 (ClickBench Q2)   |                              0.028 |                            0.023 |                                0.039 |                              0.035 |
+| Q4 (ClickBench Q3)   |                              0.032 |                            0.026 |                                0.035 |                              0.034 |
+| Q5 (ClickBench Q4)   |                              0.048 |                            0.042 |                                0.071 |                              0.051 |
+| Q6 (ClickBench Q5)   |                              0.108 |                            0.091 |                                0.107 |                              0.109 |
+| Q7 (ClickBench Q6)   |                              0.050 |                            0.004 |                                0.034 |                              0.009 |
+| Q8 (ClickBench Q7)   |                              0.041 |                            0.028 |                                0.072 |                              0.040 |
+| Q9 (ClickBench Q8)   |                              0.065 |                            0.061 |                                0.079 |                              0.071 |
+| Q10 (ClickBench Q9)  |                              0.127 |                            0.103 |                                0.154 |                              0.105 |
+| Q11 (ClickBench Q10) |                              0.054 |                            0.052 |                                0.054 |                              0.046 |
+| Q12 (ClickBench Q11) |                              0.065 |                            0.049 |                                0.052 |                              0.050 |
+| Q13 (ClickBench Q12) |                              0.098 |                            0.088 |                                0.109 |                              0.099 |
+| Q14 (ClickBench Q13) |                              0.140 |                            0.117 |                                0.118 |                              0.118 |
+| Q15 (ClickBench Q14) |                              0.100 |                            0.091 |                                0.128 |                              0.114 |
+| Q16 (ClickBench Q15) |                              0.049 |                            0.043 |                                0.055 |                              0.054 |
+| Q17 (ClickBench Q16) |                              0.095 |                            0.089 |                                0.101 |                              0.098 |
+| Q18 (ClickBench Q17) |                              0.027 |                            0.022 |                                0.061 |                              0.065 |
+| Q19 (ClickBench Q18) |                              0.128 |                            0.122 |                                0.154 |                              0.138 |
+| Q20 (ClickBench Q19) |                              0.008 |                            0.007 |                                0.019 |                              0.013 |
+| Q21 (ClickBench Q20) |                              0.083 |                            0.055 |                                0.055 |                              0.045 |
+| Q22 (ClickBench Q21) |                              0.053 |                            0.054 |                                0.058 |                              0.056 |
+| Q23 (ClickBench Q22) |                              0.195 |                            0.148 |                                0.101 |                              0.083 |
+| Q24 (ClickBench Q23) |                              0.187 |                            0.103 |                                0.247 |                              0.182 |
+| Q25 (ClickBench Q24) |                              0.023 |                            0.017 |                                0.032 |                              0.033 |
+| Q26 (ClickBench Q25) |                              0.021 |                            0.018 |                                0.042 |                              0.043 |
+| Q27 (ClickBench Q26) |                              0.021 |                            0.019 |                                0.032 |                              0.032 |
+| Q28 (ClickBench Q27) |                              0.056 |                            0.049 |                                0.063 |                              0.044 |
+| Q29 (ClickBench Q28) |                              0.526 |                            0.460 |                                0.818 |                              0.656 |
+| Q30 (ClickBench Q29) |                              0.052 |                            0.037 |                                0.109 |                              0.067 |
+| Q31 (ClickBench Q30) |                              0.072 |                            0.073 |                                0.093 |                              0.094 |
+| Q32 (ClickBench Q31) |                              0.084 |                            0.081 |                                0.106 |                              0.100 |
+| Q33 (ClickBench Q32) |                              0.206 |                            0.179 |                                0.202 |                              0.183 |
+| Q34 (ClickBench Q33) |                              0.256 |                            0.235 |                                0.239 |                              0.239 |
+| Q35 (ClickBench Q34) |                              0.214 |                            0.198 |                                0.237 |                              0.243 |
+| Q36 (ClickBench Q35) |                              0.059 |                            0.052 |                                0.078 |                              0.069 |
+| Q37 (ClickBench Q36) |                              0.060 |                            0.052 |                                0.085 |                              0.068 |
+| Q38 (ClickBench Q37) |                              0.045 |                            0.041 |                                0.063 |                              0.048 |
+| Q39 (ClickBench Q38) |                              0.046 |                            0.039 |                                0.061 |                              0.060 |
+| Q40 (ClickBench Q39) |                              0.121 |                            0.101 |                                0.163 |                              0.118 |
+| Q41 (ClickBench Q40) |                              0.045 |                            0.039 |                                0.063 |                              0.054 |
+| Q42 (ClickBench Q41) |                              0.044 |                            0.035 |                                0.079 |                              0.049 |
+| Q43 (ClickBench Q42) |                              0.034 |                            0.033 |                                0.054 |                              0.046 |
+
+### Latency of Timer Execution [ms]
+| Queries              |   starrockscluster-1-1-1-1-1 |   starrocksclusters3-1-1-1-1-1 |
+|:---------------------|-----------------------------:|-------------------------------:|
+| Q1 (ClickBench Q0)   |                        19.96 |                          30.02 |
+| Q2 (ClickBench Q1)   |                        30.61 |                          44.37 |
+| Q3 (ClickBench Q2)   |                        27.73 |                          36.59 |
+| Q4 (ClickBench Q3)   |                        28.88 |                          36.32 |
+| Q5 (ClickBench Q4)   |                        43.99 |                          59.26 |
+| Q6 (ClickBench Q5)   |                        98.72 |                         110.46 |
+| Q7 (ClickBench Q6)   |                        19.63 |                          17.82 |
+| Q8 (ClickBench Q7)   |                        33.57 |                          51.58 |
+| Q9 (ClickBench Q8)   |                        62.44 |                          75.67 |
+| Q10 (ClickBench Q9)  |                       111.88 |                         121.94 |
+| Q11 (ClickBench Q10) |                        57.48 |                          59.49 |
+| Q12 (ClickBench Q11) |                        54.50 |                          51.03 |
+| Q13 (ClickBench Q12) |                        93.91 |                         103.35 |
+| Q14 (ClickBench Q13) |                       130.12 |                         123.06 |
+| Q15 (ClickBench Q14) |                        96.82 |                         119.27 |
+| Q16 (ClickBench Q15) |                        45.88 |                          54.84 |
+| Q17 (ClickBench Q16) |                        95.38 |                         100.47 |
+| Q18 (ClickBench Q17) |                        25.07 |                          64.90 |
+| Q19 (ClickBench Q18) |                       125.49 |                         144.71 |
+| Q20 (ClickBench Q19) |                         7.72 |                          15.27 |
+| Q21 (ClickBench Q20) |                        66.77 |                          49.43 |
+| Q22 (ClickBench Q21) |                        56.09 |                          57.05 |
+| Q23 (ClickBench Q22) |                       175.71 |                          89.71 |
+| Q24 (ClickBench Q23) |                       135.84 |                         210.14 |
+| Q25 (ClickBench Q24) |                        20.30 |                          32.70 |
+| Q26 (ClickBench Q25) |                        20.52 |                          43.38 |
+| Q27 (ClickBench Q26) |                        20.43 |                          32.76 |
+| Q28 (ClickBench Q27) |                        54.20 |                          55.30 |
+| Q29 (ClickBench Q28) |                       486.13 |                         718.57 |
+| Q30 (ClickBench Q29) |                        42.05 |                          83.61 |
+| Q31 (ClickBench Q30) |                        74.36 |                          94.82 |
+| Q32 (ClickBench Q31) |                        83.69 |                         102.19 |
+| Q33 (ClickBench Q32) |                       188.53 |                         191.60 |
+| Q34 (ClickBench Q33) |                       249.38 |                         243.36 |
+| Q35 (ClickBench Q34) |                       205.97 |                         242.77 |
+| Q36 (ClickBench Q35) |                        57.56 |                          73.71 |
+| Q37 (ClickBench Q36) |                        57.25 |                          74.82 |
+| Q38 (ClickBench Q37) |                        43.32 |                          57.35 |
+| Q39 (ClickBench Q38) |                        41.72 |                          60.06 |
+| Q40 (ClickBench Q39) |                       110.21 |                         134.77 |
+| Q41 (ClickBench Q40) |                        41.53 |                          59.07 |
+| Q42 (ClickBench Q41) |                        38.58 |                          59.73 |
+| Q43 (ClickBench Q42) |                        33.37 |                          49.65 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: component fe
+
+| DBMS                       |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|-------------:|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   |        15.22 |      0.18 |           0.68 |                  0.68 |
+| starrocksclusters3-1-1-1-1 |        29.86 |      0.10 |           1.01 |                  1.01 |
+
+### Loading phase: component worker
+
+| DBMS                       |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|-------------:|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   |       407.28 |      5.41 |           6.80 |                 12.78 |
+| starrocksclusters3-1-1-1-1 |       220.36 |      5.22 |           5.51 |                  9.28 |
+
+### Benchmarking phase: component fe
+
+| DBMS                       | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|:-------------|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   | n/a          |      0.03 |           0.69 |                  0.70 |
+| starrocksclusters3-1-1-1-1 | n/a          |      0.05 |           0.99 |                  0.99 |
+
+### Benchmarking phase: component worker
+
+| DBMS                       | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|:-------------|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   | n/a          |      0.05 |           1.88 |                 12.73 |
+| starrocksclusters3-1-1-1-1 | n/a          |      0.05 |           7.16 |                 10.67 |
+
+### Object Storage I/O: Loading phase: component fe
+
+| DBMS                       |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |
+|:---------------------------|-------------------:|-------------------:|------------------------:|-------------------------:|
+| starrocksclusters3-1-1-1-1 |               1.43 |               3.81 |                    0.00 |                     2.21 |
+
+### Object Storage I/O: Loading phase: component worker
+
+| DBMS                       |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:---------------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrocksclusters3-1-1-1-1 |           11698.24 |            6089.33 |                    0.00 |                     0.59 |                                  117.04 |            0.94 |          1527.86 |                       6.00 |                        69.00 |
+
+### Object Storage I/O: Benchmarking phase: component fe
+
+| DBMS                       | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |
+|:---------------------------|:-------------------|:-------------------|:------------------------|:-------------------------|
+| starrocksclusters3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |
+
+### Object Storage I/O: Benchmarking phase: component worker
+
+| DBMS                       | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:---------------------------|:-------------------|:-------------------|:------------------------|:-------------------------|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrocksclusters3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |                                    0.00 |            0.00 |             0.01 |                       0.00 |                         1.00 |
+
+### Application Metrics
+
+#### Loading phase: component worker
+
+| DBMS                       |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrockscluster-1-1-1-1   |                  0.06 |                     0.00 |                                121.00 |           3802630.54 |               24.46 |
+| starrocksclusters3-1-1-1-1 |                  0.08 |                     0.00 |                                228.00 |                 0.80 |                0.00 |
+
+#### Benchmarking phase: component worker
+
+| DBMS                       |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrockscluster-1-1-1-1   |                  0.05 |                     0.00 |                                 36.00 |           2471168.92 |               17.99 |
+| starrocksclusters3-1-1-1-1 |                  0.23 |                     0.00 |                                151.00 |           3774385.72 |               24.28 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: component fe contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST skipped: Benchmarking phase: component fe contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST skipped: Benchmarking phase: component worker contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (298 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
 
 ### Deployment of the Shared-Data Cluster
 

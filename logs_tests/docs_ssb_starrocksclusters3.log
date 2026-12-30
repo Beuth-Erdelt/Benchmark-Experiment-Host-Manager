@@ -1,0 +1,771 @@
+Data Directory                : is running
+Result Directory              : is running
+Dashboard                     : is running
+Message Queue                 : is running
+Experiment                    : has code 1798624077
+Experiment                    : starts at 2026-12-30 10:48:03.565156 (1083155.6186532)
+Experiment                    : This experiment compares run time and resource consumption of SSB queries in different DBMS.
+Schema is the star schema (-xsv normal).
+SSB (SF=3) data is loaded and benchmark is executed.
+Queries use the constants of the specification (-xqv spec).
+Query ordering is Q1.1 - Q4.3.
+Timeout per query is 1800.
+Data transfer volume per query is also measured.
+Load durability is relaxed (-xld; restored after the load).
+Experiment uses bexhoma version 0.15.0.
+System metrics are monitored by a cluster-wide installation for the SUT.
+Application metrics are monitored by sidecar containers.
+Experiment is limited to DBMS ['StarRocksCluster', 'StarRocksClusterS3'].
+Import is handled by 8 processes (pods).
+Loading is fixed to cl-worker38.
+Benchmarking is fixed to cl-worker38.
+SUT is fixed to cl-worker36.
+Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+Each query is repeated 2 times.
+Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+Loading is tested with [1] threads, split into [8] pods.
+Benchmarking is tested with [1] threads, split into [1] pods.
+Benchmarking is run as [1] times the number of benchmarking pods.
+Experiment is run once.
+Maximum DBMS per experiment is 1.
+Experiment is stopped and removed from the cluster at the first failed test (-ff).
+Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+Object store is ceph.
+Cluster monitoring            : is running
+StarRocksCluster-1            : will start now
+StarRocksCluster-1            : deployments ['sut']
+StarRocksCluster-1            : stateful sets ['fe', 'worker']
+StarRocksCluster-1            : pvcs []
+StarRocksCluster-1            : found labels on pvc = []
+StarRocksCluster-1            : name of SUT pods = bexhoma-sut-starrockscluster-1-1798624077
+StarRocksCluster-1            : name of SUT service = bexhoma-sut-starrockscluster-1-1798624077
+StarRocksCluster-1            : name of SUT PVC name = bexhoma-storage-src-nvme-ssb-3
+StarRocksCluster-1            : name of worker pods = bx-w-src-nvme-ssb-3
+StarRocksCluster-1            : name of worker service headless = bx-w-src-nvme-ssb-3
+StarRocksClusterS3-1          : has to wait - 0 running and 1 pending pods: max is 1 pods per experiment
+Loop pass                     : took 9.2s (1 kubectl calls 4.0s, 17 API requests 1.7s)
+- waiting 30s -               : done
+StarRocksCluster-1            : waits for monitoring
+StarRocksCluster-1            : starts monitoring with prometheus pod
+StarRocksCluster-1            : need application monitoring for worker
+StarRocksClusterS3-1          : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 7.6s (1 kubectl calls 6.3s, 17 API requests 1.2s)
+- waiting 30s -               : done
+StarRocksCluster-1            : worker pods found: ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : found 1 / 1 running workers (component fe)
+StarRocksCluster-1            : worker pods found: ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : found 3 / 3 running workers (component worker)
+StarRocksCluster-1            : try to attach workers to master
+StarRocksCluster-1            : master found
+StarRocksCluster-1            : looking for worker pods
+- waiting 5s -                : done
+StarRocksCluster-1            : worker pods found: ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : found running worker 1
+StarRocksCluster-1            : found running worker 2
+StarRocksCluster-1            : found running worker 3
+StarRocksCluster-1            : found 3 running workers of 3
+StarRocksCluster-1            : list of workers
+StarRocksCluster-1            : worker pods found: ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : worker bx-w-src-nvme-ssb-3-0.bx-w-src-nvme-ssb-3 attached
+StarRocksCluster-1            : worker bx-w-src-nvme-ssb-3-1.bx-w-src-nvme-ssb-3 attached
+StarRocksCluster-1            : worker bx-w-src-nvme-ssb-3-2.bx-w-src-nvme-ssb-3 attached
+StarRocksCluster-1            : is not loaded yet
+StarRocksCluster-1            : will start loading but not before 2026-12-30 09:50:56 (that is in 60 secs)
+StarRocksClusterS3-1          : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 33.0s (3 kubectl calls 22.7s, 39 API requests 2.5s)
+- waiting 30s -               : done
+StarRocksCluster-1            : is not loaded yet
+StarRocksCluster-1            : will start loading but not before 2026-12-30 09:50:56
+StarRocksClusterS3-1          : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 6.3s (0 kubectl calls 0.0s, 19 API requests 1.5s)
+- waiting 30s -               : done
+StarRocksCluster-1            : is not loaded yet
+StarRocksCluster-1            : load durability relaxed, scripts []
+StarRocksCluster-1            : connect to pod bexhoma-sut-starrockscluster-1-1798624077-65fb74cd85-6dqx2 to load scripts
+StarRocksCluster-1            : list of pvcs ['bxw-bx-fe-src-nvme-ssb-3-0', 'bxw-bx-w-src-nvme-ssb-3-0', 'bxw-bx-w-src-nvme-ssb-3-1', 'bxw-bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : will be labeling bxw-bx-fe-src-nvme-ssb-3-0
+StarRocksCluster-1            : start asynch loading scripts of type schema
+StarRocksCluster-1            : waits for the Schema scripts (schema=True) before starting the loading jobs
+StarRocksCluster-1            : Schema scripts done after 20s
+StarRocksCluster-1            : is loading
+StarRocksClusterS3-1          : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 52.0s (9 kubectl calls 39.8s, 48 API requests 10.9s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+StarRocksCluster-1            : is loading
+StarRocksClusterS3-1          : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 41.0s (0 kubectl calls 0.0s, 49 API requests 4.0s)
+- waiting 30s -               : done
+StarRocksCluster-1            : is loading
+StarRocksClusterS3-1          : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 20.9s (3 kubectl calls 13.0s, 48 API requests 4.7s)
+- waiting 30s -               : done
+StarRocksCluster-1            : showing loader times (ssb-loader)
+StarRocksCluster-1            : generator times (start/end per pod and container) [(1798624363, 1798624363), (1798624334, 1798624363), (1798624359, 1798624364), (1798624335, 1798624364), (1798624337, 1798624364), (1798624327, 1798624364), (1798624340, 1798624364), (1798624329, 1798624364)]
+StarRocksCluster-1            : loader times (start/end per pod and container) [(1798624375, 1798624381), (1798624374, 1798624380), (1798624374, 1798624378), (1798624375, 1798624381), (1798624374, 1798624380), (1798624375, 1798624382), (1798624375, 1798624380), (1798624375, 1798624381)]
+StarRocksCluster-1            : total times (start/end per pod and container) [(1798624363, 1798624363), (1798624334, 1798624363), (1798624359, 1798624364), (1798624335, 1798624364), (1798624337, 1798624364), (1798624327, 1798624364), (1798624340, 1798624364), (1798624329, 1798624364), (1798624375, 1798624381), (1798624374, 1798624380), (1798624374, 1798624378), (1798624375, 1798624381), (1798624374, 1798624380), (1798624375, 1798624382), (1798624375, 1798624380), (1798624375, 1798624381)]
+StarRocksCluster-1            : generator timespan (first to last [s]) = 37
+StarRocksCluster-1            : loader timespan (first to last [s]) = 8
+StarRocksCluster-1            : total timespan (first to last [s]) = 55
+StarRocksCluster-1            : list of pvcs ['bxw-bx-fe-src-nvme-ssb-3-0', 'bxw-bx-w-src-nvme-ssb-3-0', 'bxw-bx-w-src-nvme-ssb-3-1', 'bxw-bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : will be labeling bxw-bx-fe-src-nvme-ssb-3-0
+StarRocksCluster-1            : connect to pod bexhoma-sut-starrockscluster-1-1798624077-65fb74cd85-6dqx2 to load scripts
+StarRocksCluster-1            : list of pvcs ['bxw-bx-fe-src-nvme-ssb-3-0', 'bxw-bx-w-src-nvme-ssb-3-0', 'bxw-bx-w-src-nvme-ssb-3-1', 'bxw-bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : will be labeling bxw-bx-fe-src-nvme-ssb-3-0
+StarRocksCluster-1            : start asynch loading scripts of type index
+StarRocksCluster-1            : is loading
+StarRocksClusterS3-1          : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 83.6s (9 kubectl calls 64.1s, 76 API requests 5.3s)
+- waiting 30s -               : done
+StarRocksCluster-1            : is loading
+StarRocksClusterS3-1          : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 7.3s (0 kubectl calls 0.0s, 19 API requests 1.9s)
+- waiting 30s -               : done
+StarRocksCluster-1            : list of pvcs ['bxw-bx-fe-src-nvme-ssb-3-0', 'bxw-bx-w-src-nvme-ssb-3-0', 'bxw-bx-w-src-nvme-ssb-3-1', 'bxw-bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : will be labeling bxw-bx-fe-src-nvme-ssb-3-0
+StarRocksCluster-1            : worker pods found: ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : worker pods found: ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-StarRocksCluster-1-1798624077 initialized to 1.
+StarRocksCluster-1            : benchmarks done 0 of 1. This will be client 1
+StarRocksClusterS3-1          : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+starrockscluster-1-1-1-1      : start benchmarking (benchmark_run=1)
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+StarRocksCluster-1            : worker pods found: ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : distributed system - get host info for worker bx-fe-src-nvme-ssb-3-0
+StarRocksCluster-1            : worker pods found: ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : distributed system - get host info for worker bx-w-src-nvme-ssb-3-0
+StarRocksCluster-1            : distributed system - get host info for worker bx-w-src-nvme-ssb-3-1
+StarRocksCluster-1            : distributed system - get host info for worker bx-w-src-nvme-ssb-3-2
+starrockscluster-1-1-1-1      : needs monitoring (common metrics) for deployment sut
+starrockscluster-1-1-1-1      : needs monitoring (custom metrics) for stateful set fe
+starrockscluster-1-1-1-1      : needs monitoring (custom metrics) for stateful set worker
+StarRocksCluster-1            : need application metrics for worker
+StarRocksCluster-1            : load application metrics of type starrocks
+StarRocksCluster-1            : get size via pod bx-fe-src-nvme-ssb-3-0 and write to pvc bxw-bx-fe-src-nvme-ssb-3-0
+StarRocksCluster-1            : get size via pod bx-w-src-nvme-ssb-3-0 and write to pvc bxw-bx-w-src-nvme-ssb-3-0
+StarRocksCluster-1            : get size via pod bx-w-src-nvme-ssb-3-1 and write to pvc bxw-bx-w-src-nvme-ssb-3-1
+StarRocksCluster-1            : get size via pod bx-w-src-nvme-ssb-3-2 and write to pvc bxw-bx-w-src-nvme-ssb-3-2
+StarRocksCluster-1            : benchmarking results in folder C:\data\benchmarks/1798624077
+StarRocksCluster-1            : submitted benchmarker job in 92.9s (4 kubectl calls 17.6s, 106 API requests 21.2s)
+starrockscluster-1-1-1-1      : needs monitoring (common metrics) for deployment sut
+starrockscluster-1-1-1-1      : needs monitoring (custom metrics) for stateful set fe
+starrockscluster-1-1-1-1      : needs monitoring (custom metrics) for stateful set worker
+starrockscluster-1-1-1-1      : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-fe-src-nvme-ssb-3-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-fe-src-nvme-ssb-3-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+starrockscluster-1-1-1-1      : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-w-src-nvme-ssb-3-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-w-src-nvme-ssb-3-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 2 metric sets in 19s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 26.6s, 0 API requests 0.0s)
+starrockscluster-1-1-1-1      : wrote benchmarking_timespans to /data/benchmarks/1798624077/starrockscluster-1-1-1-1.config
+starrockscluster-1-1-1-1      : showing benchmarker times
+starrockscluster-1-1-1-1      : benchmarker timespan job from 1798624724 to 1798624769
+starrockscluster-1-1-1-1      : benchmarker timespan pods from 1798624733 to 1798624740
+starrockscluster-1-1-1-1      : benchmarker timespan (start to end single container [s]) = 7
+starrockscluster-1-1-1-1      : benchmarker times (start/end per pod and container) = [(1798624733, 1798624740)]
+starrockscluster-1-1-1-1      : found and updated times {'benchmarker': [(1798624733, 1798624740)]}
+starrockscluster-1-1-1-1      : needs monitoring (common metrics) for deployment sut
+starrockscluster-1-1-1-1      : needs monitoring (custom metrics) for stateful set fe
+starrockscluster-1-1-1-1      : collecting execution metrics of fe at connection starrockscluster-1-1-1-1
+starrockscluster-1-1-1-1      : needs monitoring (custom metrics) for stateful set worker
+starrockscluster-1-1-1-1      : collecting execution metrics of worker at connection starrockscluster-1-1-1-1
+StarRocksCluster-1            : get size via pod bx-fe-src-nvme-ssb-3-0 and write to pvc bxw-bx-fe-src-nvme-ssb-3-0
+StarRocksCluster-1            : get size via pod bx-w-src-nvme-ssb-3-0 and write to pvc bxw-bx-w-src-nvme-ssb-3-0
+StarRocksCluster-1            : get size via pod bx-w-src-nvme-ssb-3-1 and write to pvc bxw-bx-w-src-nvme-ssb-3-1
+StarRocksCluster-1            : get size via pod bx-w-src-nvme-ssb-3-2 and write to pvc bxw-bx-w-src-nvme-ssb-3-2
+starrockscluster-1-1-1-1      : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-fe-src-nvme-ssb-3-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-fe-src-nvme-ssb-3-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+starrockscluster-1-1-1-1      : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-w-src-nvme-ssb-3-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-w-src-nvme-ssb-3-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 2 metric sets in 24s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 33.0s, 0 API requests 0.0s)
+StarRocksCluster-1            : worker pods found: ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : worker pods found: ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : worker pods found: ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : worker pods found: ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+Loop pass                     : took 200.7s (15 kubectl calls 100.6s, 173 API requests 39.8s)
+StarRocksCluster-1            : can be stopped
+StarRocksCluster-1            : worker pods found: ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : worker pods found: ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : had 0 restarts at worker bexhoma-sut-starrockscluster-1-1798624077-65fb74cd85-6dqx2
+StarRocksCluster-1            : had 0 restarts at worker bx-fe-src-nvme-ssb-3-0
+StarRocksCluster-1            : had 0 restarts at worker bx-w-src-nvme-ssb-3-0
+StarRocksCluster-1            : had 0 restarts at worker bx-w-src-nvme-ssb-3-1
+StarRocksCluster-1            : had 0 restarts at worker bx-w-src-nvme-ssb-3-2
+StarRocksCluster-1            : worker pods found: ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : worker pods found: ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : worker pods found: ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-fe-src-nvme-ssb-3-0']
+StarRocksCluster-1            : worker pods found: ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-nvme-ssb-3-0', 'bx-w-src-nvme-ssb-3-1', 'bx-w-src-nvme-ssb-3-2']
+StarRocksClusterS3-1          : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 39.4s (5 kubectl calls 24.8s, 102 API requests 7.5s)
+- waiting 30s -               : done
+StarRocksClusterS3-1          : will start now
+StarRocksClusterS3-1          : deployments ['sut']
+StarRocksClusterS3-1          : stateful sets ['fe', 'worker']
+StarRocksClusterS3-1          : pvcs ['sut']
+StarRocksClusterS3-1          : found labels on pvc = []
+StarRocksClusterS3-1          : name of SUT pods = bexhoma-sut-starrocksclusters3-1-1798624077
+StarRocksClusterS3-1          : name of SUT service = bexhoma-sut-starrocksclusters3-1-1798624077
+StarRocksClusterS3-1          : name of SUT PVC name = bexhoma-storage-sc3-nvme-ceph-ssb-3
+StarRocksClusterS3-1          : name of worker pods = bx-w-sc3-nvme-ceph-ssb-3
+StarRocksClusterS3-1          : name of worker service headless = bx-w-sc3-nvme-ceph-ssb-3
+StarRocksClusterS3-1          : object store ceph works
+StarRocksClusterS3-1          : object storage bexhoma-bucket-sc3-nvme-ceph-ssb-3 (new, store ceph, bucket bexhoma-9fed283d-04ff-4697-a651-3683847947ee/data)
+Loop pass                     : took 30.3s (1 kubectl calls 4.7s, 33 API requests 5.7s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
+- waiting 2s -                : done
+StarRocksClusterS3-1          : waits for monitoring
+StarRocksClusterS3-1          : starts monitoring with prometheus pod
+StarRocksClusterS3-1          : need application monitoring for worker
+Loop pass                     : took 32.6s (1 kubectl calls 4.9s, 17 API requests 1.5s)
+- waiting 30s -               : done
+StarRocksClusterS3-1          : worker pods found: ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : found 1 / 1 running workers (component fe)
+StarRocksClusterS3-1          : worker pods found: ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : found 3 / 3 running workers (component worker)
+StarRocksClusterS3-1          : try to attach workers to master
+StarRocksClusterS3-1          : master found
+StarRocksClusterS3-1          : looking for worker pods
+- waiting 5s -                : done
+StarRocksClusterS3-1          : worker pods found: ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : found running worker 1
+StarRocksClusterS3-1          : found running worker 2
+StarRocksClusterS3-1          : found running worker 3
+StarRocksClusterS3-1          : found 3 running workers of 3
+StarRocksClusterS3-1          : list of workers
+StarRocksClusterS3-1          : worker pods found: ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : worker bx-w-sc3-nvme-ceph-ssb-3-0.bx-w-sc3-nvme-ceph-ssb-3 attached
+StarRocksClusterS3-1          : worker bx-w-sc3-nvme-ceph-ssb-3-1.bx-w-sc3-nvme-ceph-ssb-3 attached
+StarRocksClusterS3-1          : worker bx-w-sc3-nvme-ceph-ssb-3-2.bx-w-sc3-nvme-ceph-ssb-3 attached
+StarRocksClusterS3-1          : is not loaded yet
+StarRocksClusterS3-1          : will start loading but not before 2026-12-30 10:05:09 (that is in 60 secs)
+Loop pass                     : took 42.5s (3 kubectl calls 31.0s, 38 API requests 2.5s)
+- waiting 30s -               : done
+StarRocksClusterS3-1          : is not loaded yet
+StarRocksClusterS3-1          : will start loading but not before 2026-12-30 10:05:09
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 18 API requests 1.3s)
+- waiting 30s -               : done
+StarRocksClusterS3-1          : is not loaded yet
+StarRocksClusterS3-1          : load durability relaxed, scripts []
+StarRocksClusterS3-1          : connect to pod bexhoma-sut-starrocksclusters3-1-1798624077-d766b9b48-tltz7 to load scripts
+StarRocksClusterS3-1          : list of pvcs ['bexhoma-storage-sc3-nvme-ceph-ssb-3', 'bxw-bx-fe-sc3-nvme-ceph-ssb-3-0', 'bxw-bx-w-sc3-nvme-ceph-ssb-3-0', 'bxw-bx-w-sc3-nvme-ceph-ssb-3-1', 'bxw-bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : will be labeling bexhoma-storage-sc3-nvme-ceph-ssb-3
+StarRocksClusterS3-1          : start asynch loading scripts of type schema
+StarRocksClusterS3-1          : waits for the Schema scripts (schema=True) before starting the loading jobs
+StarRocksClusterS3-1          : Schema scripts done after 21s
+StarRocksClusterS3-1          : is loading
+Loop pass                     : took 55.1s (9 kubectl calls 35.1s, 49 API requests 12.5s)
+- waiting 30s -               : done
+StarRocksClusterS3-1          : is loading
+Loop pass                     : took 7.7s (0 kubectl calls 0.0s, 49 API requests 3.3s)
+- waiting 30s -               : done
+StarRocksClusterS3-1          : is loading
+Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 38 API requests 2.4s)
+- waiting 30s -               : done
+StarRocksClusterS3-1          : showing loader times (ssb-loader)
+StarRocksClusterS3-1          : generator times (start/end per pod and container) [(1798625203, 1798625208), (1798625203, 1798625208), (1798625205, 1798625208), (1798625205, 1798625209), (1798625206, 1798625208), (1798625204, 1798625208), (1798625207, 1798625208), (1798625208, 1798625208)]
+StarRocksClusterS3-1          : loader times (start/end per pod and container) [(1798625224, 1798625234), (1798625224, 1798625230), (1798625224, 1798625231), (1798625224, 1798625231), (1798625223, 1798625230), (1798625224, 1798625230), (1798625224, 1798625230), (1798625224, 1798625231)]
+StarRocksClusterS3-1          : total times (start/end per pod and container) [(1798625203, 1798625208), (1798625203, 1798625208), (1798625205, 1798625208), (1798625205, 1798625209), (1798625206, 1798625208), (1798625204, 1798625208), (1798625207, 1798625208), (1798625208, 1798625208), (1798625224, 1798625234), (1798625224, 1798625230), (1798625224, 1798625231), (1798625224, 1798625231), (1798625223, 1798625230), (1798625224, 1798625230), (1798625224, 1798625230), (1798625224, 1798625231)]
+StarRocksClusterS3-1          : generator timespan (first to last [s]) = 6
+StarRocksClusterS3-1          : loader timespan (first to last [s]) = 11
+StarRocksClusterS3-1          : total timespan (first to last [s]) = 31
+StarRocksClusterS3-1          : list of pvcs ['bexhoma-storage-sc3-nvme-ceph-ssb-3', 'bxw-bx-fe-sc3-nvme-ceph-ssb-3-0', 'bxw-bx-w-sc3-nvme-ceph-ssb-3-0', 'bxw-bx-w-sc3-nvme-ceph-ssb-3-1', 'bxw-bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : will be labeling bexhoma-storage-sc3-nvme-ceph-ssb-3
+StarRocksClusterS3-1          : connect to pod bexhoma-sut-starrocksclusters3-1-1798624077-d766b9b48-tltz7 to load scripts
+StarRocksClusterS3-1          : list of pvcs ['bexhoma-storage-sc3-nvme-ceph-ssb-3', 'bxw-bx-fe-sc3-nvme-ceph-ssb-3-0', 'bxw-bx-w-sc3-nvme-ceph-ssb-3-0', 'bxw-bx-w-sc3-nvme-ceph-ssb-3-1', 'bxw-bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : will be labeling bexhoma-storage-sc3-nvme-ceph-ssb-3
+StarRocksClusterS3-1          : start asynch loading scripts of type index
+StarRocksClusterS3-1          : is loading
+Loop pass                     : took 74.0s (12 kubectl calls 56.4s, 87 API requests 5.5s)
+- waiting 30s -               : done
+StarRocksClusterS3-1          : list of pvcs ['bexhoma-storage-sc3-nvme-ceph-ssb-3', 'bxw-bx-fe-sc3-nvme-ceph-ssb-3-0', 'bxw-bx-w-sc3-nvme-ceph-ssb-3-0', 'bxw-bx-w-sc3-nvme-ceph-ssb-3-1', 'bxw-bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : will be labeling bexhoma-storage-sc3-nvme-ceph-ssb-3
+StarRocksClusterS3-1          : worker pods found: ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : worker pods found: ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-StarRocksClusterS3-1-1798624077 initialized to 1.
+StarRocksClusterS3-1          : benchmarks done 0 of 1. This will be client 1
+starrocksclusters3-1-1-1-1    : start benchmarking (benchmark_run=1)
+StarRocksClusterS3-1          : worker pods found: ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : distributed system - get host info for worker bx-fe-sc3-nvme-ceph-ssb-3-0
+StarRocksClusterS3-1          : worker pods found: ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : distributed system - get host info for worker bx-w-sc3-nvme-ceph-ssb-3-0
+StarRocksClusterS3-1          : distributed system - get host info for worker bx-w-sc3-nvme-ceph-ssb-3-1
+StarRocksClusterS3-1          : distributed system - get host info for worker bx-w-sc3-nvme-ceph-ssb-3-2
+starrocksclusters3-1-1-1-1    : needs monitoring (common metrics) for deployment sut
+starrocksclusters3-1-1-1-1    : needs monitoring (custom metrics) for stateful set fe
+starrocksclusters3-1-1-1-1    : needs monitoring (custom metrics) for stateful set worker
+StarRocksClusterS3-1          : need application metrics for worker
+StarRocksClusterS3-1          : load application metrics of type starrocks, starrocks_shared_data
+StarRocksClusterS3-1          : get size via pod bexhoma-sut-starrocksclusters3-1-1798624077-d766b9b48-tltz7 and write to pvc bexhoma-storage-sc3-nvme-ceph-ssb-3
+StarRocksClusterS3-1          : get size via pod bx-fe-sc3-nvme-ceph-ssb-3-0 and write to pvc bxw-bx-fe-sc3-nvme-ceph-ssb-3-0
+StarRocksClusterS3-1          : get size via pod bx-w-sc3-nvme-ceph-ssb-3-0 and write to pvc bxw-bx-w-sc3-nvme-ceph-ssb-3-0
+StarRocksClusterS3-1          : get size via pod bx-w-sc3-nvme-ceph-ssb-3-1 and write to pvc bxw-bx-w-sc3-nvme-ceph-ssb-3-1
+StarRocksClusterS3-1          : get size via pod bx-w-sc3-nvme-ceph-ssb-3-2 and write to pvc bxw-bx-w-sc3-nvme-ceph-ssb-3-2
+StarRocksClusterS3-1          : benchmarking results in folder C:\data\benchmarks/1798624077
+StarRocksClusterS3-1          : submitted benchmarker job in 35.1s (3 kubectl calls 13.7s, 111 API requests 16.1s)
+starrocksclusters3-1-1-1-1    : needs monitoring (common metrics) for deployment sut
+starrocksclusters3-1-1-1-1    : needs monitoring (custom metrics) for stateful set fe
+starrocksclusters3-1-1-1-1    : needs monitoring (custom metrics) for stateful set worker
+starrocksclusters3-1-1-1-1    : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-fe-sc3-nvme-ceph-ssb-3-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-fe-sc3-nvme-ceph-ssb-3-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+starrocksclusters3-1-1-1-1    : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-w-sc3-nvme-ceph-ssb-3-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-w-sc3-nvme-ceph-ssb-3-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 2 metric sets in 15s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 22.2s, 0 API requests 0.0s)
+starrocksclusters3-1-1-1-1    : wrote benchmarking_timespans to /data/benchmarks/1798624077/starrocksclusters3-1-1-1-1.config
+starrocksclusters3-1-1-1-1    : showing benchmarker times
+starrocksclusters3-1-1-1-1    : benchmarker timespan job from 1798625410 to 1798625438
+starrocksclusters3-1-1-1-1    : benchmarker timespan pods from 1798625415 to 1798625421
+starrocksclusters3-1-1-1-1    : benchmarker timespan (start to end single container [s]) = 6
+starrocksclusters3-1-1-1-1    : benchmarker times (start/end per pod and container) = [(1798625415, 1798625421)]
+starrocksclusters3-1-1-1-1    : found and updated times {'benchmarker': [(1798625415, 1798625421)]}
+starrocksclusters3-1-1-1-1    : needs monitoring (common metrics) for deployment sut
+starrocksclusters3-1-1-1-1    : needs monitoring (custom metrics) for stateful set fe
+starrocksclusters3-1-1-1-1    : collecting execution metrics of fe at connection starrocksclusters3-1-1-1-1
+starrocksclusters3-1-1-1-1    : needs monitoring (custom metrics) for stateful set worker
+starrocksclusters3-1-1-1-1    : collecting execution metrics of worker at connection starrocksclusters3-1-1-1-1
+StarRocksClusterS3-1          : get size via pod bexhoma-sut-starrocksclusters3-1-1798624077-d766b9b48-tltz7 and write to pvc bexhoma-storage-sc3-nvme-ceph-ssb-3
+StarRocksClusterS3-1          : get size via pod bx-fe-sc3-nvme-ceph-ssb-3-0 and write to pvc bxw-bx-fe-sc3-nvme-ceph-ssb-3-0
+StarRocksClusterS3-1          : get size via pod bx-w-sc3-nvme-ceph-ssb-3-0 and write to pvc bxw-bx-w-sc3-nvme-ceph-ssb-3-0
+StarRocksClusterS3-1          : get size via pod bx-w-sc3-nvme-ceph-ssb-3-1 and write to pvc bxw-bx-w-sc3-nvme-ceph-ssb-3-1
+StarRocksClusterS3-1          : get size via pod bx-w-sc3-nvme-ceph-ssb-3-2 and write to pvc bxw-bx-w-sc3-nvme-ceph-ssb-3-2
+starrocksclusters3-1-1-1-1    : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-fe-sc3-nvme-ceph-ssb-3-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-fe-sc3-nvme-ceph-ssb-3-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+starrocksclusters3-1-1-1-1    : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-w-sc3-nvme-ceph-ssb-3-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-w-sc3-nvme-ceph-ssb-3-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 2 metric sets in 25s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 33.9s, 0 API requests 0.0s)
+StarRocksClusterS3-1          : worker pods found: ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : worker pods found: ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : worker pods found: ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : worker pods found: ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+Loop pass                     : took 110.5s (14 kubectl calls 88.4s, 179 API requests 25.9s)
+StarRocksClusterS3-1          : can be stopped
+StarRocksClusterS3-1          : worker pods found: ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : worker pods found: ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : had 0 restarts at worker bexhoma-sut-starrocksclusters3-1-1798624077-d766b9b48-tltz7
+StarRocksClusterS3-1          : had 0 restarts at worker bx-fe-sc3-nvme-ceph-ssb-3-0
+StarRocksClusterS3-1          : had 0 restarts at worker bx-w-sc3-nvme-ceph-ssb-3-0
+StarRocksClusterS3-1          : had 0 restarts at worker bx-w-sc3-nvme-ceph-ssb-3-1
+StarRocksClusterS3-1          : had 0 restarts at worker bx-w-sc3-nvme-ceph-ssb-3-2
+StarRocksClusterS3-1          : worker pods found: ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : worker pods found: ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : worker pods found: ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-fe-sc3-nvme-ceph-ssb-3-0']
+StarRocksClusterS3-1          : worker pods found: ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+StarRocksClusterS3-1          : worker pods found (only stateful set pods): ['bx-w-sc3-nvme-ceph-ssb-3-0', 'bx-w-sc3-nvme-ceph-ssb-3-1', 'bx-w-sc3-nvme-ceph-ssb-3-2']
+Loop pass                     : took 46.2s (5 kubectl calls 31.8s, 101 API requests 6.5s)
+Experiment                    : ends at 2026-12-30 11:12:11.375296 (1084603.4305962) - 1447.81s total
+Experiment                    : join results...done!
+Experiment                    : build evaluation cube...done!
+Experiment                    : downloading partial results
+Experiment                    : uploading full results
+Experiment                    : uploading workload file
+
+## Show Summary
+
+### Workload
+SSB Queries SF=3
+* Type: ssb
+* Duration: 1448s 
+* Code: 1798624077
+* This includes the 13 queries of the Star Schema Benchmark (O'Neil et al., revision 3, 2009) with the constants of the specification (Q2.3: brand 'MFGR#2239', as used by ClickHouse and Doris; the specification's text and SQL disagree there).
+* This experiment compares run time and resource consumption of SSB queries in different DBMS.
+  * Schema is the star schema (-xsv normal).
+  * SSB (SF=3) data is loaded and benchmark is executed.
+  * Queries use the constants of the specification (-xqv spec).
+  * Query ordering is Q1.1 - Q4.3.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['StarRocksCluster', 'StarRocksClusterS3'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Each query is repeated 2 times.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* starrockscluster-1-1-1-1-1 uses docker image starrocks/fe-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:751845
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:476179
+    * datadisk:1
+    * volume_size:9.8G
+    * volume_used:700K
+    * cpu_list:0-127
+  * worker 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:476179
+    * datadisk:1972
+    * volume_size:49G
+    * volume_used:2.0G
+    * cpu_list:0-127
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:665882
+    * datadisk:1972
+    * volume_size:49G
+    * volume_used:2.0G
+    * cpu_list:0-127
+  * worker 2
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:751846
+    * datadisk:1972
+    * volume_size:49G
+    * volume_used:2.0G
+    * cpu_list:0-223
+  * resources_total: 49.25 CPU, 196.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798624077
+    * BEXHOMA_WORKERS:3
+* starrocksclusters3-1-1-1-1-1 uses docker image starrocks/fe-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:752561
+  * datadisk:1
+  * volume_size:974M
+  * volume_used:24K
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:476181
+    * datadisk:1
+    * volume_size:9.8G
+    * volume_used:820K
+    * cpu_list:0-127
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:752561
+    * datadisk:202
+    * volume_size:49G
+    * volume_used:202M
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:665882
+    * datadisk:177
+    * volume_size:49G
+    * volume_used:177M
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:476181
+    * datadisk:176
+    * volume_size:49G
+    * volume_used:176M
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 196.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798624077
+    * BEXHOMA_WORKERS:3
+
+### Object Storage
+* StarRocksClusterS3-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-9fed283d-04ff-4697-a651-3683847947ee
+  * prefix: data
+  * pair: 80f65c40b7674256
+  * reused: False
+  * after loading: 120 objects, 443376174 bytes
+
+### Ingestion
+* StarRocksCluster-1: 12 of 12 units ok
+* StarRocksClusterS3-1: 12 of 12 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-starrockscluster-1-1798624077-65fb74cd85-6dqx2: 0
+* bx-fe-src-nvme-ssb-3-0: 0
+* bx-w-src-nvme-ssb-3-0: 0
+* bx-w-src-nvme-ssb-3-1: 0
+* bx-w-src-nvme-ssb-3-2: 0
+* bexhoma-sut-starrocksclusters3-1-1798624077-d766b9b48-tltz7: 0
+* bx-fe-sc3-nvme-ceph-ssb-3-0: 0
+* bx-w-sc3-nvme-ceph-ssb-3-0: 0
+* bx-w-sc3-nvme-ceph-ssb-3-1: 0
+* bx-w-sc3-nvme-ceph-ssb-3-2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS StarRocksCluster-1 - Experiment 1 Client 1: ssb (1 pods)
+* DBMS StarRocksClusterS3-1 - Experiment 1 Client 1: ssb (1 pods)
+
+#### Planned
+
+* DBMS StarRocksCluster-1 - Experiment 1 Client 1: ssb (1 pods)
+* DBMS StarRocksClusterS3-1 - Experiment 1 Client 1: ssb (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS                   |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| StarRocksCluster-1-1   |                1 |    3 |      101.00 |          14.00 |           37.00 |          8.00 |           42.00 |              8 |         0 |             | None           |             0 | False         |              106.93 | False               |
+| StarRocksClusterS3-1-1 |                1 |    3 |       44.00 |          17.00 |            6.00 |         11.00 |           10.00 |              8 |         0 |             | None           |             0 | False         |              245.45 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase                    | configuration        | sut_parameters_BEXHOMA_WORKER_LIST                                                                                                                          | sut_parameters_BEXHOMA_WORKER_LIST_SPACE                                                                                                                    | sut_parameters_BEXHOMA_WORKER_NAME   | sut_parameters_BEXHOMA_WORKER_SERVICE   | sut_parameters_BEXHOMA_WORKER_FIRST                 | sut_parameters_STATEFULSET_NAME   | sut_parameters_BEXHOMA_STORE_NAME   | sut_parameters_BEXHOMA_STORE_SERVICE   | sut_parameters_BEXHOMA_STORE_FIRST                          | sut_parameters_BEXHOMA_STORE_LIST                                                                                                                                                   | sut_parameters_BEXHOMA_FE_LIST                        | sut_parameters_BEXHOMA_FE_LIST_SPACE                  | sut_parameters_BEXHOMA_FE_NAME   | sut_parameters_BEXHOMA_FE_SERVICE   | sut_storage_storageConfiguration   | sut_parameters_BEXHOMA_S3_ENDPOINT                 | sut_parameters_BEXHOMA_S3_REGION   | sut_parameters_BEXHOMA_S3_PATH_STYLE   | sut_parameters_BEXHOMA_S3_TLS_VERIFY   |
+|:-------------------------|:---------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------|:-------------------------------------|:----------------------------------------|:----------------------------------------------------|:----------------------------------|:------------------------------------|:---------------------------------------|:------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:------------------------------------------------------|:------------------------------------------------------|:---------------------------------|:------------------------------------|:-----------------------------------|:---------------------------------------------------|:-----------------------------------|:---------------------------------------|:---------------------------------------|
+| starrockscluster-1-1-1   | StarRocksCluster-1   | bx-w-src-nvme-ssb-3-0.bx-w-src-nvme-ssb-3,bx-w-src-nvme-ssb-3-1.bx-w-src-nvme-ssb-3,bx-w-src-nvme-ssb-3-2.bx-w-src-nvme-ssb-3                               | bx-w-src-nvme-ssb-3-0.bx-w-src-nvme-ssb-3 bx-w-src-nvme-ssb-3-1.bx-w-src-nvme-ssb-3 bx-w-src-nvme-ssb-3-2.bx-w-src-nvme-ssb-3                               | bx-w-src-nvme-ssb-3                  | bx-w-src-nvme-ssb-3                     | bx-w-src-nvme-ssb-3-0.bx-w-src-nvme-ssb-3           | bx-w-src-nvme-ssb-3               | bx-store-src-nvme-ssb-3             | bx-store-src-nvme-ssb-3                | bx-store-src-nvme-ssb-3-0.bx-store-src-nvme-ssb-3           | bx-store-src-nvme-ssb-3-0.bx-store-src-nvme-ssb-3,bx-store-src-nvme-ssb-3-1.bx-store-src-nvme-ssb-3,bx-store-src-nvme-ssb-3-2.bx-store-src-nvme-ssb-3                               | bx-fe-src-nvme-ssb-3-0.bx-fe-src-nvme-ssb-3           | bx-fe-src-nvme-ssb-3-0.bx-fe-src-nvme-ssb-3           | bx-fe-src-nvme-ssb-3             | bx-fe-src-nvme-ssb-3                | starrockscluster                   | nan                                                | nan                                | nan                                    | nan                                    |
+| starrocksclusters3-1-1-1 | StarRocksClusterS3-1 | bx-w-sc3-nvme-ceph-ssb-3-0.bx-w-sc3-nvme-ceph-ssb-3,bx-w-sc3-nvme-ceph-ssb-3-1.bx-w-sc3-nvme-ceph-ssb-3,bx-w-sc3-nvme-ceph-ssb-3-2.bx-w-sc3-nvme-ceph-ssb-3 | bx-w-sc3-nvme-ceph-ssb-3-0.bx-w-sc3-nvme-ceph-ssb-3 bx-w-sc3-nvme-ceph-ssb-3-1.bx-w-sc3-nvme-ceph-ssb-3 bx-w-sc3-nvme-ceph-ssb-3-2.bx-w-sc3-nvme-ceph-ssb-3 | bx-w-sc3-nvme-ceph-ssb-3             | bx-w-sc3-nvme-ceph-ssb-3                | bx-w-sc3-nvme-ceph-ssb-3-0.bx-w-sc3-nvme-ceph-ssb-3 | bx-w-sc3-nvme-ceph-ssb-3          | bx-store-sc3-nvme-ceph-ssb-3        | bx-store-sc3-nvme-ceph-ssb-3           | bx-store-sc3-nvme-ceph-ssb-3-0.bx-store-sc3-nvme-ceph-ssb-3 | bx-store-sc3-nvme-ceph-ssb-3-0.bx-store-sc3-nvme-ceph-ssb-3,bx-store-sc3-nvme-ceph-ssb-3-1.bx-store-sc3-nvme-ceph-ssb-3,bx-store-sc3-nvme-ceph-ssb-3-2.bx-store-sc3-nvme-ceph-ssb-3 | bx-fe-sc3-nvme-ceph-ssb-3-0.bx-fe-sc3-nvme-ceph-ssb-3 | bx-fe-sc3-nvme-ceph-ssb-3-0.bx-fe-sc3-nvme-ceph-ssb-3 | bx-fe-sc3-nvme-ceph-ssb-3        | bx-fe-sc3-nvme-ceph-ssb-3           | starrocksclusters3                 | http://rook-ceph-rgw-object-store.rook-ceph.svc:80 | us-east-1                          | true                                   | true                                   |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection                   | phase                    | job                        |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------------|:-------------------------|:---------------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrockscluster-1-1-1-1-1   | starrockscluster-1-1-1   | starrockscluster-1-1-1-1   |                1 |        1 |               1 |       1 | 3.00 |               13 |                  26 |          7 |            0.15 |            71556.16 |          40114.29 |          -1 |
+| starrocksclusters3-1-1-1-1-1 | starrocksclusters3-1-1-1 | starrocksclusters3-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               13 |                  26 |          6 |            0.16 |            70783.16 |          46800.00 |          -1 |
+
+#### Per Phase
+
+| DBMS                     | phase                    |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------------|:-------------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrockscluster-1-1-1   | starrockscluster-1-1-1   |                1 |        1 |               1 |           1 | 3.00 |               13 |                  26 |          7 |            0.15 |            71556.16 |          40114.29 |          -1 |
+| starrocksclusters3-1-1-1 | starrocksclusters3-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               13 |                  26 |          6 |            0.16 |            70783.16 |          46800.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase                    |   pods | Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)   | Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)   | Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)   | Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)   | Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)   | Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)   | Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)   | Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)   | Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)   | Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)   | Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1)   | Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)   | Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)   | complete   |
+|:-------------------------|-------:|:-------------------------------------------------------------------------|:--------------------------------------------------------------------------|:-------------------------------------------------------------------------|:----------------------------------------------------------------------------------------|:-----------------------------------------------------------------------------------|:---------------------------------------------------------------------|:------------------------------------------------------------------------------------|:----------------------------------------------------------------------------------|:---------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------|:-----------------------------------------------------------------------------------------|:------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------|:-----------|
+| starrockscluster-1-1-1   |      1 | 1/1                                                                      | 1/1                                                                       | 1/1                                                                      | 1/1                                                                                     | 1/1                                                                                | 1/1                                                                  | 1/1                                                                                 | 1/1                                                                               | 1/1                                                                              | 1/1                                                                                  | 1/1                                                                                      | 1/1                                                                           | 1/1                                                                                  | yes        |
+| starrocksclusters3-1-1-1 |      1 | 1/1                                                                      | 1/1                                                                       | 1/1                                                                      | 1/1                                                                                     | 1/1                                                                                | 1/1                                                                  | 1/1                                                                                 | 1/1                                                                               | 1/1                                                                              | 1/1                                                                                  | 1/1                                                                                      | 1/1                                                                           | 1/1                                                                                  | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                                                                |   starrockscluster-1-1-1-1-1 |   starrocksclusters3-1-1-1-1-1 |
+|:---------------------------------------------------------------------------------------|-----------------------------:|-------------------------------:|
+| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                       177.27 |                         240.90 |
+| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                        84.74 |                          88.53 |
+| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                        80.33 |                          80.32 |
+| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                       234.81 |                         235.78 |
+| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                       195.51 |                         165.69 |
+| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                       173.11 |                         162.51 |
+| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                       171.41 |                         167.83 |
+| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                       165.66 |                         168.08 |
+| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                       140.45 |                         149.93 |
+| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                       104.50 |                         101.45 |
+| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                       220.74 |                         215.13 |
+| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                       162.59 |                         164.30 |
+| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                       147.06 |                         147.27 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: component fe
+
+| DBMS                       |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|-------------:|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   |        15.53 |      0.13 |           0.70 |                  0.70 |
+| starrocksclusters3-1-1-1-1 |        12.87 |      0.13 |           0.82 |                  0.82 |
+
+### Loading phase: component worker
+
+| DBMS                       |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|-------------:|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   |        87.60 |      2.23 |           2.12 |                  5.93 |
+| starrocksclusters3-1-1-1-1 |        59.33 |      1.61 |           1.36 |                  3.33 |
+
+### Benchmarking phase: component fe
+
+| DBMS                       | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|:-------------|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   | n/a          |      0.03 |           0.73 |                  0.73 |
+| starrocksclusters3-1-1-1-1 | n/a          |      0.05 |           0.84 |                  0.84 |
+
+### Benchmarking phase: component worker
+
+| DBMS                       | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------------|:-------------|----------:|---------------:|----------------------:|
+| starrockscluster-1-1-1-1   | n/a          |      0.06 |           1.36 |                  5.32 |
+| starrocksclusters3-1-1-1-1 | n/a          |      0.07 |           1.36 |                  3.32 |
+
+### Object Storage I/O: Loading phase: component fe
+
+| DBMS                       |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |
+|:---------------------------|-------------------:|-------------------:|------------------------:|-------------------------:|
+| starrocksclusters3-1-1-1-1 |               0.48 |               1.11 |                    0.00 |                     0.54 |
+
+### Object Storage I/O: Loading phase: component worker
+
+| DBMS                       |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:---------------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrocksclusters3-1-1-1-1 |            2795.72 |            1461.91 |                    0.00 |                     0.00 |                                    0.04 |            0.03 |           422.80 |                      38.00 |                        99.00 |
+
+### Object Storage I/O: Benchmarking phase: component fe
+
+| DBMS                       | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |
+|:---------------------------|:-------------------|:-------------------|:------------------------|:-------------------------|
+| starrocksclusters3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |
+
+### Object Storage I/O: Benchmarking phase: component worker
+
+| DBMS                       | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |   Read from the Local Cache of S3 [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Objects Written [count] |
+|:---------------------------|:-------------------|:-------------------|:------------------------|:-------------------------|----------------------------------------:|----------------:|-----------------:|---------------------------:|-----------------------------:|
+| starrocksclusters3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |                                    0.00 |            0.00 |             0.00 |                       0.00 |                         0.00 |
+
+### Application Metrics
+
+#### Loading phase: component worker
+
+| DBMS                       |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrockscluster-1-1-1-1   |                  0.06 |                     0.00 |                                200.00 |                 0.13 |                0.00 |
+| starrocksclusters3-1-1-1-1 |                  0.14 |                     0.00 |                                217.00 |                 0.04 |                0.00 |
+
+#### Benchmarking phase: component worker
+
+| DBMS                       |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| starrockscluster-1-1-1-1   |                  0.01 |                     0.00 |                                 72.00 |                 0.35 |                0.00 |
+| starrocksclusters3-1-1-1-1 |                  0.02 |                     0.00 |                                115.00 |                 0.13 |                0.00 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: component fe contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST skipped: Benchmarking phase: component fe contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST skipped: Benchmarking phase: component worker contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (298 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
