@@ -65,6 +65,7 @@ EXPECTED = {
         'Cassandra': ['save-snapshot.sh'],
         'ScyllaDB': ['save-snapshot.sh'],
         'Aerospike': ['save-snapshot.sh'],
+        'MongoDB': ['save-snapshot.sh'],
     },
     'benchbase.py': {
         'PostgreSQL': ['reset-benchbase.sql'],

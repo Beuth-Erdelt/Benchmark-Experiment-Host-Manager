@@ -26,7 +26,7 @@ Six standard workloads (A–F) mix reads, updates, inserts, and scans at differe
 |---|---|
 | `initschema-ycsb.sql` | Create `usertable`; configure distribution for distributed DBMSs |
 | `checkschema-ycsb.sql` | Post-load verification: row count, tablet distribution, cluster status |
-| `save-snapshot.sh` | Trigger a persistence snapshot (Dragonfly, Redis), flush and wait for compactions (Cassandra, ScyllaDB), wait for the write queues (Aerospike) |
+| `save-snapshot.sh` | Trigger a persistence snapshot (Dragonfly, Redis), flush and wait for compactions (Cassandra, ScyllaDB), wait for the write queues (Aerospike), write all changed data to disk (MongoDB) |
 
 Files whose names contain `filled` are generated variants with Bexhoma placeholders already substituted; they are not edited directly.
 
@@ -52,6 +52,7 @@ Files whose names contain `filled` are generated variants with Bexhoma placehold
 | `Cassandra` | `ycsb` keyspace | Distributed | CQL in `.sql` files, run by `cqlsh`; `{num_worker_replicas}` is the replication factor; `save-snapshot.sh` flushes and waits for compactions |
 | `ScyllaDB` | `ycsb` keyspace | Distributed | As Cassandra; `NetworkTopologyStrategy`, `{tablets}` chooses tablets or vnodes |
 | `Aerospike` | `ycsb` namespace | Distributed | No schema; namespace, storage engine and replication factor are in the start command of the template; `save-snapshot.sh` waits for the write queues |
+| `MongoDB` | — | Single node | No schema yet; `save-snapshot.sh` writes all changed data to disk; YCSB cannot run on it yet (#1188) |
 
 ---
 
