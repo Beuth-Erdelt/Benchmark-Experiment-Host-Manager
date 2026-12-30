@@ -6,7 +6,7 @@ own, the scripts of StarRocks (base_system), tables in object storage, one front
 compute nodes that keep a cache only. The number of compute nodes may differ from that of the load.
 
 With ``BEXHOMA_TEST_STARROCKS_CLUSTER_S3=1`` the containers of the template run on Docker, with
-Garage as the store (CI job ``starrocks-cluster-s3``).
+Garage as the store (CI job ``starrocks-cluster-s3`` of ``.github/workflows/tests-s3.yml``).
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -192,6 +192,26 @@ class AttachScriptTest(unittest.TestCase):
                     f.write(late)
                 output, _, _ = self._attach(['w-0.w'], ['w-0.w', 'w-1.w'], 'w-1.w', EXPECTED=expected)
                 self.assertIn(f'tablets per compute node: {tablets}\n', output)
+
+    def test_warning_names_the_reason(self):
+        attach = os.path.join(self.state, 'attach.sh')
+        with open(attach, encoding='utf-8') as f:
+            script = f.read().replace('seq 1 60', 'seq 1 5')
+        with open(attach, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(script)
+        with open(os.path.join(self.state, 'mysql'), encoding='utf-8') as f:
+            text = f.read()
+        uneven = text.replace('(t == "" ? $2 : t)', '24 * (NR == 1)')
+        for reason, mysql, expected in (('fewer tablets than the tables have: 8 8 (expected: 17 in total)', text, '17'),
+                                        ('not spread evenly over the compute nodes: 24 0\n', uneven, '16')):
+            with self.subTest(reason):
+                with open(os.path.join(self.state, 'mysql'), 'w', encoding='utf-8', newline='\n') as f:
+                    f.write(mysql)
+                output, log, _ = self._attach(['w-0.w'], ['w-0.w', 'w-1.w'], 'w-1.w', EXPECTED=expected)
+                self.assertEqual(output.count('WARNING'), 1)
+                self.assertIn(reason, output)
+                # StarRocks creates tables of its own at any time
+                self.assertIn("DB_NAME <> '_statistics_'", log)
 
     def test_queries_bypass_a_cache_of_size_0(self):
         for uncached, skip in (('0', 'false'), ('2', 'true')):

@@ -18,6 +18,9 @@ jobs:
   tests:
     uses: ./.github/workflows/tests.yml
 
+  tests-s3:
+    uses: ./.github/workflows/tests-s3.yml
+
   gate:
     runs-on: ubuntu-latest
     steps:
@@ -55,7 +58,7 @@ jobs:
 
   release:
     # Nothing is uploaded unless the tests and the gate pass.
-    needs: [tests, gate]
+    needs: [tests, tests-s3, gate]
     runs-on: ubuntu-latest
     permissions:
       # creates the draft GitHub release
