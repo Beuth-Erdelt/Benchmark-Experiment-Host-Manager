@@ -83,7 +83,8 @@ class StartScriptTest(unittest.TestCase):
             for path in (f'conf/{conf}', 'storage/datacache/block', 'storage/cluster_id'):
                 with open(os.path.join(tmp, path), 'w', encoding='utf-8') as f:
                     f.write('last_line = without newline')
-            script = script.replace(f'/opt/starrocks/{folder}', root).replace('/tmp/', root + '/tmp/')
+            # /tmp first: on Linux the folder of the test is below it
+            script = script.replace('/tmp/', root + '/tmp/').replace(f'/opt/starrocks/{folder}', root)
             # no DNS in the test
             result = subprocess.run([self.bash, '-ec', 'getent() { return 0; }\n' + script.replace('hostname -f', 'hostname')],
                                     env={**os.environ, **_ENVIRONMENT, **environment}, capture_output=True, text=True, timeout=60)
@@ -343,10 +344,10 @@ class ServerTest(unittest.TestCase):
         output = self._cluster(3)
         spread = re.search(r'tablets per compute node: (\d+) (\d+) (\d+)', output)
         self.assertIsNotNone(spread, output)
-        # the counts of StarRocks lag behind: the attach script accepts a difference of 2 for so few tablets
+        # the counts of StarRocks lag behind: the same difference as in the attach script
         tablets = [int(count) for count in spread.groups()]
         self.assertGreater(min(tablets), 0, output)
-        self.assertLessEqual(max(tablets) - min(tablets), 2, output)
+        self.assertLessEqual(max(tablets) - min(tablets), max(2, 0.2 * sum(tablets) / 3), output)
         self.assertEqual(self._sql(self.QUERY), expected)
         # cold, and every node works
         self.assertTrue(all(value > 100000 for value in self._read(3)), self._read(3))
