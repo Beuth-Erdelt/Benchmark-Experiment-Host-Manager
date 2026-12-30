@@ -60,11 +60,27 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
         self.assertFalse(self._skip(BENCHMARK_START_TIMEOUT_MINUTES - 1))
         self.experiment.cluster.jobs.delete_job.assert_not_called()
 
-    def test_unreadable_counter_never_triggers_a_skip(self) -> None:
-        """Without evidence of a stuck round, the round is waited for as before."""
-        self.experiment.cluster.queue.get_pod_counter.return_value = None
-        self.assertFalse(self._skip(BENCHMARK_START_TIMEOUT_MINUTES + 60))
+    def test_one_unreadable_counter_never_triggers_a_skip(self) -> None:
+        """A failed read is no evidence of a stuck round, however late it happens."""
+        counter = self.experiment.cluster.queue.get_pod_counter
+        counter.return_value = None
+        self.assertFalse(self._skip(1))
+        counter.return_value = 1
+        self.assertFalse(self._skip(BENCHMARK_START_TIMEOUT_MINUTES - 1))
+        counter.return_value = None
+        self.assertFalse(self._skip(BENCHMARK_START_TIMEOUT_MINUTES + 1))
         self.experiment.cluster.jobs.delete_job.assert_not_called()
+
+    def test_counter_that_stays_unreadable_counts_as_not_started(self) -> None:
+        """The key is gone, so the pods would wait for it for good."""
+        self.experiment.cluster.queue.get_pod_counter.return_value = None
+        self.assertFalse(self._skip(1))
+        self.assertFalse(self._skip(BENCHMARK_START_TIMEOUT_MINUTES))
+        self.assertTrue(self._skip(BENCHMARK_START_TIMEOUT_MINUTES + 1))
+        self.experiment.cluster.jobs.delete_job.assert_called_once_with(JOB)
+        passed, reason = self.experiment._runtime_test_results[0]
+        self.assertFalse(passed)
+        self.assertIn("could not be read", reason)
 
     def test_round_missing_pods_after_the_limit_is_skipped_with_diagnostics(self) -> None:
         """Diagnostics are saved first, then the job and its pods are deleted."""

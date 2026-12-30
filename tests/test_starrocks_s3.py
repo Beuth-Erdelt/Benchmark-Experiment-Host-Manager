@@ -10,18 +10,18 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import os
-import shutil
 import subprocess
 import tempfile
 import unittest
 
 from .test_clickhouse_keeper import _config, _dbms, _manifests, _of_kind
+from tests.bash import BASH
 
 _DOCKER = 'StarRocksS3'
 _BASE = 'StarRocks'
 _ENVIRONMENT = {
     'BEXHOMA_S3_ENDPOINT': 'http://store:3900', 'BEXHOMA_S3_REGION': 'region-1', 'BEXHOMA_S3_BUCKET': 'b1',
-    'BEXHOMA_S3_PREFIX': '', 'BEXHOMA_S3_PATH_STYLE': 'true', 'BEXHOMA_S3_TLS_VERIFY': 'true',
+    'BEXHOMA_S3_PREFIX': 'data', 'BEXHOMA_S3_PATH_STYLE': 'true', 'BEXHOMA_S3_TLS_VERIFY': 'true',
     'BEXHOMA_S3_ACCESS_KEY': 'the-access-key', 'BEXHOMA_S3_SECRET_KEY': 'the-secret-key',
     'BEXHOMA_S3_CACHE_SIZE': '10Gi', 'SR_BE_mem_limit': '80%',
 }
@@ -31,7 +31,7 @@ class StartScriptTest(unittest.TestCase):
     """The start script writes the mode, the cache and the storage volume from the variables of the bucket."""
 
     def setUp(self):
-        self.bash = shutil.which('bash')
+        self.bash = BASH
         if not self.bash:
             self.skipTest('bash not available')
 
@@ -77,7 +77,7 @@ class StartScriptTest(unittest.TestCase):
         self.assertIn('SR_BE_mem_limit=80%', stdout)
 
     def test_storage_volume(self):
-        for environment, location in (({}, 's3://b1/starrocks'), ({'BEXHOMA_S3_PREFIX': 'bexhoma/x'}, 's3://b1/bexhoma/x/starrocks')):
+        for environment, location in (({}, 's3://b1/data/starrocks'), ({'BEXHOMA_S3_PREFIX': 'bexhoma/x'}, 's3://b1/bexhoma/x/starrocks')):
             with self.subTest(location):
                 _, _, sql, _ = self._run(**environment)
                 self.assertIn(f'LOCATIONS = ("{location}")', sql)

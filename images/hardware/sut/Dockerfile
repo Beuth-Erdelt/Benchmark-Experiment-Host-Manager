@@ -5,7 +5,7 @@
 # This Dockerfile builds an image for a Bexhoma SUT that accepts hardware benchmark
 # commands from the benchmarker container via SSH.
 #
-# Base Image: alpine:3.20
+# Base Image: alpine:3.22
 #
 # Author: Patrick K. Erdelt
 # Email: patrick.erdelt@bht-berlin.de
@@ -26,7 +26,7 @@
 ######################################################################################
 # Build sockperf from source (not packaged for Alpine/musl)
 ######################################################################################
-FROM alpine:3.20 AS sockperf-builder
+FROM alpine:3.22 AS sockperf-builder
 RUN apk add --no-cache git gcc g++ make automake autoconf libtool linux-headers musl-dev
 RUN git clone --depth 1 https://github.com/Mellanox/sockperf.git /src
 WORKDIR /src
@@ -45,21 +45,24 @@ RUN ./autogen.sh && ./configure && make -j$(nproc)
 
 ######################################################################################
 # Build netperf from source (not packaged for Alpine/musl either). Builds cleanly on
-# Alpine 3.20/musl with no source patches needed (only doc/makeinfo generation fails,
+# Alpine 3.22/musl with no source patches needed (only doc/makeinfo generation fails,
 # so only src/ is built) — verified locally against upstream HewlettPackard/netperf.
 ######################################################################################
-FROM alpine:3.20 AS netperf-builder
+FROM alpine:3.22 AS netperf-builder
 RUN apk add --no-cache git gcc g++ make automake autoconf libtool linux-headers musl-dev
 RUN git clone --depth 1 https://github.com/HewlettPackard/netperf.git /src
 WORKDIR /src
 RUN ./autogen.sh && ./configure --enable-histogram
-RUN make -C src -j$(nproc)
+# netperf calls splice() and sched_setaffinity() without a declaration: an error since GCC 14, a warning before
+RUN make -C src CPPFLAGS=-Wno-error=implicit-function-declaration -j$(nproc)
 
-FROM alpine:3.20
+FROM alpine:3.22
 
 ######################################################################################
 # Install SSH server, fio, sysbench, and sockperf's runtime dependency (libstdc++)
 ######################################################################################
+# fio 3.38 or later: up to 3.37 a mixed read/write job with --fsync or --fdatasync also synced
+# after reads (3.2 instead of 1 sync per write at 70% reads), so its results are not comparable
 RUN apk add --no-cache openssh fio sysbench libstdc++ \
     && ssh-keygen -A \
     && adduser -D -s /bin/sh bench \

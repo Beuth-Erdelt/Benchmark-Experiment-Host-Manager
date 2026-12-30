@@ -4,7 +4,6 @@ from __future__ import annotations
 import copy
 import json
 import logging
-import os
 import re
 from collections import Counter
 from typing import TYPE_CHECKING, Optional, Tuple
@@ -377,22 +376,6 @@ class HostProbe:
         command = "nvidia-smi | grep 'CUDA'"
         _, stdout, _ = self._run(command)
         return stdout.replace('|', '').replace('\n', '').strip()
-
-    def get_time_diff(self) -> int:
-        """Return clock skew in seconds between the SUT pod and the local host.
-
-        Runs ``date +"%s"`` inside the SUT pod and locally, then returns
-        ``remote_timestamp - local_timestamp``.
-
-        :return: Clock difference in seconds (positive means remote is ahead).
-        :rtype: int
-        """
-        self._config.logger.debug('HostProbe.get_time_diff()')
-        command = 'date +"%s"'
-        _, stdout, _ = self._run(command)
-        timestamp_remote = stdout
-        timestamp_local = os.popen(command).read()
-        return int(timestamp_remote) - int(timestamp_local)
 
     def get_host_diskspace_used_data(self, data_path: str = '') -> Optional[int]:
         """Return disk space used for database data directory in megabytes.

@@ -5,7 +5,7 @@
 # This Dockerfile builds an image for a Bexhoma loader for ClickBench data into
 # PostgreSQL and PostgreSQL compatible DBMS (PgDuckDB, CedarDB).
 #
-# Base Image: alpine:3.15
+# Base Image: alpine:3.22
 #
 # Author: Patrick K. Erdelt
 # Email: patrick.erdelt@bht-berlin.de
@@ -15,7 +15,7 @@
 # images/clickbench (docker build -f loader_postgresql/Dockerfile .). The child index is
 # read from /tmp/clickbench/BEXHOMA_CHILD written by the generator in the same pod.
 ######################################################################################
-FROM alpine:3.15
+FROM alpine:3.22
 
 RUN apk update && apk add --no-cache bash coreutils grep redis postgresql-client
 

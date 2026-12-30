@@ -11,7 +11,6 @@ See LICENSE for details.
 """
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 import unittest
@@ -20,6 +19,7 @@ import yaml
 
 from bexhoma import ddl_parameters
 from bexhoma.configurations.lifecycle import components_with_claims
+from tests.bash import BASH
 
 from .test_clickhouse_keeper import _config, _dbms, _manifests, _of_kind
 
@@ -28,20 +28,10 @@ _TEMPLATE = os.path.join(_REPO, 'k8s', 'deploymenttemplate-Trino.yml')
 _BENCHMARKS = ('tpch', 'tpcds')
 _ENVIRONMENT = {
     'BEXHOMA_S3_ENDPOINT': 'http://store:3900', 'BEXHOMA_S3_REGION': 'region-1', 'BEXHOMA_S3_BUCKET': 'b1',
-    'BEXHOMA_S3_PREFIX': '', 'BEXHOMA_S3_PATH_STYLE': 'true', 'BEXHOMA_S3_TLS_VERIFY': 'true',
+    'BEXHOMA_S3_PREFIX': 'data', 'BEXHOMA_S3_PATH_STYLE': 'true', 'BEXHOMA_S3_TLS_VERIFY': 'true',
     'BEXHOMA_S3_ACCESS_KEY': 'the-access-key', 'BEXHOMA_S3_SECRET_KEY': 'the-secret-key',
     'BEXHOMA_S3_CACHE_SIZE': '0', 'BEXHOMA_SUT_NAME': 'the-sut', 'BEXHOMA_WORKER_LIST': '',
 }
-
-
-def _find_bash():
-    """A bash that runs: on Windows the one on the PATH may be a WSL launcher without a distribution."""
-    for path in (shutil.which('bash'), r'C:\Program Files\SmartGit\git\bin\bash.exe',
-                 r'C:\Program Files\Git\bin\bash.exe'):
-        if path and os.path.exists(path):
-            if subprocess.run([path, '-c', 'true'], capture_output=True, timeout=30).returncode == 0:
-                return path
-    return None
 
 
 def _read(*path) -> str:
@@ -65,7 +55,7 @@ class StartScriptTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.bash = _find_bash()
+        cls.bash = BASH
         if not cls.bash:
             raise unittest.SkipTest('no working bash')
 
@@ -133,7 +123,7 @@ class StartScriptTest(unittest.TestCase):
         self.assertEqual(config['discovery.uri'], f"http://the-sut:{port['port']}")
 
     def test_bucket_and_keys(self):
-        for prefix, location in (('', 's3://b1/trino'), ('bexhoma/x', 's3://b1/bexhoma/x/trino')):
+        for prefix, location in (('data', 's3://b1/data/trino'), ('bexhoma/x', 's3://b1/bexhoma/x/trino')):
             for kind in ('Deployment', 'StatefulSet'):
                 with self.subTest(prefix=prefix, kind=kind):
                     _, iceberg = self._run(kind, BEXHOMA_S3_PREFIX=prefix)

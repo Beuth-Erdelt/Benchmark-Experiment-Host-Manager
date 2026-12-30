@@ -8,7 +8,7 @@ Goal: every problem found in #827 that is a bug of ColumnStore goes to MariaDB a
 script that runs on a plain install, so that the maintainers can reproduce it without TPC-DS or bexhoma.
 
 Scope: MariaDB Community Server 12.3.3 with ColumnStore 25.10.6, single node.
-The bexhoma side is done: the query variants work around all of this, see
+The bexhoma side is done except for B8 (added 2026-12-29): the query variants work around the rest, see
 [docs/DBMS.md](../docs/DBMS.md#mariadb-columnstore) and [docs/Queries-TPC-DS.md](../docs/Queries-TPC-DS.md).
 
 Related: [plan-result-comparison](plan-result-comparison.md), issue #827.
@@ -38,6 +38,7 @@ Order: silent wrong results first, since nobody notices them; the crash next, th
 | B3 | `LEFT JOIN` with a filter on the outer table in `WHERE` keeps rows without a match | Wrong result, no error | Q93 | Only on TPC-DS | Inner joins |
 | B4 | Join on a computed key with a small derived table gives no rows | Wrong result, no error | Q72 | Reduced, on `date_dim` | CTE `date_pairs` |
 | B5 | Self join of several instances of a CTE mixes them up | Wrong result, no error | Q47, Q57 | Only on TPC-DS | `lag()`/`lead()` in the CTE |
+| B8 | `max_statement_time` reached: empty result instead of an error | Wrong result, no error | none seen | Minimal, plain SQL, three of three runs | none |
 | B6 | `GROUP BY ... WITH ROLLUP` directly on a table kills `PrimProc` | Crash | Q18, Q22, Q27, Q36, Q67, Q70, Q86 | Reduced, backtrace available | Rollup emulated |
 | B7 | `cpuset.cpus` empty in the cgroup means one core | Performance | all | One pod is enough | Copy of the cgroup with the cores |
 
@@ -50,6 +51,18 @@ Observations so far, on TPC-DS SF 1 unless stated:
 - **B5:** with `v1, v1 v1_lag, v1 v1_lead` joined on `rn`, `nsum` equals `sum_sales`. A join of two instances is correct.
 - **B6:** `select inv_item_sk, inv_warehouse_sk, count(*) from inventory where inv_item_sk <= 1 group by inv_item_sk, inv_warehouse_sk with rollup` kills `PrimProc` (1,305 rows). `SIGSEGV` in `funcexp::FuncExp::evaluate` on a thread `BPPFE2`, reached by a `FairThreadPool` thread. It does not depend on the core count or on `RowAggrThreads`. A table with 3 rows, and `item` with 18,000 rows and string keys, do not show it.
 - **B7:** with `SystemConfig CGroup` set to `.`, 35 instead of 324 threads in `PrimProc`, and `FairThreadPool` starts 2 threads. Is a ticket only if the setting is meant to be used in containers, see open points.
+- **B8** (found 2026-12-29 while checking query timeouts for DBMS-Benchmarker #115, not in #827): a `SELECT COUNT(*)` that reaches `max_statement_time` returns an empty result set, without an error and without a warning. The next statement on the connection fails with `ERROR 1815 (HY000): Internal error: Unknown error`, the one after it works. InnoDB gives `ERROR 1969 (70100)`, and the next statement works. The JDBC driver shows the same with `setQueryTimeout()`, so a query that hits `-t` in bexhoma may count as successful, and the next one may fail. Script:
+
+  ```sql
+  CREATE TABLE tc (id INT, k INT, x INT) ENGINE=ColumnStore;
+  INSERT INTO tc SELECT seq, 1, seq FROM seq_0_to_3999;
+  -- without the limit: 320000000; id < 20 has to be large enough to exceed 2 s
+  SET STATEMENT max_statement_time=2 FOR
+    SELECT COUNT(*) FROM tc a JOIN tc b ON a.k=b.k JOIN tc c ON b.k=c.k WHERE a.x+b.x+c.x>=0 AND a.id<20;
+  SHOW WARNINGS;
+  SELECT COUNT(*) FROM tc;  -- ERROR 1815
+  SELECT COUNT(*) FROM tc;  -- 4000
+  ```
 
 Not to report:
 

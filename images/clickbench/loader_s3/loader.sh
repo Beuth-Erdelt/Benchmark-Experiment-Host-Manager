@@ -33,7 +33,7 @@ echo "BEXHOMA_S3_PATH_STYLE:$BEXHOMA_S3_PATH_STYLE"
 echo "BEXHOMA_S3_TLS_VERIFY:$BEXHOMA_S3_TLS_VERIFY"
 echo "CLICKBENCH_S3_CHUNK_SIZE:$CLICKBENCH_S3_CHUNK_SIZE"
 echo "CLICKBENCH_S3_CONCURRENCY:$CLICKBENCH_S3_CONCURRENCY"
-if [ -z "$BEXHOMA_S3_ENDPOINT" ] || [ -z "$BEXHOMA_S3_BUCKET" ] || [ -z "$BEXHOMA_S3_ACCESS_KEY" ]; then
+if [ -z "$BEXHOMA_S3_ENDPOINT" ] || [ -z "$BEXHOMA_S3_BUCKET" ] || [ -z "$BEXHOMA_S3_PREFIX" ] || [ -z "$BEXHOMA_S3_ACCESS_KEY" ]; then
     echo "FATAL: this pod got no bucket (BEXHOMA_S3_* is not set)"
     exit 1
 fi
@@ -63,7 +63,7 @@ if [ "$BEXHOMA_S3_TLS_VERIFY" = "false" ]; then
 elif [ -f /etc/bexhoma-s3-ca/ca.crt ]; then
     export RCLONE_CA_CERT=/etc/bexhoma-s3-ca/ca.crt
 fi
-key="${BEXHOMA_S3_PREFIX:+${BEXHOMA_S3_PREFIX%/}/}$part_name"
+key="$BEXHOMA_S3_PREFIX/$part_name"
 destination=":s3:$BEXHOMA_S3_BUCKET/$key"
 
 ######################## Wait until all pods of job and round are ready ########################

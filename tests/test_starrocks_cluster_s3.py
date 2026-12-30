@@ -15,7 +15,6 @@ See LICENSE for details.
 """
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 import time
@@ -24,6 +23,7 @@ import unittest
 
 from bexhoma.configurations.base import SutConfiguration
 from bexhoma.object_storage import object_storage_use
+from tests.bash import BASH
 
 from . import test_parquet_s3 as servers
 from .test_clickhouse_keeper import _config, _manifests
@@ -64,7 +64,7 @@ def _container(component):
 
 class StartScriptTest(unittest.TestCase):
     def setUp(self):
-        self.bash = shutil.which('bash')
+        self.bash = BASH
         if not self.bash:
             self.skipTest('bash not available')
 
@@ -126,8 +126,8 @@ class AttachScriptTest(unittest.TestCase):
     """Registers the compute nodes of this run and drops those of an earlier one."""
 
     def setUp(self):
-        self.bash = shutil.which('bash')
-        if not self.bash or 'system32' in self.bash.lower():
+        self.bash = BASH
+        if not self.bash:
             self.skipTest('bash not available')
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

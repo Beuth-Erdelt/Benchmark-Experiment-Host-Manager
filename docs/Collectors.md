@@ -226,7 +226,9 @@ Loading metrics aggregated at connection level across all codes.
 Loading metrics further aggregated per experiment run (one row per `code-configuration-experiment_run`).
 
 **`get_loading_per_run_multitenant()`**  
-Same as above but fetches the multi-tenant variant from the evaluator, which includes tenant metadata columns.
+Same as above but fetches the multi-tenant variant from the evaluator: one row per tenant, with tenant metadata columns.
+
+`time_load` is the sum of `time_preload`, `time_generate`, `time_ingest` and `time_postload` in all of these tables, without waiting for pods; see [Evaluators](Evaluators.md#get_connections_of_experiment).
 
 ---
 

@@ -9,6 +9,7 @@ their licence texts are in /licenses/. Sources are at the addresses given.
 YCSB 0.17.0 (https://github.com/brianfrankcooper/YCSB), in /opt/ycsb, with the bindings
 aerospike, cassandra, jdbc and redis only
   Licence: Apache-2.0, /licenses/ycsb/
+  Changes: bin/ycsb converted from Python 2 to Python 3 (2to3)
 
 aerospike binding of YCSB 0.17.0, modified and built from source (aerospike/AerospikeClient.java),
 in /opt/ycsb/aerospike-binding/lib/aerospike-binding-0.17.0-bexhoma.jar

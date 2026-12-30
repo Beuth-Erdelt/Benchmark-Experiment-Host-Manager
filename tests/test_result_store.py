@@ -15,6 +15,7 @@ import types
 import unittest
 from unittest import mock
 
+from bexhoma.cluster.process import EXEC_LONG_TIMEOUT_SECONDS
 from bexhoma.experiments.results import ResultStore
 
 
@@ -112,7 +113,8 @@ class ResultStoreTest(unittest.TestCase):
             self.store.zip()
         self.experiment.wait.assert_called_once_with(10)
         self.cluster.exec.execute_command_in_pod.assert_called_once_with(
-            command='cd /results;zip -r 42.zip 42', pod='dashboard-0', container='dashboard')
+            command='cd /results;zip -r 42.zip 42', pod='dashboard-0', container='dashboard',
+            timeout=EXEC_LONG_TIMEOUT_SECONDS)
 
     def test_zip_without_dashboard(self):
         self.cluster.components.get_dashboard_pod_name.return_value = ''

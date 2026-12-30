@@ -16,7 +16,7 @@ from bexhoma.benchmarks import registry
 from bexhoma.cli_args import export_names
 from bexhoma.experiments import call as run_call
 from bexhoma.literal_files import read_config_file
-from bexhoma.object_storage import BUCKET_COMPONENT, PAIR_LABEL, ObjectStorageError
+from bexhoma.object_storage import BUCKET_COMPONENT, PAIR_LABEL, DashboardError, ObjectStorageError, static_prefix
 from bexhoma.scripts.cli import EXPERIMENT_MODES, _find_script
 from bexhoma.scripts.rerun import RerunError, rerun
 from dbmsbenchmarker import benchmarker, inspector
@@ -190,7 +190,7 @@ def _stop(args) -> None:
         connection = args.connection if args.connection is not None else ''
         cluster.components.stop_sut(configuration=connection)
         cluster.components.stop_monitoring(configuration=connection)
-        cluster.components.stop_loading()
+        cluster.components.stop_loading(configuration=connection)
         cluster.components.stop_benchmarker(configuration=connection)
         return
     experiment = experiments.ExperimentBase(cluster=cluster, code=args.experiment)
@@ -380,17 +380,21 @@ def _localresults(args) -> None:
 def _data(args) -> None:
     """Print the size of the data directory, as the dashboard pod sees it."""
     from bexhoma.cluster.components import DATA_VOLUME_PATH
+    from bexhoma.cluster.process import EXEC_LONG_TIMEOUT_SECONDS
     cluster = _cluster(args)
     dashboard_name = cluster.components.get_dashboard_pod_name()
     if len(dashboard_name) > 0:
-        stdin, stdout, stderr = cluster.exec.execute_command_in_pod(f'du -h {DATA_VOLUME_PATH}/', pod=dashboard_name, container='dashboard')
+        # du of a large volume on a network file system takes long
+        _, stdout, stderr = cluster.exec.execute_command_in_pod(
+            f'du -h {DATA_VOLUME_PATH}/', pod=dashboard_name, container='dashboard',
+            timeout=EXEC_LONG_TIMEOUT_SECONDS)
         print(stdout)
 
 
 def _jupyter(args) -> None:
-    """Start a Jupyter notebook server on the collector notebooks in notebooks/."""
+    """Start a Jupyter notebook server on the collector notebooks in notebooks/, for this computer only."""
     import subprocess
-    cmd = ["jupyter", "notebook", "--notebook-dir", "notebooks", "--NotebookApp.ip", "0.0.0.0", "--no-browser", "--NotebookApp.allow_origin", "*"]
+    cmd = ["jupyter", "notebook", "--notebook-dir", "notebooks", "--NotebookApp.ip", "127.0.0.1", "--no-browser"]
     subprocess.Popen(cmd)
 
 
@@ -483,6 +487,37 @@ def _buckets(cluster) -> dict:
             'dbms': labels.get('dbms', ''), 'store': labels.get('store', ''),
             'pair': labels.get(PAIR_LABEL, ''), 'status': (claim.get('status') or {}).get('phase', '')}
     return buckets
+
+
+def _prefixes(cluster, pvcs: list, pods: list) -> dict:
+    """Rows of the 'Prefixes' table: what bexhoma keeps in the ``static`` object stores, from the marker objects.
+
+    A bucket may be shared with other namespaces and clusters, whose volumes are not visible here.
+
+    :param cluster: The cluster.
+    :param pvcs: The bulk-fetched volumes; the pair id tells which prefix belongs to them.
+    :param pods: The bulk-fetched pods; the SUTs carry the pair id, too.
+    """
+    stores = [store for store in cluster.object_stores.values() if store.source == 'static']
+    volumes = {_labels(pvc)[PAIR_LABEL] for pvc in pvcs if PAIR_LABEL in _labels(pvc)}
+    suts = {_labels(pod)[PAIR_LABEL] for pod in _filter_by_labels(pods, component='sut') if PAIR_LABEL in _labels(pod)}
+    prefixes = {}
+    for store in stores:
+        try:
+            markers = cluster.object_storage.markers(store)
+        except ObjectStorageError as error:
+            print(f'Prefixes in object store {store.name} are unknown: {error}')
+            if isinstance(error, DashboardError):
+                break   # no store can be read
+            continue
+        for marker in markers:
+            pair = marker['pair']
+            status = 'In use' if pair in suts else 'Kept' if pair in volumes else 'No volume'
+            prefixes[f"{store.name}: {static_prefix(store, marker['name'])}"] = {
+                'configuration': marker.get('configuration', ''), 'experiment': marker.get('experiment', ''),
+                'dbms': marker.get('dbms', ''), 'bucket': store.bucket, 'created': marker.get('created', ''),
+                'pair': pair, 'status': status}
+    return prefixes
 
 
 def _names(objects: list, component: str, experiment: str, configuration: str) -> list:
@@ -631,6 +666,7 @@ def _status(args) -> None:
     # every StatefulSet volumeClaimTemplate PVC, whatever its component label (worker, pd, tikv, ...)
     _print_volume_table(_worker_volumes(all_pvcs), 'Volumes of Workers')
     _print_volume_table(_buckets(cluster), 'Buckets')
+    _print_volume_table(_prefixes(cluster, all_pvcs, all_pods), 'Prefixes')
     experiment_set = {
         _labels(pod)['experiment'] for pod in all_pods if 'experiment' in _labels(pod)
     }

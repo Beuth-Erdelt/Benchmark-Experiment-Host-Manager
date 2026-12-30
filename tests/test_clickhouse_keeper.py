@@ -13,13 +13,13 @@ See LICENSE for details.
 """
 import ast
 import os
-import shutil
 import subprocess
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
 import yaml
+from tests.bash import BASH
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _DOCKER = 'ClickHouseKeeper'
@@ -54,7 +54,7 @@ class KeeperStartScriptTest(unittest.TestCase):
 
     def setUp(self):
         self.manifests = _manifests(_DOCKER)
-        self.bash = shutil.which('bash')
+        self.bash = BASH
         if not self.bash:
             self.skipTest('bash not available')
 

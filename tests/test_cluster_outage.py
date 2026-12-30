@@ -11,6 +11,7 @@ from unittest import mock
 import kubernetes.client as kubernetes_client
 
 from bexhoma import clusters
+from bexhoma.cluster import exec as exec_module
 from bexhoma.cluster import process
 from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.exec import ClusterExec
@@ -51,6 +52,11 @@ def _completed_exec(stdout: str, stderr: str) -> mock.Mock:
     process = mock.Mock()
     process.communicate.return_value = (stdout.encode(), stderr.encode())
     return process
+
+
+def _ended(returncode: int = 0, stdout: bytes = b'', stderr: bytes = b'') -> subprocess.CompletedProcess:
+    """An ended kubectl process."""
+    return subprocess.CompletedProcess('kubectl', returncode, stdout, stderr)
 
 
 class _EmptyPodListHandler(http.server.BaseHTTPRequestHandler):
@@ -275,10 +281,10 @@ class ClusterOutageTest(unittest.TestCase):
     def test_kubectl_retries_until_the_cluster_is_back(self) -> None:
         """A kubectl command must be repeated until the cluster answers."""
         cluster = _bare_cluster()
-        outage = subprocess.CalledProcessError(1, 'kubectl', output=UNREACHABLE_OUTPUT.encode())
-        success = mock.Mock(stdout=b'labelled')
+        outage = _ended(1, stderr=UNREACHABLE_OUTPUT.encode())
+        success = _ended(stdout=b'labelled')
         with (
-            mock.patch.object(clusters.subprocess, 'run',
+            mock.patch.object(exec_module, 'run_process',
                               side_effect=[outage, outage, success]) as run,
             mock.patch.object(clusters.time, 'sleep') as pause,
         ):
@@ -289,10 +295,10 @@ class ClusterOutageTest(unittest.TestCase):
     def test_kubectl_gives_up_once_the_budget_is_spent(self) -> None:
         """An outage longer than the budget must end in the old failure value."""
         cluster = _bare_cluster()
-        outage = subprocess.CalledProcessError(1, 'kubectl', output=UNREACHABLE_OUTPUT.encode())
+        outage = _ended(1, stderr=UNREACHABLE_OUTPUT.encode())
         clock = iter(range(0, 10_000, process.CLUSTER_OUTAGE_RETRY_SECONDS))
         with (
-            mock.patch.object(clusters.subprocess, 'run', side_effect=outage),
+            mock.patch.object(exec_module, 'run_process', return_value=outage),
             mock.patch.object(clusters.time, 'sleep'),
             mock.patch.object(clusters.time, 'monotonic', side_effect=lambda: next(clock)),
         ):
@@ -301,12 +307,11 @@ class ClusterOutageTest(unittest.TestCase):
     def test_create_whose_reply_was_lost_counts_as_created(self) -> None:
         """AlreadyExists on a retried create means the first attempt went through."""
         cluster = _bare_cluster()
-        lost_reply = subprocess.CalledProcessError(1, 'kubectl', output=INTERRUPTED_OUTPUT.encode())
-        exists = subprocess.CalledProcessError(
-            1, 'kubectl',
-            output=b'Error from server (AlreadyExists): jobs.batch "loader" already exists')
+        lost_reply = _ended(1, stderr=INTERRUPTED_OUTPUT.encode())
+        exists = _ended(
+            1, stderr=b'Error from server (AlreadyExists): jobs.batch "loader" already exists')
         with (
-            mock.patch.object(clusters.subprocess, 'run',
+            mock.patch.object(exec_module, 'run_process',
                               side_effect=[lost_reply, exists]),
             mock.patch.object(clusters.time, 'sleep'),
         ):
@@ -344,9 +349,9 @@ class ClusterOutageTest(unittest.TestCase):
     def test_kubectl_retries_when_the_host_refuses_to_start_it(self) -> None:
         """The same holds for kubectl() itself."""
         cluster = _bare_cluster()
-        success = mock.Mock(stdout=b'labelled')
+        success = _ended(stdout=b'labelled')
         with (
-            mock.patch.object(clusters.subprocess, 'run',
+            mock.patch.object(exec_module, 'run_process',
                               side_effect=[PermissionError(13, 'Zugriff verweigert'), success]) as run,
             mock.patch.object(clusters.time, 'sleep'),
         ):

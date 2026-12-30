@@ -8,16 +8,19 @@ import io
 import subprocess
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from kubernetes.client.rest import ApiException
 
 from bexhoma import clusters
 from bexhoma.cluster import exec as exec_module
+from bexhoma.cluster import process as process_module
 from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.jobs import ClusterJobs
 from bexhoma.clusters import ClusterUnreachable, Kubernetes
+from bexhoma.configurations.metrics import MetricsCollector
 
 __all__ = []
 
@@ -66,8 +69,8 @@ class StatusLineTest(unittest.TestCase):
         cluster = _bare_cluster()
         output = (b'Warning: Use tokens from the TokenRequest API\n'
                   b'Error from server (NotFound): pods "x" not found\n')
-        failure = subprocess.CalledProcessError(1, 'kubectl', output=b'', stderr=output)
-        with mock.patch.object(clusters.subprocess, 'run', side_effect=failure):
+        failure = subprocess.CompletedProcess('kubectl', 1, b'', output)
+        with mock.patch.object(exec_module, 'run_process', return_value=failure):
             result, printed = _printed(cluster.exec.kubectl, 'delete pod x')
         self.assertIsNone(result)
         self.assertEqual(
@@ -103,6 +106,38 @@ class BoundedRetryTest(unittest.TestCase):
         self.assertEqual(result, [])
         self.assertEqual(cluster.cluster_access.call_count, 5)
         self.assertEqual(clusters._api_retry_deadlines(), {})
+
+    def test_deleting_what_is_gone_is_a_success(self) -> None:
+        """A 404 on deleting a StatefulSet or Service is not retried."""
+        gone = ApiException(status=404, reason='Not Found')
+        for method, client, call in (
+                ('delete_stateful_set', 'v1apps', 'delete_namespaced_stateful_set'),
+                ('delete_service', 'v1core', 'delete_namespaced_service')):
+            with self.subTest(method):
+                cluster = _bare_cluster()
+                setattr(cluster, client, mock.Mock())
+                request = getattr(getattr(cluster, client), call)
+                request.side_effect = gone
+                _, printed = _printed(getattr(cluster, method), 'x')
+                self.assertEqual(printed, '')
+                request.assert_called_once()
+                cluster.cluster_access.assert_not_called()
+
+    def test_get_pvc_keeps_the_name_on_a_retry(self) -> None:
+        """The filter by name survives a failed request."""
+        cluster = _bare_cluster()
+        cluster.v1core = mock.Mock()
+        items = [mock.Mock(), mock.Mock()]
+        items[0].metadata.name, items[1].metadata.name = 'a', 'b'
+        cluster.v1core.list_namespaced_persistent_volume_claim.side_effect = [
+            ApiException(status=500, reason='Internal'), mock.Mock(items=items)]
+        result, _ = _printed(cluster.api.get_pvc, pvc='a')
+        self.assertEqual(result, ['a'])
+
+    def test_missing_manifest_raises(self) -> None:
+        """A missing template is an error, not a clean end of the program."""
+        with self.assertRaisesRegex(FileNotFoundError, 'no-such.yml'):
+            _bare_cluster().create_object_from_file('k8s/no-such.yml')
 
     def test_not_found_is_an_answer(self) -> None:
         """A 404 is returned without a new access token or a message."""
@@ -211,18 +246,24 @@ class FailedWriteTest(unittest.TestCase):
     def test_apply_secret_create_fails(self) -> None:
         cluster = self._cluster()
         cluster.v1core.create_namespaced_secret.side_effect = ApiException(status=403)
-        result, printed = _printed(cluster.apply_secret, {'metadata': {'name': 's'}})
-        self.assertFalse(result)
-        self.assertIn('create_namespaced_secret', printed)
+        with self.assertRaisesRegex(RuntimeError, 'Secret s could not be written .create_namespaced_secret: 403'):
+            _printed(cluster.apply_secret, {'metadata': {'name': 's'}})
+        self.assertEqual(cluster.v1core.create_namespaced_secret.call_count, clusters.SECRET_ATTEMPTS)
         cluster.v1core.replace_namespaced_secret.assert_not_called()
 
     def test_apply_secret_replace_fails(self) -> None:
         cluster = self._cluster()
         cluster.v1core.create_namespaced_secret.side_effect = ApiException(status=409)
         cluster.v1core.replace_namespaced_secret.side_effect = ApiException(status=500)
-        result, printed = _printed(cluster.apply_secret, {'metadata': {'name': 's'}})
-        self.assertFalse(result)
-        self.assertIn('replace_namespaced_secret', printed)
+        with self.assertRaisesRegex(RuntimeError, 'replace_namespaced_secret: 500'):
+            _printed(cluster.apply_secret, {'metadata': {'name': 's'}})
+
+    def test_apply_secret_is_sent_again_with_a_new_token(self) -> None:
+        cluster = self._cluster()
+        cluster.v1core.create_namespaced_secret.side_effect = [ApiException(status=401), None]
+        _printed(cluster.apply_secret, {'metadata': {'name': 's'}})
+        self.assertEqual(cluster.v1core.create_namespaced_secret.call_count, 2)
+        cluster.cluster_access.assert_called_once()
 
     def test_delete_secret(self) -> None:
         cluster = self._cluster()
@@ -238,18 +279,18 @@ class KubectlFailureTest(unittest.TestCase):
     def test_timeout_gives_up_when_the_budget_is_spent(self) -> None:
         cluster = _bare_cluster()
         timeout = subprocess.TimeoutExpired('kubectl', 1)
-        with mock.patch.object(clusters.subprocess, 'run', side_effect=timeout), \
-                mock.patch.object(exec_module, 'wait_for_cluster', return_value=False):
+        with mock.patch.object(exec_module, 'run_process', side_effect=timeout), \
+                mock.patch.object(process_module, 'wait_for_cluster', return_value=False):
             result, printed = _printed(cluster.exec.kubectl, 'get pods')
         self.assertIsNone(result)
         self.assertIn('kubectl failed (timed out after', printed)
 
     def test_unauthorized_is_retried_with_a_new_token(self) -> None:
         cluster = _bare_cluster()
-        failure = subprocess.CalledProcessError(
-            1, 'kubectl', output=b'', stderr=b'error: You must be logged in (Unauthorized)\n')
-        answer = mock.Mock(stdout=b'pod-1\n')
-        with mock.patch.object(clusters.subprocess, 'run', side_effect=[failure, answer]):
+        failure = subprocess.CompletedProcess(
+            'kubectl', 1, b'', b'error: You must be logged in (Unauthorized)\n')
+        answer = subprocess.CompletedProcess('kubectl', 0, b'pod-1\n', b'')
+        with mock.patch.object(exec_module, 'run_process', side_effect=[failure, answer]):
             result, printed = _printed(cluster.exec.kubectl, 'get pods')
         self.assertEqual(result, 'pod-1\n')
         cluster.cluster_access.assert_called_once()
@@ -257,7 +298,7 @@ class KubectlFailureTest(unittest.TestCase):
 
     def test_unexpected_error(self) -> None:
         cluster = _bare_cluster()
-        with mock.patch.object(clusters.subprocess, 'run', side_effect=OSError('broken')):
+        with mock.patch.object(exec_module, 'run_process', side_effect=OSError('broken')):
             result, printed = _printed(cluster.exec.kubectl, 'get pods')
         self.assertIsNone(result)
         self.assertIn('kubectl failed (OSError: broken)', printed)
@@ -265,11 +306,10 @@ class KubectlFailureTest(unittest.TestCase):
     def test_exec_output_not_utf8(self) -> None:
         cluster = _bare_cluster()
         process = mock.Mock()
-        process.communicate.return_value = (b'\xff\xfe', b'')
+        process.communicate.return_value = (b'Gr\xf6sse', b'')
         with mock.patch.object(clusters.subprocess, 'Popen', return_value=process):
-            result, printed = _printed(cluster.exec.execute_command_in_pod, 'ls', pod='p')
-        self.assertEqual(result, ('', b'\xff\xfe', b''))
-        self.assertIn('output not in UTF-8', printed)
+            result, _ = _printed(cluster.exec.execute_command_in_pod, 'ls', pod='p')
+        self.assertEqual(result, ('', 'Gr\ufffdsse', ''))
 
     def test_endpoints_without_api_and_kubectl(self) -> None:
         cluster = _bare_cluster()
@@ -279,6 +319,30 @@ class KubectlFailureTest(unittest.TestCase):
         result, printed = _printed(cluster.api.get_service_endpoints, 'svc')
         self.assertEqual(result, [])
         self.assertIn('failure in reading endpoints of svc', printed)
+
+class ApplicationMetricsTest(unittest.TestCase):
+    """Application metrics of a type the cluster config does not know."""
+
+    def test_unknown_type_is_printed(self) -> None:
+        """The message names the type and loading of the others goes on."""
+        config = SimpleNamespace(
+            configuration='PG-1', dockertemplate={'monitor': {'sut': {'metrics': 'unknown'}}})
+        metrics = MetricsCollector.__new__(MetricsCollector)
+        metrics._config = config
+        target = {'host': '', 'gpuid': '', 'schema': '', 'database': ''}
+        _, printed = _printed(metrics._add_application_metrics, {}, {}, target, {}, {})
+        self.assertIn('application metrics of type unknown not found!', printed)
+
+
+class ConnectTest(unittest.TestCase):
+    """The first connection."""
+
+    def test_reason_is_printed(self) -> None:
+        cluster = _bare_cluster()
+        del cluster.cluster_access
+        with mock.patch.object(clusters.kubernetes_config, 'load_kube_config', side_effect=OSError('no kubeconfig')):
+            _, printed = _printed(cluster.cluster_access)
+        self.assertEqual(printed, 'WARN: Could not connect to Kubernetes (context test): OSError: no kubeconfig\n')
 
 
 if __name__ == '__main__':

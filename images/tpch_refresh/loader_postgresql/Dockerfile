@@ -6,7 +6,7 @@
 # that applies RF1 (INSERT) and RF2 (DELETE) operations to a PostgreSQL database.
 # It reads pre-generated update files from /bexhoma-data/tpch-refresh/SF<SF>/ on the PVC.
 #
-# Base Image: alpine:3.15
+# Base Image: alpine:3.22
 #
 # Author: Patrick K. Erdelt
 # Email: patrick.erdelt@bht-berlin.de
@@ -16,7 +16,7 @@
 # TPCH_REFRESH_STREAM_OFFSET+1. Synchronises with the query-stream benchmarker
 # via Redis round counter before starting. Emits BEXHOMA_DURATION/START/END.
 ######################################################################################
-FROM alpine:3.15
+FROM alpine:3.22
 
 ######################################################################################
 # Install dependencies

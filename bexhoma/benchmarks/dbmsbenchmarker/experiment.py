@@ -14,6 +14,7 @@ See LICENSE for details.
 import logging
 import urllib3
 
+from bexhoma.cluster.process import EXEC_LONG_TIMEOUT_SECONDS
 from bexhoma.experiments.mixed import MixedExperiment
 from bexhoma.benchmarks.dbmsbenchmarker.evaluator import DbmsBenchmarkerEvaluator
 
@@ -90,7 +91,7 @@ class DbmsBenchmarkerExperiment(MixedExperiment):
         def build(mode: str) -> tuple[str, str]:
             _, stdout, stderr = self.cluster.exec.execute_command_in_pod(
                 command=f'python benchmark.py read -e {mode} -scm -r /results/{self.code}',
-                pod=pod_dashboard, container="dashboard")
+                pod=pod_dashboard, container="dashboard", timeout=EXEC_LONG_TIMEOUT_SECONDS)
             self.cluster.logger.debug(stdout)
             return stdout, stderr
         stdout, stderr = build('basic')
@@ -120,20 +121,20 @@ class DbmsBenchmarkerExperiment(MixedExperiment):
         if self.monitoring_active:
             cmd = {}
             cmd['transform_benchmarking_metrics'] = f'python metrics.evaluation.py -r /results/ -db -ct loading -e {self.code}'
-            _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
+            _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard", timeout=EXEC_LONG_TIMEOUT_SECONDS)
             self.cluster.logger.debug(stdout)
             cmd['transform_benchmarking_metrics'] = f'python metrics.evaluation.py -r /results/ -db -ct stream -e {self.code}'
-            _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
+            _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard", timeout=EXEC_LONG_TIMEOUT_SECONDS)
             self.cluster.logger.debug(stdout)
             cmd['transform_benchmarking_metrics'] = f'python metrics.evaluation.py -r /results/ -db -ct loader -e {self.code}'
-            _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
+            _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard", timeout=EXEC_LONG_TIMEOUT_SECONDS)
             self.cluster.logger.debug(stdout)
             cmd['transform_benchmarking_metrics'] = f'python metrics.evaluation.py -r /results/ -db -ct benchmarker -e {self.code}'
-            _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
+            _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard", timeout=EXEC_LONG_TIMEOUT_SECONDS)
             self.cluster.logger.debug(stdout)
             for component_type in self.workload['monitoring_components']:
                 cmd['transform_benchmarking_metrics'] = f'python metrics.evaluation.py -r /results/ -db -ct {component_type} -e {self.code}'
-                _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
+                _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard", timeout=EXEC_LONG_TIMEOUT_SECONDS)
                 self.cluster.logger.debug(stdout)
         # specific to dbmsbenchmarker
         cmd = {}
@@ -141,7 +142,7 @@ class DbmsBenchmarkerExperiment(MixedExperiment):
             #print("Join results ", end="", flush=True)
             print("{:30s}: join results...".format("Experiment"), end="", flush=True)
             cmd['merge_results'] = 'python merge.py -r /results/ -c '+str(self.code)
-            self.cluster.exec.execute_command_in_pod(command=cmd['merge_results'], pod=pod_dashboard, container="dashboard")
+            self.cluster.exec.execute_command_in_pod(command=cmd['merge_results'], pod=pod_dashboard, container="dashboard", timeout=EXEC_LONG_TIMEOUT_SECONDS)
             print("done!")
         #print("Build evaluation cube ", end="", flush=True)
         print("{:30s}: build evaluation cube...".format("Experiment"), end="", flush=True)

@@ -1564,7 +1564,7 @@ The **Loading** table breaks down time (in seconds) into phases:
 | `time_generate` | Time to generate raw data files with `dbgen` |
 | `time_ingest` | Time to import data into the DBMS |
 | `time_postload` | Time to run the scripts after ingestion, e.g. creating indexes and constraints and recomputing statistics |
-| `time_load` | Total loading time |
+| `time_load` | Total loading time: the sum of the four parts, without waiting for pods |
 | `Throughput [SF/h]` | Scale factor loaded per hour, based on `time_load` |
 
 ### Start DBMS and Load Data and Run Workload

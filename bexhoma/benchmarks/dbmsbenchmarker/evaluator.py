@@ -24,19 +24,21 @@ pd.set_option('display.max_colwidth', None)
 __all__ = ["DbmsBenchmarkerEvaluator", "map_index_to_queryname"]
 
 
-def map_index_to_queryname(numQuery):
+def map_index_to_queryname(numQuery, query_properties):
     """
-    Maps a query index string (e.g., ``'q1'``) to a human-readable title from the
-    global ``query_properties`` dictionary.
+    Maps a query index string (e.g., ``'q1'``) to a human-readable title from
+    the properties of the queries.
 
     If the title cannot be resolved, the original input string is returned unchanged.
 
     :param numQuery: A query index string, typically a letter followed by a number (e.g., ``'q1'``).
     :type numQuery: str
+    :param query_properties: Properties per query number, from the inspector's
+        ``get_experiment_query_properties()``.
+    :type query_properties: dict
     :return: The query title from ``query_properties``, or ``numQuery`` if not found.
     :rtype: str
     """
-    global query_properties
     if (
         numQuery[1:] in query_properties
         and 'config' in query_properties[numQuery[1:]]
@@ -430,13 +432,12 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         if self.evaluation is None:
             return pd.DataFrame()
         dbms_filter = list(dbms_filter or [])
-        global query_properties
         query_properties = self.evaluation.get_experiment_query_properties()
         num_of_queries = 0
         df_stats = self.evaluation.get_aggregated_query_statistics(type='latency', name='execution', dbms_filter=dbms_filter, query_aggregate='Mean')
         if df_stats is not None:
             df_stats = df_stats.sort_index().T.round(2)
-            df_stats.index = df_stats.index.map(map_index_to_queryname)
+            df_stats.index = df_stats.index.map(lambda query: map_index_to_queryname(query, query_properties))
             num_of_queries = len(df_stats.index)
         # Successful runs per connection, over the pooled queries: the inspector
         # stores a failed run as 0 and its 'n' counts only the non-zero ones.
@@ -589,12 +590,11 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
             self.load_inspector()
         if self.evaluation is None:
             return pd.DataFrame()
-        global query_properties
         query_properties = self.evaluation.get_experiment_query_properties()
         df_stats = self.evaluation.get_aggregated_query_statistics(type='latency', name='execution', query_aggregate='Mean')
         if df_stats is not None:
             df_stats = df_stats.sort_index().T.round(2)
-            df_stats.index = df_stats.index.map(map_index_to_queryname)
+            df_stats.index = df_stats.index.map(lambda query: map_index_to_queryname(query, query_properties))
         df_aggregated = pd.DataFrame()
         has_tenant_id = 'tenant_id' in df.columns
         # Frames written before num_of_executions existed count each query once.
@@ -647,11 +647,10 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         :return: DataFrame of warning counts with queries as columns and DBMS as rows.
         :rtype: pandas.DataFrame
         """
-        global query_properties
         df = self.evaluation.get_total_warnings().T
         if query_titles:
             query_properties = self.evaluation.get_experiment_query_properties()
-            df.index = df.index.map(map_index_to_queryname)
+            df.index = df.index.map(lambda query: map_index_to_queryname(query, query_properties))
         return df.T
     def get_total_errors(self, query_titles=False):
         """
@@ -663,11 +662,10 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         :return: DataFrame of error counts with queries as columns and DBMS as rows.
         :rtype: pandas.DataFrame
         """
-        global query_properties
         df = self.evaluation.get_total_errors().T
         if query_titles:
             query_properties = self.evaluation.get_experiment_query_properties()
-            df.index = df.index.map(map_index_to_queryname)
+            df.index = df.index.map(lambda query: map_index_to_queryname(query, query_properties))
         return df.T
     def get_query_latencies(self, query_titles=False, dbms_filter=None):
         """
@@ -682,7 +680,6 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         :return: DataFrame of mean latencies (ms) with queries as columns and DBMS as rows.
         :rtype: pandas.DataFrame
         """
-        global query_properties
         raw = self.evaluation.get_aggregated_query_statistics(
             type='latency', name='execution', dbms_filter=list(dbms_filter or []), query_aggregate='Mean')
         if raw is None:
@@ -691,7 +688,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         if query_titles:
             query_properties = self.evaluation.get_experiment_query_properties()
             df = df.round(2)
-            df.index = df.index.map(map_index_to_queryname)
+            df.index = df.index.map(lambda query: map_index_to_queryname(query, query_properties))
         return df.T
     def get_summary_benchmark_per_phase(self):
         """

@@ -25,8 +25,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 from .. import object_storage_client
-from ..object_storage import (BUCKET_COMPONENT, PAIR_LABEL, Bucket, DashboardError, ObjectStorageError,
-                              ObjectStore, claim_endpoint)
+from ..object_storage import (BUCKET_COMPONENT, PAIR_LABEL, PREFIX_LABEL, Bucket, DashboardError,
+                              ObjectStorageError, ObjectStore, claim_endpoint, static_prefix)
 from .api import API_NOT_CALLED
 from .garage import ClusterGarage
 from .process import _shorten
@@ -167,17 +167,24 @@ class ClusterObjectStorage:
 
         :param store: The store.
         :param claim: The claim.
-        :raises ObjectStorageError: The ConfigMap is missing or incomplete.
+        :raises ObjectStorageError: The ConfigMap is missing or incomplete, or the bucket was filled
+            by an older bexhoma, which wrote to its root.
         """
         name = claim['metadata']['name']
+        labels = claim['metadata'].get('labels') or {}
+        if not labels.get(PREFIX_LABEL):
+            raise ObjectStorageError(
+                f'bucket {name} was created by an older version of bexhoma, with its data at the root of the bucket '
+                f'(no label {PREFIX_LABEL}): this version would not find the data; load again (-rsr), or use the '
+                'older version')
         config_map = self._cluster.api._call_api(
             'CoreV1Api->read_namespaced_config_map',
             lambda: self._cluster.v1core.read_namespaced_config_map(name=name, namespace=self._cluster.namespace))
         data = getattr(config_map, 'data', None) or {}
         if not data.get('BUCKET_NAME') or not data.get('BUCKET_HOST'):
             raise ObjectStorageError(f'bucket claim {name}: its ConfigMap with endpoint and bucket could not be read')
-        return Bucket(store=store, name=name, endpoint=claim_endpoint(data), bucket=data['BUCKET_NAME'], prefix='',
-                      secret=name, pair=claim['metadata'].get('labels', {}).get(PAIR_LABEL, ''))
+        return Bucket(store=store, name=name, endpoint=claim_endpoint(data), bucket=data['BUCKET_NAME'],
+                      prefix=labels[PREFIX_LABEL], secret=name, pair=labels.get(PAIR_LABEL, ''))
 
     # ------------------------------------------------------------------
     # S3 operations in the dashboard pod
@@ -205,17 +212,17 @@ class ClusterObjectStorage:
             raise ObjectStorageError(f"Secret {name} has no {', '.join(missing)}")
         return [base64.b64decode(data[key]).decode('utf-8').strip() for key in keys]
 
-    def apply_secret(self, document: dict) -> bool:
-        """Create a Secret; its content is not logged.
-
-        :meth:`bexhoma.clusters.Kubernetes.apply_secret` gets a new access token after an error, but
-        does not send the request again, so that is done here.
+    def apply_secret(self, document: dict) -> None:
+        """Create a Secret (:meth:`bexhoma.clusters.Kubernetes.apply_secret`); its content is not logged.
 
         :param document: The Secret.
-        :return: Whether it was created.
+        :raises ObjectStorageError: It could not be created.
         """
         with _quiet_rest_log():
-            return any(self._cluster.apply_secret(document) for _ in range(3))
+            try:
+                self._cluster.apply_secret(document)
+            except RuntimeError as error:
+                raise ObjectStorageError(str(error)) from error
 
     def run(self, store: ObjectStore, operation: str, *, endpoint: str, bucket: str, secret: str, prefix: str = '',
             **fields) -> dict:
@@ -299,6 +306,19 @@ class ClusterObjectStorage:
                     f'prefix {bucket.prefix} still has objects after {bucket.store.delete_timeout}s')
             print(f"{'Object storage':30s}: prefix {bucket.prefix} still has objects")
 
+    def markers(self, store: ObjectStore) -> list:
+        """The markers of all prefixes in a ``static`` store, whoever created them.
+
+        :param store: The store.
+        :return: The markers, see :func:`bexhoma.object_storage.marker_content`; older ones have
+            fewer fields.
+        :raises ObjectStorageError: They could not be read.
+        :rtype: list[dict]
+        """
+        found = self.run(store, 'markers', endpoint=store.endpoint, bucket=store.bucket, secret=store.secret,
+                         prefix=store.prefix)['markers']
+        return [marker for marker in found if marker.get('name') and marker.get('pair')]
+
     # ------------------------------------------------------------------
     # Removal by experiment (bexhoma stop -e)
     # ------------------------------------------------------------------
@@ -360,16 +380,14 @@ class ClusterObjectStorage:
             if store.source != 'static':
                 continue
             try:
-                markers = self.run(store, 'markers', endpoint=store.endpoint, bucket=store.bucket,
-                                   secret=store.secret, prefix=store.prefix)['markers']
-                for marker in markers:
+                for marker in self.markers(store):
                     if marker.get('experiment') != experiment:
                         continue
                     if not waited:
                         self.wait_for_pods_gone(experiment)
                         waited = True
                     bucket = Bucket(store=store, name=marker['name'], endpoint=store.endpoint, bucket=store.bucket,
-                                    prefix=f"{store.prefix}/{marker['name']}", secret=store.secret,
+                                    prefix=static_prefix(store, marker['name']), secret=store.secret,
                                     pair=marker['pair'])
                     self.purge(bucket)
                     print(f"{'Object storage':30s}: prefix {bucket.prefix} in store {store.name} is removed")

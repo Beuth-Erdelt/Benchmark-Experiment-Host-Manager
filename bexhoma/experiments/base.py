@@ -22,12 +22,12 @@ import pandas as pd
 import copy
 from collections import Counter
 from types import SimpleNamespace
-from importlib.metadata import version
 from pathlib import Path
 import math
 from typing import Tuple, Optional
 
 from bexhoma import evaluators
+from bexhoma.__version__ import __version__
 from bexhoma.benchmarks.base import MONITORING_KEY_PREFIX, Section, render_stdout, text_section
 from bexhoma import expected_metrics
 from bexhoma import missing_metrics
@@ -36,6 +36,7 @@ from bexhoma.monitoring_math import (counter_total, job_lifetime, min_measurable
                                      scoped_job_connections, DEFAULT_SCRAPE_INTERVAL_SECONDS, JOB_COMPONENTS)
 from bexhoma.cli_args import split_storage_types, resource_cells, set_cell_storage, resolve_keep_sut, split_worker_nodes, check_tenant_loading_pods
 from bexhoma import ddl_parameters
+from bexhoma.cluster.process import EXEC_LONG_TIMEOUT_SECONDS
 from bexhoma.load_durability import DEFAULT_LEVEL as LOAD_DURABILITY_DEFAULT
 from bexhoma import live_checks, object_storage, sut_restarts
 from bexhoma.experiments.fail_fast import STOPPED_EARLY
@@ -658,7 +659,7 @@ class ExperimentBase():
         self.cluster.components.start_resultdir()
         self.cluster.components.start_dashboard()
         self.cluster.components.start_messagequeue()
-        self._info(f"\nExperiment uses bexhoma version {version('bexhoma')}.")
+        self._info(f"\nExperiment uses bexhoma version {__version__}.")
 
     def _set_monitoring(self, args: SimpleNamespace, num_run: int, datatransfer) -> None:
         """System and application metrics (-m/-mc/-ma) (step of :meth:`prepare_testbed`).
@@ -1550,7 +1551,8 @@ class ExperimentBase():
             for component_type in component_types:
                 print("{:30s}: transforming metrics for {}".format("Experiment", component_type))
                 cmd = f'python metrics.evaluation.py -r /results/ -db -ct {component_type} -e {self.code}'
-                _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd, pod=pod_dashboard, container="dashboard")
+                _, stdout, _ = self.cluster.exec.execute_command_in_pod(
+                    command=cmd, pod=pod_dashboard, container="dashboard", timeout=EXEC_LONG_TIMEOUT_SECONDS)
                 self.cluster.logger.debug(stdout)
                 print("{:30s}: transforming metrics for {} completed".format("Experiment", component_type))
         # download evaluation cubes
@@ -2683,14 +2685,13 @@ class ExperimentBase():
         connections = read_config_file(resultfolder+"/"+code+"/connections.config")
         connections_sorted = sorted(connections, key=lambda c: c['name'])
         monitoring_applications = dict()
+        for component, title in (self.workload.get('monitoring_components') or {}).items():
+            df_monitoring_app = self._application_metrics(connections_sorted, component)
+            if df_monitoring_app is not None:
+                monitoring_applications[title] = df_monitoring_app
         lines = []
         for c in connections_sorted:
             lines.append("* {} uses docker image {}".format(c['name'], c['parameter']['dockerimage']))
-            if 'monitoring' in c and 'metrics' in c['monitoring']:
-                for component, title in self.workload['monitoring_components'].items():
-                    df_monitoring_app = self._application_metrics(c['monitoring']['metrics'], component)
-                    if df_monitoring_app is not None:
-                        monitoring_applications[title] = df_monitoring_app
             lines += [f"  * {key}:{info}" for key, info in c['hostsystem'].items() if 'timespan' not in key and key != 'pod_uid' and info is not None and not info=="" and not str(info)=="0" and not info==[]]
             if 'sut' in c and len(c['sut']) > 0:
                 for i, sut in enumerate(c['sut']):
@@ -2742,34 +2743,45 @@ class ExperimentBase():
         sections += self._test_sut_pods_not_replaced(connections_sorted, sut_restarts.read_snapshot_uids(result_dir, code))
         self._test_host_info_complete(connections_sorted)
         return sections, connections_sorted, monitoring_applications
-    def _application_metrics(self, metrics: dict, component: str) -> Optional[pd.DataFrame]:
+    def _application_metrics(self, connections: list[dict], component: str) -> Optional[pd.DataFrame]:
         """
         The curated application metrics of one monitoring component, one row per connection.
 
-        The first five active metrics of type ``application`` that have data;
-        counters as their growth (:func:`~bexhoma.monitoring_math.counter_total`),
+        For each connection the first five active metrics of type ``application`` that
+        have data; DBMS may have different ones, the table has the columns of all.
+        Counters as their growth (:func:`~bexhoma.monitoring_math.counter_total`),
         everything else as the maximum.
 
-        :param metrics: Metric definitions of a connection (``monitoring.metrics`` of ``connections.config``).
+        :param connections: Connection dicts of ``connections.config``, ordered by name.
         :param component: Monitoring component, e.g. ``benchmarking``.
         :return: One column per metric, index ``DBMS``, or ``None`` when no metric has data.
         :rtype: pandas.DataFrame | None
         """
+        data = {}
+        shown = {}
+        for connection in connections:
+            column = connection.get('orig_name', connection['name'])
+            number = 0
+            for metricname, metric in ((connection.get('monitoring') or {}).get('metrics') or {}).items():
+                if number >= 5:
+                    break
+                if metric['type'] == 'application' and metric['active'] == True:  # noqa: E712 - the value may be a numpy.bool_, which is not True
+                    if metricname not in data:
+                        data[metricname] = self.evaluator.get_monitoring_metric(metric=metricname, component=component)
+                    if column in data[metricname].columns:
+                        shown.setdefault(metricname, metric)
+                        number += 1
         list_monitoring_app = list()
-        for metricname, metric in metrics.items():
-            if len(list_monitoring_app) >= 5:
-                break
-            if metric['type'] == 'application' and metric['active'] == True:  # noqa: E712 - the value may be a numpy.bool_, which is not True
-                df = self.evaluator.get_monitoring_metric(metric=metricname, component=component)
-                if not df.empty:
-                    if metric['metric'] == 'counter':
-                        df = counter_total(df, component)
-                    else:
-                        df = df.max().sort_index()
-                    df_cleaned = pd.DataFrame(df)
-                    df_cleaned.columns = [metric['title']]
-                    if not df_cleaned.empty:
-                        list_monitoring_app.append(df_cleaned.copy())
+        for metricname, metric in shown.items():
+            df = data[metricname]
+            if metric['metric'] == 'counter':
+                df = counter_total(df, component)
+            else:
+                df = df.max().sort_index()
+            df_cleaned = pd.DataFrame(df)
+            df_cleaned.columns = [metric['title']]
+            if not df_cleaned.empty:
+                list_monitoring_app.append(df_cleaned.copy())
         if len(list_monitoring_app) == 0:
             return None
         df_monitoring_app = pd.concat(list_monitoring_app, axis=1).round(2)

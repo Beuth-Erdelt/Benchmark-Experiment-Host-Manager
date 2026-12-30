@@ -7,7 +7,9 @@ import shutil
 from typing import TYPE_CHECKING, Optional
 
 from bexhoma import ceph_storage, expected_metrics, missing_metrics
+from bexhoma.cluster.process import EXEC_FETCH_TIMEOUT_SECONDS
 from bexhoma.monitoring_math import JOB_QUERY_SETS
+from .sut_pod import first_sut_pod
 
 if TYPE_CHECKING:
     from .base import SutConfiguration
@@ -237,9 +239,7 @@ class MetricsCollector:
         :param c: The connection.
         """
         cfg = self._config
-        pods = cfg.experiment.cluster.api.get_pods(
-            component='sut', configuration=cfg.configuration, experiment=cfg.code)
-        cfg.pod_sut = pods[0]
+        cfg.pod_sut = first_sut_pod(cfg)
         pod_sut = cfg.pod_sut
         c['hostsystem'] = cfg.host.get_host_all()
         c['storage'] = cfg.storage
@@ -455,6 +455,8 @@ class MetricsCollector:
             metrics_template, unknown = application_metrics(names, monitor)
             for name in unknown:
                 print(f"{cfg.configuration:30s}: application metrics of type {name} not found!")
+            if not metrics_template:
+                continue
             for metricname, metricdata in metrics_template.items():
                 c['monitoring']['metrics'][metricname] = switch_off_unserved(
                     switch_off_unresolved(metricdata.copy(), storage_values), unserved)
@@ -545,14 +547,12 @@ class MetricsCollector:
             f' -f {config_folder} -e {experiment} -ts {time_start} -te {time_end}'
         )
         _, stdout, stderr = cfg.experiment.cluster.exec.execute_command_in_pod(
-            command=cmd, pod=pod_dashboard, container="dashboard")
+            command=cmd, pod=pod_dashboard, container="dashboard", timeout=EXEC_FETCH_TIMEOUT_SECONDS)
         cfg.logger.debug(stdout)
         cfg.logger.debug(stderr)
         # keep the output: dbmsbenchmarker stores a metric Prometheus did not return
         # as NaN (zeros before 0.18.0) and only logs it, so the report scans this file
-        output = ''.join(
-            part.decode('utf-8', errors='replace') if isinstance(part, bytes) else (part or '')
-            for part in (stdout, stderr))
+        output = (stdout or '') + (stderr or '')
         filename_log = cfg.path + '/' + missing_metrics.fetch_log_name(connection, component_type)
         with open(filename_log, 'a', encoding='utf-8') as f:
             f.write(f"### {cmd}\n{output}\n")

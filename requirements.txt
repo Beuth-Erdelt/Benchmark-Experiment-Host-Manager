@@ -12,6 +12,10 @@ pillow>=12.2.0 # not directly required, pinned by Snyk to avoid a vulnerability
 fonttools>=4.65.0 # not directly required, pinned by Snyk to avoid a vulnerability
 dash>=4.5.2 # not directly required, pinned by Snyk to avoid a vulnerability
 pyarrow>=25.0.1
+pandas>=2.0
+PyYAML>=6.0
+tabulate>=0.9.0 # also used by pandas for Markdown tables
+matplotlib>=3.7
 requests==2.34.2
 prettytable
 cryptography>=51.0.1 # TLS Secret for SUTs that need one (bexhoma/tls.py)
@@ -19,4 +23,5 @@ zipp>=4.1.2 # not directly required, pinned by Snyk to avoid a vulnerability
 seaborn>=0.13.2
 idna>=3.22 # not directly required, pinned by Snyk to avoid a vulnerability
 ipython # imported by bexhoma/collectors (display, Markdown)
+# boto3 is not listed: only bexhoma/object_storage_client.py imports it, which runs in the dashboard pod
 pyasn1>=0.6.5 # not directly required, pinned by Snyk to avoid a vulnerability

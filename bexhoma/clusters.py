@@ -28,7 +28,7 @@ from .cluster.components import ClusterComponents
 from .cluster.exec import ClusterExec
 from .cluster.jobs import ClusterJobs
 from .cluster.object_storage import ClusterObjectStorage
-from .cluster.process import CLUSTER_OUTAGE_BUDGET_SECONDS, _shorten, start_process
+from .cluster.process import CLUSTER_OUTAGE_BUDGET_SECONDS, _shorten, decode_output, run_process, start_process
 from .cluster.queue import ClusterQueue
 from .cluster_calls import CALL_STATS, ClusterUnreachable, ThrottledTokenRefresh, _api_retry_deadlines, bounded_api_retry
 from .object_storage import parse_stores
@@ -36,6 +36,12 @@ from .object_storage import parse_stores
 
 #: Hard ceiling on one eksctl call, in seconds; scaling a nodegroup waits for the nodes.
 EKSCTL_TIMEOUT_SECONDS = 1800
+
+#: Seconds an EKS nodegroup may take to reach its size (:meth:`AWS.wait_for_nodegroup`).
+NODEGROUP_TIMEOUT_SECONDS = 3600
+
+#: Attempts at writing a Secret (:meth:`Kubernetes.apply_secret`).
+SECRET_ATTEMPTS = 3
 
 
 #: Retries of the Kubernetes Python client on connection errors. urllib3 waits
@@ -211,8 +217,9 @@ class Kubernetes():
             # exec swaps the request method of its client while it runs, so it
             # gets clients of its own, one per exec at a time (see _take_exec_client())
             self.v1exec = kubernetes_client.CoreV1Api(api_client=self._new_api_client())
-        except Exception:
-            print("WARN: Could not connect to Kubernetes")
+        except Exception as error:  # noqa: BLE001 - the kubeconfig and its token plugins raise many types
+            print(f"WARN: Could not connect to Kubernetes (context {self.context}): "
+                  f"{type(error).__name__}: {_shorten(error, 200)}")
 
     def _new_api_client(self) -> kubernetes_client.ApiClient:
         """Create an API client for the context that retries connection errors.
@@ -481,7 +488,7 @@ class Kubernetes():
     @bounded_api_retry
     def delete_stateful_set(self, name):
         """
-        Delete a StatefulSet by name.
+        Delete a StatefulSet by name.  A 404 (already gone) counts as success.
 
         :param name: Name of the StatefulSet to delete.
         """
@@ -490,8 +497,9 @@ class Kubernetes():
         try:
             self.v1apps.delete_namespaced_stateful_set(name, self.namespace, body=body)
         except ApiException as e:
-            self._retry_after_api_error("delete_namespaced_stateful_set", e, 'delete_stateful_set')
-            return self.delete_stateful_set(name=name)
+            if e.status != 404:
+                self._retry_after_api_error("delete_namespaced_stateful_set", e, 'delete_stateful_set')
+                return self.delete_stateful_set(name=name)
 
     @bounded_api_retry
     def delete_pod(self, name):
@@ -534,28 +542,32 @@ class Kubernetes():
         Create a Secret, or replace it when one of that name exists.
 
         The Secret is sent through the API, not through a manifest file, so its
-        keys never land in the result folder.
+        keys never land in the result folder. A failed request is sent again with
+        a new access token, :data:`SECRET_ATTEMPTS` times in all.
 
         :param body: Secret document (dict) with ``metadata.name``.
-        :return: ``True`` on success, ``False`` on error.
+        :raises RuntimeError: The Secret could not be written; pods that mount it would never start.
         """
         name = body['metadata']['name']
         self.logger.debug(f'Kubernetes.apply_secret({name})')
-        try:
-            self.v1core.create_namespaced_secret(self.namespace, body)
-            return True
-        except ApiException as e:
-            if e.status != 409:
-                self._report_api_error("create_namespaced_secret", e)
+        for attempt in range(1, SECRET_ATTEMPTS + 1):
+            call = "create_namespaced_secret"
+            try:
+                try:
+                    self.v1core.create_namespaced_secret(self.namespace, body)
+                except ApiException as e:
+                    if e.status != 409:
+                        raise
+                    call = "replace_namespaced_secret"
+                    self.v1core.replace_namespaced_secret(name, self.namespace, body)
+                return
+            except ApiException as e:
+                self._report_api_error(call, e)
+                if attempt == SECRET_ATTEMPTS:
+                    raise RuntimeError(
+                        f"Secret {name} could not be written ({call}: {e.status} {e.reason})") from e
                 self.cluster_access()
-                return False
-        try:
-            self.v1core.replace_namespaced_secret(name, self.namespace, body)
-            return True
-        except ApiException as e:
-            self._report_api_error("replace_namespaced_secret", e)
-            self.cluster_access()
-            return False
+                self.wait(2)
 
     def delete_secret(self, name):
         """
@@ -579,7 +591,7 @@ class Kubernetes():
     @bounded_api_retry
     def delete_service(self, name):
         """
-        Delete a Service by name.
+        Delete a Service by name.  A 404 (already gone) counts as success.
 
         :param name: Name of the Service to delete.
         """
@@ -588,8 +600,9 @@ class Kubernetes():
         try:
             self.v1core.delete_namespaced_service(name, self.namespace, body=body)
         except ApiException as e:
-            self._retry_after_api_error("delete_namespaced_service", e, 'delete_service')
-            return self.delete_service(name=name)
+            if e.status != 404:
+                self._retry_after_api_error("delete_namespaced_service", e, 'delete_service')
+                return self.delete_service(name=name)
 
     def create_object_from_file(self, filename_source):
         """
@@ -601,16 +614,16 @@ class Kubernetes():
         :param filename_source: Path to the source manifest template file.
         :return: Whether the object was created; a failure is recorded
             (see :meth:`~bexhoma.cluster.exec.ClusterExec.kubectl_checked`).
+        :raises FileNotFoundError: The template does not exist.
         """
-        if os.path.isfile(filename_source):
-            filename_replaced = self.archive.copy_manifest(filename_source)
-            created = self.exec.kubectl_checked('create -f ' + filename_replaced.as_posix())
-            self.logger.debug(
-                f"Copied manifest from {filename_source} to {filename_replaced.as_posix()}"
-                + (" and run it" if created else ", but could not create it"))
-            return created
-        print(f"Manifest not found: {filename_source}")
-        exit()
+        if not os.path.isfile(filename_source):
+            raise FileNotFoundError(f"Manifest not found: {filename_source}")
+        filename_replaced = self.archive.copy_manifest(filename_source)
+        created = self.exec.kubectl_checked('create -f ' + filename_replaced.as_posix())
+        self.logger.debug(
+            f"Copied manifest from {filename_source} to {filename_replaced.as_posix()}"
+            + (" and run it" if created else ", but could not create it"))
+        return created
 
     def check_dbms_connection(self, ip, port):
         """
@@ -680,14 +693,13 @@ class AWS(Kubernetes):
         fullcommand = f'eksctl {command}'
         self.logger.debug(f'AWS.eksctl({fullcommand})')
         try:
-            result = start_process(subprocess.run, fullcommand, shell=True, capture_output=True, text=True,
-                                   timeout=EKSCTL_TIMEOUT_SECONDS)
+            result = start_process(run_process, fullcommand, timeout=EKSCTL_TIMEOUT_SECONDS)
         except subprocess.TimeoutExpired:
             reason = f"timed out after {EKSCTL_TIMEOUT_SECONDS}s"
         else:
             if result.returncode == 0:
-                return result.stdout
-            reason = ' '.join((result.stderr or '').split())[:200] or f"exit code {result.returncode}"
+                return decode_output(result.stdout)
+            reason = ' '.join(decode_output(result.stderr).split())[:200] or f"exit code {result.returncode}"
         print(f"{'Experiment':30s}: ERROR - eksctl {command} failed: {reason}")
         self.__dict__.setdefault('calls_failed', []).append(f"eksctl {command}: {reason}")
         return None
@@ -802,12 +814,18 @@ class AWS(Kubernetes):
         :param nodegroup_name: EKS nodegroup name.
         :param num_nodes_aux_planned: Desired node count.
         :return: ``True`` once the nodegroup is at the target size.
+        :raises RuntimeError: Not at the target size after :data:`NODEGROUP_TIMEOUT_SECONDS`.
         """
+        started = time.monotonic()
         while not self.check_nodegroup(
             nodegroup_type=nodegroup_type,
             nodegroup_name=nodegroup_name,
             num_nodes_aux_planned=num_nodes_aux_planned,
         ):
+            if time.monotonic() - started >= NODEGROUP_TIMEOUT_SECONDS:
+                raise RuntimeError(
+                    f"Nodegroup {nodegroup_type},{nodegroup_name} did not reach {num_nodes_aux_planned} nodes "
+                    f"within {NODEGROUP_TIMEOUT_SECONDS}s")
             self.wait(30)
         print(f"Nodegroup {nodegroup_type},{nodegroup_name} ready")
         return True

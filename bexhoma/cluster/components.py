@@ -16,9 +16,10 @@ See LICENSE for details.
 from __future__ import annotations
 
 import socket
+import time
 import urllib.parse
 from datetime import datetime, timedelta, timezone
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable
 
 #: Where every pod mounts the shared volume ``bexhoma-data`` (raw data of the generators, loaders
 #: and refresh jobs, DBMS logs copied after loading). Not ``/data``: some images keep their own
@@ -29,6 +30,17 @@ if TYPE_CHECKING:
     from ..clusters import Kubernetes
 
 __all__ = ['ClusterComponents']
+
+#: Local address of the port forwards: this computer only. A DBMS with its default password, or
+#: Jupyter, must not be reachable from the network.
+FORWARD_ADDRESS = '127.0.0.1'
+
+#: Seconds a component (dashboard, message queue, volume, monitoring) may take to start or stop.
+#: Long enough for pulling the image of the dashboard.
+COMPONENT_TIMEOUT_SECONDS = 900
+
+#: Seconds until a component counts as rejected: its manifest was refused and nothing of it exists.
+COMPONENT_REJECTED_SECONDS = 60
 
 
 class ClusterComponents:
@@ -41,6 +53,53 @@ class ClusterComponents:
         self._cluster = cluster
         # True if cAdvisors and Prometheus run independently of bexhoma
         self.monitor_cluster_exists = False
+
+    def _pod_waiting_reason(self, component: str) -> str:
+        """Why the pods of a component do not run yet, e.g. ``ImagePullBackOff``; empty if unknown.
+
+        :param component: ``component`` label value.
+        """
+        reasons = []
+        for pod in self._cluster.api.get_pods(component=component) or []:
+            reasons += self._cluster.api.get_pod_waiting_reasons(pod) or []
+            unschedulable = self._cluster.api.get_pod_unschedulable(pod)
+            if unschedulable:
+                reasons.append(f"not schedulable: {unschedulable[1]}")
+        return ', '.join(dict.fromkeys(reasons))
+
+    def _wait_for_component(self, title: str, ready: Callable[[], bool], problem: str = 'did not start',
+                            component: str = '', created: bool | None = True) -> None:
+        """Wait until a component is ready (or gone), for a limited time.
+
+        Prints why its pods wait whenever that changes, and ``done`` at the end.
+
+        :param title: Name of the component, for the messages.
+        :param ready: Whether the wait is over.
+        :param problem: What went wrong if it is not over in time.
+        :param component: ``component`` label value of its pods; empty if it has none.
+        :param created: Result of :meth:`~bexhoma.clusters.Kubernetes.create_object_from_file`.
+            ``False`` alone is no failure: a part of the manifest may have existed before.
+        :raises RuntimeError: Not ready after :data:`COMPONENT_TIMEOUT_SECONDS`, or the manifest was
+            refused and nothing of it exists after :data:`COMPONENT_REJECTED_SECONDS`.
+        """
+        started = time.monotonic()
+        reason = ''
+        while not ready():
+            elapsed = time.monotonic() - started
+            now = self._pod_waiting_reason(component) if component else ''
+            if now and now != reason:
+                print(f"{now}...", end="", flush=True)
+            reason = now or reason
+            detail = f" ({reason})" if reason else ""
+            if elapsed >= COMPONENT_TIMEOUT_SECONDS:
+                print("failed")
+                raise RuntimeError(f"{title} {problem} within {COMPONENT_TIMEOUT_SECONDS}s{detail}")
+            if (created is False and elapsed >= COMPONENT_REJECTED_SECONDS
+                    and not (component and self._cluster.api.get_pods(component=component))):
+                print("failed")
+                raise RuntimeError(f"{title} {problem}: the cluster refused its manifest (see the kubectl error above)")
+            self._cluster.wait(10, silent=True)
+        print("done")
 
     def get_dashboard_name(self, app='', component='dashboard'):
         """
@@ -101,10 +160,8 @@ class ClusterComponents:
         deployment = 'deploymenttemplate-bexhoma-dashboard.yml'
         self.get_dashboard_name(app, component)
         self._cluster.logger.debug(f'ClusterComponents.start_dashboard({deployment})')
-        self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
-        while not self.is_dashboard_running():
-            self._cluster.wait(10, silent=True)
-        print("done")
+        created = self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
+        self._wait_for_component('Dashboard', self.is_dashboard_running, component='dashboard', created=created)
 
     def is_monitoring_healthy(self):
         """
@@ -126,7 +183,7 @@ class ClusterComponents:
             try:
                 pod_dashboard = self.get_dashboard_pod_name()
                 self._cluster.logger.debug(f'Inside pod {pod_dashboard}')
-                now = datetime.now(timezone.utc).replace(tzinfo=None)
+                now = datetime.now(timezone.utc)
                 start = now - timedelta(seconds=300)
                 end = now - timedelta(seconds=240)
                 query_url = (
@@ -176,11 +233,12 @@ class ClusterComponents:
             return
         self._cluster.logger.debug('ClusterComponents.start_monitoring_cluster()=deploy')
         deployment = 'daemonsettemplate-monitoring.yml'
-        self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
+        created = self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
         print(f"{'Cluster monitoring':30s}: starting...")
-        while not len(self._cluster.api.get_service_endpoints(service_name="bexhoma-service-monitoring-default")):
-            self._cluster.wait(10, silent=True)
-        print("done")
+        self._wait_for_component(
+            'Cluster monitoring',
+            lambda: bool(self._cluster.api.get_service_endpoints(service_name="bexhoma-service-monitoring-default")),
+            component=component, created=created)
 
     def is_messagequeue_running(self, component='messagequeue'):
         """
@@ -217,10 +275,9 @@ class ClusterComponents:
         deployment = 'deploymenttemplate-bexhoma-messagequeue.yml'
         self.get_messagequeue_name(app, component)
         self._cluster.logger.debug(f'ClusterComponents.start_messagequeue({deployment})')
-        self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
-        while not self.is_messagequeue_running():
-            self._cluster.wait(10, silent=True)
-        print("done")
+        created = self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
+        self._wait_for_component(
+            'Message Queue', self.is_messagequeue_running, component='messagequeue', created=created)
 
     def start_datadir(self):
         """
@@ -236,10 +293,11 @@ class ClusterComponents:
             return
         print(f"{'Data Directory':30s}: is starting...", end="", flush=True)
         deployment = 'pvc-bexhoma-data.yml'
-        self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
-        while not len(self._cluster.api.get_pvc(app=app, component='data-source', experiment='', configuration='')):
-            self._cluster.wait(10, silent=True)
-        print("done")
+        created = self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
+        self._wait_for_component(
+            'Data Directory',
+            lambda: bool(self._cluster.api.get_pvc(app=app, component='data-source', experiment='', configuration='')),
+            created=created)
 
     def start_resultdir(self):
         """
@@ -256,10 +314,11 @@ class ClusterComponents:
             return
         print(f"{'Result Directory':30s}: is starting...", end="", flush=True)
         deployment = 'pvc-bexhoma-results.yml'
-        self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
-        while not len(self._cluster.api.get_pvc(app=app, component='results', experiment='', configuration='')):
-            self._cluster.wait(10, silent=True)
-        print("done")
+        created = self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
+        self._wait_for_component(
+            'Result Directory',
+            lambda: bool(self._cluster.api.get_pvc(app=app, component='results', experiment='', configuration='')),
+            created=created)
 
     def get_dashboard_pod_name(self, app='', component='dashboard'):
         """
@@ -304,9 +363,7 @@ class ClusterComponents:
             self._cluster.delete_deployment(deployment)
         for service in self._cluster.api.get_services(app=app, component=component):
             self._cluster.delete_service(service)
-        while self.is_dashboard_running():
-            self._cluster.wait(10, silent=True)
-        print("done")
+        self._wait_for_component('Dashboard', lambda: not self.is_dashboard_running(), problem='did not stop')
 
     def stop_messagequeue(self, app='', component='messagequeue'):
         """
@@ -324,9 +381,8 @@ class ClusterComponents:
             self._cluster.delete_deployment(deployment)
         for service in self._cluster.api.get_services(app=app, component=component):
             self._cluster.delete_service(service)
-        while self.is_messagequeue_running(component=component):
-            self._cluster.wait(10, silent=True)
-        print("done")
+        self._wait_for_component(
+            'Message Queue', lambda: not self.is_messagequeue_running(component=component), problem='did not stop')
 
     def stop_loading(self, experiment='', configuration=''):
         """
@@ -425,11 +481,11 @@ class ClusterComponents:
         print("forward_dashboard_ports")
         pod_dashboard = self.get_dashboard_pod_name(component='dashboard')
         if pod_dashboard:
-            fullcommand = f'port-forward pod/{pod_dashboard} 8050:8050 8888:8888 --address 0.0.0.0'
+            fullcommand = f'port-forward pod/{pod_dashboard} 8050:8050 8888:8888 --address {FORWARD_ADDRESS}'
             self._cluster.exec._port_forward(fullcommand)
 
     @staticmethod
-    def find_free_local_port(base_port, tries=100, address='0.0.0.0'):
+    def find_free_local_port(base_port, tries=100, address=FORWARD_ADDRESS):
         """
         Return the first local port from ``base_port`` on that can be bound.
 
@@ -475,5 +531,5 @@ class ClusterComponents:
                 print(f"ERROR: No free local port from {self._cluster.port} on")
                 return
             print(f"Connect to {pod_master} via localhost:{port}")
-            fullcommand = f'port-forward svc/{pod_master} {port}:port-dbms --address 0.0.0.0'
+            fullcommand = f'port-forward svc/{pod_master} {port}:port-dbms --address {FORWARD_ADDRESS}'
             self._cluster.exec._port_forward(fullcommand)

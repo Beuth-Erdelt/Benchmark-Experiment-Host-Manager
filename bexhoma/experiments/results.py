@@ -19,6 +19,7 @@ import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..cluster.process import EXEC_LONG_TIMEOUT_SECONDS
 from ..parallel_steps import OrderedUpload
 
 if TYPE_CHECKING:
@@ -245,7 +246,8 @@ class ResultStore:
                 print(pod_dashboard, status)
             # zip the complete folder, with sub directories
             command = f'cd /results;zip -r {experiment.code}.zip {experiment.code}'
-            cluster.exec.execute_command_in_pod(command=command, pod=pod_dashboard, container="dashboard")
+            cluster.exec.execute_command_in_pod(command=command, pod=pod_dashboard, container="dashboard",
+                                                timeout=EXEC_LONG_TIMEOUT_SECONDS)
 
     # ------------------------------------------------------------------
     # Failed tests found while the experiment ran

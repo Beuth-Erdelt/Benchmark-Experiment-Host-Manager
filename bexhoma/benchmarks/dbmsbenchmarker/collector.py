@@ -1,7 +1,7 @@
 """
 Collector for DBMSBenchmarker experiments.
 
-Provides :func:`map_index_to_queryname` and :class:`DbmsBenchmarkerCollector`, which
+Provides :class:`DbmsBenchmarkerCollector`, which
 extends :class:`CollectorBase` with query-level aggregation methods for warnings,
 errors, and execution latencies across multiple experiment codes.
 
@@ -16,29 +16,7 @@ import pandas as pd
 from bexhoma.collectors.base import CollectorBase
 from bexhoma.benchmarks.dbmsbenchmarker.evaluator import DbmsBenchmarkerEvaluator
 
-__all__ = ["DbmsBenchmarkerCollector", "map_index_to_queryname"]
-
-
-def map_index_to_queryname(numQuery):
-    """
-    Maps a query index string (e.g., ``'q1'``) to a human-readable title from the
-    global ``query_properties`` dictionary.
-
-    If the title cannot be resolved, the original input string is returned unchanged.
-
-    :param numQuery: A query index string, typically a letter followed by a number (e.g., ``'q1'``).
-    :type numQuery: str
-    :return: The query title from ``query_properties``, or ``numQuery`` if not found.
-    :rtype: str
-    """
-    global query_properties
-    if (
-        numQuery[1:] in query_properties
-        and 'config' in query_properties[numQuery[1:]]
-        and 'title' in query_properties[numQuery[1:]]['config']
-    ):
-        return query_properties[numQuery[1:]]['config']['title']
-    return numQuery
+__all__ = ["DbmsBenchmarkerCollector"]
 
 
 class DbmsBenchmarkerCollector(CollectorBase):

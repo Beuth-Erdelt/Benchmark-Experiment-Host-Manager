@@ -112,13 +112,13 @@ The containers of the SUT and its components get these variables:
 | `BEXHOMA_S3_ENDPOINT` | `http(s)://host[:port]` |
 | `BEXHOMA_S3_REGION` | Region |
 | `BEXHOMA_S3_BUCKET` | Name of the bucket |
-| `BEXHOMA_S3_PREFIX` | Prefix inside the bucket; empty if the bucket belongs to the SUT alone |
+| `BEXHOMA_S3_PREFIX` | Prefix inside the bucket, never empty and without a slash at either end |
 | `BEXHOMA_S3_PATH_STYLE` | `true` or `false` |
 | `BEXHOMA_S3_TLS_VERIFY` | `true` or `false` |
 | `BEXHOMA_S3_ACCESS_KEY`, `BEXHOMA_S3_SECRET_KEY` | The keys, as references to their Kubernetes Secret |
 
 How they get into the settings of the DBMS is a matter of its template, for example in the `args` of the container or in a script that writes the configuration file at the start.
-A DBMS must only write below `BEXHOMA_S3_PREFIX`.
+A DBMS must only write below `BEXHOMA_S3_PREFIX`, also if the bucket belongs to its SUT alone: a template does not need to know the source of the store.
 The bucket exists for each SUT, with or without `-rst`; see [Lifetime of the Data](Object-Storage.md#lifetime-of-the-data) for how long it lives.
 Monitoring shows the traffic with the bucket, see [Object storage metrics](Monitoring.md#object-storage-metrics); a DBMS with S3 counters of its own gets them as application metrics with `'needs': 'object_storage'`.
 

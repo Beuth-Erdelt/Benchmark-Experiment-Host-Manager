@@ -10,20 +10,20 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import os
-import shutil
 import subprocess
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
 from .test_clickhouse_keeper import _config, _dbms, _manifests, _of_kind
+from tests.bash import BASH
 
 _DOCKER = 'ClickHouseS3'
 _BASE = 'ClickHouse'
 _LOGS = ('query_log', 'part_log', 'opentelemetry_span_log')
 _ENVIRONMENT = {
     'BEXHOMA_S3_ENDPOINT': 'http://store:3900', 'BEXHOMA_S3_REGION': 'region-1', 'BEXHOMA_S3_BUCKET': 'b1',
-    'BEXHOMA_S3_PREFIX': '', 'BEXHOMA_S3_PATH_STYLE': 'true', 'BEXHOMA_S3_TLS_VERIFY': 'true',
+    'BEXHOMA_S3_PREFIX': 'data', 'BEXHOMA_S3_PATH_STYLE': 'true', 'BEXHOMA_S3_TLS_VERIFY': 'true',
     'BEXHOMA_S3_ACCESS_KEY': 'the-access-key', 'BEXHOMA_S3_SECRET_KEY': 'the-secret-key',
     'BEXHOMA_S3_CACHE_SIZE': '10Gi',
 }
@@ -33,7 +33,7 @@ class StartScriptTest(unittest.TestCase):
     """The start script writes the disks and the policy from the variables of the bucket."""
 
     def setUp(self):
-        self.bash = shutil.which('bash')
+        self.bash = BASH
         if not self.bash:
             self.skipTest('bash not available')
 
@@ -69,7 +69,7 @@ class StartScriptTest(unittest.TestCase):
     def test_disk_with_cache(self):
         root, text = self._run()
         disks = root.find('storage_configuration').find('disks')
-        self.assertEqual(disks.find('s3').findtext('endpoint'), 'http://store:3900/b1/clickhouse/')
+        self.assertEqual(disks.find('s3').findtext('endpoint'), 'http://store:3900/b1/data/clickhouse/')
         self.assertEqual(disks.find('s3').findtext('region'), 'region-1')
         self.assertEqual(disks.find('s3_cache').findtext('disk'), 's3')
         self.assertEqual(disks.find('s3_cache').findtext('max_size'), '10Gi')
@@ -89,7 +89,7 @@ class StartScriptTest(unittest.TestCase):
         for environment, endpoint in (
                 ({'BEXHOMA_S3_PREFIX': 'bexhoma/x'}, 'http://store:3900/b1/bexhoma/x/clickhouse/'),
                 ({'BEXHOMA_S3_PATH_STYLE': 'false', 'BEXHOMA_S3_ENDPOINT': 'https://s3.example.org'},
-                 'https://b1.s3.example.org/clickhouse/')):
+                 'https://b1.s3.example.org/data/clickhouse/')):
             with self.subTest(endpoint):
                 root, _ = self._run(**environment)
                 self.assertEqual(root.findtext('storage_configuration/disks/s3/endpoint'), endpoint)
