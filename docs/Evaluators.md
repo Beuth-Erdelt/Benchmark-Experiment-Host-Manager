@@ -555,6 +555,7 @@ from the inspector's connection data.  Index is the DBMS name.
 Returns a combined DataFrame of throughput and timing metrics:
 
 * `Power@Size [~Q/h]` — power metric (derived from geometric-mean execution time)
+* `Geo Times [s]` — geometric mean of the times for connection, execution and data transfer (see [Concepts](Concepts.md#times-behind-geo-times-powersize-and-throughputsize))
 * `num_of_executions` — successful runs of the pooled queries (failed runs are not counted)
 * `Throughput@Size` — throughput metric, `num_of_executions * 3600 * SF / time [s]`
 * `time [s]` — wall-clock benchmark duration (derived from `benchmark_start`/`benchmark_end` timestamps)
