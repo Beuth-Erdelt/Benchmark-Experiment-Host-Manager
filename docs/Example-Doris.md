@@ -2225,6 +2225,257 @@ bexhoma clickbench \
 This loads all rows of `hits` in load commands of 10 million rows and runs the 43 queries once each.
 The options are explained in [Benchmark: ClickBench](Example-ClickBench.md).
 
+### Example Result
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_clickbench_doris_summary.md" target="_blank" rel="noopener">docs_clickbench_doris.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+ClickBench Queries (hits (all rows))
+* Type: clickbench
+* Duration: 829s 
+* Code: 1798650639
+* This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
+* This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
+  * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
+  * Each loading pod sends its rows in load commands of 10,000,000 rows, each committed on its own (-xbatch).
+  * ClickBench data is loaded and benchmark is executed.
+  * Queries use the constants of upstream ClickBench (-xqv fixed).
+  * Each query runs 1 time(s) in one stream (upstream: 3), so only run 1 is reported, no hot run. No caches are dropped before run 1.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * Experiment is limited to DBMS ['Doris'].
+  * Import is handled by 4 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Database uses ephemeral storage of size 100Gi.
+  * Loading is tested with [1] threads, split into [4] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * SUT requests 16 CPU and 32Gi RAM. CPU limit is 16. RAM limit is 32Gi.
+
+### Connections
+* doris-1-1-1-1-1 uses docker image apache/doris:all-in-one-4.1.5
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:791876
+  * datadisk:29998
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:32Gi
+  * limits_cpu:16
+  * limits_memory:32Gi
+  * resources_total: 16.0 CPU, 32.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798650639
+
+### Ingestion
+* Doris-1: 4 of 4 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-doris-1-1798650639-65d5fdc4b9-bbqpc: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS Doris-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+#### Planned
+
+* DBMS Doris-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| Doris-1-1 |                1 |    1 |      226.00 |           6.00 |            1.00 |        209.00 |           10.00 |              4 |         0 |             | None           |             0 | False         |               15.93 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase       | configuration   |
+|:------------|:----------------|
+| doris-1-1-1 | Doris-1         |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doris-1-1-1-1-1 | doris-1-1-1 | doris-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |         69 |            0.37 |            10065.30 |           2243.48 |          -1 |
+
+#### Per Phase
+
+| DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:------------|:------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doris-1-1-1 | doris-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |         69 |            0.37 |            10065.30 |           2243.48 |          -1 |
+
+#### Query Completion per Phase
+
+| phase       |   pods | Q1 (ClickBench Q0)   | Q2 (ClickBench Q1)   | Q3 (ClickBench Q2)   | Q4 (ClickBench Q3)   | Q5 (ClickBench Q4)   | Q6 (ClickBench Q5)   | Q7 (ClickBench Q6)   | Q8 (ClickBench Q7)   | Q9 (ClickBench Q8)   | Q10 (ClickBench Q9)   | Q11 (ClickBench Q10)   | Q12 (ClickBench Q11)   | Q13 (ClickBench Q12)   | Q14 (ClickBench Q13)   | Q15 (ClickBench Q14)   | Q16 (ClickBench Q15)   | Q17 (ClickBench Q16)   | Q18 (ClickBench Q17)   | Q19 (ClickBench Q18)   | Q20 (ClickBench Q19)   | Q21 (ClickBench Q20)   | Q22 (ClickBench Q21)   | Q23 (ClickBench Q22)   | Q24 (ClickBench Q23)   | Q25 (ClickBench Q24)   | Q26 (ClickBench Q25)   | Q27 (ClickBench Q26)   | Q28 (ClickBench Q27)   | Q29 (ClickBench Q28)   | Q30 (ClickBench Q29)   | Q31 (ClickBench Q30)   | Q32 (ClickBench Q31)   | Q33 (ClickBench Q32)   | Q34 (ClickBench Q33)   | Q35 (ClickBench Q34)   | Q36 (ClickBench Q35)   | Q37 (ClickBench Q36)   | Q38 (ClickBench Q37)   | Q39 (ClickBench Q38)   | Q40 (ClickBench Q39)   | Q41 (ClickBench Q40)   | Q42 (ClickBench Q41)   | Q43 (ClickBench Q42)   | complete   |
+|:------------|-------:|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------|
+| doris-1-1-1 |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### ClickBench Runs [s]
+
+| connection      |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
+|:----------------|----------------:|----------------:|----------------:|
+| doris-1-1-1-1-1 |              43 |          64.447 |           0.358 |
+
+Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
+
+### ClickBench Runs per Query [s]
+
+| Queries              |   doris-1-1-1-1-1 run 1 |
+|:---------------------|------------------------:|
+| Q1 (ClickBench Q0)   |                   0.050 |
+| Q2 (ClickBench Q1)   |                   0.060 |
+| Q3 (ClickBench Q2)   |                   0.079 |
+| Q4 (ClickBench Q3)   |                   0.240 |
+| Q5 (ClickBench Q4)   |                   0.081 |
+| Q6 (ClickBench Q5)   |                   0.917 |
+| Q7 (ClickBench Q6)   |                   0.005 |
+| Q8 (ClickBench Q7)   |                   0.045 |
+| Q9 (ClickBench Q8)   |                   0.450 |
+| Q10 (ClickBench Q9)  |                   0.757 |
+| Q11 (ClickBench Q10) |                   0.168 |
+| Q12 (ClickBench Q11) |                   0.117 |
+| Q13 (ClickBench Q12) |                   0.443 |
+| Q14 (ClickBench Q13) |                   1.036 |
+| Q15 (ClickBench Q14) |                   0.551 |
+| Q16 (ClickBench Q15) |                   0.249 |
+| Q17 (ClickBench Q16) |                   1.311 |
+| Q18 (ClickBench Q17) |                   0.150 |
+| Q19 (ClickBench Q18) |                   2.461 |
+| Q20 (ClickBench Q19) |                   0.026 |
+| Q21 (ClickBench Q20) |                   2.788 |
+| Q22 (ClickBench Q21) |                   2.470 |
+| Q23 (ClickBench Q22) |                   5.390 |
+| Q24 (ClickBench Q23) |                   0.912 |
+| Q25 (ClickBench Q24) |                   0.191 |
+| Q26 (ClickBench Q25) |                   0.179 |
+| Q27 (ClickBench Q26) |                   0.286 |
+| Q28 (ClickBench Q27) |                   3.180 |
+| Q29 (ClickBench Q28) |                  11.122 |
+| Q30 (ClickBench Q29) |                   0.080 |
+| Q31 (ClickBench Q30) |                   0.929 |
+| Q32 (ClickBench Q31) |                   1.046 |
+| Q33 (ClickBench Q32) |                   6.570 |
+| Q34 (ClickBench Q33) |                   6.330 |
+| Q35 (ClickBench Q34) |                  12.300 |
+| Q36 (ClickBench Q35) |                   0.669 |
+| Q37 (ClickBench Q36) |                   0.239 |
+| Q38 (ClickBench Q37) |                   0.062 |
+| Q39 (ClickBench Q38) |                   0.054 |
+| Q40 (ClickBench Q39) |                   0.284 |
+| Q41 (ClickBench Q40) |                   0.065 |
+| Q42 (ClickBench Q41) |                   0.054 |
+| Q43 (ClickBench Q42) |                   0.050 |
+
+### Latency of Timer Execution [ms]
+| Queries              |   doris-1-1-1-1-1 |
+|:---------------------|------------------:|
+| Q1 (ClickBench Q0)   |             49.76 |
+| Q2 (ClickBench Q1)   |             60.17 |
+| Q3 (ClickBench Q2)   |             79.37 |
+| Q4 (ClickBench Q3)   |            240.33 |
+| Q5 (ClickBench Q4)   |             80.67 |
+| Q6 (ClickBench Q5)   |            917.05 |
+| Q7 (ClickBench Q6)   |              4.98 |
+| Q8 (ClickBench Q7)   |             44.68 |
+| Q9 (ClickBench Q8)   |            450.45 |
+| Q10 (ClickBench Q9)  |            757.02 |
+| Q11 (ClickBench Q10) |            168.05 |
+| Q12 (ClickBench Q11) |            117.11 |
+| Q13 (ClickBench Q12) |            442.59 |
+| Q14 (ClickBench Q13) |           1036.18 |
+| Q15 (ClickBench Q14) |            550.73 |
+| Q16 (ClickBench Q15) |            249.34 |
+| Q17 (ClickBench Q16) |           1310.89 |
+| Q18 (ClickBench Q17) |            150.48 |
+| Q19 (ClickBench Q18) |           2461.09 |
+| Q20 (ClickBench Q19) |             26.36 |
+| Q21 (ClickBench Q20) |           2788.10 |
+| Q22 (ClickBench Q21) |           2469.62 |
+| Q23 (ClickBench Q22) |           5389.62 |
+| Q24 (ClickBench Q23) |            911.73 |
+| Q25 (ClickBench Q24) |            190.93 |
+| Q26 (ClickBench Q25) |            179.39 |
+| Q27 (ClickBench Q26) |            286.50 |
+| Q28 (ClickBench Q27) |           3179.67 |
+| Q29 (ClickBench Q28) |          11121.92 |
+| Q30 (ClickBench Q29) |             80.20 |
+| Q31 (ClickBench Q30) |            929.20 |
+| Q32 (ClickBench Q31) |           1046.36 |
+| Q33 (ClickBench Q32) |           6570.42 |
+| Q34 (ClickBench Q33) |           6329.57 |
+| Q35 (ClickBench Q34) |          12299.55 |
+| Q36 (ClickBench Q35) |            669.33 |
+| Q37 (ClickBench Q36) |            239.03 |
+| Q38 (ClickBench Q37) |             61.82 |
+| Q39 (ClickBench Q38) |             54.32 |
+| Q40 (ClickBench Q39) |            283.61 |
+| Q41 (ClickBench Q40) |             64.59 |
+| Q42 (ClickBench Q41) |             54.26 |
+| Q43 (ClickBench Q42) |             49.57 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 
 ## Cluster
 
@@ -2267,6 +2518,361 @@ This
 * creates the TPC-H schema with 3 copies of each tablet (Doris' default) and loads the data (`-nlp`)
 * runs the 22 TPC-H queries, then starts new pods on the loaded volumes and runs them again (`-nc 2`)
 
+#### Example Result
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_doriscluster_summary.md" target="_blank" rel="noopener">docs_tpch_doriscluster.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+TPC-H Queries SF=10
+* Type: tpch
+* Duration: 1048s 
+* Code: 1798649394
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=10) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['DorisCluster'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run 2 times.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+
+### Connections
+* doriscluster-1-1-1-1-1 uses docker image apache/doris:fe-4.1.5
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:761852
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:761852
+    * datadisk:1
+    * volume_size:9.8G
+    * volume_used:468K
+    * cpu_list:0-223
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:761852
+    * datadisk:6165
+    * volume_size:49G
+    * volume_used:6.1G
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:484080
+    * datadisk:6165
+    * volume_size:49G
+    * volume_used:6.1G
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:673586
+    * datadisk:6165
+    * volume_size:49G
+    * volume_used:6.1G
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 202.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 10.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798649394
+    * BEXHOMA_WORKERS:3
+* doriscluster-1-2-1-1-1 uses docker image apache/doris:fe-4.1.5
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:761879
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:761869
+    * datadisk:1
+    * volume_size:9.8G
+    * volume_used:824K
+    * cpu_list:0-223
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:761869
+    * datadisk:6165
+    * volume_size:49G
+    * volume_used:6.1G
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:673583
+    * datadisk:6165
+    * volume_size:49G
+    * volume_used:6.1G
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:484087
+    * datadisk:6165
+    * volume_size:49G
+    * volume_used:6.1G
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 202.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 10.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798649394
+    * BEXHOMA_WORKERS:3
+
+### Inherited Loading
+* loading skipped, loading times copied from an earlier repetition: DorisCluster-1-2
+
+### Data Parameters of Reused Volumes
+* DorisCluster-1: DDL values of the volume: table_type=duplicate, partition_orders=none, partition_lineitem=none, buckets=auto, compression=lz4, replication_num=default, colocate_orders=off, colocate_part=off, bloom_lineitem=off, bloom_orders=off, bloom_partsupp=off
+* DorisCluster-1: loading values of the volume: script=Schema, indexing=Checks
+
+### Ingestion
+* DorisCluster-1: 50 of 50 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-doriscluster-1-1798649394-64979f6469-zcsk2: 0
+* bx-fe-doc-nvme-tpch-10-0: 0
+* bx-w-doc-nvme-tpch-10-0: 0
+* bx-w-doc-nvme-tpch-10-1: 0
+* bx-w-doc-nvme-tpch-10-2: 0
+* bexhoma-sut-doriscluster-1-1798649394-99db8c885-8wn6d: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS DorisCluster-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS DorisCluster-1 - Experiment 2 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS DorisCluster-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS DorisCluster-1 - Experiment 2 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS             |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| DorisCluster-1-1 |                1 |   10 |       98.00 |          20.00 |           19.00 |         46.00 |           13.00 |              8 |         0 |             | None           |             0 | False         |              367.35 | False               |
+| DorisCluster-1-2 |                2 |   10 |       98.00 |          20.00 |           19.00 |         46.00 |           13.00 |              8 |         0 |             | None           |             0 | False         |              367.35 | True                |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase              | configuration   |   experiment_run |
+|:-------------------|:----------------|-----------------:|
+| doriscluster-1-1-1 | DorisCluster-1  |                1 |
+| doriscluster-1-2-1 | DorisCluster-1  |                2 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection             | phase              | job                  |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------|:-------------------|:---------------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doriscluster-1-1-1-1-1 | doriscluster-1-1-1 | doriscluster-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |         20 |            0.58 |            65148.06 |          39600.00 |          -1 |
+| doriscluster-1-2-1-1-1 | doriscluster-1-2-1 | doriscluster-1-2-1-1 |                2 |        1 |               1 |       1 | 10.00 |               22 |                  22 |         21 |            0.67 |            57515.12 |          37714.29 |          -1 |
+
+#### Per Phase
+
+| DBMS               | phase              |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------|:-------------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doriscluster-1-1-1 | doriscluster-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |         20 |            0.58 |            65148.06 |          39600.00 |          -1 |
+| doriscluster-1-2-1 | doriscluster-1-2-1 |                2 |        1 |               1 |           1 | 10.00 |               22 |                  22 |         21 |            0.67 |            57515.12 |          37714.29 |          -1 |
+
+#### Query Completion per Phase
+
+| phase              |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:-------------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| doriscluster-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| doriscluster-1-2-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   doriscluster-1-1-1-1-1 |   doriscluster-1-2-1-1-1 |
+|:----------------------------------------------------|-------------------------:|-------------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |                  1093.28 |                  1304.06 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                   621.65 |                   814.13 |
+| Shipping Priority (TPC-H Q3)                        |                   406.75 |                   498.40 |
+| Order Priority Checking Query (TPC-H Q4)            |                   612.50 |                   697.11 |
+| Local Supplier Volume (TPC-H Q5)                    |                   830.52 |                   984.39 |
+| Forecasting Revenue Change (TPC-H Q6)               |                   111.74 |                   139.51 |
+| Volume Shipping Query (TPC-H Q7)                    |                   862.13 |                   968.59 |
+| National Market Share (TPC-H Q8)                    |                  1040.41 |                  1159.28 |
+| Product Type Profit Measure (TPC-H Q9)              |                   687.19 |                   763.11 |
+| Returned Item Reporting Query (TPC-H Q10)           |                   450.93 |                   513.07 |
+| Important Stock Identification (TPC-H Q11)          |                   400.50 |                   367.18 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                   564.95 |                   684.39 |
+| Customer Distribution (TPC-H Q13)                   |                   902.80 |                  1068.28 |
+| Promotion Effect Query (TPC-H Q14)                  |                   622.69 |                   651.31 |
+| Top Supplier Query (TPC-H Q15)                      |                   519.09 |                   494.17 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                   521.10 |                   487.67 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                   376.82 |                   457.31 |
+| Large Volume Customer (TPC-H Q18)                   |                   944.34 |                  1077.05 |
+| Discounted Revenue (TPC-H Q19)                      |                   245.25 |                   281.26 |
+| Potential Part Promotion (TPC-H Q20)                |                   573.09 |                   679.16 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                   880.55 |                   850.02 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                   325.15 |                   444.73 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: component fe
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 |        47.86 |      0.54 |           1.38 |                  1.38 |
+
+### Loading phase: component worker
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 |      1016.72 |     20.03 |          29.95 |                 45.35 |
+
+### Benchmarking phase: component fe
+
+| DBMS                 | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|:-------------|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 | n/a          |      0.17 |           1.38 |                  1.38 |
+| doriscluster-1-2-1-1 | n/a          |      0.36 |           1.21 |                  1.21 |
+
+### Benchmarking phase: component worker
+
+| DBMS                 | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|:-------------|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 | n/a          |      2.06 |          11.54 |                 30.13 |
+| doriscluster-1-2-1-1 | n/a          |      6.44 |          13.30 |                 16.41 |
+
+### Application Metrics
+
+#### Loading phase: component worker
+
+| DBMS                 |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| doriscluster-1-1-1-1 |                  0.07 |                     0.00 |                                 13.00 |           1268703.29 |               10.92 |
+
+#### Benchmarking phase: component worker
+
+| DBMS                 |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| doriscluster-1-1-1-1 |                  0.04 |                     0.00 |                               1032.00 |           7347555.74 |              164.48 |
+| doriscluster-1-2-1-1 |                  0.03 |                     0.00 |                                 20.00 |           2007132.32 |               56.94 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: component fe contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST skipped: Benchmarking phase: component fe contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST skipped: Benchmarking phase: component worker contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (198 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 ### Copies of the Tablets
 
 ```bash
@@ -2291,6 +2897,293 @@ bexhoma tpch \
 ```
 
 This compares 1 and 3 copies of each tablet (`-xddl replication_num=1,3`, two configurations) on 3 backends.
+
+#### Example Result
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_doriscluster_copies_summary.md" target="_blank" rel="noopener">docs_tpch_doriscluster_copies.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+TPC-H Queries SF=10
+* Type: tpch
+* Duration: 975s 
+* Code: 1798660393
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=10) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * DDL parameters: replication_num=1,3.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * Experiment is limited to DBMS ['DorisCluster'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+
+### Connections
+* doriscluster-1-1-1-1-1 uses docker image apache/doris:fe-4.1.5
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:765956
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:765957
+    * datadisk:1
+    * cpu_list:0-223
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:765957
+    * datadisk:2291
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:486067
+    * datadisk:1906
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:675656
+    * datadisk:2084
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 202.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 10.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798660393
+    * BEXHOMA_WORKERS:3
+    * ddl_replication_num:1
+* doriscluster-2-1-1-1-1 uses docker image apache/doris:fe-4.1.5
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:770368
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:770368
+    * datadisk:1
+    * cpu_list:0-223
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:770368
+    * datadisk:6700
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:491198
+    * datadisk:7034
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:680634
+    * datadisk:7061
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 202.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 10.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798660393
+    * BEXHOMA_WORKERS:3
+    * ddl_replication_num:3
+
+### Ingestion
+* DorisCluster-1: 50 of 50 units ok
+* DorisCluster-2: 50 of 50 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-doriscluster-1-1798660393-59749c97b8-6j6xv: 0
+* bx-fe-doc-1-1798660393-0: 0
+* bx-w-doc-1-1798660393-0: 0
+* bx-w-doc-1-1798660393-1: 0
+* bx-w-doc-1-1798660393-2: 0
+* bexhoma-sut-doriscluster-2-1798660393-5b994c9bdf-vh8zs: 0
+* bx-fe-doc-2-1798660393-0: 0
+* bx-w-doc-2-1798660393-0: 0
+* bx-w-doc-2-1798660393-1: 0
+* bx-w-doc-2-1798660393-2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS DorisCluster-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS DorisCluster-2 - Experiment 1 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS DorisCluster-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS DorisCluster-2 - Experiment 1 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS             |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| DorisCluster-1-1 |                1 |   10 |       70.00 |           5.00 |           19.00 |         37.00 |            9.00 |              8 |         0 |             | None           |             0 | False         |              514.29 | False               |
+| DorisCluster-2-1 |                1 |   10 |       76.00 |           5.00 |           20.00 |         46.00 |            5.00 |              8 |         0 |             | None           |             0 | False         |              473.68 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase              | configuration   |
+|:-------------------|:----------------|
+| doriscluster-1-1-1 | DorisCluster-1  |
+| doriscluster-2-1-1 | DorisCluster-2  |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection             | phase              | job                  |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------|:-------------------|:---------------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doriscluster-1-1-1-1-1 | doriscluster-1-1-1 | doriscluster-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |         19 |            0.58 |            65903.94 |          41684.21 |          -1 |
+| doriscluster-2-1-1-1-1 | doriscluster-2-1-1 | doriscluster-2-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |         20 |            0.64 |            59201.82 |          39600.00 |          -1 |
+
+#### Per Phase
+
+| DBMS               | phase              |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------|:-------------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doriscluster-1-1-1 | doriscluster-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |         19 |            0.58 |            65903.94 |          41684.21 |          -1 |
+| doriscluster-2-1-1 | doriscluster-2-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |         20 |            0.64 |            59201.82 |          39600.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase              |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:-------------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| doriscluster-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| doriscluster-2-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   doriscluster-1-1-1-1-1 |   doriscluster-2-1-1-1-1 |
+|:----------------------------------------------------|-------------------------:|-------------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |                  1349.75 |                  1421.43 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                   616.17 |                   598.09 |
+| Shipping Priority (TPC-H Q3)                        |                   362.39 |                   411.73 |
+| Order Priority Checking Query (TPC-H Q4)            |                   587.51 |                   678.60 |
+| Local Supplier Volume (TPC-H Q5)                    |                   765.99 |                   817.35 |
+| Forecasting Revenue Change (TPC-H Q6)               |                   111.12 |                   205.35 |
+| Volume Shipping Query (TPC-H Q7)                    |                   928.15 |                  1028.19 |
+| National Market Share (TPC-H Q8)                    |                  1144.89 |                  1347.14 |
+| Product Type Profit Measure (TPC-H Q9)              |                   927.27 |                   838.58 |
+| Returned Item Reporting Query (TPC-H Q10)           |                   409.79 |                   471.26 |
+| Important Stock Identification (TPC-H Q11)          |                   341.75 |                   323.81 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                   528.11 |                   612.98 |
+| Customer Distribution (TPC-H Q13)                   |                   889.31 |                   949.82 |
+| Promotion Effect Query (TPC-H Q14)                  |                   590.76 |                   579.41 |
+| Top Supplier Query (TPC-H Q15)                      |                   498.59 |                   508.57 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                   540.26 |                   557.15 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                   331.31 |                   380.32 |
+| Large Volume Customer (TPC-H Q18)                   |                   915.42 |                  1040.07 |
+| Discounted Revenue (TPC-H Q19)                      |                   194.99 |                   245.56 |
+| Potential Part Promotion (TPC-H Q20)                |                   550.59 |                   664.22 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                   994.21 |                   915.64 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                   331.80 |                   442.85 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
 
 ### TPC-DS on the Cluster
 
@@ -2319,6 +3212,356 @@ bexhoma tpcds \
   run &>$LOG_DIR/docs_tpcds_doriscluster.log
 ```
 
+#### Example Result
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpcds_doriscluster_summary.md" target="_blank" rel="noopener">docs_tpcds_doriscluster.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+TPC-DS Queries SF=3
+* Type: tpcds
+* Duration: 783s 
+* Code: 1798649690
+* This includes the reading queries of TPC-DS.
+* This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
+  * TPC-DS (SF=3) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q99.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['DorisCluster'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+
+### Connections
+* doriscluster-1-1-1-1-1 uses docker image apache/doris:fe-4.1.5
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:761868
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:762075
+    * datadisk:1
+    * volume_size:9.8G
+    * volume_used:988K
+    * cpu_list:0-223
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:762066
+    * datadisk:1025
+    * volume_size:49G
+    * volume_used:1.1G
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:673583
+    * datadisk:1025
+    * volume_size:49G
+    * volume_used:1.1G
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:484086
+    * datadisk:1026
+    * volume_size:49G
+    * volume_used:1.1G
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 202.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 10.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798649690
+    * BEXHOMA_WORKERS:3
+
+### Ingestion
+* DorisCluster-1: 39 of 39 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-doriscluster-1-1798649690-7547bbf5bf-4smph: 0
+* bx-fe-doc-nvme-tpcds-3-0: 0
+* bx-w-doc-nvme-tpcds-3-0: 0
+* bx-w-doc-nvme-tpcds-3-1: 0
+* bx-w-doc-nvme-tpcds-3-2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS DorisCluster-1 - Experiment 1 Client 1: tpcds (1 pods)
+
+#### Planned
+
+* DBMS DorisCluster-1 - Experiment 1 Client 1: tpcds (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS             |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| DorisCluster-1-1 |                1 |    3 |      107.00 |          15.00 |            1.00 |         80.00 |           11.00 |              8 |         0 |             | None           |             0 | False         |              100.93 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase              | configuration   |
+|:-------------------|:----------------|
+| doriscluster-1-1-1 | DorisCluster-1  |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection             | phase              | job                  |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------|:-------------------|:---------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doriscluster-1-1-1-1-1 | doriscluster-1-1-1 | doriscluster-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               99 |                  99 |         91 |            0.52 |            21223.50 |          11749.45 |          -1 |
+
+#### Per Phase
+
+| DBMS               | phase              |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------|:-------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doriscluster-1-1-1 | doriscluster-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               99 |                  99 |         91 |            0.52 |            21223.50 |          11749.45 |          -1 |
+
+#### Query Completion per Phase
+
+| phase              |   pods | TPC-DS Q1   | TPC-DS Q2   | TPC-DS Q3   | TPC-DS Q4   | TPC-DS Q5   | TPC-DS Q6   | TPC-DS Q7   | TPC-DS Q8   | TPC-DS Q9   | TPC-DS Q10   | TPC-DS Q11   | TPC-DS Q12   | TPC-DS Q13   | TPC-DS Q14a+b   | TPC-DS Q15   | TPC-DS Q16   | TPC-DS Q17   | TPC-DS Q18   | TPC-DS Q19   | TPC-DS Q20   | TPC-DS Q21   | TPC-DS Q22   | TPC-DS Q23a+b   | TPC-DS Q24a+b   | TPC-DS Q25   | TPC-DS Q26   | TPC-DS Q27   | TPC-DS Q28   | TPC-DS Q29   | TPC-DS Q30   | TPC-DS Q31   | TPC-DS Q32   | TPC-DS Q33   | TPC-DS Q34   | TPC-DS Q35   | TPC-DS Q36   | TPC-DS Q37   | TPC-DS Q38   | TPC-DS Q39a+b   | TPC-DS Q40   | TPC-DS Q41   | TPC-DS Q42   | TPC-DS Q43   | TPC-DS Q44   | TPC-DS Q45   | TPC-DS Q46   | TPC-DS Q47   | TPC-DS Q48   | TPC-DS Q49   | TPC-DS Q50   | TPC-DS Q51   | TPC-DS Q52   | TPC-DS Q53   | TPC-DS Q54   | TPC-DS Q55   | TPC-DS Q56   | TPC-DS Q57   | TPC-DS Q58   | TPC-DS Q59   | TPC-DS Q60   | TPC-DS Q61   | TPC-DS Q62   | TPC-DS Q63   | TPC-DS Q64   | TPC-DS Q65   | TPC-DS Q66   | TPC-DS Q67   | TPC-DS Q68   | TPC-DS Q69   | TPC-DS Q70   | TPC-DS Q71   | TPC-DS Q72   | TPC-DS Q73   | TPC-DS Q74   | TPC-DS Q75   | TPC-DS Q76   | TPC-DS Q77   | TPC-DS Q78   | TPC-DS Q79   | TPC-DS Q80   | TPC-DS Q81   | TPC-DS Q82   | TPC-DS Q83   | TPC-DS Q84   | TPC-DS Q85   | TPC-DS Q86   | TPC-DS Q87   | TPC-DS Q88   | TPC-DS Q89   | TPC-DS Q90   | TPC-DS Q91   | TPC-DS Q92   | TPC-DS Q93   | TPC-DS Q94   | TPC-DS Q95   | TPC-DS Q96   | TPC-DS Q97   | TPC-DS Q98   | TPC-DS Q99   | complete   |
+|:-------------------|-------:|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:-------------|:-------------|:-------------|:-------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:----------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-----------|
+| doriscluster-1-1-1 |      1 | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries       |   doriscluster-1-1-1-1-1 |
+|:--------------|-------------------------:|
+| TPC-DS Q1     |                   589.51 |
+| TPC-DS Q2     |                   461.15 |
+| TPC-DS Q3     |                   297.90 |
+| TPC-DS Q4     |                  4629.58 |
+| TPC-DS Q5     |                  1693.69 |
+| TPC-DS Q6     |                   450.66 |
+| TPC-DS Q7     |                   381.86 |
+| TPC-DS Q8     |                   814.88 |
+| TPC-DS Q9     |                   302.22 |
+| TPC-DS Q10    |                   607.59 |
+| TPC-DS Q11    |                  3254.10 |
+| TPC-DS Q12    |                   376.19 |
+| TPC-DS Q13    |                   295.24 |
+| TPC-DS Q14a+b |                  3828.87 |
+| TPC-DS Q15    |                   168.04 |
+| TPC-DS Q16    |                   168.74 |
+| TPC-DS Q17    |                   532.33 |
+| TPC-DS Q18    |                  1182.15 |
+| TPC-DS Q19    |                   257.24 |
+| TPC-DS Q20    |                   388.56 |
+| TPC-DS Q21    |                   206.38 |
+| TPC-DS Q22    |                   690.77 |
+| TPC-DS Q23a+b |                  2360.70 |
+| TPC-DS Q24a+b |                  1933.84 |
+| TPC-DS Q25    |                   671.18 |
+| TPC-DS Q26    |                   322.65 |
+| TPC-DS Q27    |                   383.57 |
+| TPC-DS Q28    |                   934.56 |
+| TPC-DS Q29    |                   712.54 |
+| TPC-DS Q30    |                   733.83 |
+| TPC-DS Q31    |                  2087.14 |
+| TPC-DS Q32    |                   113.60 |
+| TPC-DS Q33    |                   622.68 |
+| TPC-DS Q34    |                   122.80 |
+| TPC-DS Q35    |                  1199.36 |
+| TPC-DS Q36    |                   325.47 |
+| TPC-DS Q37    |                   164.01 |
+| TPC-DS Q38    |                  2153.59 |
+| TPC-DS Q39a+b |                  1034.91 |
+| TPC-DS Q40    |                   589.36 |
+| TPC-DS Q41    |                   232.21 |
+| TPC-DS Q42    |                   189.33 |
+| TPC-DS Q43    |                   495.00 |
+| TPC-DS Q44    |                   340.05 |
+| TPC-DS Q45    |                   799.28 |
+| TPC-DS Q46    |                   425.27 |
+| TPC-DS Q47    |                  1829.72 |
+| TPC-DS Q48    |                   337.47 |
+| TPC-DS Q49    |                   181.01 |
+| TPC-DS Q50    |                   427.08 |
+| TPC-DS Q51    |                   316.18 |
+| TPC-DS Q52    |                   184.20 |
+| TPC-DS Q53    |                   355.72 |
+| TPC-DS Q54    |                   510.88 |
+| TPC-DS Q55    |                   178.76 |
+| TPC-DS Q56    |                   545.40 |
+| TPC-DS Q57    |                  1584.37 |
+| TPC-DS Q58    |                   619.39 |
+| TPC-DS Q59    |                   580.37 |
+| TPC-DS Q60    |                   650.97 |
+| TPC-DS Q61    |                   257.10 |
+| TPC-DS Q62    |                   255.33 |
+| TPC-DS Q63    |                   435.30 |
+| TPC-DS Q64    |                  1949.45 |
+| TPC-DS Q65    |                   301.01 |
+| TPC-DS Q66    |                   901.86 |
+| TPC-DS Q67    |                  1584.39 |
+| TPC-DS Q68    |                   181.29 |
+| TPC-DS Q69    |                   648.00 |
+| TPC-DS Q70    |                   605.89 |
+| TPC-DS Q71    |                   410.03 |
+| TPC-DS Q72    |                  2544.06 |
+| TPC-DS Q73    |                   114.07 |
+| TPC-DS Q74    |                  3161.50 |
+| TPC-DS Q75    |                  1489.21 |
+| TPC-DS Q76    |                   357.65 |
+| TPC-DS Q77    |                   969.72 |
+| TPC-DS Q78    |                   354.94 |
+| TPC-DS Q79    |                   426.97 |
+| TPC-DS Q80    |                  1415.47 |
+| TPC-DS Q81    |                   876.02 |
+| TPC-DS Q82    |                   178.12 |
+| TPC-DS Q83    |                   607.50 |
+| TPC-DS Q84    |                   166.41 |
+| TPC-DS Q85    |                   710.95 |
+| TPC-DS Q86    |                   332.22 |
+| TPC-DS Q87    |                  2337.95 |
+| TPC-DS Q88    |                   385.45 |
+| TPC-DS Q89    |                   257.60 |
+| TPC-DS Q90    |                   166.47 |
+| TPC-DS Q91    |                   426.57 |
+| TPC-DS Q92    |                   111.33 |
+| TPC-DS Q93    |                   393.55 |
+| TPC-DS Q94    |                   339.28 |
+| TPC-DS Q95    |                   686.50 |
+| TPC-DS Q96    |                   155.65 |
+| TPC-DS Q97    |                   150.64 |
+| TPC-DS Q98    |                   396.82 |
+| TPC-DS Q99    |                   290.62 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: component fe
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 |        94.20 |      1.26 |           3.12 |                  3.12 |
+
+### Loading phase: component worker
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 |       675.40 |      5.45 |           8.56 |                 12.06 |
+
+### Benchmarking phase: component fe
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 |        29.76 |      0.48 |           3.25 |                  3.26 |
+
+### Benchmarking phase: component worker
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 |      2293.75 |     29.86 |          11.85 |                 16.12 |
+
+### Application Metrics
+
+#### Loading phase: component worker
+
+| DBMS                 |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| doriscluster-1-1-1-1 |                  0.08 |                     0.00 |                                 12.00 |           2918693.31 |               10.62 |
+
+#### Benchmarking phase: component worker
+
+| DBMS                 |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| doriscluster-1-1-1-1 |                  0.26 |                     0.00 |                               4616.00 |           7429932.27 |               74.54 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: component fe contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: component fe contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (132 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 ### SSB on the Cluster
 
 ```bash
@@ -2343,6 +3586,262 @@ bexhoma ssb \
   run &>$LOG_DIR/docs_ssb_doriscluster.log
 ```
 
+#### Example Result
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_ssb_doriscluster_summary.md" target="_blank" rel="noopener">docs_ssb_doriscluster.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+SSB Queries SF=10
+* Type: ssb
+* Duration: 615s 
+* Code: 1798650577
+* This includes the 13 queries of the Star Schema Benchmark (O'Neil et al., revision 3, 2009) with the constants of the specification (Q2.3: brand 'MFGR#2239', as used by ClickHouse and Doris; the specification's text and SQL disagree there).
+* This experiment compares run time and resource consumption of SSB queries in different DBMS.
+  * Schema is the star schema (-xsv normal).
+  * SSB (SF=10) data is loaded and benchmark is executed.
+  * Queries use the constants of the specification (-xqv spec).
+  * Query ordering is Q1.1 - Q4.3.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['DorisCluster'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+
+### Connections
+* doriscluster-1-1-1-1-1 uses docker image apache/doris:fe-4.1.5
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:774915
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:775373
+    * datadisk:1
+    * cpu_list:0-223
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:775525
+    * datadisk:2559
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:486987
+    * datadisk:2908
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:676130
+    * datadisk:2559
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 202.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 10.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798650577
+    * BEXHOMA_WORKERS:3
+
+### Ingestion
+* DorisCluster-1: 12 of 12 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-doriscluster-1-1798650577-65f79d556-ng46l: 0
+* bx-fe-doc-1-1798650577-0: 0
+* bx-w-doc-1-1798650577-0: 0
+* bx-w-doc-1-1798650577-1: 0
+* bx-w-doc-1-1798650577-2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS DorisCluster-1 - Experiment 1 Client 1: ssb (1 pods)
+
+#### Planned
+
+* DBMS DorisCluster-1 - Experiment 1 Client 1: ssb (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS             |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| DorisCluster-1-1 |                1 |   10 |      111.00 |           7.00 |           22.00 |         33.00 |           49.00 |              8 |         0 |             | None           |             0 | False         |              324.32 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase              | configuration   |
+|:-------------------|:----------------|
+| doriscluster-1-1-1 | DorisCluster-1  |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection             | phase              | job                  |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------|:-------------------|:---------------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doriscluster-1-1-1-1-1 | doriscluster-1-1-1 | doriscluster-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               13 |                  13 |          7 |            0.30 |           120631.81 |          66857.14 |          -1 |
+
+#### Per Phase
+
+| DBMS               | phase              |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------|:-------------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doriscluster-1-1-1 | doriscluster-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               13 |                  13 |          7 |            0.30 |           120631.81 |          66857.14 |          -1 |
+
+#### Query Completion per Phase
+
+| phase              |   pods | Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)   | Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)   | Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)   | Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)   | Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)   | Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)   | Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)   | Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)   | Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)   | Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)   | Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1)   | Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)   | Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)   | complete   |
+|:-------------------|-------:|:-------------------------------------------------------------------------|:--------------------------------------------------------------------------|:-------------------------------------------------------------------------|:----------------------------------------------------------------------------------------|:-----------------------------------------------------------------------------------|:---------------------------------------------------------------------|:------------------------------------------------------------------------------------|:----------------------------------------------------------------------------------|:---------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------|:-----------------------------------------------------------------------------------------|:------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------|:-----------|
+| doriscluster-1-1-1 |      1 | 1/1                                                                      | 1/1                                                                       | 1/1                                                                      | 1/1                                                                                     | 1/1                                                                                | 1/1                                                                  | 1/1                                                                                 | 1/1                                                                               | 1/1                                                                              | 1/1                                                                                  | 1/1                                                                                      | 1/1                                                                           | 1/1                                                                                  | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                                                                |   doriscluster-1-1-1-1-1 |
+|:---------------------------------------------------------------------------------------|-------------------------:|
+| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                   234.69 |
+| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                    83.44 |
+| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                    70.16 |
+| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                   509.80 |
+| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                   357.45 |
+| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                   285.54 |
+| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                   325.85 |
+| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                   358.61 |
+| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                   292.78 |
+| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                   198.98 |
+| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                   993.10 |
+| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                   688.31 |
+| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                   447.64 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: component fe
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 |        43.97 |      0.45 |           1.42 |                  1.42 |
+
+### Loading phase: component worker
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 |       795.27 |     16.59 |          12.39 |                 18.43 |
+
+### Benchmarking phase: component fe
+
+| DBMS                 | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|:-------------|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 | n/a          |      0.15 |           1.43 |                  1.43 |
+
+### Benchmarking phase: component worker
+
+| DBMS                 | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|:-------------|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 | n/a          |      0.99 |           6.17 |                 13.89 |
+
+### Application Metrics
+
+#### Loading phase: component worker
+
+| DBMS                 |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| doriscluster-1-1-1-1 |                  0.09 |                     0.00 |                                 13.00 |           1172186.93 |                4.00 |
+
+#### Benchmarking phase: component worker
+
+| DBMS                 |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| doriscluster-1-1-1-1 |                  0.01 |                     0.00 |                                166.00 |           1109310.00 |                3.79 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: component fe contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST skipped: Benchmarking phase: component fe contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST skipped: Benchmarking phase: component worker contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (80 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 ### ClickBench on the Cluster
 
 ```bash
@@ -2366,6 +3865,301 @@ bexhoma clickbench \
   run &>$LOG_DIR/docs_clickbench_doriscluster.log
 ```
 
+#### Example Result
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_clickbench_doriscluster_summary.md" target="_blank" rel="noopener">docs_clickbench_doriscluster.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+ClickBench Queries (hits (all rows))
+* Type: clickbench
+* Duration: 826s 
+* Code: 1798651345
+* This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
+* This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
+  * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
+  * Each loading pod sends its rows in load commands of 10,000,000 rows, each committed on its own (-xbatch).
+  * ClickBench data is loaded and benchmark is executed.
+  * Queries use the constants of upstream ClickBench (-xqv fixed).
+  * Each query runs 1 time(s) in one stream (upstream: 3), so only run 1 is reported, no hot run. No caches are dropped before run 1.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * Experiment is limited to DBMS ['DorisCluster'].
+  * Import is handled by 4 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Database uses ephemeral storage of size 100Gi.
+  * Loading is tested with [1] threads, split into [4] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 32Gi RAM. CPU limit is 16. RAM limit is 32Gi.
+
+### Connections
+* doriscluster-1-1-1-1-1 uses docker image apache/doris:fe-4.1.5
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:792640
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:32Gi
+  * limits_cpu:16
+  * limits_memory:32Gi
+  * fe 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:792640
+    * datadisk:1
+    * cpu_list:0-223
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:792640
+    * datadisk:30627
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:702405
+    * datadisk:28832
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:513789
+    * datadisk:29692
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 106.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 10.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 96.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798651345
+    * BEXHOMA_WORKERS:3
+
+### Ingestion
+* DorisCluster-1: 4 of 4 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-doriscluster-1-1798651345-667c9d458d-27z7l: 0
+* bx-fe-doc-1-1798651345-0: 0
+* bx-w-doc-1-1798651345-0: 0
+* bx-w-doc-1-1798651345-1: 0
+* bx-w-doc-1-1798651345-2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS DorisCluster-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+#### Planned
+
+* DBMS DorisCluster-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS             |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| DorisCluster-1-1 |                1 |    1 |      284.00 |           8.00 |            1.00 |        269.00 |            6.00 |              4 |         0 |             | None           |             0 | False         |               12.68 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase              | configuration   |
+|:-------------------|:----------------|
+| doriscluster-1-1-1 | DorisCluster-1  |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection             | phase              | job                  |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------|:-------------------|:---------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doriscluster-1-1-1-1-1 | doriscluster-1-1-1 | doriscluster-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |         41 |            0.38 |             9458.26 |           3775.61 |          -1 |
+
+#### Per Phase
+
+| DBMS               | phase              |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------|:-------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doriscluster-1-1-1 | doriscluster-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |         41 |            0.38 |             9458.26 |           3775.61 |          -1 |
+
+#### Query Completion per Phase
+
+| phase              |   pods | Q1 (ClickBench Q0)   | Q2 (ClickBench Q1)   | Q3 (ClickBench Q2)   | Q4 (ClickBench Q3)   | Q5 (ClickBench Q4)   | Q6 (ClickBench Q5)   | Q7 (ClickBench Q6)   | Q8 (ClickBench Q7)   | Q9 (ClickBench Q8)   | Q10 (ClickBench Q9)   | Q11 (ClickBench Q10)   | Q12 (ClickBench Q11)   | Q13 (ClickBench Q12)   | Q14 (ClickBench Q13)   | Q15 (ClickBench Q14)   | Q16 (ClickBench Q15)   | Q17 (ClickBench Q16)   | Q18 (ClickBench Q17)   | Q19 (ClickBench Q18)   | Q20 (ClickBench Q19)   | Q21 (ClickBench Q20)   | Q22 (ClickBench Q21)   | Q23 (ClickBench Q22)   | Q24 (ClickBench Q23)   | Q25 (ClickBench Q24)   | Q26 (ClickBench Q25)   | Q27 (ClickBench Q26)   | Q28 (ClickBench Q27)   | Q29 (ClickBench Q28)   | Q30 (ClickBench Q29)   | Q31 (ClickBench Q30)   | Q32 (ClickBench Q31)   | Q33 (ClickBench Q32)   | Q34 (ClickBench Q33)   | Q35 (ClickBench Q34)   | Q36 (ClickBench Q35)   | Q37 (ClickBench Q36)   | Q38 (ClickBench Q37)   | Q39 (ClickBench Q38)   | Q40 (ClickBench Q39)   | Q41 (ClickBench Q40)   | Q42 (ClickBench Q41)   | Q43 (ClickBench Q42)   | complete   |
+|:-------------------|-------:|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------|
+| doriscluster-1-1-1 |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### ClickBench Runs [s]
+
+| connection             |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
+|:-----------------------|----------------:|----------------:|----------------:|
+| doriscluster-1-1-1-1-1 |              43 |          35.300 |           0.381 |
+
+Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
+
+### ClickBench Runs per Query [s]
+
+| Queries              |   doriscluster-1-1-1-1-1 run 1 |
+|:---------------------|-------------------------------:|
+| Q1 (ClickBench Q0)   |                          0.128 |
+| Q2 (ClickBench Q1)   |                          0.070 |
+| Q3 (ClickBench Q2)   |                          0.113 |
+| Q4 (ClickBench Q3)   |                          0.155 |
+| Q5 (ClickBench Q4)   |                          0.241 |
+| Q6 (ClickBench Q5)   |                          0.855 |
+| Q7 (ClickBench Q6)   |                          0.054 |
+| Q8 (ClickBench Q7)   |                          0.126 |
+| Q9 (ClickBench Q8)   |                          0.460 |
+| Q10 (ClickBench Q9)  |                          0.658 |
+| Q11 (ClickBench Q10) |                          0.183 |
+| Q12 (ClickBench Q11) |                          0.231 |
+| Q13 (ClickBench Q12) |                          0.700 |
+| Q14 (ClickBench Q13) |                          0.816 |
+| Q15 (ClickBench Q14) |                          0.836 |
+| Q16 (ClickBench Q15) |                          0.281 |
+| Q17 (ClickBench Q16) |                          0.764 |
+| Q18 (ClickBench Q17) |                          0.134 |
+| Q19 (ClickBench Q18) |                          1.140 |
+| Q20 (ClickBench Q19) |                          0.018 |
+| Q21 (ClickBench Q20) |                          0.779 |
+| Q22 (ClickBench Q21) |                          0.399 |
+| Q23 (ClickBench Q22) |                          1.165 |
+| Q24 (ClickBench Q23) |                          0.473 |
+| Q25 (ClickBench Q24) |                          0.135 |
+| Q26 (ClickBench Q25) |                          0.176 |
+| Q27 (ClickBench Q26) |                          0.140 |
+| Q28 (ClickBench Q27) |                          1.273 |
+| Q29 (ClickBench Q28) |                          4.914 |
+| Q30 (ClickBench Q29) |                          0.075 |
+| Q31 (ClickBench Q30) |                          0.608 |
+| Q32 (ClickBench Q31) |                          0.860 |
+| Q33 (ClickBench Q32) |                          5.351 |
+| Q34 (ClickBench Q33) |                          4.392 |
+| Q35 (ClickBench Q34) |                          3.960 |
+| Q36 (ClickBench Q35) |                          0.607 |
+| Q37 (ClickBench Q36) |                          0.246 |
+| Q38 (ClickBench Q37) |                          0.267 |
+| Q39 (ClickBench Q38) |                          0.206 |
+| Q40 (ClickBench Q39) |                          0.427 |
+| Q41 (ClickBench Q40) |                          0.275 |
+| Q42 (ClickBench Q41) |                          0.256 |
+| Q43 (ClickBench Q42) |                          0.349 |
+
+### Latency of Timer Execution [ms]
+| Queries              |   doriscluster-1-1-1-1-1 |
+|:---------------------|-------------------------:|
+| Q1 (ClickBench Q0)   |                   128.46 |
+| Q2 (ClickBench Q1)   |                    70.03 |
+| Q3 (ClickBench Q2)   |                   112.51 |
+| Q4 (ClickBench Q3)   |                   155.45 |
+| Q5 (ClickBench Q4)   |                   240.66 |
+| Q6 (ClickBench Q5)   |                   854.94 |
+| Q7 (ClickBench Q6)   |                    54.06 |
+| Q8 (ClickBench Q7)   |                   125.66 |
+| Q9 (ClickBench Q8)   |                   459.80 |
+| Q10 (ClickBench Q9)  |                   657.62 |
+| Q11 (ClickBench Q10) |                   183.15 |
+| Q12 (ClickBench Q11) |                   231.36 |
+| Q13 (ClickBench Q12) |                   700.14 |
+| Q14 (ClickBench Q13) |                   815.91 |
+| Q15 (ClickBench Q14) |                   836.31 |
+| Q16 (ClickBench Q15) |                   281.22 |
+| Q17 (ClickBench Q16) |                   764.43 |
+| Q18 (ClickBench Q17) |                   134.43 |
+| Q19 (ClickBench Q18) |                  1140.29 |
+| Q20 (ClickBench Q19) |                    18.36 |
+| Q21 (ClickBench Q20) |                   779.44 |
+| Q22 (ClickBench Q21) |                   398.55 |
+| Q23 (ClickBench Q22) |                  1165.44 |
+| Q24 (ClickBench Q23) |                   472.63 |
+| Q25 (ClickBench Q24) |                   135.45 |
+| Q26 (ClickBench Q25) |                   176.08 |
+| Q27 (ClickBench Q26) |                   139.94 |
+| Q28 (ClickBench Q27) |                  1273.50 |
+| Q29 (ClickBench Q28) |                  4914.40 |
+| Q30 (ClickBench Q29) |                    74.80 |
+| Q31 (ClickBench Q30) |                   607.57 |
+| Q32 (ClickBench Q31) |                   860.33 |
+| Q33 (ClickBench Q32) |                  5351.17 |
+| Q34 (ClickBench Q33) |                  4391.71 |
+| Q35 (ClickBench Q34) |                  3960.36 |
+| Q36 (ClickBench Q35) |                   606.98 |
+| Q37 (ClickBench Q36) |                   245.82 |
+| Q38 (ClickBench Q37) |                   267.18 |
+| Q39 (ClickBench Q38) |                   206.08 |
+| Q40 (ClickBench Q39) |                   427.30 |
+| Q41 (ClickBench Q40) |                   275.23 |
+| Q42 (ClickBench Q41) |                   255.74 |
+| Q43 (ClickBench Q42) |                   349.37 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 ### Deployment of the Cluster
 
 * [deploymenttemplate-DorisCluster.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-DorisCluster.yml), images `apache/doris:fe-4.1.5` and `apache/doris:be-4.1.5`, no privileges and no operator.
@@ -2380,207 +4174,3 @@ bexhoma clickbench \
 * Server options: `DORIS_FE_<key>` in the frontend's env goes to `fe.conf`, `DORIS_BE_<key>` in a backend's env to `be.conf`, e.g. `--set statefulset[bexhoma-worker].container[dbms].env.DORIS_BE_<key>=<value>`.
 * Application metrics come from the frontend (8030) and every backend (8040), summed over the pods.
 * Logs: frontend and backends log to the console (`--console`), so bexhoma stores their logs with the results (`<pod>.dbms.log`, and `<pod>.dbms.previous.log` after a restart).
-
-
-## Doris and StarRocks
-
-These runs put Doris and [StarRocks](Example-StarRocks.md) under the same conditions: scale factor, CPU, RAM, volume and number of backends are the same, one DBMS runs at a time (`-ms 1`), and a second run reads the loaded volume (`-nc 2`).
-Each DBMS uses its own scripts and query variants with their defaults.
-
-### Single Node
-
-```bash
-bexhoma tpch \
-  -dbms StarRocks Doris \
-  -sf 10 \
-  -nc 2 \
-  -ne 1 \
-  -nlp 8 \
-  -xdt \
-  -m \
-  -ma \
-  -ms 1 \
-  -lc 16 \
-  -lr 64Gi \
-  -rc 16 \
-  -rr 64Gi \
-  -rsr \
-  -rss 50Gi \
-  -rst $BEXHOMA_STORAGE_CLASS \
-  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  -ks no \
-  run &>$LOG_DIR/docs_tpch_doris_starrocks.log
-```
-
-```bash
-bexhoma tpcds \
-  -dbms StarRocks Doris \
-  -sf 10 \
-  -nc 2 \
-  -ne 1 \
-  -nlp 8 \
-  -xdt \
-  -m \
-  -ma \
-  -ms 1 \
-  -lc 16 \
-  -lr 64Gi \
-  -rc 16 \
-  -rr 64Gi \
-  -rsr \
-  -rss 50Gi \
-  -rst $BEXHOMA_STORAGE_CLASS \
-  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  -ks no \
-  run &>$LOG_DIR/docs_tpcds_doris_starrocks.log
-```
-
-```bash
-bexhoma ssb \
-  -dbms StarRocks Doris \
-  -sf 10 \
-  -nc 2 \
-  -ne 1 \
-  -nlp 8 \
-  -xdt \
-  -m \
-  -ma \
-  -ms 1 \
-  -lc 16 \
-  -lr 64Gi \
-  -rc 16 \
-  -rr 64Gi \
-  -rsr \
-  -rss 50Gi \
-  -rst $BEXHOMA_STORAGE_CLASS \
-  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  -ks no \
-  run &>$LOG_DIR/docs_ssb_doris_starrocks.log
-```
-
-```bash
-bexhoma clickbench \
-  -dbms StarRocks Doris \
-  -xqr 3 \
-  -xrows 10000000 \
-  -nc 2 \
-  -nlp 4 \
-  -xbatch 10000000 \
-  -ms 1 \
-  -m \
-  -ma \
-  -t 1800 \
-  -lc 16 \
-  -lr 32Gi \
-  -rc 16 \
-  -rr 32Gi \
-  -rsr \
-  -rss 100Gi \
-  -rst $BEXHOMA_STORAGE_CLASS \
-  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  -ks no \
-  run &>$LOG_DIR/docs_clickbench_doris_starrocks.log
-```
-
-### Clusters with 3 Backends
-
-```bash
-bexhoma tpch \
-  -dbms StarRocksCluster DorisCluster \
-  -sf 10 \
-  -nc 2 \
-  -ne 1 \
-  -nlp 8 \
-  -nw 3 \
-  -xdt \
-  -m \
-  -ma \
-  -ms 1 \
-  -lc 16 \
-  -lr 64Gi \
-  -rc 16 \
-  -rr 64Gi \
-  -rsr \
-  -rss 50Gi \
-  -rst $BEXHOMA_STORAGE_CLASS \
-  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  -rnw $BEXHOMA_NODES_WORKER \
-  -ks no \
-  run &>$LOG_DIR/docs_tpch_doris_starrocks_cluster.log
-```
-
-```bash
-bexhoma tpcds \
-  -dbms StarRocksCluster DorisCluster \
-  -sf 10 \
-  -nc 2 \
-  -ne 1 \
-  -nlp 8 \
-  -nw 3 \
-  -xdt \
-  -m \
-  -ma \
-  -ms 1 \
-  -lc 16 \
-  -lr 64Gi \
-  -rc 16 \
-  -rr 64Gi \
-  -rsr \
-  -rss 50Gi \
-  -rst $BEXHOMA_STORAGE_CLASS \
-  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  -rnw $BEXHOMA_NODES_WORKER \
-  -ks no \
-  run &>$LOG_DIR/docs_tpcds_doris_starrocks_cluster.log
-```
-
-```bash
-bexhoma ssb \
-  -dbms StarRocksCluster DorisCluster \
-  -sf 10 \
-  -nc 2 \
-  -ne 1 \
-  -nlp 8 \
-  -nw 3 \
-  -xdt \
-  -m \
-  -ma \
-  -ms 1 \
-  -lc 16 \
-  -lr 64Gi \
-  -rc 16 \
-  -rr 64Gi \
-  -rsr \
-  -rss 50Gi \
-  -rst $BEXHOMA_STORAGE_CLASS \
-  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  -rnw $BEXHOMA_NODES_WORKER \
-  -ks no \
-  run &>$LOG_DIR/docs_ssb_doris_starrocks_cluster.log
-```
-
-```bash
-bexhoma clickbench \
-  -dbms StarRocksCluster DorisCluster \
-  -xqr 3 \
-  -xrows 10000000 \
-  -nc 2 \
-  -nlp 4 \
-  -nw 3 \
-  -xbatch 10000000 \
-  -ms 1 \
-  -m \
-  -ma \
-  -t 1800 \
-  -lc 16 \
-  -lr 32Gi \
-  -rc 16 \
-  -rr 32Gi \
-  -rsr \
-  -rss 100Gi \
-  -rst $BEXHOMA_STORAGE_CLASS \
-  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  -rnw $BEXHOMA_NODES_WORKER \
-  -ks no \
-  run &>$LOG_DIR/docs_clickbench_doris_starrocks_cluster.log
-```
