@@ -247,7 +247,7 @@ Enriches a DataFrame with connection metadata by attempting four join strategies
 Standalone function. Drops all columns whose values are identical across every row — useful after `get_connections()` to surface the parameters that actually vary across experiment runs.
 
 **`collectors.get_phase_factors(df)`** / **`get_phase_factors()`**  
-One row per phase with the setup that differs between phases: CPU and memory (`host_requests_*`, `host_limits_*`), the number of benchmarker pods (`pods`), DBMS arguments (`arg_*`), DDL parameters given by `-xddl` (`ddl_*`), SUT, loading and benchmarking parameters. It considers only setup columns, never measurements (`time_*`, `benchmark_*`) or per-pod identifiers, and treats `None`, NaN and empty strings as not set. A column with more than one value within a phase is left out, and so are generated names that contain the experiment code and tenant parameters of an experiment without tenants. The same table opens `benchmarking.md` in the report as Phase Factors.
+One row per phase with the setup that differs between phases: CPU and memory (`host_requests_*`, `host_limits_*`), the number of benchmarker pods (`pods`), DBMS arguments (`arg_*`), DDL parameters given by `-xddl` (`ddl_*`), where the queries read their data from (`data_source`), SUT, loading and benchmarking parameters. It considers only setup columns, never measurements (`time_*`, `benchmark_*`) or per-pod identifiers, and treats `None`, NaN and empty strings as not set. A column with more than one value within a phase is left out, and so are generated names that contain the experiment code and tenant parameters of an experiment without tenants. The same table opens `benchmarking.md` in the report as Phase Factors.
 
 ---
 

@@ -95,14 +95,14 @@ class PhaseFactorsTest(unittest.TestCase):
         self.assertTrue(get_phase_factors(None).empty)
 
 
-class DdlFactorsTest(unittest.TestCase):
-    """DDL parameters given by ``-xddl`` reach the table from the recorded connections."""
+class RecordedFactorsTest(unittest.TestCase):
+    """DDL parameters (``-xddl``) and data sources (``-xsrc``) reach the table from the recorded connections."""
 
-    def _table(self, *ddl: dict) -> pd.DataFrame:
-        """Phase factors of one Doris configuration per dict of recorded ``ddl_*`` values."""
+    def _table(self, *recorded: dict) -> pd.DataFrame:
+        """Phase factors of one Doris configuration per dict of recorded parameters."""
         rows: dict = {}
         evaluator = types.SimpleNamespace(get_threads=lambda parameters: 0)
-        for number, values in enumerate(ddl, start=1):
+        for number, values in enumerate(recorded, start=1):
             phase = f"doris-{number}-1-1"
             EvaluatorBase.add_connection_to_result(evaluator, {
                 "name": f"{phase}-1-1", "configuration": f"Doris-{number}", "phase": phase, "job": f"{phase}-1",
@@ -123,6 +123,11 @@ class DdlFactorsTest(unittest.TestCase):
     def test_constant_and_default_ddl_parameters_are_no_factors(self) -> None:
         table = self._table({"ddl_table_type": "unique"}, {"ddl_table_type": "unique"})
         self.assertEqual(list(table.columns), ["configuration"])
+
+    def test_the_data_source_is_a_factor(self) -> None:
+        table = self._table({"DATA_SOURCE": "table"}, {"DATA_SOURCE": "parquet"}, {"DATA_SOURCE": "parquet-s3"})
+        self.assertEqual(list(table.columns), ["configuration", "data_source"])
+        self.assertEqual(list(table["data_source"]), ["table", "parquet", "parquet-s3"])
 
 
 class PhaseFactorsSectionTest(unittest.TestCase):

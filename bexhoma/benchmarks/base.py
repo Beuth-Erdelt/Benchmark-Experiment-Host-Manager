@@ -346,7 +346,8 @@ class Benchmark(ABC):
                          "everything else is the same for all phases. Columns are named as in "
                          "the connection parameters: `pods` is the number of benchmarker pods "
                          "of the phase, `host_requests_*`/`host_limits_*` are the SUT's "
-                         "resources, `arg_*` its DBMS arguments, `ddl_*` its DDL parameters (`-xddl`)."]
+                         "resources, `arg_*` its DBMS arguments, `ddl_*` its DDL parameters (`-xddl`), "
+                         "`data_source` where its queries read their data from."]
         return Section(heading="Phase Factors", level=4, dataframe=df_factors, skip_if_empty=True,
                        floatfmt=None, lines=lines)
 

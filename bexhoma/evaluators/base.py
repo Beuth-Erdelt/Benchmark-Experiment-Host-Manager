@@ -619,7 +619,8 @@ class EvaluatorBase:
         (``host_*``, ``loading_parameters_*``, ``benchmarking_parameters_*``,
         ``sut_parameters_*``, ``arg_*``).  Non-scalar values (lists and dicts) are
         skipped.  DDL parameters given by ``-xddl`` become ``ddl_*``; defaults
-        are not included.
+        are not included.  ``data_source`` is where the queries read their data
+        from, only present when the experiment chose it (``-xsrc``).
 
         ``time_load`` is ``time_preload + time_generate + time_ingest + time_postload``.
 
@@ -688,6 +689,9 @@ class EvaluatorBase:
         for key, value in c['parameter'].items():
             if str(key).startswith('ddl_') and not isinstance(value, (list, dict)):
                 result[connection_id][key] = value
+        # absent when the experiment did not choose a source (-xsrc): the DBMS's own tables
+        if 'DATA_SOURCE' in c['parameter']:
+            result[connection_id]['data_source'] = c['parameter']['DATA_SOURCE']
         if 'storage' in c:
             for key, storagedata in c['storage'].items():
                 if not isinstance(storagedata, list) and not isinstance(storagedata, dict):

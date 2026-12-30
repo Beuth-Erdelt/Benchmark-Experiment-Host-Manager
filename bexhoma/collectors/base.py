@@ -55,7 +55,7 @@ def get_non_constant(df):
 #: disk usage). Exact names first, then prefixes.
 _FACTOR_COLUMNS = ('configuration', 'experiment_run', 'client', 'pods', 'dockerimage',
                    'threads', 'num_worker', 'loading_pods', 'host_node',
-                   'type_tenants', 'num_tenants', 'vol_tenants')
+                   'type_tenants', 'num_tenants', 'vol_tenants', 'data_source')
 _FACTOR_PREFIXES = ('host_requests_', 'host_limits_', 'arg_', 'sut_parameters_', 'sut_storage_',
                     'loading_parameters_', 'benchmarking_parameters_', 'ddl_')
 #: Names the cluster generates: they differ without being a setting.
