@@ -7,7 +7,7 @@ It contains the following software of others, unmodified unless stated below;
 their licence texts are in /licenses/. Sources are at the addresses given.
 
 YCSB 0.17.0 (https://github.com/brianfrankcooper/YCSB), in /opt/ycsb, with the bindings
-aerospike, cassandra, jdbc and redis only
+aerospike, cassandra, jdbc, mongodb and redis only
   Licence: Apache-2.0, /licenses/ycsb/
   Changes: bin/ycsb converted from Python 2 to Python 3 (2to3)
 

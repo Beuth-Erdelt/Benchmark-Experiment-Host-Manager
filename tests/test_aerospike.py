@@ -252,7 +252,7 @@ class AerospikeImageTest(unittest.TestCase):
             # the download stage replaces the jars of the binding of YCSB 0.17.0
             self.assertIn('COPY --from=aerospike-binding /build/lib/ /tmp/aerospike-lib/', text)
             self.assertIn('rm -f ycsb/aerospike-binding/lib/*.jar', text)
-            self.assertIn('aerospike-binding) ;;', text)
+            self.assertRegex(text, r'\|aerospike-binding[|)].* ;;')
             for line in stage.splitlines():
                 if line.strip().startswith('fetch ') and '.jar' in line:
                     self.assertRegex(line, r'\.jar (lib|core) [0-9a-f]{40}( && \\)?$')
@@ -273,7 +273,7 @@ class AerospikeImageTest(unittest.TestCase):
         """The aerospike load writes to /tmp/ycsb_load.txt, which the #848 check reads."""
         text = _read('images', 'ycsb', 'generator', 'generator.sh')
         block = text[text.index('elif [[ "$BEXHOMA_DBMS_TYPE" == "aerospike" ]]; then\n    if test'):]
-        block = block[:block.index('\nelse\n')]
+        block = block[:re.search(r'\n(elif |else\n)', block).start()]
         self.assertEqual(block.count('tee -a /tmp/ycsb_load.txt'), 2)
         self.assertEqual(block.count('YCSB_RC=${PIPESTATUS[0]}'), 2)
 

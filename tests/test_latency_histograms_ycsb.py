@@ -128,7 +128,7 @@ class ScriptTest(unittest.TestCase):
     def test_every_ycsb_call_exports(self) -> None:
         for name, script in self.scripts.items():
             calls = re.findall(r'^ *time bin/ycsb .*$', script, re.MULTILINE)
-            self.assertEqual(len(calls), 10, name)
+            self.assertEqual(len(calls), 12, name)
             for call in calls:
                 self.assertIn(' $YCSB_EXPORT_FLAGS', call, name)
 

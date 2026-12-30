@@ -33,13 +33,17 @@ Same as the benchmarker ([images/ycsb/benchmarker/README.md](https://github.com/
 
 ### Target DBMS connection
 
-* `BEXHOMA_DBMS_TYPE`: Backend type — `jdbc`, `redis`, `redis-cluster`, `cassandra` or `aerospike`.
+* `BEXHOMA_DBMS_TYPE`: Backend type — `jdbc`, `redis`, `redis-cluster`, `cassandra`, `aerospike` or `mongodb`.
 * `BEXHOMA_URL`: JDBC connection URL (e.g. `jdbc:postgresql://host:5432/ycsb`). Used when `YCSB_USE_HOSTLIST=0`.
 * `BEXHOMA_URL_LIST`: Comma-separated list of JDBC URLs for multi-host setups. Used when `YCSB_USE_HOSTLIST=1`.
-* `BEXHOMA_HOST`: Redis, Cassandra or Aerospike host (Aerospike: the seed; the client finds the other nodes). Ignored for JDBC, and for Cassandra when `BEXHOMA_WORKER_LIST` is set.
-* `BEXHOMA_PORT`: Redis, Cassandra or Aerospike port. Ignored for JDBC, and for Cassandra when `BEXHOMA_WORKER_LIST` is set.
-* `BEXHOMA_WORKER_LIST`: Comma-separated worker pods. Cassandra connects to these on port 9042, when not empty.
+* `BEXHOMA_HOST`: Redis, Cassandra, Aerospike or MongoDB host (Aerospike: the seed; the client finds the other nodes). Ignored for JDBC, and for Cassandra and MongoDB when `BEXHOMA_WORKER_LIST` is set.
+* `BEXHOMA_PORT`: Redis, Cassandra, Aerospike or MongoDB port. Ignored for JDBC, and for Cassandra and MongoDB when `BEXHOMA_WORKER_LIST` is set.
+* `BEXHOMA_WORKER_LIST`: Comma-separated worker pods. Cassandra connects to these on port 9042, MongoDB on port 27017, when not empty.
 * `AEROSPIKE_NAMESPACE`: Namespace of the records (`as.namespace`), default `ycsb`.
+* `MONGODB_REPLICASET`: Name of the MongoDB replica set (`replicaSet`). Empty: not part of the URL. The members must be configured under the names in `BEXHOMA_WORKER_LIST`, since the driver connects to them by these names.
+* `MONGODB_WRITE_CONCERN`: Write concern (`w`), e.g. `majority` (default), `1` or `0`.
+* `MONGODB_READ_PREFERENCE`: Read preference (`readPreference`), e.g. `primary` (default) or `secondaryPreferred`.
+* `MONGODB_DATABASE`: Database of the collection `usertable`, default `ycsb`.
 * `BEXHOMA_JAR`: JDBC driver jar file name (must exist in `jars/` inside the image — see Dockerfile for bundled drivers).
 * `BEXHOMA_DRIVER`: JDBC driver class name (e.g. `org.postgresql.Driver`).
 * `BEXHOMA_USER`: Database user (`db.user`).
@@ -68,7 +72,7 @@ Same as the benchmarker ([images/ycsb/benchmarker/README.md](https://github.com/
 * `YCSB_TARGET`: YCSB workload property `target` (operations per second cap; 0 = unlimited).
 * `YCSB_STATUS_INTERVAL`: YCSB workload property `status.interval` (seconds between status lines).
 * `YCSB_STATUS`: When non-zero, YCSB is invoked with `-s` to emit per-interval status lines.
-* `YCSB_BATCHSIZE`: YCSB workload property `db.batchsize`. Also enables `jdbc.batchupdateapi=true`. Empty means no batching.
+* `YCSB_BATCHSIZE`: YCSB workload property `db.batchsize`. Also enables `jdbc.batchupdateapi=true`. Empty means no batching. JDBC only.
 * `YCSB_MEASUREMENT_TYPE`: YCSB workload property `measurementtype` — `hdrhistogram` (default) or `histogram`.
 * `YCSB_USE_HOSTLIST`: When `1` or `true`, use `BEXHOMA_URL_LIST` instead of `BEXHOMA_URL` for the JDBC connection.
 * `YCSB_INSERTORDER`: YCSB workload property `insertorder` — `hashed` (default) or `ordered`.
