@@ -356,8 +356,9 @@ spec:
             $fe -e "SET GLOBAL skip_local_disk_cache = $skip" || exit 1
             echo "all compute nodes are alive, skip_local_disk_cache = $skip"
             for i in $(seq 1 60); do
-              # after a start, TabletNum is 0 for some seconds: wait for the tablets the tables have
-              expected=$($fe -e "SELECT coalesce(sum(BUCKETS), 0) FROM information_schema.partitions_meta")
+              # after a start, TabletNum is 0 for some seconds: wait for the tablets the tables have;
+              # not for those of _statistics_, which StarRocks creates and changes by itself at any time
+              expected=$($fe -e "SELECT coalesce(sum(BUCKETS), 0) FROM information_schema.partitions_meta WHERE DB_NAME <> '_statistics_'")
               # the last column is TabletNum; StarRocks itself accepts a difference of 15 % of the average
               tablets=$($fe -e "SHOW COMPUTE NODES" | awk -F'\t' '{print $NF}')
               if [ -n "$expected" ] && echo "$tablets" | awk -v expected="$expected" 'NR == 1 {min = max = $1} {sum += $1; if ($1 < min) min = $1; if ($1 > max) max = $1}
@@ -367,7 +368,11 @@ spec:
               fi
               sleep 2
             done
-            echo "WARNING: tablets are not spread evenly over the compute nodes:" $tablets "(expected: $expected)"
+            if [ -n "$expected" ] && [ "$(echo "$tablets" | awk '{sum += $1} END {print sum + 0}')" -lt "$expected" ]; then
+              echo "WARNING: the compute nodes report fewer tablets than the tables have:" $tablets "(expected: $expected in total)"
+            else
+              echo "WARNING: tablets are not spread evenly over the compute nodes:" $tablets
+            fi
             EOF
             chmod +x /tmp/bexhoma-attach-cn.sh
             while true; do sleep 10; done
