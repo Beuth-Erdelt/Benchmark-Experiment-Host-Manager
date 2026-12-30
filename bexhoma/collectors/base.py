@@ -57,7 +57,7 @@ _FACTOR_COLUMNS = ('configuration', 'experiment_run', 'client', 'pods', 'dockeri
                    'threads', 'num_worker', 'loading_pods', 'host_node',
                    'type_tenants', 'num_tenants', 'vol_tenants')
 _FACTOR_PREFIXES = ('host_requests_', 'host_limits_', 'arg_', 'sut_parameters_', 'sut_storage_',
-                    'loading_parameters_', 'benchmarking_parameters_')
+                    'loading_parameters_', 'benchmarking_parameters_', 'ddl_')
 #: Names the cluster generates: they differ without being a setting.
 _NO_FACTORS = ('sut_parameters_BEXHOMA_S3_BUCKET', 'sut_parameters_BEXHOMA_S3_PREFIX')
 #: Shown first, in this order, when they vary; ``configuration`` always.

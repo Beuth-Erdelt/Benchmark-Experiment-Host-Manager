@@ -618,7 +618,8 @@ class EvaluatorBase:
         ``args`` sections — and stores them with prefixed keys
         (``host_*``, ``loading_parameters_*``, ``benchmarking_parameters_*``,
         ``sut_parameters_*``, ``arg_*``).  Non-scalar values (lists and dicts) are
-        skipped.
+        skipped.  DDL parameters given by ``-xddl`` become ``ddl_*``; defaults
+        are not included.
 
         ``time_load`` is ``time_preload + time_generate + time_ingest + time_postload``.
 
@@ -683,6 +684,10 @@ class EvaluatorBase:
             for key, hostdata in c['parameter']['connection_parameter']['sut_parameters'].items():
                 if not isinstance(hostdata, list) and not isinstance(hostdata, dict):
                     result[connection_id][f'sut_parameters_{key}'] = hostdata
+        # DDL parameters given by -xddl, recorded as ddl_<key> (a reused volume's value wins)
+        for key, value in c['parameter'].items():
+            if str(key).startswith('ddl_') and not isinstance(value, (list, dict)):
+                result[connection_id][key] = value
         if 'storage' in c:
             for key, storagedata in c['storage'].items():
                 if not isinstance(storagedata, list) and not isinstance(storagedata, dict):
