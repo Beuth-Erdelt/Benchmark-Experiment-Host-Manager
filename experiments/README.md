@@ -346,6 +346,7 @@ loader pods send it to the DBMS. All `.tbl` files are pipe-delimited with a trai
 | `ycsb/Cassandra` | Done |
 | `ycsb/ScyllaDB` | Done |
 | `ycsb/Aerospike` | Done |
+| `ycsb/MongoDB` | Done |
 | `ycsb/Kinetica` | Done |
 | `ycsb/MariaDB` | Done |
 | `ycsb/MonetDB` | Done |
