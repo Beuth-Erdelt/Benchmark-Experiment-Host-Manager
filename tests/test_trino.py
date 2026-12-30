@@ -2,7 +2,7 @@
 Tests for Trino (issue #832).
 
 Trino has no storage of its own: Iceberg tables in a bucket, the catalog in a PostgreSQL next to the
-coordinator, optional workers without volumes, and data from Trino's built-in generators.
+coordinator, optional workers whose volumes are only a cache, and data from Trino's built-in generators.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -19,6 +19,7 @@ import yaml
 
 from bexhoma import ddl_parameters
 from bexhoma.configurations.lifecycle import components_with_claims
+from bexhoma.object_storage import ObjectStorageUse, object_storage_use
 from tests.bash import BASH
 
 from .test_clickhouse_keeper import _config, _dbms, _manifests, _of_kind
@@ -59,9 +60,10 @@ class StartScriptTest(unittest.TestCase):
         if not cls.bash:
             raise unittest.SkipTest('no working bash')
 
-    def _run(self, kind='Deployment', expected_exit=0, **environment):
+    def _run(self, kind='Deployment', expected_exit=0, cached_file=False, **environment):
         """Run the script up to the start of the server.
 
+        :param cached_file: The volume has a cache of an earlier start.
         :return: ``config.properties`` and ``iceberg.properties`` as dicts, or the errors.
         """
         script = _dbms(_manifests('Trino'), kind)['command'][-1]
@@ -74,6 +76,9 @@ class StartScriptTest(unittest.TestCase):
             with open(os.path.join(tmp, 'config.properties'), 'w', encoding='utf-8') as file:
                 file.write('#single node install config\ncoordinator=true\nnode-scheduler.include-coordinator=true\n'
                            'discovery.uri=http://localhost:8080\ncatalog.management=${ENV:CATALOG_MANAGEMENT}\n')
+            cache = os.path.join(tmp, 'bexhoma-cache')
+            if cached_file:
+                os.makedirs(os.path.join(cache, 'LOCAL', 'page'))
             # /tmp/ first: on Linux the directory of the test is in /tmp, too
             script = script.replace('/tmp/', root + '/').replace('/etc/trino', root)
             script = script.replace('exec /usr/lib/trino/bin/launcher', 'true')
@@ -84,6 +89,9 @@ class StartScriptTest(unittest.TestCase):
                 return result.stderr
             self.assertEqual(sorted(os.listdir(os.path.join(tmp, 'catalog'))),
                              ['iceberg.properties', 'tpcds.properties', 'tpch.properties'])
+            if cached_file:
+                # the folder itself is a mount
+                self.assertEqual(os.listdir(cache), [])
             manager = os.path.join(tmp, 'cache-manager-alluxio.properties')
             self.assertEqual(os.path.exists(manager), environment.get('BEXHOMA_S3_CACHE_SIZE', '0') != '0')
             if os.path.exists(manager):
@@ -139,6 +147,12 @@ class StartScriptTest(unittest.TestCase):
         # next to the one of the image
         self.assertRegex(config['cache-manager.config-files'], r'^\S+-alluxio.properties,\S+-memory.properties$')
 
+    def test_cache_is_emptied_at_every_start(self):
+        for kind in ('Deployment', 'StatefulSet'):
+            for size in ('0', '10Gi'):
+                with self.subTest(kind=kind, size=size):
+                    self._run(kind, cached_file=True, BEXHOMA_S3_CACHE_SIZE=size)
+
     def test_options_replace_what_the_script_writes(self):
         config, iceberg = self._run(**{'TRINO_CONFIG_query.max-memory': '50GB',
                                        'TRINO_CONFIG_node-scheduler.include-coordinator': 'false',
@@ -171,10 +185,32 @@ class TemplateTest(unittest.TestCase):
         self.assertEqual(template['JDBC']['jar'], f"trino-jdbc-{template['version']}.jar")
         self.assertIn(template['JDBC']['jar'], _read('images', 'benchmarker_dbmsbenchmarker', 'Dockerfile_template'))
 
-    def test_workers_claim_no_volumes(self):
-        self.assertEqual(components_with_claims(_TEMPLATE), set())
+    def test_volumes_of_the_workers_are_only_a_cache(self):
+        self.assertEqual(components_with_claims(_TEMPLATE), {'worker'})
+        self.assertEqual(object_storage_use(_config()['dockers']['Trino']),
+                         ObjectStorageUse(cache=('worker',)))
         starrocks = os.path.join(_REPO, 'k8s', 'deploymenttemplate-StarRocksCluster.yml')
         self.assertEqual(components_with_claims(starrocks), {'fe', 'worker'})
+
+    def test_cache_is_where_the_script_writes_it(self):
+        """On a volume with storage, else on the disk of the node; never in the folder of the catalog."""
+        for kind in ('Deployment', 'StatefulSet'):
+            container = _dbms(_snapshot('cluster'), kind)
+            mount, = container['volumeMounts']
+            self.assertEqual(mount['subPath'], 'trino-cache')
+            self.assertIn(f"fs.cache.directories={mount['mountPath']}'", container['command'][-1])
+        default = _of_kind(_snapshot('default'), 'Deployment')['spec']['template']['spec']
+        self.assertNotIn('initContainers', default)
+        self.assertFalse(next(c for c in default['containers'] if c['name'] == 'dbms').get('volumeMounts'))
+
+    def test_user_of_the_image_can_write_the_cache(self):
+        coordinator = _of_kind(_snapshot('cluster'), 'Deployment')['spec']['template']['spec']
+        init, = coordinator['initContainers']
+        self.assertIn('chown 1000:1000 /volume/trino-cache', init['command'][-1])
+        # PostgreSQL refuses a data folder that its group can write
+        self.assertNotIn('fsGroup', coordinator.get('securityContext') or {})
+        worker = _of_kind(_snapshot('cluster'), 'StatefulSet')['spec']['template']['spec']
+        self.assertEqual(worker['securityContext']['fsGroup'], 1000)
 
     def test_catalog_volume_with_and_without_storage(self):
         for case, mounted in (('default', False), ('cluster', True)):
@@ -209,11 +245,21 @@ class ScriptsTest(unittest.TestCase):
                 self.assertNotIn('initContainers', pod)
                 environment = {e['name']: e['value'] for e in pod['containers'][0]['env']}
                 self.assertEqual(environment['TRINO_SOURCE_CATALOG'], benchmark)
+                self.assertEqual(pod['containers'][0]['image'],
+                                 f'bexhoma/loader_{benchmark}_trino:BEXHOMA_PACKAGE_VERSION')
+                self.assertIn(f'TRINO_SOURCE_CATALOG={benchmark} ',
+                              _read('images', benchmark, 'loader_trino', 'Dockerfile'))
                 # a retry would insert the rows twice
                 self.assertEqual(job['spec']['backoffLimit'], 0)
 
+    def test_both_benchmarks_have_the_same_loader_script(self):
+        # each image has its own build context, so the script is a copy
+        self.assertEqual(_read('images', 'tpch', 'loader_trino', 'loader.sh'),
+                         _read('images', 'tpcds', 'loader_trino', 'loader.sh'))
+
     def test_loaders_never_repeat_a_statement(self):
-        for path in (('images', 'trino', 'loader'), ('images', 'tpch_refresh', 'loader_trino')):
+        for path in (('images', 'tpch', 'loader_trino'), ('images', 'tpcds', 'loader_trino'),
+                     ('images', 'tpch_refresh', 'loader_trino')):
             script = _read(*path, 'loader.sh')
             post = next(line for line in script.splitlines() if '-X POST' in line)
             self.assertNotIn('--retry', post)

@@ -2789,7 +2789,7 @@ Test successful!
 
 ```bash
 bexhoma ssb \
-  -dbms StarRocks StarRocksS3 \
+  -dbms StarRocksS3 \
   -sf 3 \
   -xqr 2 \
   -nc 1 \
@@ -2798,7 +2798,7 @@ bexhoma ssb \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -3072,13 +3072,13 @@ Test successful!
 
 ```bash
 bexhoma clickbench \
-  -dbms StarRocks StarRocksS3 \
+  -dbms StarRocksS3 \
   -xrows 10000000 \
   -xqr 3 \
   -nlp 4 \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -3090,10 +3090,6 @@ bexhoma clickbench \
   -ks no \
   run &>$LOG_DIR/docs_clickbench_starrocks_s3.log
 ```
-
-Some ClickBench queries keep the first rows of a result (`LIMIT`) without saying which of equal rows come first.
-With `-xrows 10000000`, this concerns Q18, Q22, Q32, Q33, Q39, Q40 and Q41: their results may differ although both DBMS hold the same data.
-So the run does not fetch and compare the results (no `-xdt`).
 
 <details>
 <summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_clickbench_starrocks_s3_summary.md" target="_blank" rel="noopener">docs_clickbench_starrocks_s3.log</a></summary>
@@ -6053,7 +6049,7 @@ Test successful!
 
 ```bash
 bexhoma ssb \
-  -dbms StarRocksCluster StarRocksClusterS3 \
+  -dbms StarRocksClusterS3 \
   -sf 3 \
   -xqr 2 \
   -nc 1 \
@@ -6063,7 +6059,7 @@ bexhoma ssb \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -6467,14 +6463,14 @@ Test successful!
 
 ```bash
 bexhoma clickbench \
-  -dbms StarRocksCluster StarRocksClusterS3 \
+  -dbms StarRocksClusterS3 \
   -xrows 10000000 \
   -xqr 3 \
   -nlp 4 \
   -nw 3 \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \

@@ -534,8 +534,8 @@ bexhoma tpch \
 report_result $? "TPC-H ClickHouse vs ClickHouseS3  sf=3"
 
 
-#### SSB on Local Storage and on an S3 Disk (Example-ClickHouse.md)
-# -dbms ClickHouse ClickHouseS3 local storage and S3 disk
+#### SSB on an S3 Disk (Example-ClickHouse.md)
+# -dbms ClickHouseS3            S3 disk
 # -sf 3                         scaling factor (controls database size in GB)
 # -xqr 2                        run each query twice in a row (S3 disk: 2nd run reads from the cache)
 # -nc 1                         number of repeated runs per configuration
@@ -544,7 +544,7 @@ report_result $? "TPC-H ClickHouse vs ClickHouseS3  sf=3"
 # -xdt                          also measure data transfer volume per query
 # -m                            hardware metrics of the SUT
 # -ma                           application metrics (S3 counters of ClickHouse)
-# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
 # -rc 16                        CPU requested for the SUT container
@@ -557,7 +557,7 @@ report_result $? "TPC-H ClickHouse vs ClickHouseS3  sf=3"
 # -rnb $BEXHOMA_NODE_BENCHMARK
 # -ks no                        remove the SUT at the end
 bexhoma ssb \
-  -dbms ClickHouse ClickHouseS3 \
+  -dbms ClickHouseS3 \
   -sf 3 \
   -xqr 2 \
   -nc 1 \
@@ -566,7 +566,7 @@ bexhoma ssb \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -578,17 +578,17 @@ bexhoma ssb \
   -ks no \
   run &>$LOG_DIR/docs_ssb_clickhouse_s3.log
 
-report_result $? "SSB ClickHouse vs ClickHouseS3  sf=3"
+report_result $? "SSB ClickHouseS3  sf=3"
 
 
-#### ClickBench on Local Storage and on an S3 Disk (Example-ClickHouse.md)
-# -dbms ClickHouse ClickHouseS3 local storage and S3 disk
+#### ClickBench on an S3 Disk (Example-ClickHouse.md)
+# -dbms ClickHouseS3            S3 disk
 # -xrows 10000000               load the first 10 million rows only
 # -xqr 3                        run each query three times in a row
 # -nlp 4                        number of data loader pods
 # -m                            hardware metrics of the SUT
 # -ma                           application metrics (S3 counters of ClickHouse)
-# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
 # -rc 16                        CPU requested for the SUT container
@@ -601,13 +601,13 @@ report_result $? "SSB ClickHouse vs ClickHouseS3  sf=3"
 # -rnb $BEXHOMA_NODE_BENCHMARK
 # -ks no                        remove the SUT at the end
 bexhoma clickbench \
-  -dbms ClickHouse ClickHouseS3 \
+  -dbms ClickHouseS3 \
   -xrows 10000000 \
   -xqr 3 \
   -nlp 4 \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -619,7 +619,7 @@ bexhoma clickbench \
   -ks no \
   run &>$LOG_DIR/docs_clickbench_clickhouse_s3.log
 
-report_result $? "ClickBench ClickHouse vs ClickHouseS3  10M rows"
+report_result $? "ClickBench ClickHouseS3  10M rows"
 
 
 #### TPC-H on an S3 Disk without Cache (Example-ClickHouse.md)

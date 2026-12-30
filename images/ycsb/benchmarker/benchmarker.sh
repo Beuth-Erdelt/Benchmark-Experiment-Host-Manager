@@ -75,8 +75,8 @@ then
 
     if test $sleep_seconds -lt 0
     then
-        echo "start time has already passed"
-        exit 0
+        echo "FATAL: start time has already passed"
+        exit 1
     fi
 
     sleep $sleep_seconds
@@ -342,6 +342,8 @@ print_ycsb_export() {
 }
 
 ######################## Execute workload ###################
+# YCSB ends with 0 even if no thread could connect; the output is kept to find threads that gave up
+{
 # to force "new" method of measurement: -p measurementtype=hdrhistogram
 if [[ "$BEXHOMA_DBMS_TYPE" == "redis" ]]; then
     if test $YCSB_STATUS -ne 0
@@ -383,6 +385,13 @@ else
     else
         time bin/ycsb run jdbc -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG $YCSB_EXPORT_FLAGS
     fi
+fi
+} 2>&1 | tee /tmp/ycsb.log
+TOOL_EXIT=${PIPESTATUS[0]}
+THREADS_FAILED=$(grep -c '^site\.ycsb\.DBException' /tmp/ycsb.log)
+if [ "$TOOL_EXIT" -eq 0 ] && [ "$THREADS_FAILED" -gt 0 ]; then
+    echo "FATAL: $THREADS_FAILED YCSB threads ended without work"
+    TOOL_EXIT=1
 fi
 
 print_ycsb_export
@@ -440,5 +449,9 @@ echo "YCSB_MAX_EXECUTION:$YCSB_MAX_EXECUTION"
 echo "FILENAME:$FILENAME"
 echo "FILENAME_TEMPLATE:$FILENAME_TEMPLATE"
 
-######################## Exit successfully ###################
+######################## Exit ########################
+# A failed tool fails the test "Benchmarker pods without errors" through this line, not through
+# the exit code: Kubernetes would start a pod that finds no child number in the queue any more,
+# and stop the other pods of the job while they still measure.
+echo "BEXHOMA_TOOL_EXIT:ycsb:$TOOL_EXIT"
 exit 0

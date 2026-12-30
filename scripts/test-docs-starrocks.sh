@@ -609,8 +609,8 @@ bexhoma tpch \
 report_result $? "TPC-H StarRocks vs StarRocksS3  sf=3"
 
 
-#### SSB Shared-Nothing and Shared-Data (Example-StarRocks.md)
-# -dbms StarRocks StarRocksS3   shared-nothing and shared-data
+#### SSB Shared-Data (Example-StarRocks.md)
+# -dbms StarRocksS3             shared-data
 # -sf 3                         scaling factor (controls database size in GB)
 # -xqr 2                        run each query twice in a row (shared-data: 2nd run reads from the cache)
 # -nc 1                         number of repeated runs per configuration
@@ -619,7 +619,7 @@ report_result $? "TPC-H StarRocks vs StarRocksS3  sf=3"
 # -xdt                          also measure data transfer volume per query
 # -m                            hardware metrics of the SUT
 # -ma                           application metrics (S3 counters of StarRocks)
-# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
 # -rc 16                        CPU requested for the SUT container
@@ -632,7 +632,7 @@ report_result $? "TPC-H StarRocks vs StarRocksS3  sf=3"
 # -rnb $BEXHOMA_NODE_BENCHMARK
 # -ks no                        remove the SUT at the end
 bexhoma ssb \
-  -dbms StarRocks StarRocksS3 \
+  -dbms StarRocksS3 \
   -sf 3 \
   -xqr 2 \
   -nc 1 \
@@ -641,7 +641,7 @@ bexhoma ssb \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -653,17 +653,17 @@ bexhoma ssb \
   -ks no \
   run &>$LOG_DIR/docs_ssb_starrocks_s3.log
 
-report_result $? "SSB StarRocks vs StarRocksS3  sf=3"
+report_result $? "SSB StarRocksS3  sf=3"
 
 
-#### ClickBench Shared-Nothing and Shared-Data (Example-StarRocks.md)
-# -dbms StarRocks StarRocksS3   shared-nothing and shared-data
+#### ClickBench Shared-Data (Example-StarRocks.md)
+# -dbms StarRocksS3             shared-data
 # -xrows 10000000               load the first 10 million rows only
 # -xqr 3                        run each query three times in a row
 # -nlp 4                        number of data loader pods
 # -m                            hardware metrics of the SUT
 # -ma                           application metrics (S3 counters of StarRocks)
-# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
 # -rc 16                        CPU requested for the SUT container
@@ -676,13 +676,13 @@ report_result $? "SSB StarRocks vs StarRocksS3  sf=3"
 # -rnb $BEXHOMA_NODE_BENCHMARK
 # -ks no                        remove the SUT at the end
 bexhoma clickbench \
-  -dbms StarRocks StarRocksS3 \
+  -dbms StarRocksS3 \
   -xrows 10000000 \
   -xqr 3 \
   -nlp 4 \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -694,7 +694,7 @@ bexhoma clickbench \
   -ks no \
   run &>$LOG_DIR/docs_clickbench_starrocks_s3.log
 
-report_result $? "ClickBench StarRocks vs StarRocksS3  10M rows"
+report_result $? "ClickBench StarRocksS3  10M rows"
 
 
 #### TPC-H Shared-Data without Cache (Example-StarRocks.md)
@@ -900,7 +900,7 @@ report_result $? "TPC-H StarRocksClusterS3 without cache  sf=3  nw=3"
 
 
 #### SSB Shared-Data Cluster (Example-StarRocks.md)
-# -dbms StarRocksCluster StarRocksClusterS3 shared-nothing and shared-data cluster
+# -dbms StarRocksClusterS3      shared-data cluster
 # -sf 3                         scaling factor (controls database size in GB)
 # -xqr 2                        run each query twice in a row (shared-data: 2nd run reads from the cache)
 # -nc 1                         number of repeated runs per configuration
@@ -910,7 +910,7 @@ report_result $? "TPC-H StarRocksClusterS3 without cache  sf=3  nw=3"
 # -xdt                          also measure data transfer volume per query
 # -m                            hardware metrics of the SUT
 # -ma                           application metrics (S3 counters of StarRocks)
-# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
 # -rc 16                        CPU requested for the SUT container
@@ -924,7 +924,7 @@ report_result $? "TPC-H StarRocksClusterS3 without cache  sf=3  nw=3"
 # -rnw $BEXHOMA_NODES_WORKER    schedule frontend and workers on these nodes, one pod per node
 # -ks no                        remove the SUT at the end
 bexhoma ssb \
-  -dbms StarRocksCluster StarRocksClusterS3 \
+  -dbms StarRocksClusterS3 \
   -sf 3 \
   -xqr 2 \
   -nc 1 \
@@ -934,7 +934,7 @@ bexhoma ssb \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -947,18 +947,18 @@ bexhoma ssb \
   -ks no \
   run &>$LOG_DIR/docs_ssb_starrocksclusters3.log
 
-report_result $? "SSB StarRocksCluster vs StarRocksClusterS3  sf=3  nw=3"
+report_result $? "SSB StarRocksClusterS3  sf=3  nw=3"
 
 
 #### ClickBench Shared-Data Cluster (Example-StarRocks.md)
-# -dbms StarRocksCluster StarRocksClusterS3 shared-nothing and shared-data cluster
+# -dbms StarRocksClusterS3      shared-data cluster
 # -xrows 10000000               load the first 10 million rows only
 # -xqr 3                        run each query three times in a row
 # -nlp 4                        number of data loader pods
 # -nw 3                         number of workers (backends or compute nodes)
 # -m                            hardware metrics of the SUT
 # -ma                           application metrics (S3 counters of StarRocks)
-# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
 # -rc 16                        CPU requested for the SUT container
@@ -972,14 +972,14 @@ report_result $? "SSB StarRocksCluster vs StarRocksClusterS3  sf=3  nw=3"
 # -rnw $BEXHOMA_NODES_WORKER    schedule frontend and workers on these nodes, one pod per node
 # -ks no                        remove the SUT at the end
 bexhoma clickbench \
-  -dbms StarRocksCluster StarRocksClusterS3 \
+  -dbms StarRocksClusterS3 \
   -xrows 10000000 \
   -xqr 3 \
   -nlp 4 \
   -nw 3 \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -992,7 +992,7 @@ bexhoma clickbench \
   -ks no \
   run &>$LOG_DIR/docs_clickbench_starrocksclusters3.log
 
-report_result $? "ClickBench StarRocksCluster vs StarRocksClusterS3  10M rows  nw=3"
+report_result $? "ClickBench StarRocksClusterS3  10M rows  nw=3"
 
 
 ###########################################

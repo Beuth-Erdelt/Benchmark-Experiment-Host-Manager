@@ -797,7 +797,7 @@ See [Example: Benchmark Doris](Example-Doris.md#cluster) for the cluster.
 
 `Trino` is the configuration key for Trino, a distributed SQL query engine for analytical workloads (TPC-H, TPC-DS), Apache 2.0, version 484.
 It has no storage of its own: the tables are Iceberg tables in object storage, so it needs a store (see [Object Storage](Storage.md#object-storage)); a PostgreSQL in the SUT pod keeps the catalog.
-It runs as a single node, or with `-nw` as one coordinator and as many workers without volumes.
+It runs as a single node, or with `-nw` as one coordinator and as many workers.
 Queries run over JDBC. Trino generates the data itself, the loader only sends the statements, so **loading times are not comparable with those of other DBMS**; application metrics come from Trino's OpenMetrics endpoint.
 
 ```bash

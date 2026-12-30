@@ -23,6 +23,7 @@ from typing import Any
 from urllib3.exceptions import MaxRetryError, ProtocolError
 from urllib3.util.retry import Retry
 
+from bexhoma import console
 from .cluster.api import API_NOT_CALLED, ClusterApi
 from .cluster.archive import ClusterArchive
 from .cluster.components import ClusterComponents
@@ -138,7 +139,7 @@ class Kubernetes():
             try:
                 context = kubernetes_config.list_kube_config_contexts()[1]['name']
             except (kubernetes_config.ConfigException, OSError) as e:
-                print(f"WARN: No current Kubernetes context found in kubeconfig: {e}")
+                console.warning(f"WARN: No current Kubernetes context found in kubeconfig: {e}")
         if context is not None:
             self._read_context_config(context)
 
@@ -186,13 +187,13 @@ class Kubernetes():
         config_k8s = self.config.get('credentials', {}).get('k8s', {})
         contexts = config_k8s.get('context', {})
         if context not in contexts:
-            print(f"WARN: Kubernetes context {context} not found in {self.clusterconfig} "
-                  f"(credentials.k8s.context has: {', '.join(contexts) or 'none'})")
+            console.warning(f"WARN: Kubernetes context {context} not found in {self.clusterconfig} "
+                            f"(credentials.k8s.context has: {', '.join(contexts) or 'none'})")
             return
         self.contextdata = contexts[context]
         for key in ('port', 'namespace'):
             if key not in self.contextdata:
-                print(f"WARN: Kubernetes context {context} in {self.clusterconfig} has no '{key}'")
+                console.warning(f"WARN: Kubernetes context {context} in {self.clusterconfig} has no '{key}'")
         self.port = self.contextdata.get('port', self.port)
         self.namespace = self.contextdata.get('namespace', self.namespace)
         self.appname = config_k8s.get('appname', self.appname)
@@ -219,8 +220,8 @@ class Kubernetes():
             # gets clients of its own, one per exec at a time (see _take_exec_client())
             self.v1exec = kubernetes_client.CoreV1Api(api_client=self._new_api_client())
         except Exception as error:  # noqa: BLE001 - the kubeconfig and its token plugins raise many types
-            print(f"WARN: Could not connect to Kubernetes (context {self.context}): "
-                  f"{type(error).__name__}: {_shorten(error, 200)}")
+            console.warning(f"WARN: Could not connect to Kubernetes (context {self.context}): "
+                            f"{type(error).__name__}: {_shorten(error, 200)}")
 
     def _new_api_client(self) -> kubernetes_client.ApiClient:
         """Create an API client for the context that retries connection errors.
@@ -240,7 +241,7 @@ class Kubernetes():
         :class:`~bexhoma.cluster_calls.ThrottledTokenRefresh`), so an exec
         token plugin runs about once a minute instead of before every request.
         """
-        configuration = kubernetes_client.Configuration()
+        configuration: Any = kubernetes_client.Configuration()
         kubernetes_config.load_kube_config(context=self.context, client_configuration=configuration)
         configuration.retries = Retry(
             total=CLUSTER_API_RETRIES,
@@ -252,7 +253,7 @@ class Kubernetes():
         api_client = kubernetes_client.ApiClient(configuration=configuration)
         # the client passes timeout=None to urllib3 when no _request_timeout is
         # given, which overrides any pool default, so set it per request
-        request = api_client.rest_client.request
+        request: Any = api_client.rest_client.request
 
         def request_with_timeout(*args, _request_timeout=None, **kwargs):
             started = time.monotonic()
@@ -267,18 +268,18 @@ class Kubernetes():
                     method = str(args[0] if args else kwargs.get('method', '')).upper()
                     if method not in Retry.DEFAULT_ALLOWED_METHODS:
                         raise   # may have been applied already: never asked again
-                    print("{:30s}: cluster connection broken while reading the answer of {} ({})".format(
+                    console.error("{:30s}: cluster connection broken while reading the answer of {} ({})".format(
                         "Experiment", method, _shorten(error, 200)))
                     raise ClusterUnreachable(f"connection broken while reading the answer: {error}") from error
                 return response
             except MaxRetryError as error:
-                print("{:30s}: cluster unreachable through the Kubernetes API, retries spent ({})".format(
+                console.error("{:30s}: cluster unreachable through the Kubernetes API, retries spent ({})".format(
                     "Experiment", _shorten(error.reason, 200)))
                 raise ClusterUnreachable(str(error.reason)) from error
             finally:
                 CALL_STATS.record_api(time.monotonic() - started)
 
-        api_client.rest_client.request = request_with_timeout
+        api_client.rest_client.request = request_with_timeout  # type: ignore[method-assign]
         return api_client
 
     def get_available_storage_types(self) -> list:
@@ -305,10 +306,10 @@ class Kubernetes():
         """
         intervals = int(sec)
         if not silent:
-            print(f"{'- waiting ' + str(sec) + 's -':30s}: ", end="", flush=True)
+            console.info(f"{'- waiting ' + str(sec) + 's -':30s}: ", end="")
         time.sleep(intervals)
         if not silent:
-            print("done")
+            console.info("done")
 
     def delete_deployment(self, deployment):
         """
@@ -453,7 +454,7 @@ class Kubernetes():
             reason = str(getattr(error, 'reason', None) or error).strip()
             reason = reason.splitlines()[0] if reason else type(error).__name__
             detail = f"{status} {reason}" if status else reason
-        print("{:30s}: failure in connecting ({}) when calling {}, {}".format(
+        console.error("{:30s}: failure in connecting ({}) when calling {}, {}".format(
             "Experiment", detail, name, action))
         self.logger.debug(f"{name}: {error}")
 
@@ -642,9 +643,9 @@ class Kubernetes():
         try:
             s.connect((ip, port))
             found = True
-            print(f"Somebody is answering at {ip}:{port}")
+            console.info(f"Somebody is answering at {ip}:{port}")
         except Exception:
-            print(f"Nobody is answering yet at {ip}:{port}")
+            console.info(f"Nobody is answering yet at {ip}:{port}")
         finally:
             s.close()
         return found
@@ -701,7 +702,7 @@ class AWS(Kubernetes):
             if result.returncode == 0:
                 return decode_output(result.stdout)
             reason = ' '.join(decode_output(result.stderr).split())[:200] or f"exit code {result.returncode}"
-        print(f"{'Experiment':30s}: ERROR - eksctl {command} failed: {reason}")
+        console.error(f"{'Experiment':30s}: ERROR - eksctl {command} failed: {reason}")
         self.__dict__.setdefault('calls_failed', []).append(f"eksctl {command}: {reason}")
         return None
 
@@ -745,7 +746,7 @@ class AWS(Kubernetes):
         :param nodegroup_names: Dict mapping nodegroup name to default target size.
         :param size: If given, overrides the default size for every nodegroup.
         """
-        print(f"AWS.scale_nodegroups({nodegroup_names}, {size})")
+        console.info(f"AWS.scale_nodegroups({nodegroup_names}, {size})")
         for nodegroup_name, size_default in nodegroup_names.items():
             if size is not None:
                 size_default = size
@@ -761,7 +762,7 @@ class AWS(Kubernetes):
         :param size: Desired number of nodes.
         :return: eksctl output, or ``None`` if already at the target size.
         """
-        print(f"AWS.scale_nodegroup({nodegroup_name}, {size})")
+        console.info(f"AWS.scale_nodegroup({nodegroup_name}, {size})")
         if not self.check_nodegroup(nodegroup_name=nodegroup_name, num_nodes_aux_planned=size):
             command = f"scale nodegroup --cluster={self.cluster} --nodes={size} --name={nodegroup_name}"
             return self.eksctl(command)
@@ -801,7 +802,7 @@ class AWS(Kubernetes):
         :param nodegroup_names: Dict mapping nodegroup name to default target size.
         :param size: If given, overrides the default size for every nodegroup.
         """
-        print(f"AWS.wait_for_nodegroups({nodegroup_names})")
+        console.info(f"AWS.wait_for_nodegroups({nodegroup_names})")
         for nodegroup_name, size_default in nodegroup_names.items():
             if size is not None:
                 size_default = size
@@ -828,5 +829,5 @@ class AWS(Kubernetes):
                     f"Nodegroup {nodegroup_type},{nodegroup_name} did not reach {num_nodes_aux_planned} nodes "
                     f"within {NODEGROUP_TIMEOUT_SECONDS}s")
             self.wait(30)
-        print(f"Nodegroup {nodegroup_type},{nodegroup_name} ready")
+        console.info(f"Nodegroup {nodegroup_type},{nodegroup_name} ready")
         return True

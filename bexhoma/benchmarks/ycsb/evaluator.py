@@ -16,6 +16,7 @@ import os
 import re
 from datetime import datetime
 import glob
+from bexhoma import console
 from bexhoma.evaluators.base import natural_sort, natural_sort_rows
 from bexhoma.evaluators.logger import LogEvaluator
 from bexhoma.evaluators.pooling import (HISTOGRAM_COLUMN, PERCENTILES, min_of_active, pooled_percentiles,
@@ -171,7 +172,7 @@ class YcsbEvaluator(LogEvaluator):
             #df.index.name = connection
             return df
         except Exception as exc:
-            print(exc)
+            console.error(exc)
             return pd.DataFrame()
     def rows_with_results(self, df):
         """
@@ -333,7 +334,7 @@ class YcsbEvaluator(LogEvaluator):
                 df_typed = df_typed.assign(tenant_id=-1)
             return df_typed
         except Exception as exc:
-            print(exc)
+            console.error(exc)
             return df
     def benchmarking_aggregate_by_parallel_pods(self, df, columns=None):
         """
@@ -1239,7 +1240,7 @@ class YcsbEvaluator(LogEvaluator):
             if done < planned:
                 short.append(f"{row.get('connection', '')} ({int(done)} of {int(planned)})")
         if short:
-            print("benchmarker pods with fewer operations than configured: " + ", ".join(short))
+            console.warning("benchmarker pods with fewer operations than configured: " + ", ".join(short))
         experiment._record_test(
             not short,
             "Execution Phase: every pod ran its configured operations" if not short else

@@ -142,6 +142,7 @@ See [Storage](Storage.md) for how to choose storage, how long data lives and whe
 Loader pods generate and import benchmark data into the SUT.
 Multiple loader pods can work in parallel, splitting the work by partition or table, to reduce import time at large scale factors.
 Each loader checks the reply of its own load statements (no `COUNT(*)`, nothing that reads or changes the loaded data), prints one `BEXHOMA_INGEST:<unit>:<expected>:<reported>:<ok|failed>` line per file or table, and exits with code 1 if a unit failed.
+Each benchmarker prints the exit code of its tool as `BEXHOMA_TOOL_EXIT:<tool>:<exit code>` at the end; the pod itself ends with 0, because Kubernetes would otherwise start it again and stop the other pods of the job. A code other than 0, a YCSB thread that cannot connect and a HammerDB virtual user that fails let the test `Benchmarker pods without errors` fail.
 Loading jobs never retry a pod (`backoffLimit: 0`): a retry on a half-loaded table would load rows twice.
 Waiting for other pods or for a previous phase never counts as loading time.
 
@@ -273,6 +274,23 @@ To combine all tenants into one row, use `get_summary_benchmark_per_phase()` of 
 
 The loading phase of YCSB is combined over its loader pods in the same way.
 TPC-H, TPC-DS, SSB and ClickBench keep the time of every query execution: `Power@Size` is the geometric mean over the pods, and `Throughput@Size` is computed from all executions and the longest duration.
+
+### Times behind Geo Times, Power@Size and Throughput@Size
+
+For TPC-H, TPC-DS, SSB and ClickBench, the metrics in the summary are based on different times:
+
+| Metric | Time it uses | Computed as |
+|---|---|---|
+| `Latency of Timer Execution` | execution | mean per query |
+| `Geo Times [s]` | connection + execution + data transfer | geometric mean over the queries of the median per query |
+| `Power@Size [~Q/h]` | execution | `3600 * SF` / geometric mean over the queries of the median per query |
+| `Throughput@Size` | duration of the whole benchmark (`time [s]`) | `num_of_executions * 3600 * SF / time [s]` |
+
+- **Connection** is the time to connect to the DBMS.
+- **Execution** ends when the JDBC driver returns from executing the query. Depending on the DBMS, it may still be computing rows at that point.
+- **Data transfer** is the time to fetch the result. The result is only fetched with `-xdt`; without it, this part is missing from `Geo Times [s]`.
+
+So `Power@Size [~Q/h]` cannot be converted into `Geo Times [s]`, and `Geo Times [s]` of runs with and without `-xdt` are not directly comparable.
 
 ### Collectors
 

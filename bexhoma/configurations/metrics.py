@@ -6,7 +6,7 @@ import os
 import shutil
 from typing import TYPE_CHECKING, Optional
 
-from bexhoma import ceph_storage, expected_metrics, missing_metrics
+from bexhoma import ceph_storage, console, expected_metrics, missing_metrics
 from bexhoma.cluster.process import EXEC_FETCH_TIMEOUT_SECONDS
 from bexhoma.monitoring_math import JOB_QUERY_SETS
 from .sut_pod import first_sut_pod
@@ -268,7 +268,7 @@ class MetricsCollector:
             # would count, and its finished pod has no shell
             for pod in cfg.get_worker_pods(component=component, only_stateful=True):
                 cfg.pod_sut = pod
-                print(f"{cfg.configuration:30s}: distributed system - get host info for worker {pod}")
+                console.info(f"{cfg.configuration:30s}: distributed system - get host info for worker {pod}")
                 worker_infos = cfg.host.get_host_all(component=component, kind='statefulset')
                 # StatefulSets bexhoma did not render (YugabyteDB's Helm chart) record no args
                 worker_infos['args'] = cfg.deployment_infos['statefulset'][component].get('args', [])
@@ -280,7 +280,7 @@ class MetricsCollector:
             c['worker'][component] = []
             for pod in cfg.get_worker_pods(component=component):
                 cfg.pod_sut = pod
-                print(f"{cfg.configuration:30s}: distributed system - get host info for worker {pod}")
+                console.info(f"{cfg.configuration:30s}: distributed system - get host info for worker {pod}")
                 c['worker'][component].append(cfg.host.get_host_all(component=component, kind='deployment'))
         c['sut'] = []
         pods = cfg.experiment.cluster.api.get_pods(
@@ -288,7 +288,7 @@ class MetricsCollector:
         if len(pods) > 1:
             for pod in pods:
                 cfg.pod_sut = pod
-                print(f"{cfg.configuration:30s}: distributed system - get host info for sut {pod}")
+                console.info(f"{cfg.configuration:30s}: distributed system - get host info for sut {pod}")
                 sut_infos = cfg.host.get_host_all()
                 sut_infos['args'] = cfg.sut_startup_args
                 c['sut'].append(sut_infos)
@@ -403,10 +403,10 @@ class MetricsCollector:
                 unserved)
         if 'deployment' in cfg.deployment_infos:
             for name in cfg.deployment_infos['deployment']:
-                print(f"{connection:30s}: needs monitoring (common metrics) for deployment {name}")
+                console.info(f"{connection:30s}: needs monitoring (common metrics) for deployment {name}")
         if 'statefulset' in cfg.deployment_infos:
             for name in cfg.deployment_infos['statefulset']:
-                print(f"{connection:30s}: needs monitoring (custom metrics) for stateful set {name}")
+                console.info(f"{connection:30s}: needs monitoring (custom metrics) for stateful set {name}")
                 metrics_type = f"metrics_{name}"
                 c['monitoring'][metrics_type] = {}
                 host_worker, gpuid_worker = worker_host_values(c['worker'].get(name, []), node, gpuid)
@@ -448,13 +448,13 @@ class MetricsCollector:
         node, gpuid = target['host'], target['gpuid']
         schema, database = target['schema'], target['database']
         for component, application_monitoring in cfg.dockertemplate['monitor'].items():
-            print(f"{cfg.configuration:30s}: need application metrics for {component}")
+            console.info(f"{cfg.configuration:30s}: need application metrics for {component}")
             names = application_monitoring['metrics']
             listed = names if isinstance(names, str) else ', '.join(names)
-            print(f"{cfg.configuration:30s}: load application metrics of type {listed}")
+            console.info(f"{cfg.configuration:30s}: load application metrics of type {listed}")
             metrics_template, unknown = application_metrics(names, monitor)
             for name in unknown:
-                print(f"{cfg.configuration:30s}: application metrics of type {name} not found!")
+                console.warning(f"{cfg.configuration:30s}: application metrics of type {name} not found!")
             if not metrics_template:
                 continue
             for metricname, metricdata in metrics_template.items():
@@ -540,7 +540,7 @@ class MetricsCollector:
                 'container="dbms"', f'container="{container}"')
             metric_example['query'] = metric_example['query'].replace(
                 'container!="dbms"', f'container!="{container}"')
-        print(f"{connection:30s}: example metric {metric_example}")
+        console.info(f"{connection:30s}: example metric {metric_example}")
         cmd = (
             f'python metrics.py -r /results/ -db -mt {metrics_type} -ct {component_type}'
             f' -com {component} -cn {container} -c {connection} -cf {connection_file}'
@@ -557,7 +557,7 @@ class MetricsCollector:
         with open(filename_log, 'a', encoding='utf-8') as f:
             f.write(f"### {cmd}\n{output}\n")
         for missing in missing_metrics.parse_missing_metrics(output):
-            print(f"{connection:30s}: WARNING metric missing for {component_type}: {missing.title}")
+            console.warning(f"{connection:30s}: WARNING metric missing for {component_type}: {missing.title}")
         if upload:
             # re-upload connections.config because metrics.py may have overwritten it
             stdout = cfg.upload_experiment_file('connections.config')
@@ -648,4 +648,4 @@ class MetricsCollector:
             if os.path.isfile(log_source):
                 shutil.copyfile(log_source,
                                 os.path.join(cfg.path, missing_metrics.fetch_log_name(target, component_type)))
-        print("{:30s}: reused loading metrics of {} ({})".format(target, source, ', '.join(component_types)))
+        console.info("{:30s}: reused loading metrics of {} ({})".format(target, source, ', '.join(component_types)))

@@ -14,6 +14,8 @@ See LICENSE for details.
 """
 from __future__ import annotations
 
+from bexhoma import console
+
 __all__ = ["clean_result_folder"]
 
 #: Monitoring components every experiment may have, besides those of its workload.
@@ -27,8 +29,8 @@ def clean_result_folder(experiment, evaluator) -> None:
     :param experiment: The experiment; its workload names the monitoring components.
     :param evaluator: The evaluator of the primary benchmark, on the result folder.
     """
-    print("{:30s}: cleaning up per-connection artefacts".format("Experiment"))
+    console.info("{:30s}: cleaning up per-connection artefacts".format("Experiment"))
     for component in list(_COMPONENTS) + list(experiment.workload['monitoring_components']):
         evaluator.transform_monitoring_results(component=component)
     evaluator.cleanup_connection_subfolders()
-    print("{:30s}: cleaning up per-connection artefacts completed".format("Experiment"))
+    console.info("{:30s}: cleaning up per-connection artefacts completed".format("Experiment"))

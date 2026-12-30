@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
+from bexhoma import console
 from ..cluster_calls import CALL_STATS
 
 
@@ -287,9 +288,9 @@ def wait_for_cluster(deadline: float) -> bool:
     """
     remaining = deadline - time.monotonic()
     if remaining <= 0:
-        print("{:30s}: cluster still unreachable, giving up".format("Experiment"))
+        console.error("{:30s}: cluster still unreachable, giving up".format("Experiment"))
         return False
-    print("{:30s}: cluster unreachable, retrying in {}s (giving up in {}s)".format(
+    console.error("{:30s}: cluster unreachable, retrying in {}s (giving up in {}s)".format(
         "Experiment", CLUSTER_OUTAGE_RETRY_SECONDS, int(remaining)))
     time.sleep(CLUSTER_OUTAGE_RETRY_SECONDS)
     return True
@@ -313,8 +314,8 @@ def start_process(start, *args, **kwargs):
         except PermissionError as e:
             if attempt == PROCESS_START_ATTEMPTS:
                 raise
-            print(f"Starting a local process failed ({e}), retrying in "
-                  f"{PROCESS_START_RETRY_SECONDS}s (attempt {attempt}/{PROCESS_START_ATTEMPTS}) ...")
+            console.warning(f"Starting a local process failed ({e}), retrying in "
+                            f"{PROCESS_START_RETRY_SECONDS}s (attempt {attempt}/{PROCESS_START_ATTEMPTS}) ...")
             time.sleep(PROCESS_START_RETRY_SECONDS)
 
 

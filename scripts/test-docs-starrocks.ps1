@@ -391,9 +391,9 @@ bexhoma tpch `
 Write-ExperimentResult $LASTEXITCODE "TPC-H StarRocks vs StarRocksS3  sf=3"
 
 
-#### SSB Shared-Nothing and Shared-Data (Example-StarRocks.md)
+#### SSB Shared-Data (Example-StarRocks.md)
 bexhoma ssb `
-  -dbms StarRocks StarRocksS3   <# shared-nothing and shared-data #> `
+  -dbms StarRocksS3             <# shared-data #> `
   -sf 3                         <# scaling factor (controls database size in GB) #> `
   -xqr 2                        <# run each query twice in a row (shared-data: 2nd run reads from the cache) #> `
   -nc 1                         <# number of repeated runs per configuration #> `
@@ -402,7 +402,7 @@ bexhoma ssb `
   -xdt                          <# also measure data transfer volume per query #> `
   -m                            <# hardware metrics of the SUT #> `
   -ma                           <# application metrics (S3 counters of StarRocks) #> `
-  -ms 1                         <# one DBMS at a time, so that they do not compete for the node #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -lc 16                        <# CPU limit for the SUT container #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rc 16                        <# CPU requested for the SUT container #> `
@@ -414,18 +414,18 @@ bexhoma ssb `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ssb_starrocks_s3.log" -Encoding utf8
 
-Write-ExperimentResult $LASTEXITCODE "SSB StarRocks vs StarRocksS3  sf=3"
+Write-ExperimentResult $LASTEXITCODE "SSB StarRocksS3  sf=3"
 
 
-#### ClickBench Shared-Nothing and Shared-Data (Example-StarRocks.md)
+#### ClickBench Shared-Data (Example-StarRocks.md)
 bexhoma clickbench `
-  -dbms StarRocks StarRocksS3   <# shared-nothing and shared-data #> `
+  -dbms StarRocksS3             <# shared-data #> `
   -xrows 10000000               <# load the first 10 million rows only #> `
   -xqr 3                        <# run each query three times in a row #> `
   -nlp 4                        <# number of data loader pods #> `
   -m                            <# hardware metrics of the SUT #> `
   -ma                           <# application metrics (S3 counters of StarRocks) #> `
-  -ms 1                         <# one DBMS at a time, so that they do not compete for the node #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -lc 16                        <# CPU limit for the SUT container #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rc 16                        <# CPU requested for the SUT container #> `
@@ -437,7 +437,7 @@ bexhoma clickbench `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_clickbench_starrocks_s3.log" -Encoding utf8
 
-Write-ExperimentResult $LASTEXITCODE "ClickBench StarRocks vs StarRocksS3  10M rows"
+Write-ExperimentResult $LASTEXITCODE "ClickBench StarRocksS3  10M rows"
 
 
 #### TPC-H Shared-Data without Cache (Example-StarRocks.md)
@@ -553,7 +553,7 @@ Write-ExperimentResult $LASTEXITCODE "TPC-H StarRocksClusterS3 without cache  sf
 
 #### SSB Shared-Data Cluster (Example-StarRocks.md)
 bexhoma ssb `
-  -dbms StarRocksCluster StarRocksClusterS3 <# shared-nothing and shared-data cluster #> `
+  -dbms StarRocksClusterS3      <# shared-data cluster #> `
   -sf 3                         <# scaling factor (controls database size in GB) #> `
   -xqr 2                        <# run each query twice in a row (shared-data: 2nd run reads from the cache) #> `
   -nc 1                         <# number of repeated runs per configuration #> `
@@ -563,7 +563,7 @@ bexhoma ssb `
   -xdt                          <# also measure data transfer volume per query #> `
   -m                            <# hardware metrics of the SUT #> `
   -ma                           <# application metrics (S3 counters of StarRocks) #> `
-  -ms 1                         <# one DBMS at a time, so that they do not compete for the node #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -lc 16                        <# CPU limit for the SUT container #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rc 16                        <# CPU requested for the SUT container #> `
@@ -576,19 +576,19 @@ bexhoma ssb `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ssb_starrocksclusters3.log" -Encoding utf8
 
-Write-ExperimentResult $LASTEXITCODE "SSB StarRocksCluster vs StarRocksClusterS3  sf=3  nw=3"
+Write-ExperimentResult $LASTEXITCODE "SSB StarRocksClusterS3  sf=3  nw=3"
 
 
 #### ClickBench Shared-Data Cluster (Example-StarRocks.md)
 bexhoma clickbench `
-  -dbms StarRocksCluster StarRocksClusterS3 <# shared-nothing and shared-data cluster #> `
+  -dbms StarRocksClusterS3      <# shared-data cluster #> `
   -xrows 10000000               <# load the first 10 million rows only #> `
   -xqr 3                        <# run each query three times in a row #> `
   -nlp 4                        <# number of data loader pods #> `
   -nw 3                         <# number of workers (backends or compute nodes) #> `
   -m                            <# hardware metrics of the SUT #> `
   -ma                           <# application metrics (S3 counters of StarRocks) #> `
-  -ms 1                         <# one DBMS at a time, so that they do not compete for the node #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -lc 16                        <# CPU limit for the SUT container #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rc 16                        <# CPU requested for the SUT container #> `
@@ -601,7 +601,7 @@ bexhoma clickbench `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_clickbench_starrocksclusters3.log" -Encoding utf8
 
-Write-ExperimentResult $LASTEXITCODE "ClickBench StarRocksCluster vs StarRocksClusterS3  10M rows  nw=3"
+Write-ExperimentResult $LASTEXITCODE "ClickBench StarRocksClusterS3  10M rows  nw=3"
 
 
 ###########################################

@@ -15,7 +15,7 @@ See LICENSE for details.
 import pandas as pd
 
 
-from bexhoma import evaluators
+from bexhoma import console, evaluators
 from bexhoma.evaluators.base import natural_sort
 from bexhoma.literal_files import read_config_file, read_literal_file
 from bexhoma.monitoring_math import counter_total, read_connections, scoped_job_connections
@@ -55,9 +55,9 @@ def get_non_constant(df):
 #: disk usage). Exact names first, then prefixes.
 _FACTOR_COLUMNS = ('configuration', 'experiment_run', 'client', 'pods', 'dockerimage',
                    'threads', 'num_worker', 'loading_pods', 'host_node',
-                   'type_tenants', 'num_tenants', 'vol_tenants')
+                   'type_tenants', 'num_tenants', 'vol_tenants', 'data_source')
 _FACTOR_PREFIXES = ('host_requests_', 'host_limits_', 'arg_', 'sut_parameters_', 'sut_storage_',
-                    'loading_parameters_', 'benchmarking_parameters_')
+                    'loading_parameters_', 'benchmarking_parameters_', 'ddl_')
 #: Names the cluster generates: they differ without being a setting.
 _NO_FACTORS = ('sut_parameters_BEXHOMA_S3_BUCKET', 'sut_parameters_BEXHOMA_S3_PREFIX')
 #: Shown first, in this order, when they vary; ``configuration`` always.
@@ -249,7 +249,7 @@ class CollectorBase:
         if not df.empty:
             df = df.sort_values(['code', 'experiment_run', 'client'])
         else:
-            print(evaluation.code, "is empty")
+            console.info(evaluation.code, "is empty")
         return df
 
     def get_performance_aggregated_per_phase(self, type="benchmarking"):  # noqa: A002 - public keyword type=, callers and notebooks pass it by name (kept, #960)
@@ -772,7 +772,7 @@ class CollectorBase:
         intersection_job = df.index.intersection(df_connections['job'])
         intersection_phase = df.index.intersection(df_connections['phase'])
         if not intersection_job.empty:
-            print("add_metadata: combine on index and column 'job'")
+            console.info("add_metadata: combine on index and column 'job'")
             if 'job' in df.columns:
                 df.drop('job', axis=1, inplace=True)
             cols_to_use = [c for c in df_connections.columns if c not in df.columns or c == 'job']
@@ -787,7 +787,7 @@ class CollectorBase:
             return result
 
         if not intersection_phase.empty:
-            print("add_metadata: combine on index and column 'phase'")
+            console.info("add_metadata: combine on index and column 'phase'")
             if 'phase' in df.columns:
                 df.drop('phase', axis=1, inplace=True)
             cols_to_use = [c for c in df_connections.columns if c not in df.columns or c == 'phase']
@@ -810,12 +810,12 @@ class CollectorBase:
 
         intersection = df.index.intersection(df_connections.index)
         if not intersection.empty:
-            print("add_metadata: combine on index")
+            console.info("add_metadata: combine on index")
             cols_to_use = [c for c in df_connections.columns if c not in df.columns]
             return df.join(df_connections[cols_to_use], how='inner')
 
         elif check_phase:
-            print("add_metadata: combine on columns " + " ".join(cols_phase))
+            console.info("add_metadata: combine on columns " + " ".join(cols_phase))
             indexname = df.index.name
             df_connections = df_connections.drop_duplicates(subset=cols_phase, keep='first')
             df_connections.drop('connection', axis=1, inplace=True, errors='ignore')
@@ -826,7 +826,7 @@ class CollectorBase:
             return result
 
         elif check_multi_tenant:
-            print("add_metadata: combine on columns " + " ".join(cols_multi_tenant))
+            console.info("add_metadata: combine on columns " + " ".join(cols_multi_tenant))
             indexname = df.index.name
             df_connections = df_connections.drop_duplicates(subset=cols_multi_tenant, keep='first')
             df_connections.drop('connection', axis=1, inplace=True, errors='ignore')
@@ -846,7 +846,7 @@ class CollectorBase:
             return result
 
         elif check_loading:
-            print("add_metadata: combine on columns " + " ".join(cols_loading))
+            console.info("add_metadata: combine on columns " + " ".join(cols_loading))
             indexname = df.index.name
             df_connections = df_connections.drop_duplicates(subset=cols_loading, keep='first')
             df_connections.drop('connection', axis=1, inplace=True, errors='ignore')
@@ -869,7 +869,7 @@ class CollectorBase:
             return result
 
         else:
-            print("add_metadata: combine failed!")
+            console.error("add_metadata: combine failed!")
             return pd.DataFrame()
 
     def get_monitoring_timeseries_all(self, metric, component="benchmarking"):

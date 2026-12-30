@@ -98,8 +98,8 @@ then
 
     if test $sleep_seconds -lt 0
     then
-        echo "start time has already passed"
-        exit 0
+        echo "FATAL: start time has already passed"
+        exit 1
     fi
 
     sleep $sleep_seconds
@@ -177,6 +177,7 @@ else
     echo "Unknown HARDWARE_TYPE: $HARDWARE_TYPE"
     exit 1
 fi
+TOOL_EXIT=$?
 
 ######################## End time measurement ###################
 SECONDS_END=$SECONDS
@@ -221,5 +222,9 @@ echo "BEXHOMA_TENANT_BY:$BEXHOMA_TENANT_BY"
 echo "BEXHOMA_TENANT_NUM:$BEXHOMA_TENANT_NUM"
 echo "BEXHOMA_TENANT_ID:$BEXHOMA_TENANT_ID"
 
-######################## Exit successfully ###################
+######################## Exit ########################
+# A failed tool fails the test "Benchmarker pods without errors" through this line, not through
+# the exit code: Kubernetes would start a pod that finds no child number in the queue any more,
+# and stop the other pods of the job while they still measure.
+echo "BEXHOMA_TOOL_EXIT:$HARDWARE_TYPE:$TOOL_EXIT"
 exit 0
