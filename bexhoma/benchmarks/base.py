@@ -11,6 +11,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 from abc import ABC, abstractmethod
+from typing import Any
 
 import pandas as pd
 
@@ -131,7 +132,7 @@ class Benchmark(ABC):
         self.name: str = name
         self.SF: str = str(SF)
         self.benchmark_index: int = 0   # assigned by experiment.add_benchmark(); 1-based
-        self.evaluator = None           # set by experiment.add_benchmark()
+        self.evaluator: Any = None      # set by experiment.add_benchmark()
 
     @abstractmethod
     def create_evaluator(self, code: str, path: str, benchmark_run: int):

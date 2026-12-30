@@ -84,7 +84,7 @@ Pass `-cx cluster-b` on the command line to run an experiment on the second clus
 
 ### Object Stores
 
-A DBMS that keeps data in object storage (`object_storage` in its [docker entry](DBMS.md)) gets a bucket the way it gets a volume; for an overview see [Object Storage (S3)](Object-Storage.md).
+A DBMS that keeps data in object storage (`object_storage` in its [docker entry](DBMS.md)) gets a bucket the way it gets a volume; for an overview see [Object Storage](Storage.md#object-storage).
 The stores are declared per context, each under a name of lower-case letters, digits and `-`:
 
 ```python
@@ -324,7 +324,7 @@ Experiment scripts (`tpch.py`, `ycsb.py`, etc.) reference these by the volume ke
 | Field | Description |
 |---|---|
 | key (`tpch`, `ycsb`, …) | Identifier referenced by experiment scripts to locate the correct init-script set |
-| `id` | A numeric tag appended to the Kubernetes PVC name to allow multiple incompatible data formats for the same benchmark to coexist on the cluster (e.g., switching between columnar and row-store schemas without overwriting data). Changing `id` effectively creates a new storage volume. |
+| `id` | A numeric tag of the script set; required. It is not part of the name of a storage volume, see [How a Volume Is Found](Storage.md#how-a-volume-is-found). |
 
 ### `initscripts` — named script sequences
 

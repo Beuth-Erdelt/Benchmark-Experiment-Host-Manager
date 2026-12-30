@@ -2130,7 +2130,7 @@ The refresh stream ([loader_tpch_refresh_starrocks](https://github.com/Beuth-Erd
 
 `StarRocksS3` is the single node in shared-data mode: the tables are in object storage, the backend keeps a cache on local storage.
 It uses the scripts of `StarRocks`, so both can run in one experiment.
-It needs an entry in `object_stores` of the cluster context, see [Object Stores](Config.md#object-stores); [Object Storage (S3)](Object-Storage.md) explains what to know when comparing the two.
+It needs an entry in `object_stores` of the cluster context, see [Object Stores](Config.md#object-stores); [Object Storage](Storage.md#object-storage) explains what to know when comparing the two.
 Without S3 in the cluster, a store with the source `garage` is enough to try it out.
 
 ```bash
@@ -2234,7 +2234,6 @@ bexhoma clickbench \
   -xrows 10000000 \
   -xqr 3 \
   -nlp 4 \
-  -xdt \
   -m \
   -ma \
   -ms 1 \
@@ -3740,7 +3739,6 @@ bexhoma clickbench \
   -xqr 3 \
   -nlp 4 \
   -nw 3 \
-  -xdt \
   -m \
   -ma \
   -ms 1 \

@@ -402,10 +402,10 @@ def collect_restart_details(result_dir: Path) -> list[RestartDetail]:
         if pod not in descriptions:
             details.append(RestartDetail(pod=pod, restarts=restarted[pod]))
             continue
-        description, describe_file = descriptions[pod]
+        description, describe_name = descriptions[pod]
         containers = [c for c in description.containers.values() if c.restart_count > 0]
         if not containers:
-            details.append(RestartDetail(pod=pod, restarts=restarted[pod], describe_file=describe_file))
+            details.append(RestartDetail(pod=pod, restarts=restarted[pod], describe_file=describe_name))
             continue
         for container in sorted(containers, key=lambda c: c.name):
             details.append(RestartDetail(
@@ -416,8 +416,8 @@ def collect_restart_details(result_dir: Path) -> list[RestartDetail]:
                 exit_code=container.exit_code,
                 finished=container.finished,
                 data_volume=has_data_volume(container, description.volume_types),
-                describe_file=describe_file,
-                previous_log=_previous_log_name(result_dir, describe_file, container.name),
+                describe_file=describe_name,
+                previous_log=_previous_log_name(result_dir, describe_name, container.name),
             ))
     return details
 

@@ -15,6 +15,7 @@ See LICENSE for details.
 from dataclasses import dataclass, field
 
 import pandas as pd
+from typing import Any
 
 __all__ = ["APPLICATION_METRICS_KEY", "MONITORING_KEY_PREFIX", "Section", "render_stdout", "text_section"]
 
@@ -66,7 +67,7 @@ class Section:
     blank_after_heading: bool = True
     dataframe: pd.DataFrame | None = None
     index: bool = True
-    floatfmt: str | None = ".2f"
+    floatfmt: str | tuple[str, ...] | None = ".2f"
     skip_if_empty: bool = False
     lines: list[str] | None = None
     children: list["Section"] = field(default_factory=list)
@@ -100,7 +101,7 @@ def _render_section_stdout(section: Section) -> None:
         heading_line += "\n"
     print(heading_line)
     if section.dataframe is not None and not (section.skip_if_empty and section.dataframe.empty):
-        kwargs = {"index": section.index}
+        kwargs: dict[str, Any] = {"index": section.index}
         if section.floatfmt is not None:
             kwargs["floatfmt"] = section.floatfmt
         print(section.dataframe.to_markdown(**kwargs))

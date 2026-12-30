@@ -183,7 +183,7 @@ class PrepareTestbedKeepSutTest(unittest.TestCase):
         cluster = _SweepStubCluster(resultfolder=tmp_dir.name)
         captured = []
         with (
-            mock.patch.object(tpch.clusters, 'Kubernetes', return_value=cluster),
+            mock.patch('bexhoma.clusters.Kubernetes', return_value=cluster),
             mock.patch.object(ExperimentBase, 'process', lambda experiment: captured.append(experiment)),
             mock.patch('builtins.print'),
         ):

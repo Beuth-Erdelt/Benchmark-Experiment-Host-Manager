@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from math import ceil
 from timeit import default_timer
-from typing import TYPE_CHECKING, Callable, Optional
+from typing import Any, Callable, Optional, TYPE_CHECKING
 
 from ..cluster.process import (
     EXEC_LONG_TIMEOUT_SECONDS, exit_code_line, run_kubectl, script_end_line, start_process, wrap_script)
@@ -382,7 +382,7 @@ def _run_loading_scripts(
     logger.debug("#### time_phase_start: " + str(time_phase_start))
     logger.debug("#### time_loading before scripts: " + str(time_offset))
     # mark pod as loading started
-    labels = dict()
+    labels: dict[str, Any] = dict()
     labels[script_type] = 'False'
     labels["num_tenants"] = num_tenants
     if (num_tenants > 0 and id_tenant == 0) or num_tenants == 0:
@@ -464,8 +464,8 @@ class LoadingCoordinator:
         :type config: SutConfiguration
         """
         self._config = config
-        self.last_reset_failed = []                                             # scripts that failed in the last reset (exec_reset_script)
-        self.workers_failed = []                                                # scripts that failed in the last run on the workers
+        self.last_reset_failed: list = []                                             # scripts that failed in the last reset (exec_reset_script)
+        self.workers_failed: list = []                                                # scripts that failed in the last run on the workers
         self.thread_failures: list[tuple[str, bool]] = []                       # (reason, fatal) reported by loader threads, taken by take_thread_failures()
         self.stop_threads = threading.Event()                                   # set when the load is given up; a new one per load (start_exec)
 
@@ -767,6 +767,7 @@ class LoadingCoordinator:
             if delay > 0:
                 cfg.wait(delay)
             return True
+        return False
 
     def get_list_of_pvc(self) -> list:
         """Return a flat list of all PVC names claimed by this configuration.

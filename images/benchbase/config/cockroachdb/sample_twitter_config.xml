@@ -4,14 +4,14 @@
     <!-- Connection details -->
     <type>COCKROACHDB</type>
     <driver>org.postgresql.Driver</driver>
-    <url>jdbc:postgresql://BEXHOMA_HOST:BEXHOMA_PORT/BEXHOMA_DATABASE/benchbase?sslmode=disable&amp;ApplicationName=twitter&amp;reWriteBatchedInserts=true&amp;tcpKeepAlive=true</url>
+    <url>jdbc:postgresql://BEXHOMA_HOST:BEXHOMA_PORT/BEXHOMA_DATABASE?sslmode=disable&amp;ApplicationName=twitter&amp;reWriteBatchedInserts=true&amp;tcpKeepAlive=true</url>
     <username>BEXHOMA_USER</username>
     <password>BEXHOMA_PASSWORD</password>
     <isolation>TRANSACTION_SERIALIZABLE</isolation>
     <batchsize>BENCHBASE_BATCHSIZE</batchsize>
 
     <!-- Scalefactor in Twitter scales by *500 the number of users-->
-    <scalefactor>1</scalefactor>
+    <scalefactor>BEXHOMA_SF</scalefactor>
 
 
     <!-- Trace files for Twitter -->

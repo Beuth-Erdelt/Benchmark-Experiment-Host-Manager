@@ -205,7 +205,7 @@ class MainLoop:
     def _loading_cpu_cores(self, config: "SutConfiguration") -> Optional[float]:
         """CPUs the SUT and loading pods of a configuration use together, or ``None`` when unknown."""
         from bexhoma import environment
-        pods = []
+        pods: list = []
         for component in ('sut', 'loading'):
             pods += self._cluster.api.get_pods(
                 app=config.appname, component=component, experiment=config.code,

@@ -23,7 +23,7 @@ import tarfile
 import threading
 import time
 import traceback
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 
 from kubernetes import client as kubernetes_client
 from kubernetes.client.rest import ApiException
@@ -71,7 +71,7 @@ class ClusterExec:
         self._cluster = cluster
         self._exec_lock = threading.Lock()
         # exec clients of the cluster's current v1exec: all of them, and those not in use
-        self._exec_clients_of = None
+        self._exec_clients_of: Any = None
         self._exec_clients_all: list = []
         self._exec_clients_free: list = []
         # (pod, container, directory) created by _ensure_remote_dir()

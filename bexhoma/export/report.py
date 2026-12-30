@@ -62,6 +62,7 @@ See LICENSE for details.
 from __future__ import annotations
 
 import fnmatch
+from typing import Any
 import os
 import re
 from collections.abc import Iterable
@@ -497,7 +498,7 @@ def _render_section(section: Section, connections_index: dict[str, str], lines: 
         df = section.dataframe
         if section.link_connections and connections_index:
             df = _linkify_index(df, connections_index)
-        kwargs = {"index": section.index}
+        kwargs: dict[str, Any] = {"index": section.index}
         if section.floatfmt is not None:
             kwargs["floatfmt"] = section.floatfmt
         lines.append(df.to_markdown(**kwargs))
@@ -1002,8 +1003,8 @@ def _build_health_summary_lines(
             lines.append(f"- Missing monitoring metrics: {len(unexpected)} ({', '.join(titles)}) - no data, "
                          "see [monitoring.md](monitoring.md)'s Missing Metrics")
         if expected:
-            reasons = "; ".join(sorted({entry.expected for entry in expected}))
-            lines.append(f"- Expected monitoring gaps: {len(expected)} ({reasons}) - no data is correct, "
+            gap_reasons = "; ".join(sorted({entry.expected for entry in expected}))
+            lines.append(f"- Expected monitoring gaps: {len(expected)} ({gap_reasons}) - no data is correct, "
                          "see [monitoring.md](monitoring.md)'s Missing Metrics")
         if warned:
             titles = sorted({f"{entry.title} of {entry.component}" for entry in warned})

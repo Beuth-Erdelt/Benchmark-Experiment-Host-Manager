@@ -91,7 +91,7 @@ PER_NODE_PARTS = ("cpu_mem", "fio")
 
 _DEFAULT_HARDWARE_SIZE = "256M"
 _DEFAULT_THREADS = "1"
-_FIO_DEFAULTS = {
+_FIO_DEFAULTS: dict = {
     "HARDWARE_FIO_RW": "randrw", "HARDWARE_FIO_BS": "8k", "HARDWARE_FIO_IODEPTH": "1",
     "HARDWARE_FIO_NUMJOBS": "1", "HARDWARE_FIO_ENGINE": "sync", "HARDWARE_FIO_FSYNC": "0",
     "HARDWARE_FIO_FDATASYNC": "0", "HARDWARE_FIO_RWMIXREAD": "50", "HARDWARE_FIO_OVERWRITE": "0",
@@ -244,7 +244,7 @@ def parts_present(environment: dict[str, Any]) -> list[str]:
     :return: Part names, in :data:`BASELINE_PARTS` order.
     :rtype: list[str]
     """
-    present = set()
+    present: set = set()
     for node in environment.get("nodes") or []:
         present.update(key for key in (node.get("hardware_baseline") or {}) if key in PER_NODE_PARTS)
     if environment.get("network_matrix"):
@@ -697,9 +697,9 @@ def _collect_results(
             result.storage_classes[storage_class] = {
                 "measured_from": node, "fio": _drop_other_tool_columns(row_dict, "fio")}
             continue
-        node = configuration_to_node.get(configuration)
-        if node is None:
+        if configuration not in configuration_to_node:
             continue
+        node = configuration_to_node[configuration]
         client = int(row["client"])
         rounds = rounds_by_node.get(node, [])
         if not 1 <= client <= len(rounds):

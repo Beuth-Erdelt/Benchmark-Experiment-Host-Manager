@@ -120,7 +120,7 @@ Runs `./entrypoint.sh run … --create=false --load=false --execute=true`.
 
 #### Scaling and parallelism
 
-* `SF`: Scale factor — number of TPC-C warehouses or equivalent dataset size unit.
+* `SF`: Scale factor — number of TPC-C warehouses or equivalent dataset size unit. For `ycsb`, 1 is 1,000,000 rows, as for the YCSB tool.
 * `BEXHOMA_NUM_PODS`: Number of parallel benchmarker pods.
 * `BEXHOMA_CHILD`: Index of the current pod (1-based). Overwritten at runtime by the Redis queue entry.
 * `BEXHOMA_RNGSEED`: Random seed. Currently ignored.
@@ -192,7 +192,7 @@ Runs `./entrypoint.sh run … --create=<BENCHBASE_CREATE_SCHEMA> --load=true --e
 
 #### Scaling and parallelism
 
-* `SF`: Scale factor — number of TPC-C warehouses or equivalent dataset size unit.
+* `SF`: Scale factor — number of TPC-C warehouses or equivalent dataset size unit. For `ycsb`, 1 is 1,000,000 rows, as for the YCSB tool.
 * `BEXHOMA_NUM_PODS`: Number of parallel generator pods.
 * `BEXHOMA_CHILD`: Index of the current pod (1-based). Overwritten at runtime by the Redis queue entry.
 * `BEXHOMA_RNGSEED`: Random seed. Currently ignored.
@@ -266,7 +266,7 @@ replaced by `sed` at container startup:
 | `BEXHOMA_PASSWORD` | Database password |
 | `BEXHOMA_DATABASE` | Database name |
 | `BEXHOMA_SCHEMA` | Schema name |
-| `BEXHOMA_SF` | Scale factor (`SF`) |
+| `BEXHOMA_SF` | Scale factor (`SF`; for `ycsb` times 1000, as Benchbase counts its rows in thousands) |
 | `BENCHBASE_TIME` | Benchmark duration in seconds |
 | `BENCHBASE_WARMUP` | Warmup in seconds (only templates with `BENCHBASE_TIME`) |
 | `BENCHBASE_TARGET` | Target throughput (`unlimited` for `0`) |

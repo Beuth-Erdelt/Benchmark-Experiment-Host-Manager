@@ -365,7 +365,6 @@ bexhoma clickbench `
   -xrows 10000000               <# load the first 10 million rows only #> `
   -xqr 3                        <# run each query three times in a row #> `
   -nlp 4                        <# number of data loader pods #> `
-  -xdt                          <# also measure data transfer volume per query #> `
   -m                            <# hardware metrics of the SUT #> `
   -ma                           <# application metrics (S3 counters of ClickHouse) #> `
   -ms 1                         <# one DBMS at a time, so that they do not compete for the node #> `

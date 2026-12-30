@@ -18,6 +18,7 @@ import os
 import logging
 import socket
 import ast
+from typing import Any
 
 from urllib3.exceptions import MaxRetryError, ProtocolError
 from urllib3.util.retry import Retry
@@ -115,12 +116,12 @@ class Kubernetes():
             self.config = ast.literal_eval(config_text)
 
         # Kubernetes API clients — initialised by cluster_access()
-        self.v1core = None
-        self.v1apps = None
-        self.v1batches = None
-        self.v1storage = None
-        self.v1policy = None
-        self.v1custom = None
+        self.v1core: Any = None
+        self.v1apps: Any = None
+        self.v1batches: Any = None
+        self.v1storage: Any = None
+        self.v1policy: Any = None
+        self.v1custom: Any = None
 
         # Context metadata defaults; overwritten below if a context is found
         self.yamlfolder = yamlfolder

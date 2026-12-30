@@ -84,7 +84,7 @@ def load_experiment_yaml(path: str) -> dict:
         return yaml.safe_load(experiment_file)
 
 
-def validate_experiment_yaml(spec: dict, dockers: dict = None) -> None:
+def validate_experiment_yaml(spec: dict, dockers: dict | None = None) -> None:
     """
     Validate a parsed ``experiment.yaml`` before it is handed to :mod:`bexhoma.benchmarks.tpch.builder`.
 

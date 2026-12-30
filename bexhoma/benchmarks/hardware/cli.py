@@ -29,8 +29,10 @@ See LICENSE for details.
 """
 import sys
 from bexhoma.experiments.call import remember_call
-from bexhoma import clusters, configurations
+from bexhoma import configurations
 from bexhoma.cli_args import make_base_parser, threads_per_pod_error
+from bexhoma.experiments.cli_setup import (apply_experiment_settings, client_counts, connect_cluster,
+                                           enable_debug_logging)
 import itertools
 import logging
 import re
@@ -289,30 +291,14 @@ def main() -> None:
         reason = threads_per_pod_error(args.num_benchmarking_threads, args.num_benchmarking_pods, '-nbt', '-nbp')
         if reason:
             parser.error(reason)
-    if args.debug:
-        logging.basicConfig(level=logging.DEBUG)
-        logger_bexhoma = logging.getLogger('bexhoma')
-        logger_bexhoma.setLevel(logging.DEBUG)
-    command_args = vars(args)
-    timeout = int(args.timeout)
-    num_experiment_to_apply = int(args.num_config)
-    # configure number of parallel benchmarker pods per config
-    list_clients = [int(x) for x in args.num_query_executors.split(",") if len(x) > 0]
-    if args.aws:
-        cluster = clusters.AWS(context=args.context)
-    else:
-        cluster = clusters.Kubernetes(context=args.context)
-    if args.max_sut is not None:
-        cluster.max_sut = int(args.max_sut)
-    # start with old experiment?
-    code = args.experiment
-    experiment = HardwareExperiment(cluster=cluster, timeout=timeout, code=code,
-                                    num_experiment_to_apply=num_experiment_to_apply)
-    if args.max_sut_experiment is not None:
-        experiment.max_sut = int(args.max_sut_experiment)
-    experiment.prometheus_interval = "10s"
-    experiment.prometheus_timeout = "10s"
-    experiment.prepare_testbed(command_args)
+    enable_debug_logging(args)
+    # number of parallel benchmarker pods per config
+    list_clients = client_counts(args)
+    cluster = connect_cluster(args)
+    experiment = HardwareExperiment(cluster=cluster, timeout=int(args.timeout), code=args.experiment,
+                                    num_experiment_to_apply=int(args.num_config))
+    apply_experiment_settings(experiment, args, "10s")
+    experiment.prepare_testbed(vars(args))
     axes = _sweep_axes(parser, args, experiment)
     hardware_type = args.hardware_type
     # add labels about the use case

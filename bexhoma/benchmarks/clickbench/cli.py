@@ -18,11 +18,12 @@ import argparse
 import urllib3
 
 from bexhoma.experiments.call import remember_call
-from bexhoma import clusters
 from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser
 from bexhoma.benchmarks.clickbench.benchmark import (QUERY_VARIANTS, DATASET_ROWS, NUM_RUNS, resolve_data_sources,
                                                      storage_label)
 from bexhoma.benchmarks.clickbench.experiment import ClickBenchExperiment
+from bexhoma.experiments.cli_setup import (active_queries, apply_experiment_settings, client_counts, connect_cluster,
+                                           dbmsbenchmarker_parameters, enable_debug_logging, set_aws_nodes)
 from bexhoma.experiments.system_builder import (build_configuration, entry_of, entry_parameters, limit_loading_pods,
                                                 loading_layouts, selected_dockers)
 from bexhoma.system_descriptors import DATA_SOURCES, dbms_choices, unsupported_data_source
@@ -38,9 +39,8 @@ UNUSED = {
 }
 
 
-def main() -> None:
-    """Run the entry script with the command line in ``sys.argv``."""
-    remember_call('clickbench')
+def build_parser() -> argparse.ArgumentParser:
+    """Build the argument parser of the entry script."""
     description = """Run the ClickBench queries against a DBMS in Kubernetes.
     The hits data set is downloaded once to a shared distributed filesystem and loaded.
     The 43 queries run in one stream, each three times (run 1 and the hot run of upstream ClickBench).
@@ -61,12 +61,47 @@ def main() -> None:
     parser.add_argument('-xve',   '--xverbose-explain', help='run and print configured EXPLAIN statements after each benchmark query (requires an \'explain\' key in the DBMS connection\'s JDBC config)', action='store_true', default=False, dest='verbose_explain')
     parser.add_argument('-xse',   '--xstore-explain', help='run configured EXPLAIN statements after the first run of each benchmark query and store the result in the protocol (requires an \'explain\' key in the DBMS connection\'s JDBC config)', action='store_true', default=False, dest='store_explain')
     parser.add_argument('-xrw',   '--xreconnect-wait', help='seconds the benchmarker waits for the DBMS after a broken connection before it connects again (0: no reconnect)', type=int, default=300, dest='reconnect_wait')
+    return parser
+
+
+def _add_configurations(experiment, args: argparse.Namespace, data_sources: list) -> None:
+    """Add the configurations: per way to load, DBMS and data source.
+
+    :param experiment: The experiment.
+    :param args: Parsed command line.
+    :param data_sources: Where the queries read their data from (``-xsrc``).
+    """
+    dockers = experiment.cluster.dockers
+    # every DBMS that can run ClickBench (or the ones named by -dbms), as declared in
+    # cluster.config, once per way to load it (-nlp, -nlt) and data source (-xsrc); no loading split (-nls)
+    for docker, _, layout_total, layout_parallel, loading_parameters in loading_layouts(
+            dockers, 'clickbench', args, [1], experiment.get_parameter_as_list('num_loading_pods'),
+            experiment.get_parameter_as_list('num_loading_threads')):
+        for source in data_sources:
+            context = {'data_source': source}
+            # a source may tolerate fewer loading pods than the DBMS's table
+            pods_total, pods_parallel = limit_loading_pods(
+                entry_of(dockers, docker, 'clickbench', args, context), docker, layout_total, layout_parallel)
+            config = build_configuration(
+                experiment, docker, 'clickbench', args, context=context,
+                loading_parameters={**loading_parameters,
+                                    'PODS_TOTAL': str(pods_total), 'PODS_PARALLEL': str(pods_parallel)})
+            config.set_benchmarking_parameters(
+                **entry_parameters(dockers, docker, 'clickbench', 'benchmarking_parameters', args, context))
+            config.set_loading(parallel=pods_parallel, num_pods=pods_total)
+            if data_sources != ['table']:
+                # tells the configurations of a DBMS apart in the results
+                config.set_eval_parameters(DATA_SOURCE=source)
+            # data of another source must not be reused
+            config.storage_label = storage_label(args.rows, source)
+
+
+def main() -> None:
+    """Run the entry script with the command line in ``sys.argv``."""
+    remember_call('clickbench')
+    parser = build_parser()
     args = parser.parse_args()
-    if args.debug:
-        logging.basicConfig(level=logging.DEBUG)
-        logging.getLogger('bexhoma').setLevel(logging.DEBUG)
-        logging.getLogger('load_data_asynch').setLevel(logging.DEBUG)
-    debugging = int(args.debug)
+    enable_debug_logging(args)
     if int(args.multi_tenant_num) > 0:
         parser.error('ClickBench does not support multi-tenancy (-mtn) yet')
     if args.rows < 0:
@@ -77,44 +112,19 @@ def main() -> None:
         data_sources = resolve_data_sources(args.data_sources)
     except ValueError as error:
         parser.error(f'-xsrc: {error}')
-    command_args = vars(args)
-    code = args.experiment
-    timeout = int(args.timeout)
-    num_experiment_to_apply = int(args.num_config)
-    list_clients = [int(x) for x in args.num_query_executors.split(",") if len(x) > 0]
-    active_queries = [int(x) for x in args.active_queries.split(",") if len(x) > 0] or None
-    ##############
-    ### set cluster
-    ##############
-    if args.aws:
-        cluster = clusters.AWS(context=args.context)
-    else:
-        cluster = clusters.Kubernetes(context=args.context)
-    if args.max_sut is not None:
-        cluster.max_sut = int(args.max_sut)
+    list_clients = client_counts(args)
+    queries = active_queries(args)
+    cluster = connect_cluster(args)
     unsupported = unsupported_data_source(
         cluster.dockers, 'clickbench', selected_dockers(cluster.dockers, 'clickbench', args.dbms), data_sources)
     if unsupported:
         parser.error(f'-xsrc: {unsupported}')
-    ##############
-    ### prepare and configure experiment
-    ##############
-    experiment = ClickBenchExperiment(cluster=cluster, SF='1', timeout=timeout, code=code, num_experiment_to_apply=num_experiment_to_apply)
-    if args.max_sut_experiment is not None:
-        experiment.max_sut = int(args.max_sut_experiment)
-    experiment.prometheus_interval = "30s"
-    experiment.prometheus_timeout = "30s"
-    experiment.set_active_queries(active_queries)
-    experiment.prepare_testbed(command_args)
-    num_loading_pods = experiment.get_parameter_as_list('num_loading_pods')
-    num_loading_threads = experiment.get_parameter_as_list('num_loading_threads')
-    if args.aws:
-        experiment.set_nodes(
-            sut='sut',
-            loading='auxiliary',
-            monitoring='auxiliary',
-            benchmarking='auxiliary',
-        )
+    experiment = ClickBenchExperiment(cluster=cluster, SF='1', timeout=int(args.timeout), code=args.experiment,
+                                      num_experiment_to_apply=int(args.num_config))
+    apply_experiment_settings(experiment, args, "30s")
+    experiment.set_active_queries(queries)
+    experiment.prepare_testbed(vars(args))
+    set_aws_nodes(experiment, args, loading='auxiliary', benchmarking='auxiliary')
     experiment.set_additional_labels(
         usecase="clickbench",
         experiment_design="parallel-loading"
@@ -128,42 +138,8 @@ def main() -> None:
         CLICKBENCH_ROWS=str(args.rows),
         CLICKBENCH_BATCH=str(args.batch),
     )
-    experiment.set_default_benchmarking_parameters(
-        SF='1',
-        DBMSBENCHMARKER_RECREATE_PARAMETER=False,
-        DBMSBENCHMARKER_SHUFFLE_QUERIES=False,
-        DBMSBENCHMARKER_DEV=debugging,
-        DBMSBENCHMARKER_VERBOSE_EXPLAIN=args.verbose_explain,
-        DBMSBENCHMARKER_STORE_EXPLAIN=args.store_explain,
-        DBMSBENCHMARKER_RECONNECT_WAIT=str(args.reconnect_wait),
-    )
-    ##############
-    ### add configs of dbms to be tested
-    ##############
-    # every DBMS that can run ClickBench (or the ones named by -dbms), as declared in
-    # cluster.config, once per way to load it (-nlp, -nlt) and data source (-xsrc); no loading split (-nls)
-    for docker, _, layout_total, layout_parallel, loading_parameters in loading_layouts(
-            cluster.dockers, 'clickbench', args, [1], num_loading_pods, num_loading_threads):
-        for source in data_sources:
-            context = {'data_source': source}
-            # a source may tolerate fewer loading pods than the DBMS's table
-            pods_total, pods_parallel = limit_loading_pods(
-                entry_of(cluster.dockers, docker, 'clickbench', args, context), docker, layout_total, layout_parallel)
-            config = build_configuration(
-                experiment, docker, 'clickbench', args, context=context,
-                loading_parameters={**loading_parameters,
-                                    'PODS_TOTAL': str(pods_total), 'PODS_PARALLEL': str(pods_parallel)})
-            config.set_benchmarking_parameters(
-                **entry_parameters(cluster.dockers, docker, 'clickbench', 'benchmarking_parameters', args, context))
-            config.set_loading(parallel=pods_parallel, num_pods=pods_total)
-            if data_sources != ['table']:
-                # tells the configurations of a DBMS apart in the results
-                config.set_eval_parameters(DATA_SOURCE=source)
-            # data of another source must not be reused
-            config.storage_label = storage_label(args.rows, source)
-    ##############
-    ### branch for workflows
-    ##############
+    experiment.set_default_benchmarking_parameters(SF='1', **dbmsbenchmarker_parameters(args))
+    _add_configurations(experiment, args, data_sources)
     experiment.add_benchmark_list(list_clients)
     sys.exit(experiment.process())
 

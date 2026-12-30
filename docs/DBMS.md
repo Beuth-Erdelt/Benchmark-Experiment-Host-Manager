@@ -96,7 +96,7 @@ injection whenever `template.JDBC` is absent.
 
 ### Object storage of a DBMS
 
-A DBMS with `object_storage` in its docker entry gets a bucket of an [object store](Config.md#object-stores) of the cluster; for an overview see [Object Storage (S3)](Object-Storage.md).
+A DBMS with `object_storage` in its docker entry gets a bucket of an [object store](Config.md#object-stores) of the cluster; for an overview see [Object Storage](Storage.md#object-storage).
 `True` is enough for most; a dict changes the details:
 
 | Key | Default | Description |
@@ -119,7 +119,7 @@ The containers of the SUT and its components get these variables:
 
 How they get into the settings of the DBMS is a matter of its template, for example in the `args` of the container or in a script that writes the configuration file at the start.
 A DBMS must only write below `BEXHOMA_S3_PREFIX`, also if the bucket belongs to its SUT alone: a template does not need to know the source of the store.
-The bucket exists for each SUT, with or without `-rst`; see [Lifetime of the Data](Object-Storage.md#lifetime-of-the-data) for how long it lives.
+The bucket exists for each SUT, with or without `-rst`; see [Lifetime of the Data](Storage.md#lifetime-of-the-data) for how long it lives.
 Monitoring shows the traffic with the bucket, see [Object storage metrics](Monitoring.md#object-storage-metrics); a DBMS with S3 counters of its own gets them as application metrics with `'needs': 'object_storage'`.
 
 ### Benchmarks of a DBMS
@@ -170,7 +170,7 @@ The keys of an entry of `benchmarks`:
 | `experiment_yaml` | An `experiment.yaml` may name the DBMS for the benchmark |
 | `data_sources` | Where the queries may read their data from (`-xsrc` of ClickBench): `table`, `parquet`, `parquet-s3`. Without it: `table` only. Every other source needs a variant, e.g. with `'when': "data_source == 'parquet-s3'"` |
 | `script_folder` | Script folder below `experiments/<benchmark>/` when it is not the one of the DBMS |
-| `object_storage` | The benchmark or variant needs a bucket although the DBMS itself does not; a dict as in the [DBMS entry](Object-Storage.md) |
+| `object_storage` | The benchmark or variant needs a bucket although the DBMS itself does not; a dict as in the [DBMS entry](DBMS.md#object-storage-of-a-dbms) |
 | `variants` | Changes that depend on the command line, see below |
 
 #### Values
@@ -639,7 +639,7 @@ It uses the DDL, durability and reset scripts of [PostgreSQL](#postgresql).
 
 See [Example: Benchmark PgDuckDB](Example-PgDuckDB.md) for configuration, deployment and examples.
 
-In ClickBench, PgDuckDB can also read the data as one Parquet file, from the volume of the SUT (`-xsrc parquet`) or from its S3 bucket (`-xsrc parquet-s3`, see [Object Storage](Object-Storage.md)). `hits` is then a view on the file, no table is built.
+In ClickBench, PgDuckDB can also read the data as one Parquet file, from the volume of the SUT (`-xsrc parquet`) or from its S3 bucket (`-xsrc parquet-s3`, see [Object Storage](Storage.md#object-storage)). `hits` is then a view on the file, no table is built.
 
 Both sources:
 
@@ -718,7 +718,7 @@ Queries run over JDBC (HTTP interface), loaders and init scripts use `clickhouse
 
 See [Example: Benchmark ClickHouse](Example-ClickHouse.md) for configuration, deployment, SQL settings, schema, DDL parameters, query variants and examples.
 
-In ClickBench, ClickHouse can also read the data as one Parquet file from the S3 bucket of the SUT (`-xsrc parquet-s3`), see [Object Storage](Object-Storage.md):
+In ClickBench, ClickHouse can also read the data as one Parquet file from the S3 bucket of the SUT (`-xsrc parquet-s3`), see [Object Storage](Storage.md#object-storage):
 
 * The loading job uploads `hits.parquet`, and `hits` is a table on it (engine `S3`). The loading time is the time of the upload, no MergeTree table is built.
 * `-xii`, `-xis`, `-xld` and `-xbatch` have no effect, and one loading pod is used whatever `-nlp` says.
@@ -750,7 +750,7 @@ See [Example: Benchmark StarRocks](Example-StarRocks.md) for deployment, server 
 
 `StarRocksS3` is the single node in shared-data mode, with its tables in object storage and a cache on local storage (opt-in, see [Shared-Data](Example-StarRocks.md#shared-data)).
 
-In ClickBench, `StarRocks` can also read the data as one Parquet file from the S3 bucket of the SUT (`-xsrc parquet-s3`), see [Object Storage](Object-Storage.md):
+In ClickBench, `StarRocks` can also read the data as one Parquet file from the S3 bucket of the SUT (`-xsrc parquet-s3`), see [Object Storage](Storage.md#object-storage):
 
 * The loading job uploads `hits.parquet`. After that, `initdata-clickbench.sh` creates the view `hits` on an external table (engine `FILE`); the view converts the times and dates of the file. The loading time is mainly the time of the upload, no StarRocks table is loaded.
 * `-xii`, `-xis`, `-xld`, `-xbatch` and `-xddl` have no effect, and one loading pod is used whatever `-nlp` says.
@@ -786,7 +786,7 @@ See [Example: Benchmark Doris](Example-Doris.md) for deployment, server options,
 ## Trino
 
 `Trino` is the configuration key for Trino, a distributed SQL query engine for analytical workloads (TPC-H, TPC-DS), Apache 2.0, version 484.
-It has no storage of its own: the tables are Iceberg tables in object storage, so it needs a store (see [Object Storage](Object-Storage.md)); a PostgreSQL in the SUT pod keeps the catalog.
+It has no storage of its own: the tables are Iceberg tables in object storage, so it needs a store (see [Object Storage](Storage.md#object-storage)); a PostgreSQL in the SUT pod keeps the catalog.
 It runs as a single node, or with `-nw` as one coordinator and as many workers without volumes.
 Queries run over JDBC. Trino generates the data itself, the loader only sends the statements, so **loading times are not comparable with those of other DBMS**; application metrics come from Trino's OpenMetrics endpoint.
 
