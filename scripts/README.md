@@ -130,7 +130,7 @@ are listed alphabetically except where noted:
 **Shared setup (both `.sh` and `.ps1`)**
 - Source `testfunctions.sh` / dot-source `testfunctions.ps1` at the very top; this sets default node/path variables and waits for any pre-existing jobs.
 - Override `BEXHOMA_MS` after sourcing when the script intentionally uses a value other than 1 (e.g., `BEXHOMA_MS=2` for DatabaseService which compares two DBMS simultaneously).
-- Pass `-ms $BEXHOMA_MS` to every `bexhoma` call.
+- Pass `-ms $BEXHOMA_MS` to every `bexhoma` call. If the DBMS of one call must run one after another, add `-mse 1`. Do not use `-ms 1` for that: `-ms` counts the DBMS of the whole cluster, so the run would wait for the other streams. Only `test-docs-clients` uses `-ms 1`, since it must be alone in the cluster.
 - Call `wait_process "<name>"` / `Wait-BexhomaProcess "<name>"` after every `bexhoma` invocation.
 - Follow every `bexhoma` call directly with `report_result $? "<label>"` / `Write-ExperimentResult $LASTEXITCODE "<label>"`, and end the script with `report_total` / `Write-ExperimentTotal` before `clean_logs` / `Invoke-CleanLogs`.
 

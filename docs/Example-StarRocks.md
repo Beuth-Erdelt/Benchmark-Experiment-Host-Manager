@@ -2144,7 +2144,8 @@ bexhoma tpch \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -2537,7 +2538,8 @@ bexhoma tpch \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -4804,7 +4806,8 @@ bexhoma tpch \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -5410,7 +5413,8 @@ bexhoma tpch \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -5717,7 +5721,8 @@ bexhoma tpch \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \

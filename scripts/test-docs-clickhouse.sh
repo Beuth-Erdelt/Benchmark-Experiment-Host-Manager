@@ -497,7 +497,8 @@ report_result $? "TPC-H ClickHouseCluster refresh  sf=1  nw=3  ne=3"
 # -xdt                          also measure data transfer volume per query
 # -m                            hardware metrics of the SUT
 # -ma                           application metrics (S3 counters of ClickHouse)
-# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -mse 1                        one DBMS at a time, so that they do not compete for the node
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
 # -rc 16                        CPU requested for the SUT container
@@ -519,7 +520,8 @@ bexhoma tpch \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -633,7 +635,8 @@ report_result $? "ClickBench ClickHouseS3  10M rows"
 # -xdt                          also measure data transfer volume per query
 # -m                            hardware metrics of the SUT
 # -ma                           application metrics (S3 counters of ClickHouse)
-# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -mse 1                        one DBMS at a time, so that they do not compete for the node
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
 # -rc 16                        CPU requested for the SUT container
@@ -656,7 +659,8 @@ bexhoma tpch \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \

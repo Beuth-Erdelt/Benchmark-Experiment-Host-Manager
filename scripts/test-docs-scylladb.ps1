@@ -240,7 +240,8 @@ bexhoma ycsb `
   -m                            <# collect SUT resource metrics #> `
   -ma                           <# collect application-level metrics #> `
   -ar                           <# flush and wait for compactions before each benchmarking round #> `
-  -ms 1                         <# one DBMS at a time on the worker nodes #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -mse 1                        <# one DBMS at a time on the worker nodes #> `
   -lc 8                         <# CPU limit for the SUT container (one shard per CPU) #> `
   -lr 16Gi                      <# RAM limit for the SUT container #> `
   -rc 8                         <# CPU requested for the SUT container #> `

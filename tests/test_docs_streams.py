@@ -1,7 +1,8 @@
 """
 The streams scripts/docs-stream-1..3 (.sh / .ps1) run all test-docs-* scripts in three
 parallel windows. This checks that every test-docs-* script is in exactly one stream, that
-both variants of a stream list the same scripts, and the order constraints between scripts.
+both variants of a stream list the same scripts, the order constraints between scripts, and
+that no run waits for the DBMS of the other streams.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -49,6 +50,18 @@ class DocsStreamsTest(unittest.TestCase):
         self.assertEqual(streams[where['test-docs-clients']][-2:], ['test-docs-clients', 'test-docs-modes'])
         # both install and delete the helm release bexhoma (YugabyteDB)
         self.assertEqual(where['test-docs-reset'], where['test-docs-yugabytedb'])
+
+    def test_no_run_waits_for_other_streams(self):
+        # -ms counts the DBMS of the whole cluster: with -ms 1 a run only starts when no other
+        # stream has a DBMS. One DBMS at a time within a run is -mse 1.
+        for path in sorted(glob.glob(os.path.join(_SCRIPTS, 'test-docs-*.sh'))
+                           + glob.glob(os.path.join(_SCRIPTS, 'test-docs-*.ps1'))):
+            name = os.path.basename(path)
+            if os.path.splitext(name)[0] == 'test-docs-clients':
+                continue  # must be alone in the cluster
+            with self.subTest(script=name), open(path, encoding='utf-8') as f:
+                self.assertEqual(re.findall(r'^\s+-ms 1\s.*$', f.read(), re.MULTILINE), [],
+                                 'use -ms $BEXHOMA_MS and -mse 1')
 
 
 if __name__ == '__main__':

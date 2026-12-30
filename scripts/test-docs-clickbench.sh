@@ -418,7 +418,8 @@ report_result $? "ClickBench PostgreSQL"
 # -nc 2                         run twice; the second repetition reuses volume and bucket
 # -m                            monitor the SUT
 # -ma                           application metrics of the DBMS
-# -ms 1                         one SUT at a time
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -mse 1                        one SUT at a time
 # -t 1800                       query timeout in seconds
 # -lc 16                        CPU limit for the SUT container
 # -lr 32Gi                      RAM limit for the SUT container (upstream: 32 GiB)
@@ -451,7 +452,8 @@ bexhoma clickbench \
   -nc 2 \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -t 1800 \
   -lc 16 \
   -lr 32Gi \
@@ -488,7 +490,8 @@ report_result $? "ClickBench PgDuckDB, data sources"
 # -nc 2                         run twice; the second repetition reuses volume and bucket
 # -m                            monitor the SUT
 # -ma                           application metrics of the DBMS
-# -ms 1                         one SUT at a time
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -mse 1                        one SUT at a time
 # -t 1800                       query timeout in seconds
 # -lc 16                        CPU limit for the SUT container
 # -lr 32Gi                      RAM limit for the SUT container (upstream: 32 GiB)
@@ -511,7 +514,8 @@ bexhoma clickbench \
   -nc 2 \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -t 1800 \
   -lc 16 \
   -lr 32Gi \
@@ -538,7 +542,8 @@ report_result $? "ClickBench ClickHouse, data sources"
 # -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
 # -nc 2                         run twice; the second repetition reuses volume and bucket
 # -m                            monitor the SUT
-# -ms 1                         one SUT at a time
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -mse 1                        one SUT at a time
 # -t 1800                       query timeout in seconds
 # -lc 16                        CPU limit for the SUT container
 # -lr 32Gi                      RAM limit for the SUT container (upstream: 32 GiB)
@@ -561,7 +566,8 @@ bexhoma clickbench \
   -xbatch 10000000 \
   -nc 2 \
   -m \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -t 1800 \
   -lc 16 \
   -lr 32Gi \
