@@ -28,12 +28,12 @@ References:
 
 You will have to change the node selectors there (to names of nodes, that exist in your cluster - or to leave out the corresponding parameters):
 ```bash
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
+BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_LOAD="cl-worker38"
+BEXHOMA_NODE_BENCHMARK="cl-worker38"
 LOG_DIR="./logs_tests"
-BEXHOMA_MS=1
-BEXHOMA_STORAGE_CLASS="shared"
+BEXHOMA_MS=10
+BEXHOMA_STORAGE_CLASS="nvme"
 
 mkdir -p $LOG_DIR
 ```
@@ -78,7 +78,7 @@ This
       * workload A = 50% read / 50% write (`--workload`)
       * target throughput is `s` * 16384
       * threads = 64/`m` (`-nbt`)
-    * with a maximum of 1 DBMS per time (`-ms`)
+    * with a maximum of 10 DBMS per time (`-ms`)
 * shows a summary
 
 ### Status

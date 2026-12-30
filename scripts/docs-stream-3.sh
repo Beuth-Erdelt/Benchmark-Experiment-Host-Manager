@@ -20,6 +20,7 @@ STREAM_SCRIPTS=(
     test-docs-hardware
     test-docs-multitenant
     test-docs-ssb
+    test-docs-doris
     test-docs-mariadbcs
     test-docs-tidb
     test-docs-clickhouse
