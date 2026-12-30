@@ -2178,7 +2178,7 @@ Test successful!
 
 ```bash
 bexhoma ssb \
-  -dbms ClickHouse ClickHouseS3 \
+  -dbms ClickHouseS3 \
   -sf 3 \
   -xqr 2 \
   -nc 1 \
@@ -2187,7 +2187,7 @@ bexhoma ssb \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -2461,13 +2461,13 @@ Test successful!
 
 ```bash
 bexhoma clickbench \
-  -dbms ClickHouse ClickHouseS3 \
+  -dbms ClickHouseS3 \
   -xrows 10000000 \
   -xqr 3 \
   -nlp 4 \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -2479,10 +2479,6 @@ bexhoma clickbench \
   -ks no \
   run &>$LOG_DIR/docs_clickbench_clickhouse_s3.log
 ```
-
-Some ClickBench queries keep the first rows of a result sorted by a count (`ORDER BY ... LIMIT`) and do not say which of the rows with the same count come first.
-With `-xrows 10000000`, Q22, Q33, Q39, Q40 and Q41 have such ties at the limit: their results may differ although both DBMS hold the same data.
-So the run does not fetch and compare the results (no `-xdt`).
 
 <details>
 <summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_clickbench_clickhouse_s3_summary.md" target="_blank" rel="noopener">docs_clickbench_clickhouse_s3.log</a></summary>
