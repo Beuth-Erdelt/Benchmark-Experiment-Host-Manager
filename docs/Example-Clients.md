@@ -20,9 +20,9 @@ The clients share their node (`-rnl`, `-rnb`) with nothing else: `scripts/test-d
 
 You will have to change the node selectors there (to names of nodes, that exist in your cluster - or to leave out the corresponding parameters):
 ```bash
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
+BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_LOAD="cl-worker38"
+BEXHOMA_NODE_BENCHMARK="cl-worker38"
 BEXHOMA_STORAGE_CLASS="nvme"
 LOG_DIR="./logs_tests"
 

@@ -18,12 +18,12 @@ These examples are solely to illustrate how to use bexhoma and show the result e
 
 You will have to change the node selectors there (to names of nodes that exist in your cluster — or leave out the corresponding parameters):
 ```bash
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
+BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_LOAD="cl-worker38"
+BEXHOMA_NODE_BENCHMARK="cl-worker38"
 LOG_DIR="./logs_tests"
-BEXHOMA_MS=1
-BEXHOMA_STORAGE_CLASS="shared"
+BEXHOMA_MS=10
+BEXHOMA_STORAGE_CLASS="nvme"
 BEXHOMA_NUM_TENANTS=2
 
 mkdir -p $LOG_DIR
@@ -65,7 +65,7 @@ This
   * target is 16×(`-xnbf`) × 1024 (`-xtb`) ops per pod
   * each stream runs for 5 minutes (`-xsd 5`)
 * monitors SUT metrics (`-m`), application metrics via sidecar (`-ma`), and metrics of the other components (`-mc`)
-* runs at most 1 DBMS at a time (`-ms`)
+* runs at most 10 DBMS at a time (`-ms`)
 
 The result looks something like
 
