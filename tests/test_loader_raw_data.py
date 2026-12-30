@@ -48,7 +48,9 @@ def _read(path: str) -> str:
 
 
 def _loaders(benchmark: str) -> list:
-    return sorted(glob.glob(os.path.join(_IMAGES, benchmark, 'loader_*', 'loader.sh')))
+    """The loaders that read files; Trino generates the data itself."""
+    return sorted(path for path in glob.glob(os.path.join(_IMAGES, benchmark, 'loader_*', 'loader.sh'))
+                  if os.path.basename(os.path.dirname(path)) != 'loader_trino')
 
 
 def _section(script: str, end: str) -> str:

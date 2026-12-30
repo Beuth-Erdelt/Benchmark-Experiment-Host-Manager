@@ -1,8 +1,8 @@
 ######################################################################################
-# Dockerfile for Bexhoma - Loader Trino
+# Dockerfile for Bexhoma - TPC-DS Loader Trino
 ######################################################################################
 #
-# This Dockerfile builds an image for a Bexhoma loader for TPC-H and TPC-DS data into Trino.
+# This Dockerfile builds an image for a Bexhoma loader for TPC-DS data into Trino.
 #
 # Base Image: alpine:3.22
 #
@@ -10,8 +10,8 @@
 # Email: patrick.erdelt@bht-berlin.de
 # Date: 2026-12-28
 # Version: 1.0
-# Description: This container fills the tables of a Trino catalog from Trino's built-in
-# generators (catalogs tpch and tpcds) with INSERT ... SELECT over Trino's REST protocol
+# Description: This container fills the TPC-DS tables of a Trino catalog from Trino's built-in
+# generator (catalog tpcds) with INSERT ... SELECT over Trino's REST protocol
 # (curl). The answers of Trino are read with jq.
 # redis-cli (redis package) synchronises the loader pods.
 ######################################################################################
@@ -33,10 +33,10 @@ ENV SF=1 \
 ENV BEXHOMA_HOST=www.example.com \
     BEXHOMA_PORT=9091 \
     BEXHOMA_USER=trino \
-    BEXHOMA_DATABASE=tpch
+    BEXHOMA_DATABASE=tpcds
 
-# Generator (tpch or tpcds) and catalog of the tables
-ENV TRINO_SOURCE_CATALOG=tpch \
+# Catalog of the generator and catalog of the tables
+ENV TRINO_SOURCE_CATALOG=tpcds \
     TRINO_TARGET_CATALOG=iceberg
 
 # Bexhoma experiment identity
