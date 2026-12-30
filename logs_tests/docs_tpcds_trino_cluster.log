@@ -1,0 +1,552 @@
+Data Directory                : is running
+Result Directory              : is running
+Dashboard                     : is running
+Message Queue                 : is running
+Experiment                    : has code 1798621660
+Experiment                    : starts at 2026-12-30 10:07:44.530105 (1080736.5780164)
+Experiment                    : This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
+TPC-DS (SF=10) data is loaded and benchmark is executed.
+Query ordering is Q1 - Q99.
+All instances use the same query parameters.
+Timeout per query is 1800.
+Data transfer volume per query is also measured.
+Load durability is relaxed (-xld; restored after the load).
+Experiment uses bexhoma version 0.15.0.
+System metrics are monitored by a cluster-wide installation for the SUT.
+Application metrics are monitored by sidecar containers.
+Experiment is limited to DBMS ['Trino'].
+Import is handled by 1 processes (pods).
+Loading is fixed to cl-worker38.
+Benchmarking is fixed to cl-worker38.
+SUT is fixed to cl-worker36.
+Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+Loading is tested with [1] threads, split into [1] pods.
+Benchmarking is tested with [1] threads, split into [1] pods.
+Benchmarking is run as [1] times the number of benchmarking pods.
+Experiment is run once.
+Maximum DBMS per experiment is 1.
+Experiment is stopped and removed from the cluster at the first failed test (-ff).
+Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+Object store is ceph.
+Cluster monitoring            : is running
+Trino-1                       : will start now
+Trino-1                       : deployments ['sut']
+Trino-1                       : stateful sets ['worker']
+Trino-1                       : pvcs ['sut']
+Trino-1                       : found labels on pvc = []
+Trino-1                       : name of SUT pods = bexhoma-sut-trino-1-1798621660
+Trino-1                       : name of SUT service = bexhoma-sut-trino-1-1798621660
+Trino-1                       : name of SUT PVC name = bexhoma-storage-tr-nvme-ceph-tpcds-10
+Trino-1                       : name of worker pods = bx-w-tr-nvme-ceph-tpcds-10
+Trino-1                       : name of worker service headless = bx-w-tr-nvme-ceph-tpcds-10
+Trino-1                       : object store ceph works
+Trino-1                       : object storage bexhoma-bucket-tr-nvme-ceph-tpcds-10 (new, store ceph, bucket bexhoma-8fd916f5-e48b-47de-9a09-f2a8122c47e1/data)
+Loop pass                     : took 22.1s (1 kubectl calls 3.8s, 22 API requests 4.0s)
+- waiting 30s -               : done
+Trino-1                       : waits for monitoring
+Trino-1                       : starts monitoring with prometheus pod
+Trino-1                       : need application monitoring for sut
+Loop pass                     : took 4.4s (1 kubectl calls 2.0s, 13 API requests 1.0s)
+- waiting 30s -               : done
+Trino-1                       : worker pods found: ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Trino-1                       : worker pods found (only stateful set pods): ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Trino-1                       : found 3 / 3 running workers (component worker)
+Trino-1                       : is not loaded yet
+Trino-1                       : will start loading but not before 2026-12-30 09:10:18 (that is in 60 secs)
+Loop pass                     : took 4.1s (0 kubectl calls 0.0s, 25 API requests 1.4s)
+- waiting 30s -               : done
+Trino-1                       : is not loaded yet
+Trino-1                       : will start loading but not before 2026-12-30 09:10:18
+Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 15 API requests 1.0s)
+- waiting 30s -               : done
+Trino-1                       : is not loaded yet
+Trino-1                       : load durability relaxed, scripts []
+Trino-1                       : connect to pod bexhoma-sut-trino-1-1798621660-b779dd789-t6x79 to load scripts
+Trino-1                       : list of pvcs ['bexhoma-storage-tr-nvme-ceph-tpcds-10']
+Trino-1                       : will be labeling bexhoma-storage-tr-nvme-ceph-tpcds-10
+Trino-1                       : start asynch loading scripts of type schema
+Trino-1                       : waits for the Schema scripts (schema=True) before starting the loading jobs
+Trino-1                       : Schema scripts done after 36s
+Trino-1                       : is loading
+Loop pass                     : took 68.3s (9 kubectl calls 42.1s, 52 API requests 8.5s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
+- waiting 2s -                : done
+Trino-1                       : is loading
+Loop pass                     : took 38.4s (0 kubectl calls 0.0s, 25 API requests 2.0s)
+- waiting 30s -               : done
+Trino-1                       : is loading
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 21 API requests 1.2s)
+- waiting 30s -               : done
+Trino-1                       : is loading
+Loop pass                     : took 6.0s (0 kubectl calls 0.0s, 24 API requests 1.6s)
+- waiting 30s -               : done
+Trino-1                       : is loading
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 21 API requests 1.4s)
+- waiting 30s -               : done
+Trino-1                       : is loading
+Loop pass                     : took 6.0s (0 kubectl calls 0.0s, 24 API requests 1.6s)
+- waiting 30s -               : done
+Trino-1                       : is loading
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 21 API requests 1.2s)
+- waiting 30s -               : done
+Trino-1                       : showing loader times (tpcds-loader)
+Trino-1                       : generator times (start/end per pod and container) []
+Trino-1                       : loader times (start/end per pod and container) [(1798621889, 1798622130)]
+Trino-1                       : total times (start/end per pod and container) [(1798621889, 1798622130)]
+Trino-1                       : loader timespan (first to last [s]) = 241
+Trino-1                       : list of pvcs ['bexhoma-storage-tr-nvme-ceph-tpcds-10']
+Trino-1                       : will be labeling bexhoma-storage-tr-nvme-ceph-tpcds-10
+Trino-1                       : connect to pod bexhoma-sut-trino-1-1798621660-b779dd789-t6x79 to load scripts
+Trino-1                       : list of pvcs ['bexhoma-storage-tr-nvme-ceph-tpcds-10']
+Trino-1                       : will be labeling bexhoma-storage-tr-nvme-ceph-tpcds-10
+Trino-1                       : start asynch loading scripts of type index
+Trino-1                       : is loading
+Loop pass                     : took 46.6s (5 kubectl calls 19.4s, 34 API requests 23.7s)
+- waiting 30s -               : done
+Trino-1                       : list of pvcs ['bexhoma-storage-tr-nvme-ceph-tpcds-10']
+Trino-1                       : will be labeling bexhoma-storage-tr-nvme-ceph-tpcds-10
+Trino-1                       : worker pods found: ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Trino-1                       : worker pods found (only stateful set pods): ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-Trino-1-1798621660 initialized to 1.
+Trino-1                       : benchmarks done 0 of 1. This will be client 1
+trino-1-1-1-1                 : start benchmarking (benchmark_run=1)
+Trino-1                       : worker pods found: ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Trino-1                       : worker pods found (only stateful set pods): ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Trino-1                       : distributed system - get host info for worker bx-w-tr-nvme-ceph-tpcds-10-0
+Trino-1                       : distributed system - get host info for worker bx-w-tr-nvme-ceph-tpcds-10-1
+Trino-1                       : distributed system - get host info for worker bx-w-tr-nvme-ceph-tpcds-10-2
+trino-1-1-1-1                 : needs monitoring (common metrics) for deployment sut
+trino-1-1-1-1                 : needs monitoring (custom metrics) for stateful set worker
+Trino-1                       : need application metrics for sut
+Trino-1                       : load application metrics of type trino
+Trino-1                       : get size via pod bexhoma-sut-trino-1-1798621660-b779dd789-t6x79 and write to pvc bexhoma-storage-tr-nvme-ceph-tpcds-10
+Trino-1                       : benchmarking results in folder C:\data\benchmarks/1798621660
+Trino-1                       : submitted benchmarker job in 27.3s (4 kubectl calls 9.8s, 82 API requests 14.1s)
+trino-1-1-1-1                 : needs monitoring (common metrics) for deployment sut
+trino-1-1-1-1                 : collecting loading metrics of SUT at connection trino-1-1-1-1
+trino-1-1-1-1                 : needs monitoring (custom metrics) for stateful set worker
+trino-1-1-1-1                 : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-trino-1-1798621660)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-trino-1-1798621660)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+trino-1-1-1-1                 : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-w-tr-nvme-ceph-tpcds-10-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-w-tr-nvme-ceph-tpcds-10-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 2 metric sets in 19s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 24.0s, 0 API requests 0.0s)
+Loop pass                     : took 59.2s (8 kubectl calls 33.8s, 116 API requests 19.1s)
+- waiting 30s -               : done
+Trino-1                       : has running benchmarks
+Loop pass                     : took 8.4s (0 kubectl calls 0.0s, 21 API requests 4.2s)
+- waiting 30s -               : done
+Trino-1                       : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 1.3s)
+- waiting 30s -               : done
+Trino-1                       : has running benchmarks
+Loop pass                     : took 3.3s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+- waiting 30s -               : done
+Trino-1                       : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 1.3s)
+- waiting 30s -               : done
+Trino-1                       : has running benchmarks
+Loop pass                     : took 16.7s (0 kubectl calls 0.0s, 19 API requests 7.3s)
+- waiting 30s -               : done
+Trino-1                       : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.4s)
+- waiting 30s -               : done
+trino-1-1-1-1                 : wrote benchmarking_timespans to /data/benchmarks/1798621660/trino-1-1-1-1.config
+trino-1-1-1-1                 : showing benchmarker times
+trino-1-1-1-1                 : benchmarker timespan job from 1798622266 to 1798622554
+trino-1-1-1-1                 : benchmarker timespan pods from 1798622270 to 1798622516
+trino-1-1-1-1                 : benchmarker timespan (start to end single container [s]) = 246
+trino-1-1-1-1                 : benchmarker times (start/end per pod and container) = [(1798622270, 1798622516)]
+trino-1-1-1-1                 : found and updated times {'benchmarker': [(1798622270, 1798622516)]}
+trino-1-1-1-1                 : needs monitoring (common metrics) for deployment sut
+trino-1-1-1-1                 : collecting execution metrics of SUT at connection trino-1-1-1-1
+trino-1-1-1-1                 : needs monitoring (custom metrics) for stateful set worker
+trino-1-1-1-1                 : collecting execution metrics of worker at connection trino-1-1-1-1
+Trino-1                       : get size via pod bexhoma-sut-trino-1-1798621660-b779dd789-t6x79 and write to pvc bexhoma-storage-tr-nvme-ceph-tpcds-10
+trino-1-1-1-1                 : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-trino-1-1798621660)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-trino-1-1798621660)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+trino-1-1-1-1                 : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-w-tr-nvme-ceph-tpcds-10-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-w-tr-nvme-ceph-tpcds-10-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 2 metric sets in 15s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 22.3s, 0 API requests 0.0s)
+Trino-1                       : worker pods found: ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Trino-1                       : worker pods found (only stateful set pods): ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Trino-1                       : worker pods found: ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Trino-1                       : worker pods found (only stateful set pods): ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Loop pass                     : took 51.3s (7 kubectl calls 40.4s, 39 API requests 6.3s)
+Trino-1                       : can be stopped
+Trino-1                       : worker pods found: ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Trino-1                       : worker pods found (only stateful set pods): ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Trino-1                       : had 0 restarts at worker bexhoma-sut-trino-1-1798621660-b779dd789-t6x79
+Trino-1                       : had 0 restarts at worker bx-w-tr-nvme-ceph-tpcds-10-0
+Trino-1                       : had 0 restarts at worker bx-w-tr-nvme-ceph-tpcds-10-1
+Trino-1                       : had 0 restarts at worker bx-w-tr-nvme-ceph-tpcds-10-2
+Trino-1                       : worker pods found: ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Trino-1                       : worker pods found (only stateful set pods): ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Trino-1                       : worker pods found: ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Trino-1                       : worker pods found (only stateful set pods): ['bx-w-tr-nvme-ceph-tpcds-10-0', 'bx-w-tr-nvme-ceph-tpcds-10-1', 'bx-w-tr-nvme-ceph-tpcds-10-2']
+Loop pass                     : took 29.1s (4 kubectl calls 15.0s, 67 API requests 5.8s)
+Experiment                    : ends at 2026-12-30 10:23:32.560845 (1081684.6115538) - 948.03s total
+Experiment                    : join results...done!
+Experiment                    : build evaluation cube...done!
+Experiment                    : downloading partial results
+Experiment                    : uploading full results
+Experiment                    : uploading workload file
+
+## Show Summary
+
+### Workload
+TPC-DS Queries SF=10
+* Type: tpcds
+* Duration: 949s 
+* Code: 1798621660
+* This includes the reading queries of TPC-DS.
+* This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
+  * TPC-DS (SF=10) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q99.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['Trino'].
+  * Import is handled by 1 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Loading is tested with [1] threads, split into [1] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* trino-1-1-1-1-1 uses docker image trinodb/trino:484
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:752357
+  * datadisk:878
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * worker 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:472124
+    * datadisk:878
+    * cpu_list:0-127
+  * worker 1
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:750835
+    * datadisk:879
+    * cpu_list:0-223
+  * worker 2
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:664356
+    * datadisk:878
+    * cpu_list:0-127
+  * resources_total: 64.0 CPU, 256.0 GiB RAM requested in 4 pods
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798621660
+    * BEXHOMA_WORKERS:3
+
+### Object Storage
+* Trino-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-8fd916f5-e48b-47de-9a09-f2a8122c47e1
+  * prefix: data
+  * pair: 5670319b698f4dca
+  * reused: False
+  * after loading: 259 objects, 2906550928 bytes
+
+### Ingestion
+* Trino-1: 25 of 25 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-trino-1-1798621660-b779dd789-t6x79: 0
+* bx-w-tr-nvme-ceph-tpcds-10-0: 0
+* bx-w-tr-nvme-ceph-tpcds-10-1: 0
+* bx-w-tr-nvme-ceph-tpcds-10-2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS Trino-1 - Experiment 1 Client 1: tpcds (1 pods)
+
+#### Planned
+
+* DBMS Trino-1 - Experiment 1 Client 1: tpcds (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| Trino-1-1 |                1 |   10 |      285.00 |          28.00 |            0.00 |        241.00 |           16.00 |              1 |         0 |             | None           |             0 | False         |              126.32 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase       | configuration   |
+|:------------|:----------------|
+| trino-1-1-1 | Trino-1         |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| trino-1-1-1-1-1 | trino-1-1-1 | trino-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               99 |                  99 |        246 |            1.97 |           246941.98 |          14487.80 |          -1 |
+
+#### Per Phase
+
+| DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:------------|:------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| trino-1-1-1 | trino-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               99 |                  99 |        246 |            1.97 |           246941.98 |          14487.80 |          -1 |
+
+#### Query Completion per Phase
+
+| phase       |   pods | TPC-DS Q1   | TPC-DS Q2   | TPC-DS Q3   | TPC-DS Q4   | TPC-DS Q5   | TPC-DS Q6   | TPC-DS Q7   | TPC-DS Q8   | TPC-DS Q9   | TPC-DS Q10   | TPC-DS Q11   | TPC-DS Q12   | TPC-DS Q13   | TPC-DS Q14a+b   | TPC-DS Q15   | TPC-DS Q16   | TPC-DS Q17   | TPC-DS Q18   | TPC-DS Q19   | TPC-DS Q20   | TPC-DS Q21   | TPC-DS Q22   | TPC-DS Q23a+b   | TPC-DS Q24a+b   | TPC-DS Q25   | TPC-DS Q26   | TPC-DS Q27   | TPC-DS Q28   | TPC-DS Q29   | TPC-DS Q30   | TPC-DS Q31   | TPC-DS Q32   | TPC-DS Q33   | TPC-DS Q34   | TPC-DS Q35   | TPC-DS Q36   | TPC-DS Q37   | TPC-DS Q38   | TPC-DS Q39a+b   | TPC-DS Q40   | TPC-DS Q41   | TPC-DS Q42   | TPC-DS Q43   | TPC-DS Q44   | TPC-DS Q45   | TPC-DS Q46   | TPC-DS Q47   | TPC-DS Q48   | TPC-DS Q49   | TPC-DS Q50   | TPC-DS Q51   | TPC-DS Q52   | TPC-DS Q53   | TPC-DS Q54   | TPC-DS Q55   | TPC-DS Q56   | TPC-DS Q57   | TPC-DS Q58   | TPC-DS Q59   | TPC-DS Q60   | TPC-DS Q61   | TPC-DS Q62   | TPC-DS Q63   | TPC-DS Q64   | TPC-DS Q65   | TPC-DS Q66   | TPC-DS Q67   | TPC-DS Q68   | TPC-DS Q69   | TPC-DS Q70   | TPC-DS Q71   | TPC-DS Q72   | TPC-DS Q73   | TPC-DS Q74   | TPC-DS Q75   | TPC-DS Q76   | TPC-DS Q77   | TPC-DS Q78   | TPC-DS Q79   | TPC-DS Q80   | TPC-DS Q81   | TPC-DS Q82   | TPC-DS Q83   | TPC-DS Q84   | TPC-DS Q85   | TPC-DS Q86   | TPC-DS Q87   | TPC-DS Q88   | TPC-DS Q89   | TPC-DS Q90   | TPC-DS Q91   | TPC-DS Q92   | TPC-DS Q93   | TPC-DS Q94   | TPC-DS Q95   | TPC-DS Q96   | TPC-DS Q97   | TPC-DS Q98   | TPC-DS Q99   | complete   |
+|:------------|-------:|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:-------------|:-------------|:-------------|:-------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:----------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-----------|
+| trino-1-1-1 |      1 | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries       |   trino-1-1-1-1-1 |
+|:--------------|------------------:|
+| TPC-DS Q1     |            516.39 |
+| TPC-DS Q2     |            244.56 |
+| TPC-DS Q3     |             94.45 |
+| TPC-DS Q4     |            397.48 |
+| TPC-DS Q5     |            492.68 |
+| TPC-DS Q6     |            195.31 |
+| TPC-DS Q7     |            123.56 |
+| TPC-DS Q8     |            177.72 |
+| TPC-DS Q9     |            186.54 |
+| TPC-DS Q10    |            185.37 |
+| TPC-DS Q11    |            179.64 |
+| TPC-DS Q12    |             84.50 |
+| TPC-DS Q13    |            137.72 |
+| TPC-DS Q14a+b |            910.49 |
+| TPC-DS Q15    |            127.59 |
+| TPC-DS Q16    |            125.98 |
+| TPC-DS Q17    |            134.34 |
+| TPC-DS Q18    |            123.99 |
+| TPC-DS Q19    |             90.23 |
+| TPC-DS Q20    |             71.51 |
+| TPC-DS Q21    |            163.25 |
+| TPC-DS Q22    |             69.91 |
+| TPC-DS Q23a+b |            459.08 |
+| TPC-DS Q24a+b |            308.26 |
+| TPC-DS Q25    |            174.43 |
+| TPC-DS Q26    |            112.52 |
+| TPC-DS Q27    |            102.89 |
+| TPC-DS Q28    |            123.61 |
+| TPC-DS Q29    |            138.15 |
+| TPC-DS Q30    |            122.16 |
+| TPC-DS Q31    |            195.68 |
+| TPC-DS Q32    |             90.90 |
+| TPC-DS Q33    |            154.51 |
+| TPC-DS Q34    |            217.63 |
+| TPC-DS Q35    |            121.18 |
+| TPC-DS Q36    |             95.90 |
+| TPC-DS Q37    |             85.60 |
+| TPC-DS Q38    |             99.06 |
+| TPC-DS Q39a+b |            219.99 |
+| TPC-DS Q40    |             90.69 |
+| TPC-DS Q41    |            158.47 |
+| TPC-DS Q42    |             53.44 |
+| TPC-DS Q43    |             65.27 |
+| TPC-DS Q44    |            107.79 |
+| TPC-DS Q45    |            103.08 |
+| TPC-DS Q46    |            204.70 |
+| TPC-DS Q47    |            199.63 |
+| TPC-DS Q48    |             91.58 |
+| TPC-DS Q49    |            310.14 |
+| TPC-DS Q50    |            101.74 |
+| TPC-DS Q51    |            214.74 |
+| TPC-DS Q52    |            155.59 |
+| TPC-DS Q53    |             97.33 |
+| TPC-DS Q54    |            186.45 |
+| TPC-DS Q55    |             65.74 |
+| TPC-DS Q56    |            250.19 |
+| TPC-DS Q57    |            183.58 |
+| TPC-DS Q58    |            209.93 |
+| TPC-DS Q59    |            137.22 |
+| TPC-DS Q60    |            216.50 |
+| TPC-DS Q61    |            180.31 |
+| TPC-DS Q62    |             91.86 |
+| TPC-DS Q63    |            100.92 |
+| TPC-DS Q64    |            719.57 |
+| TPC-DS Q65    |            139.27 |
+| TPC-DS Q66    |            213.32 |
+| TPC-DS Q67    |            120.69 |
+| TPC-DS Q68    |            115.87 |
+| TPC-DS Q69    |            306.31 |
+| TPC-DS Q70    |            132.61 |
+| TPC-DS Q71    |            113.23 |
+| TPC-DS Q72    |            263.92 |
+| TPC-DS Q73    |             95.76 |
+| TPC-DS Q74    |            174.54 |
+| TPC-DS Q75    |            236.17 |
+| TPC-DS Q76    |            102.62 |
+| TPC-DS Q77    |            292.68 |
+| TPC-DS Q78    |            164.15 |
+| TPC-DS Q79    |            112.17 |
+| TPC-DS Q80    |            262.67 |
+| TPC-DS Q81    |            122.88 |
+| TPC-DS Q82    |             89.67 |
+| TPC-DS Q83    |            195.98 |
+| TPC-DS Q84    |             91.77 |
+| TPC-DS Q85    |            156.66 |
+| TPC-DS Q86    |             84.30 |
+| TPC-DS Q87    |            113.00 |
+| TPC-DS Q88    |            332.76 |
+| TPC-DS Q89    |            130.89 |
+| TPC-DS Q90    |             85.17 |
+| TPC-DS Q91    |            263.82 |
+| TPC-DS Q92    |             75.32 |
+| TPC-DS Q93    |             67.27 |
+| TPC-DS Q94    |            119.33 |
+| TPC-DS Q95    |            137.98 |
+| TPC-DS Q96    |             62.44 |
+| TPC-DS Q97    |             70.24 |
+| TPC-DS Q98    |             67.71 |
+| TPC-DS Q99    |             85.61 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:--------------|-------------:|----------:|---------------:|----------------------:|
+| trino-1-1-1-1 |        64.34 |      0.57 |           1.62 |                  1.62 |
+
+### Loading phase: component worker
+
+| DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:--------------|-------------:|----------:|---------------:|----------------------:|
+| trino-1-1-1-1 |      1741.15 |     13.39 |          65.52 |                 65.54 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:--------------|-------------:|----------:|---------------:|----------------------:|
+| trino-1-1-1-1 |        98.95 |      0.63 |          17.84 |                 17.85 |
+
+### Benchmarking phase: component worker
+
+| DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:--------------|-------------:|----------:|---------------:|----------------------:|
+| trino-1-1-1-1 |      3491.73 |     20.73 |          65.77 |                 65.79 |
+
+### Object Storage I/O: Loading phase: SUT deployment
+
+| DBMS          |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |
+|:--------------|-------------------:|-------------------:|------------------------:|-------------------------:|
+| trino-1-1-1-1 |              54.43 |              13.75 |                    0.00 |                     1.06 |
+
+### Object Storage I/O: Loading phase: component worker
+
+| DBMS          |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |
+|:--------------|-------------------:|-------------------:|------------------------:|-------------------------:|
+| trino-1-1-1-1 |            7589.73 |           10414.87 |                    0.00 |                     6.76 |
+
+### Object Storage I/O: Benchmarking phase: SUT deployment
+
+| DBMS          |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |
+|:--------------|-------------------:|-------------------:|------------------------:|-------------------------:|
+| trino-1-1-1-1 |             745.83 |             707.87 |                    0.00 |                     0.48 |
+
+### Object Storage I/O: Benchmarking phase: component worker
+
+| DBMS          |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |
+|:--------------|-------------------:|-------------------:|------------------------:|-------------------------:|
+| trino-1-1-1-1 |           32341.96 |            7391.95 |                    0.00 |                    14.73 |
+
+### Application Metrics
+
+#### Loading phase: SUT deployment
+
+| DBMS          |   Queries [queries/s] |   Running Queries [count] |   Queued Queries [count] |   Failed Queries [count] |   Queries Killed for Memory [count] |
+|:--------------|----------------------:|--------------------------:|-------------------------:|-------------------------:|------------------------------------:|
+| trino-1-1-1-1 |                  0.36 |                      1.00 |                     0.00 |                     0.00 |                                0.00 |
+
+#### Benchmarking phase: SUT deployment
+
+| DBMS          |   Queries [queries/s] |   Running Queries [count] |   Queued Queries [count] |   Failed Queries [count] |   Queries Killed for Memory [count] |
+|:--------------|----------------------:|--------------------------:|-------------------------:|-------------------------:|------------------------------------:|
+| trino-1-1-1-1 |                  0.71 |                      1.00 |                     0.00 |                     4.00 |                                0.00 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (158 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

@@ -1547,6 +1547,354 @@ bexhoma tpch \
 * Bucket, endpoint and keys come from bexhoma. ClickHouse reads the keys from its environment; they are in no configuration file and not on the volume.
 * `-ma` adds the S3 counters of ClickHouse to the table "Object Storage I/O" of the summary, see [Monitoring](Monitoring.md). A benchmarking phase shorter than the scrape interval shows no or too small values.
 
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_clickhouse_s3_summary.md" target="_blank" rel="noopener">docs_tpch_clickhouse_s3.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+TPC-H Queries SF=3
+* Type: tpch
+* Duration: 1935s 
+* Code: 1798625675
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=3) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['ClickHouse', 'ClickHouseS3'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Each query is repeated 2 times.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run 2 times.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* clickhouse-1-1-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750814
+  * datadisk:2594
+  * volume_size:49G
+  * volume_used:2.6G
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798625675
+* clickhouse-1-2-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750356
+  * datadisk:1373
+  * volume_size:49G
+  * volume_used:1.4G
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798625675
+* clickhouses3-1-1-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750337
+  * datadisk:85
+  * volume_size:49G
+  * volume_used:85M
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798625675
+* clickhouses3-1-2-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750877
+  * datadisk:66
+  * volume_size:49G
+  * volume_used:66M
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798625675
+
+### Object Storage
+* ClickHouseS3-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-78a012ae-2d74-40b7-8fae-877f340f4c96
+  * prefix: data
+  * pair: 4c5a6b34934f41f4
+  * reused: False
+  * after loading: 2674 objects, 2595650600 bytes
+* ClickHouseS3-1-2
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-78a012ae-2d74-40b7-8fae-877f340f4c96
+  * prefix: data
+  * pair: 4c5a6b34934f41f4
+  * reused: True
+  * after loading: 802 objects, 1388648543 bytes
+
+### Inherited Loading
+* loading skipped, loading times copied from an earlier repetition: ClickHouse-1-2, ClickHouseS3-1-2
+
+### Data Parameters of Reused Volumes
+* ClickHouse-1: DDL values of the volume: order_orders=key, order_lineitem=key, partition_orders=none, partition_lineitem=none, index_granularity=8192, wide_parts=default, low_cardinality=off, codec=default
+* ClickHouse-1: loading values of the volume: script=Schema, indexing=Checks
+* ClickHouseS3-1: DDL values of the volume: order_orders=key, order_lineitem=key, partition_orders=none, partition_lineitem=none, index_granularity=8192, wide_parts=default, low_cardinality=off, codec=default
+* ClickHouseS3-1: loading values of the volume: script=Schema, indexing=Checks
+
+### Ingestion
+* ClickHouse-1: 50 of 50 units ok
+* ClickHouseS3-1: 50 of 50 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-clickhouse-1-1798625675-67b57d78c8-h4vwr: 0
+* bexhoma-sut-clickhouse-1-1798625675-568f599cb5-7p6jp: 0
+* bexhoma-sut-clickhouses3-1-1798625675-bf7b85765-vb5qh: 0
+* bexhoma-sut-clickhouses3-1-1798625675-67dcb4745f-rcj4b: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS ClickHouse-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS ClickHouse-1 - Experiment 2 Client 1: tpch (1 pods)
+* DBMS ClickHouseS3-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS ClickHouseS3-1 - Experiment 2 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS ClickHouse-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS ClickHouse-1 - Experiment 2 Client 1: tpch (1 pods)
+* DBMS ClickHouseS3-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS ClickHouseS3-1 - Experiment 2 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS             |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| ClickHouse-1-1   |                1 |    3 |       82.00 |          11.00 |           45.00 |          9.00 |           17.00 |              8 |         0 |             | None           |             0 | False         |              131.71 | False               |
+| ClickHouse-1-2   |                2 |    3 |       82.00 |          11.00 |           45.00 |          9.00 |           17.00 |              8 |         0 |             | None           |             0 | False         |              131.71 | True                |
+| ClickHouseS3-1-1 |                1 |    3 |       65.00 |          16.00 |           19.00 |         14.00 |           16.00 |              8 |         0 |             | None           |             0 | False         |              166.15 | False               |
+| ClickHouseS3-1-2 |                2 |    3 |       65.00 |          16.00 |           19.00 |         14.00 |           16.00 |              8 |         0 |             | None           |             0 | False         |              166.15 | True                |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase              | configuration   |   experiment_run | sut_parameters_BEXHOMA_WORKER_NAME   | sut_parameters_BEXHOMA_WORKER_SERVICE   | sut_storage_storageConfiguration   | sut_parameters_BEXHOMA_S3_ENDPOINT                 | sut_parameters_BEXHOMA_S3_REGION   | sut_parameters_BEXHOMA_S3_PATH_STYLE   | sut_parameters_BEXHOMA_S3_TLS_VERIFY   |
+|:-------------------|:----------------|-----------------:|:-------------------------------------|:----------------------------------------|:-----------------------------------|:---------------------------------------------------|:-----------------------------------|:---------------------------------------|:---------------------------------------|
+| clickhouse-1-1-1   | ClickHouse-1    |                1 | bx-w-ch-nvme-tpch-3                  | bx-w-ch-nvme-tpch-3                     | clickhouse                         | nan                                                | nan                                | nan                                    | nan                                    |
+| clickhouse-1-2-1   | ClickHouse-1    |                2 | bx-w-ch-nvme-tpch-3                  | bx-w-ch-nvme-tpch-3                     | clickhouse                         | nan                                                | nan                                | nan                                    | nan                                    |
+| clickhouses3-1-1-1 | ClickHouseS3-1  |                1 | bx-w-cs3-nvme-ceph-tpch-3            | bx-w-cs3-nvme-ceph-tpch-3               | clickhouses3                       | http://rook-ceph-rgw-object-store.rook-ceph.svc:80 | us-east-1                          | true                                   | true                                   |
+| clickhouses3-1-2-1 | ClickHouseS3-1  |                2 | bx-w-cs3-nvme-ceph-tpch-3            | bx-w-cs3-nvme-ceph-tpch-3               | clickhouses3                       | http://rook-ceph-rgw-object-store.rook-ceph.svc:80 | us-east-1                          | true                                   | true                                   |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection             | phase              | job                  |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------|:-------------------|:---------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhouse-1-1-1-1-1   | clickhouse-1-1-1   | clickhouse-1-1-1-1   |                1 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         13 |            0.10 |           136567.75 |          36553.85 |          -1 |
+| clickhouse-1-2-1-1-1   | clickhouse-1-2-1   | clickhouse-1-2-1-1   |                2 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         14 |            0.11 |           114741.53 |          33942.86 |          -1 |
+| clickhouses3-1-1-1-1-1 | clickhouses3-1-1-1 | clickhouses3-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         26 |            0.28 |            40879.95 |          18276.92 |          -1 |
+| clickhouses3-1-2-1-1-1 | clickhouses3-1-2-1 | clickhouses3-1-2-1-1 |                2 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         24 |            0.27 |            44549.07 |          19800.00 |          -1 |
+
+#### Per Phase
+
+| DBMS               | phase              |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------|:-------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhouse-1-1-1   | clickhouse-1-1-1   |                1 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         13 |            0.10 |           136567.75 |          36553.85 |          -1 |
+| clickhouse-1-2-1   | clickhouse-1-2-1   |                2 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         14 |            0.11 |           114741.53 |          33942.86 |          -1 |
+| clickhouses3-1-1-1 | clickhouses3-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         26 |            0.28 |            40879.95 |          18276.92 |          -1 |
+| clickhouses3-1-2-1 | clickhouses3-1-2-1 |                2 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         24 |            0.27 |            44549.07 |          19800.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase              |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:-------------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| clickhouse-1-1-1   |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| clickhouse-1-2-1   |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| clickhouses3-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| clickhouses3-1-2-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   clickhouse-1-1-1-1-1 |   clickhouse-1-2-1-1-1 |   clickhouses3-1-1-1-1-1 |   clickhouses3-1-2-1-1-1 |
+|:----------------------------------------------------|-----------------------:|-----------------------:|-------------------------:|-------------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |                 111.57 |                 171.46 |                  1166.25 |                  1352.41 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                  57.98 |                  89.89 |                   735.12 |                   524.65 |
+| Shipping Priority (TPC-H Q3)                        |                  72.86 |                 144.08 |                  1148.94 |                   624.88 |
+| Order Priority Checking Query (TPC-H Q4)            |                 474.48 |                 580.42 |                   937.25 |                   879.11 |
+| Local Supplier Volume (TPC-H Q5)                    |                  80.02 |                 102.42 |                   313.56 |                   384.82 |
+| Forecasting Revenue Change (TPC-H Q6)               |                  28.83 |                  33.48 |                    43.46 |                    40.52 |
+| Volume Shipping Query (TPC-H Q7)                    |                  60.05 |                  65.02 |                    80.15 |                    79.58 |
+| National Market Share (TPC-H Q8)                    |                  82.91 |                  95.46 |                   440.72 |                   367.97 |
+| Product Type Profit Measure (TPC-H Q9)              |                 102.03 |                 109.67 |                   177.80 |                   210.73 |
+| Returned Item Reporting Query (TPC-H Q10)           |                 105.05 |                 142.83 |                   610.73 |                   423.71 |
+| Important Stock Identification (TPC-H Q11)          |                  37.96 |                  45.46 |                   183.59 |                   175.65 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                  56.48 |                  67.04 |                   317.96 |                   238.16 |
+| Customer Distribution (TPC-H Q13)                   |                  56.19 |                  80.93 |                   333.08 |                   509.98 |
+| Promotion Effect Query (TPC-H Q14)                  |                  37.00 |                  35.02 |                    53.04 |                    42.68 |
+| Top Supplier Query (TPC-H Q15)                      |                  63.50 |                  61.47 |                    93.24 |                    77.64 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                  40.91 |                  68.71 |                   187.04 |                   110.11 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                  45.30 |                  51.04 |                   224.57 |                   192.25 |
+| Large Volume Customer (TPC-H Q18)                   |                  78.31 |                  93.31 |                   325.06 |                   329.46 |
+| Discounted Revenue (TPC-H Q19)                      |                  68.10 |                  78.43 |                   401.00 |                   400.20 |
+| Potential Part Promotion (TPC-H Q20)                |                  54.56 |                  57.83 |                    74.58 |                    74.49 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                1640.20 |                1184.64 |                  1411.16 |                  1325.58 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                  83.03 |                  65.80 |                    71.62 |                    93.33 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| clickhouse-1-1-1-1   |        52.76 |      0.82 |           0.50 |                  3.02 |
+| clickhouses3-1-1-1-1 |        61.98 |      1.28 |           0.62 |                  0.67 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS                 | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|:-------------|----------:|---------------:|----------------------:|
+| clickhouse-1-1-1-1   | n/a          |      0.27 |           1.26 |                  3.80 |
+| clickhouse-1-2-1-1   | n/a          |      0.12 |           0.39 |                  0.45 |
+| clickhouses3-1-1-1-1 | n/a          |      1.25 |           1.34 |                  2.27 |
+| clickhouses3-1-2-1-1 | n/a          |      1.52 |           1.38 |                  2.28 |
+
+### Object Storage I/O: Loading phase: SUT deployment
+
+| DBMS                 |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Write Requests [count] |   Read from the Local Cache of S3 [MiB] |
+|:---------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------:|-----------------:|---------------------------:|----------------------------:|----------------------------------------:|
+| clickhouses3-1-1-1-1 |            2764.45 |            2502.19 |                    0.00 |                    48.38 |         1150.73 |          2475.41 |                     780.00 |                     2695.00 |                                    5.60 |
+
+### Object Storage I/O: Benchmarking phase: SUT deployment
+
+| DBMS                 | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Write Requests [count] |   Read from the Local Cache of S3 [MiB] |
+|:---------------------|:-------------------|:-------------------|:------------------------|:-------------------------|----------------:|-----------------:|---------------------------:|----------------------------:|----------------------------------------:|
+| clickhouses3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |          666.88 |             0.00 |                     521.00 |                        0.00 |                                 4942.70 |
+| clickhouses3-1-2-1-1 | n/a                | n/a                | n/a                     | n/a                      |          942.42 |             0.00 |                     643.00 |                        0.00 |                                 8275.56 |
+
+### Application Metrics
+
+#### Loading phase: SUT deployment
+
+| DBMS                 |   Queries [queries/s] |   Running Queries [count] |   Failed Queries [count] |   Rows Read [rows/s] |   Data Read, uncompressed [MiB/s] |
+|:---------------------|----------------------:|--------------------------:|-------------------------:|---------------------:|----------------------------------:|
+| clickhouse-1-1-1-1   |                  0.21 |                      0.00 |                     0.00 |             99860.47 |                             13.20 |
+| clickhouses3-1-1-1-1 |                  0.23 |                      0.00 |                     0.00 |            104246.01 |                             13.85 |
+
+#### Benchmarking phase: SUT deployment
+
+| DBMS                 |   Queries [queries/s] |   Running Queries [count] |   Failed Queries [count] |   Rows Read [rows/s] |   Data Read, uncompressed [MiB/s] |
+|:---------------------|----------------------:|--------------------------:|-------------------------:|---------------------:|----------------------------------:|
+| clickhouse-1-1-1-1   |                  0.19 |                      0.00 |                     0.00 |             97658.10 |                             12.60 |
+| clickhouse-1-2-1-1   |                  0.08 |                      0.00 |                     0.00 |           1496517.69 |                             37.86 |
+| clickhouses3-1-1-1-1 |                  0.29 |                      1.00 |                     0.00 |           1535823.50 |                             48.89 |
+| clickhouses3-1-2-1-1 |                  0.13 |                      1.00 |                     0.00 |           2428712.57 |                             56.74 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST skipped: Benchmarking phase: SUT deployment contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (261 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 ### Cold and Hot Runs
 
 The cache is empty whenever the server starts.
@@ -1591,6 +1939,241 @@ bexhoma tpch \
   run &>$LOG_DIR/docs_tpch_clickhouse_s3_nocache.log
 ```
 
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_clickhouse_s3_nocache_summary.md" target="_blank" rel="noopener">docs_tpch_clickhouse_s3_nocache.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+TPC-H Queries SF=3
+* Type: tpch
+* Duration: 644s 
+* Code: 1798627735
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=3) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['ClickHouseS3'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Each query is repeated 2 times.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-clickhouse-s3', 'config': '', 'container': 'dbms', 'param': 'env.BEXHOMA_S3_CACHE_SIZE', 'target': 'container'}, '0')].
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* clickhouses3-1-1-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750370
+  * datadisk:78
+  * volume_size:49G
+  * volume_used:78M
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798627735
+
+### Object Storage
+* ClickHouseS3-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-92d4577b-7145-4177-bee5-a4115902d669
+  * prefix: data
+  * pair: 14bcb4a72ad84558
+  * reused: False
+  * after loading: 2663 objects, 2603918322 bytes
+
+### Ingestion
+* ClickHouseS3-1: 50 of 50 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-clickhouses3-1-1798627735-5dffd5c464-bjn5p: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS ClickHouseS3-1 - Experiment 1 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS ClickHouseS3-1 - Experiment 1 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS             |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| ClickHouseS3-1-1 |                1 |    3 |       62.00 |           8.00 |           19.00 |         16.00 |           19.00 |              8 |         0 |             | None           |             0 | False         |              174.19 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase              | configuration   |
+|:-------------------|:----------------|
+| clickhouses3-1-1-1 | ClickHouseS3-1  |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection             | phase              | job                  |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------|:-------------------|:---------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhouses3-1-1-1-1-1 | clickhouses3-1-1-1 | clickhouses3-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               22 |                  44 |         56 |            1.04 |            10695.56 |           8485.71 |          -1 |
+
+#### Per Phase
+
+| DBMS               | phase              |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------|:-------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhouses3-1-1-1 | clickhouses3-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               22 |                  44 |         56 |            1.04 |            10695.56 |           8485.71 |          -1 |
+
+#### Query Completion per Phase
+
+| phase              |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:-------------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| clickhouses3-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   clickhouses3-1-1-1-1-1 |
+|:----------------------------------------------------|-------------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |                  1245.92 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                  2327.26 |
+| Shipping Priority (TPC-H Q3)                        |                  1082.88 |
+| Order Priority Checking Query (TPC-H Q4)            |                  1066.48 |
+| Local Supplier Volume (TPC-H Q5)                    |                  1068.08 |
+| Forecasting Revenue Change (TPC-H Q6)               |                   351.08 |
+| Volume Shipping Query (TPC-H Q7)                    |                   771.64 |
+| National Market Share (TPC-H Q8)                    |                  1231.77 |
+| Product Type Profit Measure (TPC-H Q9)              |                  1334.94 |
+| Returned Item Reporting Query (TPC-H Q10)           |                  1284.35 |
+| Important Stock Identification (TPC-H Q11)          |                  1849.52 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                  1095.54 |
+| Customer Distribution (TPC-H Q13)                   |                   587.24 |
+| Promotion Effect Query (TPC-H Q14)                  |                   653.87 |
+| Top Supplier Query (TPC-H Q15)                      |                   714.62 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                   787.94 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                   716.16 |
+| Large Volume Customer (TPC-H Q18)                   |                   856.30 |
+| Discounted Revenue (TPC-H Q19)                      |                  1200.07 |
+| Potential Part Promotion (TPC-H Q20)                |                  1216.94 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                  2825.63 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                   545.88 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| clickhouses3-1-1-1-1 |        63.71 |      1.22 |           0.49 |                  0.56 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| clickhouses3-1-1-1-1 |        60.82 |      1.15 |           1.28 |                  1.39 |
+
+### Object Storage I/O: Loading phase: SUT deployment
+
+| DBMS                 |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Write Requests [count] |   Read from the Local Cache of S3 [MiB] |
+|:---------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------:|-----------------:|---------------------------:|----------------------------:|----------------------------------------:|
+| clickhouses3-1-1-1-1 |            2779.53 |            2510.52 |                    0.00 |                    54.32 |         1163.62 |          2483.29 |                    1354.00 |                     2684.00 |                                    0.00 |
+
+### Object Storage I/O: Benchmarking phase: SUT deployment
+
+| DBMS                 |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Write Requests [count] |   Read from the Local Cache of S3 [MiB] |
+|:---------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------:|-----------------:|---------------------------:|----------------------------:|----------------------------------------:|
+| clickhouses3-1-1-1-1 |            8523.47 |              24.56 |                    0.00 |                    20.90 |         9409.84 |             0.00 |                   14779.00 |                        0.00 |                                    0.00 |
+
+### Application Metrics
+
+#### Loading phase: SUT deployment
+
+| DBMS                 |   Queries [queries/s] |   Running Queries [count] |   Failed Queries [count] |   Rows Read [rows/s] |   Data Read, uncompressed [MiB/s] |
+|:---------------------|----------------------:|--------------------------:|-------------------------:|---------------------:|----------------------------------:|
+| clickhouses3-1-1-1-1 |                  0.23 |                      5.00 |                     0.00 |            104050.53 |                             13.84 |
+
+#### Benchmarking phase: SUT deployment
+
+| DBMS                 |   Queries [queries/s] |   Running Queries [count] |   Failed Queries [count] |   Rows Read [rows/s] |   Data Read, uncompressed [MiB/s] |
+|:---------------------|----------------------:|--------------------------:|-------------------------:|---------------------:|----------------------------------:|
+| clickhouses3-1-1-1-1 |                  0.34 |                      1.00 |                     0.00 |           2599268.47 |                             71.49 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (98 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 ### SSB and ClickBench
 
 ```bash
@@ -1617,6 +2200,265 @@ bexhoma ssb \
   run &>$LOG_DIR/docs_ssb_clickhouse_s3.log
 ```
 
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_ssb_clickhouse_s3_summary.md" target="_blank" rel="noopener">docs_ssb_clickhouse_s3.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+SSB Queries SF=3
+* Type: ssb
+* Duration: 1253s 
+* Code: 1798625720
+* This includes the 13 queries of the Star Schema Benchmark (O'Neil et al., revision 3, 2009) with the constants of the specification (Q2.3: brand 'MFGR#2239', as used by ClickHouse and Doris; the specification's text and SQL disagree there).
+* This experiment compares run time and resource consumption of SSB queries in different DBMS.
+  * Schema is the star schema (-xsv normal).
+  * SSB (SF=3) data is loaded and benchmark is executed.
+  * Queries use the constants of the specification (-xqv spec).
+  * Query ordering is Q1.1 - Q4.3.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['ClickHouse', 'ClickHouseS3'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Each query is repeated 2 times.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* clickhouse-1-1-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750836
+  * datadisk:1508
+  * volume_size:49G
+  * volume_used:1.5G
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798625720
+* clickhouses3-1-1-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750334
+  * datadisk:94
+  * volume_size:49G
+  * volume_used:94M
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798625720
+
+### Object Storage
+* ClickHouseS3-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-d6b756bb-fedc-4120-ac4e-aa65882a9fac
+  * prefix: data
+  * pair: d92cea0bc90049d0
+  * reused: False
+  * after loading: 1245 objects, 1474816534 bytes
+
+### Ingestion
+* ClickHouse-1: 12 of 12 units ok
+* ClickHouseS3-1: 12 of 12 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-clickhouse-1-1798625720-c7f6c9f6f-5p275: 0
+* bexhoma-sut-clickhouses3-1-1798625720-f6b7d4b65-9kpz6: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS ClickHouse-1 - Experiment 1 Client 1: ssb (1 pods)
+* DBMS ClickHouseS3-1 - Experiment 1 Client 1: ssb (1 pods)
+
+#### Planned
+
+* DBMS ClickHouse-1 - Experiment 1 Client 1: ssb (1 pods)
+* DBMS ClickHouseS3-1 - Experiment 1 Client 1: ssb (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS             |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| ClickHouse-1-1   |                1 |    3 |       79.00 |          11.00 |           53.00 |          5.00 |           10.00 |              8 |         0 |             | None           |             0 | False         |              136.71 | False               |
+| ClickHouseS3-1-1 |                1 |    3 |       60.00 |          13.00 |           23.00 |         10.00 |           14.00 |              8 |         0 |             | None           |             0 | False         |              180.00 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase              | configuration   | sut_parameters_BEXHOMA_WORKER_NAME   | sut_parameters_BEXHOMA_WORKER_SERVICE   | sut_storage_storageConfiguration   | sut_parameters_BEXHOMA_S3_ENDPOINT                 | sut_parameters_BEXHOMA_S3_REGION   | sut_parameters_BEXHOMA_S3_PATH_STYLE   | sut_parameters_BEXHOMA_S3_TLS_VERIFY   |
+|:-------------------|:----------------|:-------------------------------------|:----------------------------------------|:-----------------------------------|:---------------------------------------------------|:-----------------------------------|:---------------------------------------|:---------------------------------------|
+| clickhouse-1-1-1   | ClickHouse-1    | bx-w-ch-nvme-ssb-3                   | bx-w-ch-nvme-ssb-3                      | clickhouse                         | nan                                                | nan                                | nan                                    | nan                                    |
+| clickhouses3-1-1-1 | ClickHouseS3-1  | bx-w-cs3-nvme-ceph-ssb-3             | bx-w-cs3-nvme-ceph-ssb-3                | clickhouses3                       | http://rook-ceph-rgw-object-store.rook-ceph.svc:80 | us-east-1                          | true                                   | true                                   |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection             | phase              | job                  |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------|:-------------------|:---------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhouse-1-1-1-1-1   | clickhouse-1-1-1   | clickhouse-1-1-1-1   |                1 |        1 |               1 |       1 | 3.00 |               13 |                  26 |          4 |            0.04 |           299535.09 |          70200.00 |          -1 |
+| clickhouses3-1-1-1-1-1 | clickhouses3-1-1-1 | clickhouses3-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               13 |                  26 |          9 |            0.13 |            88241.89 |          31200.00 |          -1 |
+
+#### Per Phase
+
+| DBMS               | phase              |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------|:-------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhouse-1-1-1   | clickhouse-1-1-1   |                1 |        1 |               1 |           1 | 3.00 |               13 |                  26 |          4 |            0.04 |           299535.09 |          70200.00 |          -1 |
+| clickhouses3-1-1-1 | clickhouses3-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               13 |                  26 |          9 |            0.13 |            88241.89 |          31200.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase              |   pods | Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)   | Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)   | Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)   | Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)   | Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)   | Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)   | Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)   | Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)   | Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)   | Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)   | Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1)   | Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)   | Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)   | complete   |
+|:-------------------|-------:|:-------------------------------------------------------------------------|:--------------------------------------------------------------------------|:-------------------------------------------------------------------------|:----------------------------------------------------------------------------------------|:-----------------------------------------------------------------------------------|:---------------------------------------------------------------------|:------------------------------------------------------------------------------------|:----------------------------------------------------------------------------------|:---------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------|:-----------------------------------------------------------------------------------------|:------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------|:-----------|
+| clickhouse-1-1-1   |      1 | 1/1                                                                      | 1/1                                                                       | 1/1                                                                      | 1/1                                                                                     | 1/1                                                                                | 1/1                                                                  | 1/1                                                                                 | 1/1                                                                               | 1/1                                                                              | 1/1                                                                                  | 1/1                                                                                      | 1/1                                                                           | 1/1                                                                                  | yes        |
+| clickhouses3-1-1-1 |      1 | 1/1                                                                      | 1/1                                                                       | 1/1                                                                      | 1/1                                                                                     | 1/1                                                                                | 1/1                                                                  | 1/1                                                                                 | 1/1                                                                               | 1/1                                                                              | 1/1                                                                                  | 1/1                                                                                      | 1/1                                                                           | 1/1                                                                                  | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                                                                |   clickhouse-1-1-1-1-1 |   clickhouses3-1-1-1-1-1 |
+|:---------------------------------------------------------------------------------------|-----------------------:|-------------------------:|
+| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                  50.61 |                   779.01 |
+| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                  41.24 |                    86.66 |
+| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                  27.09 |                    55.01 |
+| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                  40.44 |                   744.21 |
+| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                  41.15 |                    52.21 |
+| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                  34.28 |                    48.97 |
+| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                  36.55 |                   424.12 |
+| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                  25.73 |                   149.37 |
+| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                  22.71 |                    38.50 |
+| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                  24.01 |                    37.27 |
+| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                  46.98 |                   470.30 |
+| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                  47.24 |                    67.91 |
+| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                  47.41 |                    67.40 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| clickhouse-1-1-1-1   |        44.87 |      0.37 |           2.16 |                  2.40 |
+| clickhouses3-1-1-1-1 |        60.78 |      0.90 |           0.51 |                  0.59 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS                 | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|:-------------|----------:|---------------:|----------------------:|
+| clickhouse-1-1-1-1   | n/a          |      0.11 |           0.46 |                  1.94 |
+| clickhouses3-1-1-1-1 | n/a          |      0.20 |           0.83 |                  1.08 |
+
+### Object Storage I/O: Loading phase: SUT deployment
+
+| DBMS                 |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Write Requests [count] |   Read from the Local Cache of S3 [MiB] |
+|:---------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------:|-----------------:|---------------------------:|----------------------------:|----------------------------------------:|
+| clickhouses3-1-1-1-1 |            1602.80 |            1426.04 |                    0.01 |                    60.46 |          701.22 |          1406.49 |                     412.00 |                     1245.00 |                                    4.88 |
+
+### Object Storage I/O: Benchmarking phase: SUT deployment
+
+| DBMS                 | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Write Requests [count] |   Read from the Local Cache of S3 [MiB] |
+|:---------------------|:-------------------|:-------------------|:------------------------|:-------------------------|----------------:|-----------------:|---------------------------:|----------------------------:|----------------------------------------:|
+| clickhouses3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |            0.00 |             0.00 |                       0.00 |                        0.00 |                                    0.00 |
+
+### Application Metrics
+
+#### Loading phase: SUT deployment
+
+| DBMS                 |   Queries [queries/s] |   Running Queries [count] |   Failed Queries [count] |   Rows Read [rows/s] |   Data Read, uncompressed [MiB/s] |
+|:---------------------|----------------------:|--------------------------:|-------------------------:|---------------------:|----------------------------------:|
+| clickhouse-1-1-1-1   |                  0.06 |                      0.00 |                     0.00 |             73958.12 |                              6.72 |
+| clickhouses3-1-1-1-1 |                  0.06 |                      0.00 |                     0.00 |             73750.89 |                              6.71 |
+
+#### Benchmarking phase: SUT deployment
+
+| DBMS                 |   Queries [queries/s] |   Running Queries [count] |   Failed Queries [count] |   Rows Read [rows/s] |   Data Read, uncompressed [MiB/s] |
+|:---------------------|----------------------:|--------------------------:|-------------------------:|---------------------:|----------------------------------:|
+| clickhouse-1-1-1-1   |                  0.05 |                      0.00 |                     0.00 |             70051.47 |                              6.18 |
+| clickhouses3-1-1-1-1 |                  0.07 |                      0.00 |                     0.00 |             72061.62 |                              6.55 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST skipped: Benchmarking phase: SUT deployment contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (174 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
 ```bash
 bexhoma clickbench \
   -dbms ClickHouse ClickHouseS3 \
@@ -1639,7 +2481,354 @@ bexhoma clickbench \
 ```
 
 Some ClickBench queries keep the first rows of a result sorted by a count (`ORDER BY ... LIMIT`) and do not say which of the rows with the same count come first.
-With `-xrows 10000000`, Q22, Q33, Q39, Q40 and Q41 have such ties at the limit, so the summary may report "SQL warnings (result mismatch)" as a failed test although both DBMS hold the same data.
+With `-xrows 10000000`, Q22, Q33, Q39, Q40 and Q41 have such ties at the limit: their results may differ although both DBMS hold the same data.
+So the run does not fetch and compare the results (no `-xdt`).
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_clickbench_clickhouse_s3_summary.md" target="_blank" rel="noopener">docs_clickbench_clickhouse_s3.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+ClickBench Queries (10,000,000 rows of hits)
+* Type: clickbench
+* Duration: 1045s 
+* Code: 1798635317
+* This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
+* This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
+  * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
+  * Import is limited to the first 10,000,000 rows (-xrows).
+  * ClickBench data is loaded and benchmark is executed.
+  * Queries use the constants of upstream ClickBench (-xqv fixed).
+  * Each query runs 3 times in one stream (upstream: 3). Run 1 is the first run of a query; the hot run is the smaller of runs 2 and 3. No caches are dropped before run 1.
+  * Timeout per query is 1800.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['ClickHouse', 'ClickHouseS3'].
+  * Import is handled by 4 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Each query is repeated 3 times.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [4] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* clickhouse-1-1-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750411
+  * datadisk:2789
+  * volume_size:49G
+  * volume_used:2.8G
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798635317
+* clickhouses3-1-1-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750415
+  * datadisk:125
+  * volume_size:49G
+  * volume_used:125M
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798635317
+
+### Object Storage
+* ClickHouseS3-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-e854a146-aa90-434c-9ef9-b50462b3fdb9
+  * prefix: data
+  * pair: 3ad9a294acf14e2f
+  * reused: False
+  * after loading: 11974 objects, 2878185605 bytes
+
+### Ingestion
+* ClickHouse-1: 4 of 4 units ok
+* ClickHouseS3-1: 4 of 4 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-clickhouse-1-1798635317-7b8445f995-7sl7t: 0
+* bexhoma-sut-clickhouses3-1-1798635317-77bdff8d5c-rcfx2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS ClickHouse-1 - Experiment 1 Client 1: clickbench (1 pods)
+* DBMS ClickHouseS3-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+#### Planned
+
+* DBMS ClickHouse-1 - Experiment 1 Client 1: clickbench (1 pods)
+* DBMS ClickHouseS3-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS             |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| ClickHouse-1-1   |                1 |    1 |       45.00 |          24.00 |            1.00 |          6.00 |           14.00 |              4 |         0 |             | None           |             0 | False         |               80.00 | False               |
+| ClickHouseS3-1-1 |                1 |    1 |       49.00 |          13.00 |            1.00 |         26.00 |            9.00 |              4 |         0 |             | None           |             0 | False         |               73.47 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase              | configuration   | sut_parameters_BEXHOMA_WORKER_NAME     | sut_parameters_BEXHOMA_WORKER_SERVICE   | sut_storage_storageConfiguration   | sut_parameters_BEXHOMA_S3_ENDPOINT                 | sut_parameters_BEXHOMA_S3_REGION   | sut_parameters_BEXHOMA_S3_PATH_STYLE   | sut_parameters_BEXHOMA_S3_TLS_VERIFY   |
+|:-------------------|:----------------|:---------------------------------------|:----------------------------------------|:-----------------------------------|:---------------------------------------------------|:-----------------------------------|:---------------------------------------|:---------------------------------------|
+| clickhouse-1-1-1   | ClickHouse-1    | bx-w-ch-nvme-clickbench-10000000       | bx-w-ch-nvme-clickbench-10000000        | clickhouse                         | nan                                                | nan                                | nan                                    | nan                                    |
+| clickhouses3-1-1-1 | ClickHouseS3-1  | bx-w-cs3-nvme-ceph-clickbench-10000000 | bx-w-cs3-nvme-ceph-clickbench-10000000  | clickhouses3                       | http://rook-ceph-rgw-object-store.rook-ceph.svc:80 | us-east-1                          | true                                   | true                                   |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection             | phase              | job                  |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------|:-------------------|:---------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhouse-1-1-1-1-1   | clickhouse-1-1-1   | clickhouse-1-1-1-1   |                1 |        1 |               1 |       1 | 1.00 |               43 |                 129 |          8 |            0.02 |           151718.31 |          58050.00 |          -1 |
+| clickhouses3-1-1-1-1-1 | clickhouses3-1-1-1 | clickhouses3-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                 129 |         26 |            0.03 |           130532.24 |          17861.54 |          -1 |
+
+#### Per Phase
+
+| DBMS               | phase              |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------|:-------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhouse-1-1-1   | clickhouse-1-1-1   |                1 |        1 |               1 |           1 | 1.00 |               43 |                 129 |          8 |            0.02 |           151718.31 |          58050.00 |          -1 |
+| clickhouses3-1-1-1 | clickhouses3-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                 129 |         26 |            0.03 |           130532.24 |          17861.54 |          -1 |
+
+#### Query Completion per Phase
+
+| phase              |   pods | Q1 (ClickBench Q0)   | Q2 (ClickBench Q1)   | Q3 (ClickBench Q2)   | Q4 (ClickBench Q3)   | Q5 (ClickBench Q4)   | Q6 (ClickBench Q5)   | Q7 (ClickBench Q6)   | Q8 (ClickBench Q7)   | Q9 (ClickBench Q8)   | Q10 (ClickBench Q9)   | Q11 (ClickBench Q10)   | Q12 (ClickBench Q11)   | Q13 (ClickBench Q12)   | Q14 (ClickBench Q13)   | Q15 (ClickBench Q14)   | Q16 (ClickBench Q15)   | Q17 (ClickBench Q16)   | Q18 (ClickBench Q17)   | Q19 (ClickBench Q18)   | Q20 (ClickBench Q19)   | Q21 (ClickBench Q20)   | Q22 (ClickBench Q21)   | Q23 (ClickBench Q22)   | Q24 (ClickBench Q23)   | Q25 (ClickBench Q24)   | Q26 (ClickBench Q25)   | Q27 (ClickBench Q26)   | Q28 (ClickBench Q27)   | Q29 (ClickBench Q28)   | Q30 (ClickBench Q29)   | Q31 (ClickBench Q30)   | Q32 (ClickBench Q31)   | Q33 (ClickBench Q32)   | Q34 (ClickBench Q33)   | Q35 (ClickBench Q34)   | Q36 (ClickBench Q35)   | Q37 (ClickBench Q36)   | Q38 (ClickBench Q37)   | Q39 (ClickBench Q38)   | Q40 (ClickBench Q39)   | Q41 (ClickBench Q40)   | Q42 (ClickBench Q41)   | Q43 (ClickBench Q42)   | complete   |
+|:-------------------|-------:|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------|
+| clickhouse-1-1-1   |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+| clickhouses3-1-1-1 |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### ClickBench Runs [s]
+
+| connection             |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |   queries hot |   hot sum [s] |   hot geo [s] |
+|:-----------------------|----------------:|----------------:|----------------:|--------------:|--------------:|--------------:|
+| clickhouse-1-1-1-1-1   |              43 |           1.701 |           0.028 |            43 |         1.386 |         0.023 |
+| clickhouses3-1-1-1-1-1 |              43 |          18.816 |           0.092 |            43 |         1.530 |         0.026 |
+
+Run 1 = first run of each query, hot = smaller of runs 2 and 3 (missing unless both succeeded), as upstream ClickBench. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
+
+### ClickBench Runs per Query [s]
+
+| Queries              |   clickhouse-1-1-1-1-1 run 1 |   clickhouse-1-1-1-1-1 hot |   clickhouses3-1-1-1-1-1 run 1 |   clickhouses3-1-1-1-1-1 hot |
+|:---------------------|-----------------------------:|---------------------------:|-------------------------------:|-----------------------------:|
+| Q1 (ClickBench Q0)   |                        0.045 |                      0.004 |                          0.047 |                        0.004 |
+| Q2 (ClickBench Q1)   |                        0.004 |                      0.003 |                          0.005 |                        0.003 |
+| Q3 (ClickBench Q2)   |                        0.012 |                      0.008 |                          0.391 |                        0.013 |
+| Q4 (ClickBench Q3)   |                        0.010 |                      0.008 |                          0.196 |                        0.010 |
+| Q5 (ClickBench Q4)   |                        0.035 |                      0.028 |                          0.036 |                        0.036 |
+| Q6 (ClickBench Q5)   |                        0.039 |                      0.038 |                          0.395 |                        0.045 |
+| Q7 (ClickBench Q6)   |                        0.010 |                      0.007 |                          0.112 |                        0.007 |
+| Q8 (ClickBench Q7)   |                        0.010 |                      0.011 |                          0.011 |                        0.010 |
+| Q9 (ClickBench Q8)   |                        0.044 |                      0.056 |                          0.183 |                        0.032 |
+| Q10 (ClickBench Q9)  |                        0.091 |                      0.036 |                          0.054 |                        0.037 |
+| Q11 (ClickBench Q10) |                        0.014 |                      0.014 |                          0.486 |                        0.017 |
+| Q12 (ClickBench Q11) |                        0.015 |                      0.015 |                          0.319 |                        0.021 |
+| Q13 (ClickBench Q12) |                        0.032 |                      0.033 |                          0.044 |                        0.040 |
+| Q14 (ClickBench Q13) |                        0.039 |                      0.041 |                          0.042 |                        0.042 |
+| Q15 (ClickBench Q14) |                        0.038 |                      0.035 |                          0.148 |                        0.040 |
+| Q16 (ClickBench Q15) |                        0.020 |                      0.020 |                          0.023 |                        0.022 |
+| Q17 (ClickBench Q16) |                        0.055 |                      0.053 |                          0.062 |                        0.064 |
+| Q18 (ClickBench Q17) |                        0.025 |                      0.025 |                          0.035 |                        0.033 |
+| Q19 (ClickBench Q18) |                        0.080 |                      0.074 |                          0.340 |                        0.091 |
+| Q20 (ClickBench Q19) |                        0.007 |                      0.003 |                          0.010 |                        0.004 |
+| Q21 (ClickBench Q20) |                        0.043 |                      0.020 |                          0.987 |                        0.025 |
+| Q22 (ClickBench Q21) |                        0.056 |                      0.018 |                          0.442 |                        0.018 |
+| Q23 (ClickBench Q22) |                        0.074 |                      0.045 |                          1.327 |                        0.063 |
+| Q24 (ClickBench Q23) |                        0.047 |                      0.038 |                         10.259 |                        0.064 |
+| Q25 (ClickBench Q24) |                        0.012 |                      0.011 |                          0.019 |                        0.020 |
+| Q26 (ClickBench Q25) |                        0.017 |                      0.015 |                          0.027 |                        0.020 |
+| Q27 (ClickBench Q26) |                        0.013 |                      0.012 |                          0.019 |                        0.018 |
+| Q28 (ClickBench Q27) |                        0.014 |                      0.013 |                          0.152 |                        0.019 |
+| Q29 (ClickBench Q28) |                        0.152 |                      0.126 |                          0.984 |                        0.113 |
+| Q30 (ClickBench Q29) |                        0.018 |                      0.019 |                          0.028 |                        0.022 |
+| Q31 (ClickBench Q30) |                        0.027 |                      0.027 |                          0.464 |                        0.033 |
+| Q32 (ClickBench Q31) |                        0.047 |                      0.028 |                          0.482 |                        0.033 |
+| Q33 (ClickBench Q32) |                        0.063 |                      0.062 |                          0.075 |                        0.070 |
+| Q34 (ClickBench Q33) |                        0.103 |                      0.103 |                          0.100 |                        0.096 |
+| Q35 (ClickBench Q34) |                        0.152 |                      0.116 |                          0.105 |                        0.105 |
+| Q36 (ClickBench Q35) |                        0.048 |                      0.052 |                          0.047 |                        0.044 |
+| Q37 (ClickBench Q36) |                        0.036 |                      0.025 |                          0.032 |                        0.031 |
+| Q38 (ClickBench Q37) |                        0.029 |                      0.022 |                          0.024 |                        0.023 |
+| Q39 (ClickBench Q38) |                        0.021 |                      0.024 |                          0.024 |                        0.024 |
+| Q40 (ClickBench Q39) |                        0.060 |                      0.054 |                          0.071 |                        0.067 |
+| Q41 (ClickBench Q40) |                        0.021 |                      0.018 |                          0.181 |                        0.019 |
+| Q42 (ClickBench Q41) |                        0.012 |                      0.013 |                          0.017 |                        0.017 |
+| Q43 (ClickBench Q42) |                        0.013 |                      0.012 |                          0.014 |                        0.015 |
+
+### Latency of Timer Execution [ms]
+| Queries              |   clickhouse-1-1-1-1-1 |   clickhouses3-1-1-1-1-1 |
+|:---------------------|-----------------------:|-------------------------:|
+| Q1 (ClickBench Q0)   |                  17.61 |                    18.22 |
+| Q2 (ClickBench Q1)   |                   3.58 |                     3.90 |
+| Q3 (ClickBench Q2)   |                   9.23 |                   139.54 |
+| Q4 (ClickBench Q3)   |                   8.64 |                    72.95 |
+| Q5 (ClickBench Q4)   |                  32.62 |                    35.69 |
+| Q6 (ClickBench Q5)   |                  39.13 |                   161.55 |
+| Q7 (ClickBench Q6)   |                   8.08 |                    42.12 |
+| Q8 (ClickBench Q7)   |                  10.63 |                    10.53 |
+| Q9 (ClickBench Q8)   |                  60.05 |                    83.44 |
+| Q10 (ClickBench Q9)  |                  56.72 |                    43.28 |
+| Q11 (ClickBench Q10) |                  14.02 |                   174.82 |
+| Q12 (ClickBench Q11) |                  15.05 |                   120.29 |
+| Q13 (ClickBench Q12) |                  34.53 |                    41.67 |
+| Q14 (ClickBench Q13) |                  41.03 |                    41.98 |
+| Q15 (ClickBench Q14) |                  36.22 |                    76.23 |
+| Q16 (ClickBench Q15) |                  21.31 |                    22.51 |
+| Q17 (ClickBench Q16) |                  53.92 |                    64.15 |
+| Q18 (ClickBench Q17) |                  25.40 |                    34.02 |
+| Q19 (ClickBench Q18) |                  84.30 |                   177.31 |
+| Q20 (ClickBench Q19) |                   4.30 |                     6.11 |
+| Q21 (ClickBench Q20) |                  28.68 |                   347.20 |
+| Q22 (ClickBench Q21) |                  31.00 |                   160.53 |
+| Q23 (ClickBench Q22) |                  55.13 |                   485.58 |
+| Q24 (ClickBench Q23) |                  41.52 |                  3463.56 |
+| Q25 (ClickBench Q24) |                  11.36 |                    20.78 |
+| Q26 (ClickBench Q25) |                  16.33 |                    23.57 |
+| Q27 (ClickBench Q26) |                  13.46 |                    19.90 |
+| Q28 (ClickBench Q27) |                  13.18 |                    63.76 |
+| Q29 (ClickBench Q28) |                 136.19 |                   405.61 |
+| Q30 (ClickBench Q29) |                  19.01 |                    24.77 |
+| Q31 (ClickBench Q30) |                  27.50 |                   176.48 |
+| Q32 (ClickBench Q31) |                  34.29 |                   183.00 |
+| Q33 (ClickBench Q32) |                  62.85 |                    72.03 |
+| Q34 (ClickBench Q33) |                 155.08 |                   100.31 |
+| Q35 (ClickBench Q34) |                 135.19 |                   115.22 |
+| Q36 (ClickBench Q35) |                  53.44 |                    44.70 |
+| Q37 (ClickBench Q36) |                  32.16 |                    31.35 |
+| Q38 (ClickBench Q37) |                  25.66 |                    23.36 |
+| Q39 (ClickBench Q38) |                  23.08 |                    24.14 |
+| Q40 (ClickBench Q39) |                  57.37 |                    69.67 |
+| Q41 (ClickBench Q40) |                  18.87 |                    73.09 |
+| Q42 (ClickBench Q41) |                  12.93 |                    16.84 |
+| Q43 (ClickBench Q42) |                  16.36 |                    14.71 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| clickhouse-1-1-1-1   |        54.17 |      1.59 |           4.44 |                  4.80 |
+| clickhouses3-1-1-1-1 |        67.72 |      1.01 |           9.89 |                  9.94 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS                 | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|:-------------|----------:|---------------:|----------------------:|
+| clickhouse-1-1-1-1   | n/a          |      0.13 |           0.59 |                  3.33 |
+| clickhouses3-1-1-1-1 | n/a          |      1.42 |           1.78 |                  3.13 |
+
+### Object Storage I/O: Loading phase: SUT deployment
+
+| DBMS                 |   Network Rx [MiB] |   Network Tx [MiB] |   Filesystem Read [MiB] |   Filesystem Write [MiB] |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Write Requests [count] |   Read from the Local Cache of S3 [MiB] |
+|:---------------------|-------------------:|-------------------:|------------------------:|-------------------------:|----------------:|-----------------:|---------------------------:|----------------------------:|----------------------------------------:|
+| clickhouses3-1-1-1-1 |            3054.15 |            2784.50 |                    0.00 |                    95.18 |         1334.09 |          2744.85 |                    4492.00 |                    12018.00 |                                  147.56 |
+
+### Object Storage I/O: Benchmarking phase: SUT deployment
+
+| DBMS                 | Network Rx [MiB]   | Network Tx [MiB]   | Filesystem Read [MiB]   | Filesystem Write [MiB]   |   S3 Read [MiB] |   S3 Write [MiB] |   S3 Read Requests [count] |   S3 Write Requests [count] |   Read from the Local Cache of S3 [MiB] |
+|:---------------------|:-------------------|:-------------------|:------------------------|:-------------------------|----------------:|-----------------:|---------------------------:|----------------------------:|----------------------------------------:|
+| clickhouses3-1-1-1-1 | n/a                | n/a                | n/a                     | n/a                      |            0.00 |             0.00 |                       0.00 |                        0.00 |                                    0.00 |
+
+### Application Metrics
+
+#### Loading phase: SUT deployment
+
+| DBMS                 |   Queries [queries/s] |   Running Queries [count] |   Failed Queries [count] |   Rows Read [rows/s] |   Data Read, uncompressed [MiB/s] |
+|:---------------------|----------------------:|--------------------------:|-------------------------:|---------------------:|----------------------------------:|
+| clickhouse-1-1-1-1   |                  0.02 |                      4.00 |                     0.00 |             41180.68 |                             28.84 |
+| clickhouses3-1-1-1-1 |                  0.02 |                      0.00 |                     0.00 |             42523.72 |                             29.97 |
+
+#### Benchmarking phase: SUT deployment
+
+| DBMS                 |   Queries [queries/s] |   Running Queries [count] |   Failed Queries [count] |   Rows Read [rows/s] |   Data Read, uncompressed [MiB/s] |
+|:---------------------|----------------------:|--------------------------:|-------------------------:|---------------------:|----------------------------------:|
+| clickhouse-1-1-1-1   |                  0.02 |                      0.00 |                     0.00 |             39444.00 |                             26.63 |
+| clickhouses3-1-1-1-1 |                  0.03 |                      0.00 |                     0.00 |             40783.81 |                             28.41 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST skipped: Benchmarking phase: SUT deployment contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (174 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
 
 
 ## Technical Details
