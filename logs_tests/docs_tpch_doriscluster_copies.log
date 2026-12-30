@@ -1,0 +1,580 @@
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_persistent_volume_claim, new access token
+- waiting 2s -                : done
+Data Directory                : is running
+Result Directory              : is running
+Dashboard                     : is running
+Message Queue                 : is running
+DorisCluster-1                : DDL parameters replication_num=1
+DorisCluster-2                : DDL parameters replication_num=3
+Experiment                    : has code 1798660393
+Experiment                    : starts at 2026-12-30 20:57:45.686249 (1119737.5312067)
+Experiment                    : This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+TPC-H (SF=10) data is loaded and benchmark is executed.
+Query ordering is Q1 - Q22.
+All instances use the same query parameters.
+Timeout per query is 1800.
+Data transfer volume per query is also measured.
+DDL parameters: replication_num=1,3.
+Load durability is relaxed (-xld; restored after the load).
+Experiment uses bexhoma version 0.15.0.
+Experiment is limited to DBMS ['DorisCluster'].
+Import is handled by 8 processes (pods).
+Loading is fixed to cl-worker38.
+Benchmarking is fixed to cl-worker38.
+SUT is fixed to cl-worker36.
+Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+Loading is tested with [1] threads, split into [8] pods.
+Benchmarking is tested with [1] threads, split into [1] pods.
+Benchmarking is run as [1] times the number of benchmarking pods.
+Experiment is run once.
+Maximum DBMS per experiment is 1.
+Experiment is stopped and removed from the cluster at the first failed test (-ff).
+Loading is not checked for idleness: that needs monitoring (-m or -mc).
+Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+Cluster monitoring            : is running
+DorisCluster-1                : will start now
+DorisCluster-1                : deployments ['sut']
+DorisCluster-1                : stateful sets ['fe', 'worker']
+DorisCluster-1                : pvcs []
+DorisCluster-1                : name of SUT pods = bexhoma-sut-doriscluster-1-1798660393
+DorisCluster-1                : name of SUT service = bexhoma-sut-doriscluster-1-1798660393
+DorisCluster-1                : name of worker pods = bx-w-doc-1-1798660393
+DorisCluster-1                : name of worker service headless = bx-w-doc-1-1798660393
+DorisCluster-2                : has to wait - 0 running and 1 pending pods: max is 1 pods per experiment
+Loop pass                     : took 19.6s (1 kubectl calls 9.7s, 13 API requests 1.4s)
+- waiting 30s -               : done
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : found 1 / 1 running workers (component fe)
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : found 3 / 3 running workers (component worker)
+DorisCluster-1                : try to attach workers to master
+DorisCluster-1                : master found
+DorisCluster-1                : looking for worker pods
+- waiting 5s -                : done
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : found running worker 1
+DorisCluster-1                : found running worker 2
+DorisCluster-1                : found running worker 3
+DorisCluster-1                : found 3 running workers of 3
+DorisCluster-1                : list of workers
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : worker bx-w-doc-1-1798660393-0.bx-w-doc-1-1798660393 attached
+DorisCluster-1                : worker bx-w-doc-1-1798660393-1.bx-w-doc-1-1798660393 attached
+DorisCluster-1                : worker bx-w-doc-1-1798660393-2.bx-w-doc-1-1798660393 attached
+DorisCluster-1                : is not loaded yet
+DorisCluster-1                : will start loading but not before 2026-12-30 20:00:23 (that is in 60 secs)
+DorisCluster-2                : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 42.6s (3 kubectl calls 33.6s, 37 API requests 2.2s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
+- waiting 2s -                : done
+DorisCluster-1                : is not loaded yet
+DorisCluster-1                : will start loading but not before 2026-12-30 20:00:23
+DorisCluster-2                : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 20.8s (0 kubectl calls 0.0s, 18 API requests 1.4s)
+- waiting 30s -               : done
+DorisCluster-1                : is not loaded yet
+DorisCluster-1                : load durability relaxed, scripts []
+DorisCluster-1                : connect to pod bexhoma-sut-doriscluster-1-1798660393-59749c97b8-6j6xv to load scripts
+DorisCluster-1                : start asynch loading scripts of type schema
+DorisCluster-1                : waits for the Schema scripts (schema=True) before starting the loading jobs
+DorisCluster-1                : Schema scripts done after 8s
+DorisCluster-1                : is loading
+DorisCluster-2                : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 24.7s (7 kubectl calls 17.1s, 42 API requests 4.5s)
+- waiting 30s -               : done
+DorisCluster-1                : is loading
+DorisCluster-2                : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 5.6s (0 kubectl calls 0.0s, 47 API requests 3.3s)
+- waiting 30s -               : done
+DorisCluster-1                : is loading
+DorisCluster-2                : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 2.3s (0 kubectl calls 0.0s, 39 API requests 2.4s)
+- waiting 30s -               : done
+DorisCluster-1                : showing loader times (tpch-loader)
+DorisCluster-1                : generator times (start/end per pod and container) [(1798660897, 1798660897), (1798660884, 1798660897), (1798660880, 1798660897), (1798660889, 1798660898), (1798660894, 1798660897), (1798660879, 1798660898), (1798660882, 1798660898), (1798660891, 1798660897)]
+DorisCluster-1                : loader times (start/end per pod and container) [(1798660907, 1798660941), (1798660907, 1798660940), (1798660907, 1798660943), (1798660907, 1798660944), (1798660907, 1798660938), (1798660907, 1798660942), (1798660907, 1798660944), (1798660908, 1798660940)]
+DorisCluster-1                : total times (start/end per pod and container) [(1798660897, 1798660897), (1798660884, 1798660897), (1798660880, 1798660897), (1798660889, 1798660898), (1798660894, 1798660897), (1798660879, 1798660898), (1798660882, 1798660898), (1798660891, 1798660897), (1798660907, 1798660941), (1798660907, 1798660940), (1798660907, 1798660943), (1798660907, 1798660944), (1798660907, 1798660938), (1798660907, 1798660942), (1798660907, 1798660944), (1798660908, 1798660940)]
+DorisCluster-1                : generator timespan (first to last [s]) = 19
+DorisCluster-1                : loader timespan (first to last [s]) = 37
+DorisCluster-1                : total timespan (first to last [s]) = 65
+DorisCluster-1                : connect to pod bexhoma-sut-doriscluster-1-1798660393-59749c97b8-6j6xv to load scripts
+DorisCluster-1                : start asynch loading scripts of type index
+DorisCluster-1                : is loading
+DorisCluster-2                : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 52.4s (12 kubectl calls 43.2s, 84 API requests 5.6s)
+- waiting 30s -               : done
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-DorisCluster-1-1798660393 initialized to 1.
+DorisCluster-1                : benchmarks done 0 of 1. This will be client 1
+DorisCluster-2                : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+doriscluster-1-1-1-1          : start benchmarking (benchmark_run=1)
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : distributed system - get host info for worker bx-fe-doc-1-1798660393-0
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : distributed system - get host info for worker bx-w-doc-1-1798660393-0
+DorisCluster-1                : distributed system - get host info for worker bx-w-doc-1-1798660393-1
+DorisCluster-1                : distributed system - get host info for worker bx-w-doc-1-1798660393-2
+DorisCluster-1                : benchmarking results in folder C:\data\benchmarks/1798660393
+DorisCluster-1                : submitted benchmarker job in 23.3s (4 kubectl calls 9.6s, 86 API requests 12.9s)
+Loop pass                     : took 28.7s (4 kubectl calls 9.6s, 121 API requests 16.4s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+DorisCluster-2                : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+doriscluster-1-1-1-1          : wrote benchmarking_timespans to /data/benchmarks/1798660393/doriscluster-1-1-1-1.config
+doriscluster-1-1-1-1          : showing benchmarker times
+doriscluster-1-1-1-1          : benchmarker timespan job from 1798661076 to 1798661125
+doriscluster-1-1-1-1          : benchmarker timespan pods from 1798661082 to 1798661101
+doriscluster-1-1-1-1          : benchmarker timespan (start to end single container [s]) = 19
+doriscluster-1-1-1-1          : benchmarker times (start/end per pod and container) = [(1798661082, 1798661101)]
+doriscluster-1-1-1-1          : found and updated times {'benchmarker': [(1798661082, 1798661101)]}
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+Loop pass                     : took 21.7s (3 kubectl calls 6.9s, 46 API requests 3.2s)
+DorisCluster-1                : can be stopped
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : had 0 restarts at worker bexhoma-sut-doriscluster-1-1798660393-59749c97b8-6j6xv
+DorisCluster-1                : had 0 restarts at worker bx-fe-doc-1-1798660393-0
+DorisCluster-1                : had 0 restarts at worker bx-w-doc-1-1798660393-0
+DorisCluster-1                : had 0 restarts at worker bx-w-doc-1-1798660393-1
+DorisCluster-1                : had 0 restarts at worker bx-w-doc-1-1798660393-2
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798660393-0']
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798660393-0', 'bx-w-doc-1-1798660393-1', 'bx-w-doc-1-1798660393-2']
+DorisCluster-2                : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 19.1s (5 kubectl calls 10.0s, 98 API requests 7.2s)
+- waiting 30s -               : done
+DorisCluster-2                : will start now
+DorisCluster-2                : deployments ['sut']
+DorisCluster-2                : stateful sets ['fe', 'worker']
+DorisCluster-2                : pvcs []
+DorisCluster-2                : name of SUT pods = bexhoma-sut-doriscluster-2-1798660393
+DorisCluster-2                : name of SUT service = bexhoma-sut-doriscluster-2-1798660393
+DorisCluster-2                : name of worker pods = bx-w-doc-2-1798660393
+DorisCluster-2                : name of worker service headless = bx-w-doc-2-1798660393
+Loop pass                     : took 5.5s (1 kubectl calls 2.1s, 12 API requests 0.8s)
+- waiting 30s -               : done
+DorisCluster-2                : worker pods found: ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : found 1 / 1 running workers (component fe)
+DorisCluster-2                : worker pods found: ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : found 3 / 3 running workers (component worker)
+DorisCluster-2                : try to attach workers to master
+DorisCluster-2                : master found
+DorisCluster-2                : looking for worker pods
+- waiting 5s -                : done
+DorisCluster-2                : worker pods found: ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : found running worker 1
+DorisCluster-2                : found running worker 2
+DorisCluster-2                : found running worker 3
+DorisCluster-2                : found 3 running workers of 3
+DorisCluster-2                : list of workers
+DorisCluster-2                : worker pods found: ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : worker bx-w-doc-2-1798660393-0.bx-w-doc-2-1798660393 attached
+DorisCluster-2                : worker bx-w-doc-2-1798660393-1.bx-w-doc-2-1798660393 attached
+DorisCluster-2                : worker bx-w-doc-2-1798660393-2.bx-w-doc-2-1798660393 attached
+DorisCluster-2                : is not loaded yet
+DorisCluster-2                : will start loading but not before 2026-12-30 20:08:35 (that is in 60 secs)
+Loop pass                     : took 41.8s (3 kubectl calls 32.7s, 36 API requests 1.8s)
+- waiting 30s -               : done
+DorisCluster-2                : is not loaded yet
+DorisCluster-2                : will start loading but not before 2026-12-30 20:08:35
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 1.0s)
+- waiting 30s -               : done
+DorisCluster-2                : is not loaded yet
+DorisCluster-2                : load durability relaxed, scripts []
+DorisCluster-2                : connect to pod bexhoma-sut-doriscluster-2-1798660393-5b994c9bdf-vh8zs to load scripts
+DorisCluster-2                : start asynch loading scripts of type schema
+DorisCluster-2                : waits for the Schema scripts (schema=True) before starting the loading jobs
+DorisCluster-2                : Schema scripts done after 8s
+DorisCluster-2                : is loading
+Loop pass                     : took 27.3s (7 kubectl calls 17.2s, 41 API requests 4.0s)
+- waiting 30s -               : done
+DorisCluster-2                : is loading
+Loop pass                     : took 2.3s (0 kubectl calls 0.0s, 46 API requests 2.4s)
+- waiting 30s -               : done
+DorisCluster-2                : is loading
+Loop pass                     : took 7.1s (0 kubectl calls 0.0s, 38 API requests 2.6s)
+- waiting 30s -               : done
+DorisCluster-2                : showing loader times (tpch-loader)
+DorisCluster-2                : generator times (start/end per pod and container) [(1798661362, 1798661375), (1798661371, 1798661374), (1798661370, 1798661375), (1798661374, 1798661374), (1798661364, 1798661375), (1798661357, 1798661375), (1798661355, 1798661375), (1798661366, 1798661375)]
+DorisCluster-2                : loader times (start/end per pod and container) [(1798661384, 1798661428), (1798661384, 1798661430), (1798661384, 1798661424), (1798661385, 1798661425), (1798661384, 1798661426), (1798661384, 1798661428), (1798661384, 1798661425), (1798661385, 1798661425)]
+DorisCluster-2                : total times (start/end per pod and container) [(1798661362, 1798661375), (1798661371, 1798661374), (1798661370, 1798661375), (1798661374, 1798661374), (1798661364, 1798661375), (1798661357, 1798661375), (1798661355, 1798661375), (1798661366, 1798661375), (1798661384, 1798661428), (1798661384, 1798661430), (1798661384, 1798661424), (1798661385, 1798661425), (1798661384, 1798661426), (1798661384, 1798661428), (1798661384, 1798661425), (1798661385, 1798661425)]
+DorisCluster-2                : generator timespan (first to last [s]) = 20
+DorisCluster-2                : loader timespan (first to last [s]) = 46
+DorisCluster-2                : total timespan (first to last [s]) = 75
+DorisCluster-2                : connect to pod bexhoma-sut-doriscluster-2-1798660393-5b994c9bdf-vh8zs to load scripts
+DorisCluster-2                : start asynch loading scripts of type index
+DorisCluster-2                : is loading
+Loop pass                     : took 43.9s (12 kubectl calls 35.1s, 83 API requests 5.8s)
+- waiting 30s -               : done
+DorisCluster-2                : worker pods found: ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : worker pods found: ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-DorisCluster-2-1798660393 initialized to 1.
+DorisCluster-2                : benchmarks done 0 of 1. This will be client 1
+doriscluster-2-1-1-1          : start benchmarking (benchmark_run=1)
+DorisCluster-2                : worker pods found: ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : distributed system - get host info for worker bx-fe-doc-2-1798660393-0
+DorisCluster-2                : worker pods found: ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : distributed system - get host info for worker bx-w-doc-2-1798660393-0
+DorisCluster-2                : distributed system - get host info for worker bx-w-doc-2-1798660393-1
+DorisCluster-2                : distributed system - get host info for worker bx-w-doc-2-1798660393-2
+DorisCluster-2                : benchmarking results in folder C:\data\benchmarks/1798660393
+DorisCluster-2                : submitted benchmarker job in 23.5s (3 kubectl calls 8.5s, 85 API requests 13.1s)
+Loop pass                     : took 27.3s (3 kubectl calls 8.5s, 119 API requests 16.1s)
+- waiting 30s -               : done
+DorisCluster-2                : has running benchmarks
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 24 API requests 1.6s)
+- waiting 30s -               : done
+doriscluster-2-1-1-1          : wrote benchmarking_timespans to /data/benchmarks/1798660393/doriscluster-2-1-1-1.config
+doriscluster-2-1-1-1          : showing benchmarker times
+doriscluster-2-1-1-1          : benchmarker timespan job from 1798661541 to 1798661613
+doriscluster-2-1-1-1          : benchmarker timespan pods from 1798661571 to 1798661591
+doriscluster-2-1-1-1          : benchmarker timespan (start to end single container [s]) = 20
+doriscluster-2-1-1-1          : benchmarker times (start/end per pod and container) = [(1798661571, 1798661591)]
+doriscluster-2-1-1-1          : found and updated times {'benchmarker': [(1798661571, 1798661591)]}
+DorisCluster-2                : worker pods found: ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : worker pods found: ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : worker pods found: ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : worker pods found: ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+Loop pass                     : took 10.3s (3 kubectl calls 5.7s, 44 API requests 2.7s)
+DorisCluster-2                : can be stopped
+DorisCluster-2                : worker pods found: ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : worker pods found: ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : had 0 restarts at worker bexhoma-sut-doriscluster-2-1798660393-5b994c9bdf-vh8zs
+DorisCluster-2                : had 0 restarts at worker bx-fe-doc-2-1798660393-0
+DorisCluster-2                : had 0 restarts at worker bx-w-doc-2-1798660393-0
+DorisCluster-2                : had 0 restarts at worker bx-w-doc-2-1798660393-1
+DorisCluster-2                : had 0 restarts at worker bx-w-doc-2-1798660393-2
+DorisCluster-2                : worker pods found: ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : worker pods found: ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : worker pods found: ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-fe-doc-2-1798660393-0']
+DorisCluster-2                : worker pods found: ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+DorisCluster-2                : worker pods found (only stateful set pods): ['bx-w-doc-2-1798660393-0', 'bx-w-doc-2-1798660393-1', 'bx-w-doc-2-1798660393-2']
+Loop pass                     : took 21.7s (5 kubectl calls 12.7s, 97 API requests 7.3s)
+Experiment                    : ends at 2026-12-30 21:14:00.575947 (1120712.4180944) - 974.89s total
+Experiment                    : join results...done!
+Experiment                    : build evaluation cube...done!
+Experiment                    : downloading partial results
+Experiment                    : uploading full results
+Experiment                    : uploading workload file
+
+## Show Summary
+
+### Workload
+TPC-H Queries SF=10
+* Type: tpch
+* Duration: 975s 
+* Code: 1798660393
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=10) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * DDL parameters: replication_num=1,3.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * Experiment is limited to DBMS ['DorisCluster'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+
+### Connections
+* doriscluster-1-1-1-1-1 uses docker image apache/doris:fe-4.1.5
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:765956
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:765957
+    * datadisk:1
+    * cpu_list:0-223
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:765957
+    * datadisk:2291
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:486067
+    * datadisk:1906
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:675656
+    * datadisk:2084
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 202.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 10.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798660393
+    * BEXHOMA_WORKERS:3
+    * ddl_replication_num:1
+* doriscluster-2-1-1-1-1 uses docker image apache/doris:fe-4.1.5
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:770368
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:770368
+    * datadisk:1
+    * cpu_list:0-223
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:770368
+    * datadisk:6700
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:491198
+    * datadisk:7034
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:680634
+    * datadisk:7061
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 202.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 10.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798660393
+    * BEXHOMA_WORKERS:3
+    * ddl_replication_num:3
+
+### Ingestion
+* DorisCluster-1: 50 of 50 units ok
+* DorisCluster-2: 50 of 50 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-doriscluster-1-1798660393-59749c97b8-6j6xv: 0
+* bx-fe-doc-1-1798660393-0: 0
+* bx-w-doc-1-1798660393-0: 0
+* bx-w-doc-1-1798660393-1: 0
+* bx-w-doc-1-1798660393-2: 0
+* bexhoma-sut-doriscluster-2-1798660393-5b994c9bdf-vh8zs: 0
+* bx-fe-doc-2-1798660393-0: 0
+* bx-w-doc-2-1798660393-0: 0
+* bx-w-doc-2-1798660393-1: 0
+* bx-w-doc-2-1798660393-2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS DorisCluster-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS DorisCluster-2 - Experiment 1 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS DorisCluster-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS DorisCluster-2 - Experiment 1 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS             |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| DorisCluster-1-1 |                1 |   10 |       70.00 |           5.00 |           19.00 |         37.00 |            9.00 |              8 |         0 |             | None           |             0 | False         |              514.29 | False               |
+| DorisCluster-2-1 |                1 |   10 |       76.00 |           5.00 |           20.00 |         46.00 |            5.00 |              8 |         0 |             | None           |             0 | False         |              473.68 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase              | configuration   |
+|:-------------------|:----------------|
+| doriscluster-1-1-1 | DorisCluster-1  |
+| doriscluster-2-1-1 | DorisCluster-2  |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection             | phase              | job                  |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------|:-------------------|:---------------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doriscluster-1-1-1-1-1 | doriscluster-1-1-1 | doriscluster-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |         19 |            0.58 |            65903.94 |          41684.21 |          -1 |
+| doriscluster-2-1-1-1-1 | doriscluster-2-1-1 | doriscluster-2-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |         20 |            0.64 |            59201.82 |          39600.00 |          -1 |
+
+#### Per Phase
+
+| DBMS               | phase              |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------|:-------------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doriscluster-1-1-1 | doriscluster-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |         19 |            0.58 |            65903.94 |          41684.21 |          -1 |
+| doriscluster-2-1-1 | doriscluster-2-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |         20 |            0.64 |            59201.82 |          39600.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase              |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:-------------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| doriscluster-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| doriscluster-2-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   doriscluster-1-1-1-1-1 |   doriscluster-2-1-1-1-1 |
+|:----------------------------------------------------|-------------------------:|-------------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |                  1349.75 |                  1421.43 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                   616.17 |                   598.09 |
+| Shipping Priority (TPC-H Q3)                        |                   362.39 |                   411.73 |
+| Order Priority Checking Query (TPC-H Q4)            |                   587.51 |                   678.60 |
+| Local Supplier Volume (TPC-H Q5)                    |                   765.99 |                   817.35 |
+| Forecasting Revenue Change (TPC-H Q6)               |                   111.12 |                   205.35 |
+| Volume Shipping Query (TPC-H Q7)                    |                   928.15 |                  1028.19 |
+| National Market Share (TPC-H Q8)                    |                  1144.89 |                  1347.14 |
+| Product Type Profit Measure (TPC-H Q9)              |                   927.27 |                   838.58 |
+| Returned Item Reporting Query (TPC-H Q10)           |                   409.79 |                   471.26 |
+| Important Stock Identification (TPC-H Q11)          |                   341.75 |                   323.81 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                   528.11 |                   612.98 |
+| Customer Distribution (TPC-H Q13)                   |                   889.31 |                   949.82 |
+| Promotion Effect Query (TPC-H Q14)                  |                   590.76 |                   579.41 |
+| Top Supplier Query (TPC-H Q15)                      |                   498.59 |                   508.57 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                   540.26 |                   557.15 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                   331.31 |                   380.32 |
+| Large Volume Customer (TPC-H Q18)                   |                   915.42 |                  1040.07 |
+| Discounted Revenue (TPC-H Q19)                      |                   194.99 |                   245.56 |
+| Potential Part Promotion (TPC-H Q20)                |                   550.59 |                   664.22 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                   994.21 |                   915.64 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                   331.80 |                   442.85 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

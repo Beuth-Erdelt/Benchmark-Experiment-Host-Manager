@@ -92,6 +92,24 @@ def resolve_within_result_folder(root: str, name: str) -> str | None:
     return candidate_real
 
 
+def _chosen_data_layout(parameter: dict) -> dict:
+    """
+    DDL parameters (``-xddl``) and data source (``-xsrc``) the experiment chose for a connection.
+
+    :param parameter: The ``parameter`` section of a connection entry.
+    :type parameter: dict
+    :return: ``ddl_*`` and ``data_source`` columns, only those that were chosen.
+    :rtype: dict
+    """
+    # recorded as ddl_<key> (a reused volume's value wins)
+    chosen = {key: value for key, value in parameter.items()
+              if str(key).startswith('ddl_') and not isinstance(value, (list, dict))}
+    # absent when the experiment did not choose a source: the DBMS's own tables
+    if 'DATA_SOURCE' in parameter:
+        chosen['data_source'] = parameter['DATA_SOURCE']
+    return chosen
+
+
 class EvaluatorBase:
     """
     Base evaluator for a single bexhoma experiment.
@@ -619,7 +637,9 @@ class EvaluatorBase:
         ``args`` sections — and stores them with prefixed keys
         (``host_*``, ``loading_parameters_*``, ``benchmarking_parameters_*``,
         ``sut_parameters_*``, ``arg_*``).  Non-scalar values (lists and dicts) are
-        skipped.
+        skipped.  DDL parameters given by ``-xddl`` become ``ddl_*``; defaults
+        are not included.  ``data_source`` is where the queries read their data
+        from, only present when the experiment chose it (``-xsrc``).
 
         ``time_load`` is ``time_preload + time_generate + time_ingest + time_postload``.
 
@@ -684,6 +704,7 @@ class EvaluatorBase:
             for key, hostdata in c['parameter']['connection_parameter']['sut_parameters'].items():
                 if not isinstance(hostdata, list) and not isinstance(hostdata, dict):
                     result[connection_id][f'sut_parameters_{key}'] = hostdata
+        result[connection_id].update(_chosen_data_layout(c['parameter']))
         if 'storage' in c:
             for key, storagedata in c['storage'].items():
                 if not isinstance(storagedata, list) and not isinstance(storagedata, dict):

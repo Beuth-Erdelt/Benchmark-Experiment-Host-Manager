@@ -41,12 +41,12 @@ For a comparison of multiple DBMS (PostgreSQL, MonetDB, MySQL, MariaDB) see [Tes
 
 You will have to change the node selectors there (to names of nodes, that exist in your cluster - or to leave out the corresponding parameters):
 ```bash
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
+BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_LOAD="cl-worker38"
+BEXHOMA_NODE_BENCHMARK="cl-worker38"
 LOG_DIR="./logs_tests"
-BEXHOMA_MS=1
-BEXHOMA_STORAGE_CLASS="shared"
+BEXHOMA_MS=10
+BEXHOMA_STORAGE_CLASS="nvme"
 
 mkdir -p $LOG_DIR
 ```
@@ -376,7 +376,7 @@ Test successful!
 </details>
 
 This gives a survey about the errors and warnings (result set mismatch) and the latencies of execution per query.
-Moreover the loading times (schema creation, ingestion and indexing), the geometric mean of query execution times and the TPC-DS metrics power and throughput are reported.
+Moreover the loading times (schema creation, ingestion and indexing), the geometric mean of query times and the TPC-DS metrics power and throughput are reported. These metrics [use different times](Concepts.md#times-behind-geo-times-powersize-and-throughputsize).
 The results are not official TPC-DS results.
 The data maintenance functions are not included.
 

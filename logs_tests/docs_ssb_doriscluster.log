@@ -1,0 +1,436 @@
+Data Directory                : is running
+Result Directory              : is running
+Dashboard                     : is running
+Message Queue                 : is running
+Experiment                    : has code 1798650577
+Experiment                    : starts at 2026-12-30 18:09:45.122628 (1109657.0340763)
+Experiment                    : This experiment compares run time and resource consumption of SSB queries in different DBMS.
+Schema is the star schema (-xsv normal).
+SSB (SF=10) data is loaded and benchmark is executed.
+Queries use the constants of the specification (-xqv spec).
+Query ordering is Q1.1 - Q4.3.
+Timeout per query is 1800.
+Data transfer volume per query is also measured.
+Load durability is relaxed (-xld; restored after the load).
+Experiment uses bexhoma version 0.15.0.
+System metrics are monitored by a cluster-wide installation for the SUT.
+Application metrics are monitored by sidecar containers.
+Experiment is limited to DBMS ['DorisCluster'].
+Import is handled by 8 processes (pods).
+Loading is fixed to cl-worker38.
+Benchmarking is fixed to cl-worker38.
+SUT is fixed to cl-worker36.
+Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+Loading is tested with [1] threads, split into [8] pods.
+Benchmarking is tested with [1] threads, split into [1] pods.
+Benchmarking is run as [1] times the number of benchmarking pods.
+Experiment is run once.
+Maximum DBMS per experiment is 1.
+Experiment is stopped and removed from the cluster at the first failed test (-ff).
+Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+Cluster monitoring            : is running
+DorisCluster-1                : will start now
+DorisCluster-1                : deployments ['sut']
+DorisCluster-1                : stateful sets ['fe', 'worker']
+DorisCluster-1                : pvcs []
+DorisCluster-1                : name of SUT pods = bexhoma-sut-doriscluster-1-1798650577
+DorisCluster-1                : name of SUT service = bexhoma-sut-doriscluster-1-1798650577
+DorisCluster-1                : name of worker pods = bx-w-doc-1-1798650577
+DorisCluster-1                : name of worker service headless = bx-w-doc-1-1798650577
+Loop pass                     : took 9.2s (1 kubectl calls 4.4s, 9 API requests 0.8s)
+- waiting 30s -               : done
+DorisCluster-1                : waits for monitoring
+DorisCluster-1                : starts monitoring with prometheus pod
+DorisCluster-1                : need application monitoring for worker
+Loop pass                     : took 4.7s (1 kubectl calls 3.7s, 13 API requests 0.9s)
+- waiting 30s -               : done
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : found 1 / 1 running workers (component fe)
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : found 3 / 3 running workers (component worker)
+DorisCluster-1                : try to attach workers to master
+DorisCluster-1                : master found
+DorisCluster-1                : looking for worker pods
+- waiting 5s -                : done
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : found running worker 1
+DorisCluster-1                : found running worker 2
+DorisCluster-1                : found running worker 3
+DorisCluster-1                : found 3 running workers of 3
+DorisCluster-1                : list of workers
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : worker bx-w-doc-1-1798650577-0.bx-w-doc-1-1798650577 attached
+DorisCluster-1                : worker bx-w-doc-1-1798650577-1.bx-w-doc-1-1798650577 attached
+DorisCluster-1                : worker bx-w-doc-1-1798650577-2.bx-w-doc-1-1798650577 attached
+DorisCluster-1                : is not loaded yet
+DorisCluster-1                : will start loading but not before 2026-12-30 17:12:48 (that is in 60 secs)
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
+- waiting 2s -                : done
+Loop pass                     : took 61.8s (3 kubectl calls 33.8s, 36 API requests 2.4s)
+- waiting 30s -               : done
+DorisCluster-1                : is not loaded yet
+DorisCluster-1                : will start loading but not before 2026-12-30 17:12:48
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
+- waiting 30s -               : done
+DorisCluster-1                : is not loaded yet
+DorisCluster-1                : load durability relaxed, scripts []
+DorisCluster-1                : connect to pod bexhoma-sut-doriscluster-1-1798650577-65f79d556-ng46l to load scripts
+DorisCluster-1                : start asynch loading scripts of type schema
+DorisCluster-1                : waits for the Schema scripts (schema=True) before starting the loading jobs
+DorisCluster-1                : Schema scripts done after 10s
+DorisCluster-1                : is loading
+Loop pass                     : took 32.7s (7 kubectl calls 21.8s, 41 API requests 4.5s)
+- waiting 30s -               : done
+DorisCluster-1                : is loading
+Loop pass                     : took 8.7s (0 kubectl calls 0.0s, 46 API requests 5.5s)
+- waiting 30s -               : done
+DorisCluster-1                : is loading
+Loop pass                     : took 28.2s (7 kubectl calls 20.6s, 56 API requests 3.9s)
+- waiting 30s -               : done
+DorisCluster-1                : showing loader times (ssb-loader)
+DorisCluster-1                : generator times (start/end per pod and container) [(1798650824, 1798650846), (1798650837, 1798650846), (1798650845, 1798650845), (1798650837, 1798650846), (1798650829, 1798650845), (1798650842, 1798650845), (1798650831, 1798650845), (1798650826, 1798650845)]
+DorisCluster-1                : loader times (start/end per pod and container) [(1798650855, 1798650888), (1798650855, 1798650881), (1798650855, 1798650876), (1798650856, 1798650884), (1798650855, 1798650883), (1798650856, 1798650878), (1798650855, 1798650885), (1798650855, 1798650881)]
+DorisCluster-1                : total times (start/end per pod and container) [(1798650824, 1798650846), (1798650837, 1798650846), (1798650845, 1798650845), (1798650837, 1798650846), (1798650829, 1798650845), (1798650842, 1798650845), (1798650831, 1798650845), (1798650826, 1798650845), (1798650855, 1798650888), (1798650855, 1798650881), (1798650855, 1798650876), (1798650856, 1798650884), (1798650855, 1798650883), (1798650856, 1798650878), (1798650855, 1798650885), (1798650855, 1798650881)]
+DorisCluster-1                : generator timespan (first to last [s]) = 22
+DorisCluster-1                : loader timespan (first to last [s]) = 33
+DorisCluster-1                : total timespan (first to last [s]) = 64
+DorisCluster-1                : connect to pod bexhoma-sut-doriscluster-1-1798650577-65f79d556-ng46l to load scripts
+DorisCluster-1                : start asynch loading scripts of type index
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+DorisCluster-1                : is loading
+Loop pass                     : took 85.9s (7 kubectl calls 49.3s, 56 API requests 43.8s)
+- waiting 30s -               : done
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-DorisCluster-1-1798650577 initialized to 1.
+DorisCluster-1                : benchmarks done 0 of 1. This will be client 1
+doriscluster-1-1-1-1          : start benchmarking (benchmark_run=1)
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : distributed system - get host info for worker bx-fe-doc-1-1798650577-0
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : distributed system - get host info for worker bx-w-doc-1-1798650577-0
+DorisCluster-1                : distributed system - get host info for worker bx-w-doc-1-1798650577-1
+DorisCluster-1                : distributed system - get host info for worker bx-w-doc-1-1798650577-2
+doriscluster-1-1-1-1          : needs monitoring (common metrics) for deployment sut
+doriscluster-1-1-1-1          : needs monitoring (custom metrics) for stateful set fe
+doriscluster-1-1-1-1          : needs monitoring (custom metrics) for stateful set worker
+DorisCluster-1                : need application metrics for worker
+DorisCluster-1                : load application metrics of type doris
+DorisCluster-1                : benchmarking results in folder C:\data\benchmarks/1798650577
+DorisCluster-1                : submitted benchmarker job in 30.8s (4 kubectl calls 12.7s, 86 API requests 16.3s)
+doriscluster-1-1-1-1          : needs monitoring (common metrics) for deployment sut
+doriscluster-1-1-1-1          : needs monitoring (custom metrics) for stateful set fe
+doriscluster-1-1-1-1          : needs monitoring (custom metrics) for stateful set worker
+doriscluster-1-1-1-1          : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-fe-doc-1-1798650577-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-fe-doc-1-1798650577-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+doriscluster-1-1-1-1          : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-w-doc-1-1798650577-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-w-doc-1-1798650577-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 2 metric sets in 14s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 20.1s, 0 API requests 0.0s)
+Loop pass                     : took 50.7s (8 kubectl calls 32.8s, 121 API requests 20.1s)
+- waiting 30s -               : done
+doriscluster-1-1-1-1          : wrote benchmarking_timespans to /data/benchmarks/1798650577/doriscluster-1-1-1-1.config
+doriscluster-1-1-1-1          : showing benchmarker times
+doriscluster-1-1-1-1          : benchmarker timespan job from 1798651093 to 1798651149
+doriscluster-1-1-1-1          : benchmarker timespan pods from 1798651105 to 1798651112
+doriscluster-1-1-1-1          : benchmarker timespan (start to end single container [s]) = 7
+doriscluster-1-1-1-1          : benchmarker times (start/end per pod and container) = [(1798651105, 1798651112)]
+doriscluster-1-1-1-1          : found and updated times {'benchmarker': [(1798651105, 1798651112)]}
+doriscluster-1-1-1-1          : needs monitoring (common metrics) for deployment sut
+doriscluster-1-1-1-1          : needs monitoring (custom metrics) for stateful set fe
+doriscluster-1-1-1-1          : collecting execution metrics of fe at connection doriscluster-1-1-1-1
+doriscluster-1-1-1-1          : needs monitoring (custom metrics) for stateful set worker
+doriscluster-1-1-1-1          : collecting execution metrics of worker at connection doriscluster-1-1-1-1
+doriscluster-1-1-1-1          : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-fe-doc-1-1798650577-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-fe-doc-1-1798650577-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+doriscluster-1-1-1-1          : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-w-doc-1-1798650577-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-w-doc-1-1798650577-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 2 metric sets in 10s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 14.6s, 0 API requests 0.0s)
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+Loop pass                     : took 23.0s (7 kubectl calls 23.3s, 41 API requests 2.6s)
+DorisCluster-1                : can be stopped
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : had 0 restarts at worker bexhoma-sut-doriscluster-1-1798650577-65f79d556-ng46l
+DorisCluster-1                : had 0 restarts at worker bx-fe-doc-1-1798650577-0
+DorisCluster-1                : had 0 restarts at worker bx-w-doc-1-1798650577-0
+DorisCluster-1                : had 0 restarts at worker bx-w-doc-1-1798650577-1
+DorisCluster-1                : had 0 restarts at worker bx-w-doc-1-1798650577-2
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : worker pods found: ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-fe-doc-1-1798650577-0']
+DorisCluster-1                : worker pods found: ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+DorisCluster-1                : worker pods found (only stateful set pods): ['bx-w-doc-1-1798650577-0', 'bx-w-doc-1-1798650577-1', 'bx-w-doc-1-1798650577-2']
+Loop pass                     : took 33.3s (5 kubectl calls 20.7s, 98 API requests 8.5s)
+Experiment                    : ends at 2026-12-30 18:19:59.663209 (1110271.5648254) - 614.53s total
+Experiment                    : join results...done!
+Experiment                    : build evaluation cube...done!
+Experiment                    : downloading partial results
+Experiment                    : uploading full results
+Experiment                    : uploading workload file
+
+## Show Summary
+
+### Workload
+SSB Queries SF=10
+* Type: ssb
+* Duration: 615s 
+* Code: 1798650577
+* This includes the 13 queries of the Star Schema Benchmark (O'Neil et al., revision 3, 2009) with the constants of the specification (Q2.3: brand 'MFGR#2239', as used by ClickHouse and Doris; the specification's text and SQL disagree there).
+* This experiment compares run time and resource consumption of SSB queries in different DBMS.
+  * Schema is the star schema (-xsv normal).
+  * SSB (SF=10) data is loaded and benchmark is executed.
+  * Queries use the constants of the specification (-xqv spec).
+  * Query ordering is Q1.1 - Q4.3.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['DorisCluster'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+
+### Connections
+* doriscluster-1-1-1-1-1 uses docker image apache/doris:fe-4.1.5
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:774915
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:775373
+    * datadisk:1
+    * cpu_list:0-223
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:775525
+    * datadisk:2559
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:486987
+    * datadisk:2908
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:676130
+    * datadisk:2559
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 202.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 10.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798650577
+    * BEXHOMA_WORKERS:3
+
+### Ingestion
+* DorisCluster-1: 12 of 12 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-doriscluster-1-1798650577-65f79d556-ng46l: 0
+* bx-fe-doc-1-1798650577-0: 0
+* bx-w-doc-1-1798650577-0: 0
+* bx-w-doc-1-1798650577-1: 0
+* bx-w-doc-1-1798650577-2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS DorisCluster-1 - Experiment 1 Client 1: ssb (1 pods)
+
+#### Planned
+
+* DBMS DorisCluster-1 - Experiment 1 Client 1: ssb (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS             |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| DorisCluster-1-1 |                1 |   10 |      111.00 |           7.00 |           22.00 |         33.00 |           49.00 |              8 |         0 |             | None           |             0 | False         |              324.32 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase              | configuration   |
+|:-------------------|:----------------|
+| doriscluster-1-1-1 | DorisCluster-1  |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection             | phase              | job                  |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------|:-------------------|:---------------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doriscluster-1-1-1-1-1 | doriscluster-1-1-1 | doriscluster-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               13 |                  13 |          7 |            0.30 |           120631.81 |          66857.14 |          -1 |
+
+#### Per Phase
+
+| DBMS               | phase              |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------|:-------------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| doriscluster-1-1-1 | doriscluster-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               13 |                  13 |          7 |            0.30 |           120631.81 |          66857.14 |          -1 |
+
+#### Query Completion per Phase
+
+| phase              |   pods | Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)   | Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)   | Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)   | Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)   | Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)   | Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)   | Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)   | Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)   | Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)   | Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)   | Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1)   | Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)   | Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)   | complete   |
+|:-------------------|-------:|:-------------------------------------------------------------------------|:--------------------------------------------------------------------------|:-------------------------------------------------------------------------|:----------------------------------------------------------------------------------------|:-----------------------------------------------------------------------------------|:---------------------------------------------------------------------|:------------------------------------------------------------------------------------|:----------------------------------------------------------------------------------|:---------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------|:-----------------------------------------------------------------------------------------|:------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------|:-----------|
+| doriscluster-1-1-1 |      1 | 1/1                                                                      | 1/1                                                                       | 1/1                                                                      | 1/1                                                                                     | 1/1                                                                                | 1/1                                                                  | 1/1                                                                                 | 1/1                                                                               | 1/1                                                                              | 1/1                                                                                  | 1/1                                                                                      | 1/1                                                                           | 1/1                                                                                  | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                                                                |   doriscluster-1-1-1-1-1 |
+|:---------------------------------------------------------------------------------------|-------------------------:|
+| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                   234.69 |
+| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                    83.44 |
+| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                    70.16 |
+| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                   509.80 |
+| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                   357.45 |
+| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                   285.54 |
+| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                   325.85 |
+| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                   358.61 |
+| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                   292.78 |
+| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                   198.98 |
+| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                   993.10 |
+| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                   688.31 |
+| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                   447.64 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: component fe
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 |        43.97 |      0.45 |           1.42 |                  1.42 |
+
+### Loading phase: component worker
+
+| DBMS                 |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|-------------:|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 |       795.27 |     16.59 |          12.39 |                 18.43 |
+
+### Benchmarking phase: component fe
+
+| DBMS                 | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|:-------------|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 | n/a          |      0.15 |           1.43 |                  1.43 |
+
+### Benchmarking phase: component worker
+
+| DBMS                 | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------------|:-------------|----------:|---------------:|----------------------:|
+| doriscluster-1-1-1-1 | n/a          |      0.99 |           6.17 |                 13.89 |
+
+### Application Metrics
+
+#### Loading phase: component worker
+
+| DBMS                 |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| doriscluster-1-1-1-1 |                  0.09 |                     0.00 |                                 13.00 |           1172186.93 |                4.00 |
+
+#### Benchmarking phase: component worker
+
+| DBMS                 |   Queries [queries/s] |   Failed Queries [count] |   Query Latency, 99th Percentile [ms] |   Rows Read [rows/s] |   Data Read [MiB/s] |
+|:---------------------|----------------------:|-------------------------:|--------------------------------------:|---------------------:|--------------------:|
+| doriscluster-1-1-1-1 |                  0.01 |                     0.00 |                                166.00 |           1109310.00 |                3.79 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: component fe contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST skipped: Benchmarking phase: component fe contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST skipped: Benchmarking phase: component worker contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (80 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

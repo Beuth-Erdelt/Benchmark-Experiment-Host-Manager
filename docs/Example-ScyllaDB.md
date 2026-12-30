@@ -1640,7 +1640,8 @@ bexhoma ycsb \
   -m \
   -ma \
   -ar \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -lc 8 \
   -lr 16Gi \
   -rc 8 \
@@ -1949,7 +1950,7 @@ Test successful!
 
 </details>
 
-`-ms 1` runs one DBMS after the other on the same worker nodes.
+`-mse 1` runs one DBMS after the other on the same worker nodes.
 The application metrics have the same titles where both DBMS have the value, see [Application Metrics](#application-metrics).
 
 
