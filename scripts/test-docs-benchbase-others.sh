@@ -167,7 +167,7 @@ report_result $? "Benchbase chbenchmark scale  sf=100  nbp=1,2,5,10"
 # -nlt 64                       threads per loader pod
 # -nbp 1,2                      benchmarking pod counts to sweep (comma-separated)
 # -nbt 32                       threads per benchmarking pod
-# -rss 1000Gi                   size of the persistent volume claim
+# -rss 50Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -182,7 +182,7 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1,2 \
   -nbt 32 \
-  -rss 1000Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_c.log
 
@@ -200,7 +200,7 @@ report_result $? "Benchbase YCSB workload c  sf=1000  nbp=1,2"
 # -nlt 64                       threads per loader pod
 # -nbp 1,2                      benchmarking pod counts to sweep (comma-separated)
 # -nbt 32                       threads per benchmarking pod
-# -rss 1000Gi                   size of the persistent volume claim
+# -rss 50Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -215,7 +215,7 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1,2 \
   -nbt 32 \
-  -rss 1000Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_a.log
 
@@ -233,7 +233,7 @@ report_result $? "Benchbase YCSB workload a  sf=1000  nbp=1,2"
 # -nlt 64                       threads per loader pod
 # -nbp 1,2                      benchmarking pod counts to sweep (comma-separated)
 # -nbt 32                       threads per benchmarking pod
-# -rss 1000Gi                   size of the persistent volume claim
+# -rss 50Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -248,7 +248,7 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1,2 \
   -nbt 32 \
-  -rss 1000Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_b.log
 
@@ -266,7 +266,7 @@ report_result $? "Benchbase YCSB workload b  sf=1000  nbp=1,2"
 # -nlt 64                       threads per loader pod
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 32                       threads per benchmarking pod
-# -rss 1000Gi                   size of the persistent volume claim
+# -rss 50Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -281,7 +281,7 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1 \
   -nbt 32 \
-  -rss 1000Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_d.log
 
@@ -299,7 +299,7 @@ report_result $? "Benchbase YCSB workload d  sf=1000  nbp=1"
 # -nlt 64                       threads per loader pod
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 32                       threads per benchmarking pod
-# -rss 1000Gi                   size of the persistent volume claim
+# -rss 50Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -314,7 +314,7 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1 \
   -nbt 32 \
-  -rss 1000Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_e.log
 
@@ -332,7 +332,7 @@ report_result $? "Benchbase YCSB workload e  sf=1000  nbp=1"
 # -nlt 64                       threads per loader pod
 # -nbp 1,2                      benchmarking pod counts to sweep (comma-separated)
 # -nbt 32                       threads per benchmarking pod
-# -rss 1000Gi                   size of the persistent volume claim
+# -rss 50Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -347,7 +347,7 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1,2 \
   -nbt 32 \
-  -rss 1000Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_f.log
 

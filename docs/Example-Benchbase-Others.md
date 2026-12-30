@@ -918,7 +918,7 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1,2 \
   -nbt 32 \
-  -rss 1000Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_c.log
 ```
@@ -1099,7 +1099,7 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1,2 \
   -nbt 32 \
-  -rss 1000Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_a.log
 ```
@@ -1265,7 +1265,7 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1,2 \
   -nbt 32 \
-  -rss 1000Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_b.log
 ```
@@ -1433,7 +1433,7 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1 \
   -nbt 32 \
-  -rss 1000Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_d.log
 ```
@@ -1579,7 +1579,7 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1 \
   -nbt 32 \
-  -rss 1000Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_e.log
 ```
@@ -1725,7 +1725,7 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1,2 \
   -nbt 32 \
-  -rss 1000Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_f.log
 ```
