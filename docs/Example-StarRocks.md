@@ -2234,7 +2234,6 @@ bexhoma clickbench \
   -xrows 10000000 \
   -xqr 3 \
   -nlp 4 \
-  -xdt \
   -m \
   -ma \
   -ms 1 \
@@ -3740,7 +3739,6 @@ bexhoma clickbench \
   -xqr 3 \
   -nlp 4 \
   -nw 3 \
-  -xdt \
   -m \
   -ma \
   -ms 1 \
