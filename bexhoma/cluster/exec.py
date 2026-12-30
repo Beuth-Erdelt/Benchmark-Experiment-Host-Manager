@@ -29,6 +29,7 @@ from kubernetes import client as kubernetes_client
 from kubernetes.client.rest import ApiException
 from kubernetes.stream import stream as kubernetes_stream
 
+from bexhoma import console
 from ..cluster_calls import CALL_STATS
 from .process import (
     ARCHIVE_TIMEOUT_SECONDS,
@@ -93,7 +94,7 @@ class ClusterExec:
         message = (errors or lines or [""])[0]
         if message:
             detail = f"{detail}: {_shorten(message, 200)}"
-        print("{:30s}: kubectl failed ({}) when calling {}".format(
+        console.info("{:30s}: kubectl failed ({}) when calling {}".format(
             "Experiment", detail, _shorten(command, 100)))
         self._cluster.logger.debug(f"kubectl {command} failed ({detail}):\n{output}")
 
@@ -207,7 +208,7 @@ class ClusterExec:
         if result.ok or (missing_ok and _is_not_found(result.stderr)):
             return True
         reason = ' '.join(result.stderr.split())[:200] or f"exit code {result.returncode}"
-        print(f"{'Experiment':30s}: ERROR - kubectl {command} failed: {reason}")
+        console.error(f"{'Experiment':30s}: ERROR - kubectl {command} failed: {reason}")
         # setdefault: stand-ins of the tests may skip __init__ of the cluster
         self._cluster.__dict__.setdefault('calls_failed', []).append(f"kubectl {command}: {reason}")
         return False
@@ -541,12 +542,12 @@ class ClusterExec:
                     command=verify, pod=pod, container=container)
                 if 'UPLOAD_OK' in str(verify_stdout):
                     return result
-                print(f"upload_file: upload could not be verified for "
-                      f"{pod}:{filename_remote} (attempt {attempt}/{max_retries})")
+                console.warning(f"upload_file: upload could not be verified for "
+                                f"{pod}:{filename_remote} (attempt {attempt}/{max_retries})")
             # the directory may be gone: create it again before the retry
             self._remote_dirs().discard((pod, container, dir_remote))
             if attempt < max_retries:
-                print(f"upload_file: attempt {attempt}/{max_retries} failed, retrying in 10s ...")
+                console.warning(f"upload_file: attempt {attempt}/{max_retries} failed, retrying in 10s ...")
                 self._cluster.wait(10)
         raise RuntimeError(
             f'upload_file failed after {max_retries} attempts: '
@@ -621,13 +622,13 @@ class ClusterExec:
                 _, verify_stdout, _ = self.execute_command_in_pod(command=command, pod=pod, container=container)
                 if 'UPLOAD_OK' in str(verify_stdout):
                     return result
-                print(f"upload_files: upload could not be verified for {pod}:{dir_remote} {names} "
-                      f"(attempt {attempt}/{max_retries})")
+                console.warning(f"upload_files: upload could not be verified for {pod}:{dir_remote} {names} "
+                                f"(attempt {attempt}/{max_retries})")
             # leftovers of this attempt; the directory may be gone, too
             self.execute_command_in_pod(command=f"rm -rf '{staging_remote}'", pod=pod, container=container)
             self._remote_dirs().discard((pod, container, dir_remote))
             if attempt < max_retries:
-                print(f"upload_files: attempt {attempt}/{max_retries} failed, retrying in 10s ...")
+                console.warning(f"upload_files: attempt {attempt}/{max_retries} failed, retrying in 10s ...")
                 self._cluster.wait(10)
         raise RuntimeError(
             f'upload_files failed after {max_retries} attempts: {names} -> {pod}:{dir_remote}'
@@ -660,7 +661,7 @@ class ClusterExec:
             if result is not None:
                 return result
             if attempt < max_retries:
-                print(f"download_file: attempt {attempt}/{max_retries} failed, retrying in 10s ...")
+                console.warning(f"download_file: attempt {attempt}/{max_retries} failed, retrying in 10s ...")
                 self._cluster.wait(10)
         raise RuntimeError(
             f'download_file failed after {max_retries} attempts: '
@@ -712,7 +713,7 @@ class ClusterExec:
         _, stdout, _ = self.execute_command_in_pod(
             command=f"test -d {folder_remote} || echo {missing_marker}", pod=pod, container=container)
         if missing_marker in (stdout or ''):
-            print(f"download_folder: {folder_remote} does not exist in pod {pod}, nothing to download")
+            console.info(f"download_folder: {folder_remote} does not exist in pod {pod}, nothing to download")
             return ''
         # The exit status of timeout is not read back: a $? in the command
         # would be expanded by the local shell on Linux but not on Windows.
@@ -729,7 +730,7 @@ class ClusterExec:
                     f'download_folder: packing {folder_remote} in pod {pod} did not finish within '
                     f'{archive_timeout}s; a read on the volume behind it probably hangs'
                 )
-            print(f"download_folder: packing {folder_remote} in pod {pod} failed, falling back to plain copy: {stderr.strip()}")
+            console.warning(f"download_folder: packing {folder_remote} in pod {pod} failed, falling back to plain copy: {stderr.strip()}")
             return self.download_file(filename_remote=folder_remote + '/.', filename_local=folder_local,
                                       pod=pod, container=container, max_retries=max_retries)
         try:
@@ -799,6 +800,6 @@ class ClusterExec:
         result = start_process(subprocess.run, fullcommand, shell=True, stderr=subprocess.PIPE)
         if result.returncode == 0:
             return True
-        print(f"ERROR: kubectl {command} ended with exit code {result.returncode}: "
-              f"{' '.join(decode_output(result.stderr or b'').split())[:300]}")
+        console.error(f"ERROR: kubectl {command} ended with exit code {result.returncode}: "
+                      f"{' '.join(decode_output(result.stderr or b'').split())[:300]}")
         return False

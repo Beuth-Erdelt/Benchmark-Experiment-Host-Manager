@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from bexhoma import console
+
 if TYPE_CHECKING:
     from .base import SutConfiguration
 
@@ -122,7 +124,7 @@ class ComponentStatus:
                             ready = self._config.experiment.cluster.api.is_pod_ready(pod)
                             if ready:
                                 num_ready = num_ready + 1
-                    print(f"{self._config.configuration:30s}: found {num_ready} / {num_expected} running workers (component {component})")
+                    console.info(f"{self._config.configuration:30s}: found {num_ready} / {num_expected} running workers (component {component})")
                     self._config.are_worker_ready = (
                         self._config.are_worker_ready and (num_ready == num_expected))
                 if self._config.are_worker_ready:
@@ -142,7 +144,7 @@ class ComponentStatus:
                         ready = self._config.experiment.cluster.api.is_pod_ready(pod)
                         if ready:
                             num_ready = num_ready + 1
-                print(f"{self._config.configuration:30s}: found {num_ready} / {num_pool} running pool pods")
+                console.info(f"{self._config.configuration:30s}: found {num_ready} / {num_pool} running pool pods")
                 self._config.are_pool_ready = (num_ready == num_pool)
             all_ready = all_ready and self._config.are_pool_ready
         return all_ready

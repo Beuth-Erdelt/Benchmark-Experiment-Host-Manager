@@ -60,7 +60,9 @@ ruff check bexhoma agent experiment.py
 mypy
 ```
 
-[mypy](https://mypy.readthedocs.io/) checks the type annotations of the whole package. The few modules that still have errors are listed under `[[tool.mypy.overrides]]` in `pyproject.toml`. Remove a module from the list once `mypy` passes on it; do not add one.
+[mypy](https://mypy.readthedocs.io/) checks the type annotations of the whole package. No module is exempt; do not add an exemption to `pyproject.toml`.
+
+Messages about the progress of an experiment go through `bexhoma.console` (`console.info()`, `console.warning()`, `console.error()`), not `print()`. They use the logger `bexhoma.console`, so a program that uses bexhoma can filter or redirect them. The report itself (`## Show Summary`) and the output of the command line tools in `bexhoma/scripts/` are printed.
 
 Existing findings carry a `# noqa: <rule>` comment so that only new code fails; do not add such comments to new code, fix it instead. A function may have a cyclomatic complexity of at most 25 (rule `C901`); split a longer one into helpers. Lines may be at most 120 characters long (rule `E501`); modules that still have longer lines are listed in `[tool.ruff.lint.per-file-ignores]` of `pyproject.toml`: shorten the lines of a listed module when a pull request changes it anyway, and then remove its entry. Older code does not follow all of the rules (line length, f-strings, `__all__`, type annotations); do not reformat code you do not otherwise touch, and put clean-ups in their own pull request. When cleaning up existing code: do not change logic or public names (classes, public methods, public attributes), verify that all references (imports, call sites, attribute accesses) still resolve correctly after the change, and check how similar things are already done elsewhere in the codebase before introducing a new pattern.
 

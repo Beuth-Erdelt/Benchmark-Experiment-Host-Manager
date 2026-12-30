@@ -21,6 +21,8 @@ import urllib.parse
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Callable
 
+from bexhoma import console
+
 #: Where every pod mounts the shared volume ``bexhoma-data`` (raw data of the generators, loaders
 #: and refresh jobs, DBMS logs copied after loading). Not ``/data``: some images keep their own
 #: files there, which a mount would hide.
@@ -88,18 +90,18 @@ class ClusterComponents:
             elapsed = time.monotonic() - started
             now = self._pod_waiting_reason(component) if component else ''
             if now and now != reason:
-                print(f"{now}...", end="", flush=True)
+                console.info(f"{now}...", end="")
             reason = now or reason
             detail = f" ({reason})" if reason else ""
             if elapsed >= COMPONENT_TIMEOUT_SECONDS:
-                print("failed")
+                console.info("failed")
                 raise RuntimeError(f"{title} {problem} within {COMPONENT_TIMEOUT_SECONDS}s{detail}")
             if (created is False and elapsed >= COMPONENT_REJECTED_SECONDS
                     and not (component and self._cluster.api.get_pods(component=component))):
-                print("failed")
+                console.info("failed")
                 raise RuntimeError(f"{title} {problem}: the cluster refused its manifest (see the kubectl error above)")
             self._cluster.wait(10, silent=True)
-        print("done")
+        console.info("done")
 
     def get_dashboard_name(self, app='', component='dashboard'):
         """
@@ -154,9 +156,9 @@ class ClusterComponents:
         :param component: Component label.  Defaults to ``dashboard``.
         """
         if len(self.get_dashboard_pod_name()):
-            print(f"{'Dashboard':30s}: is running")
+            console.info(f"{'Dashboard':30s}: is running")
             return
-        print(f"{'Dashboard':30s}: is starting...", end="", flush=True)
+        console.info(f"{'Dashboard':30s}: is starting...", end="")
         deployment = 'deploymenttemplate-bexhoma-dashboard.yml'
         self.get_dashboard_name(app, component)
         self._cluster.logger.debug(f'ClusterComponents.start_dashboard({deployment})')
@@ -202,7 +204,7 @@ class ClusterComponents:
                     return int(status) == 200
                 return False
             except Exception as e:
-                print(e)
+                console.error(e)
                 return False
 
     def start_monitoring_cluster(self, app='', component='monitoring'):
@@ -229,12 +231,12 @@ class ClusterComponents:
         endpoints = self._cluster.api.get_service_endpoints(service_name="bexhoma-service-monitoring-default")
         if endpoints:
             self._cluster.logger.debug('ClusterComponents.start_monitoring_cluster()=exists')
-            print(f"{'Cluster monitoring':30s}: is running")
+            console.info(f"{'Cluster monitoring':30s}: is running")
             return
         self._cluster.logger.debug('ClusterComponents.start_monitoring_cluster()=deploy')
         deployment = 'daemonsettemplate-monitoring.yml'
         created = self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
-        print(f"{'Cluster monitoring':30s}: starting...")
+        console.info(f"{'Cluster monitoring':30s}: starting...")
         self._wait_for_component(
             'Cluster monitoring',
             lambda: bool(self._cluster.api.get_service_endpoints(service_name="bexhoma-service-monitoring-default")),
@@ -269,9 +271,9 @@ class ClusterComponents:
         pods_messagequeue = self._cluster.api.get_pods(component=component)
         if pods_messagequeue:
             self._cluster.logger.debug('ClusterComponents.start_messagequeue()=exists')
-            print(f"{'Message Queue':30s}: is running")
+            console.info(f"{'Message Queue':30s}: is running")
             return
-        print(f"{'Message Queue':30s}: is starting...", end="", flush=True)
+        console.info(f"{'Message Queue':30s}: is starting...", end="")
         deployment = 'deploymenttemplate-bexhoma-messagequeue.yml'
         self.get_messagequeue_name(app, component)
         self._cluster.logger.debug(f'ClusterComponents.start_messagequeue({deployment})')
@@ -289,9 +291,9 @@ class ClusterComponents:
         app = self._cluster.appname
         pvcs = self._cluster.api.get_pvc(app=app, component='data-source', experiment='', configuration='')
         if pvcs:
-            print(f"{'Data Directory':30s}: is running")
+            console.info(f"{'Data Directory':30s}: is running")
             return
-        print(f"{'Data Directory':30s}: is starting...", end="", flush=True)
+        console.info(f"{'Data Directory':30s}: is starting...", end="")
         deployment = 'pvc-bexhoma-data.yml'
         created = self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
         self._wait_for_component(
@@ -310,9 +312,9 @@ class ClusterComponents:
         app = self._cluster.appname
         pvcs = self._cluster.api.get_pvc(app=app, component='results', experiment='', configuration='')
         if pvcs:
-            print(f"{'Result Directory':30s}: is running")
+            console.info(f"{'Result Directory':30s}: is running")
             return
-        print(f"{'Result Directory':30s}: is starting...", end="", flush=True)
+        console.info(f"{'Result Directory':30s}: is starting...", end="")
         deployment = 'pvc-bexhoma-results.yml'
         created = self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
         self._wait_for_component(
@@ -356,9 +358,9 @@ class ClusterComponents:
         """
         self._cluster.logger.debug('ClusterComponents.stop_dashboard()')
         if not len(self.get_dashboard_pod_name()):
-            print(f"{'Dashboard':30s}: is not running")
+            console.info(f"{'Dashboard':30s}: is not running")
             return
-        print(f"{'Dashboard':30s}: is stopping...", end="", flush=True)
+        console.info(f"{'Dashboard':30s}: is stopping...", end="")
         for deployment in self._cluster.api.get_deployments(app=app, component=component):
             self._cluster.delete_deployment(deployment)
         for service in self._cluster.api.get_services(app=app, component=component):
@@ -374,9 +376,9 @@ class ClusterComponents:
         """
         self._cluster.logger.debug('ClusterComponents.stop_messagequeue()')
         if not self.is_messagequeue_running(component=component):
-            print(f"{'Message Queue':30s}: is not running")
+            console.info(f"{'Message Queue':30s}: is not running")
             return
-        print(f"{'Message Queue':30s}: is stopping...", end="", flush=True)
+        console.info(f"{'Message Queue':30s}: is stopping...", end="")
         for deployment in self._cluster.api.get_deployments(app=app, component=component):
             self._cluster.delete_deployment(deployment)
         for service in self._cluster.api.get_services(app=app, component=component):
@@ -396,12 +398,12 @@ class ClusterComponents:
         jobs = self._cluster.jobs.get_jobs(app, component, experiment, configuration)
         for job in jobs:
             success = self._cluster.jobs.get_job_status(job)
-            print(job, success)
+            console.info(job, success)
             self._cluster.jobs.delete_job(job)
         pods = self._cluster.jobs.get_job_pods(app, component, experiment, configuration)
         for pod in pods:
             status = self._cluster.api.get_pod_status(pod)
-            print(pod, status)
+            console.info(pod, status)
             self._cluster.delete_pod(pod)
 
     def stop_monitoring(self, app='', component='monitoring', experiment='', configuration=''):
@@ -464,12 +466,12 @@ class ClusterComponents:
         jobs = self._cluster.jobs.get_jobs(app, component, experiment, configuration)
         for job in jobs:
             success = self._cluster.jobs.get_job_status(job)
-            print(job, success)
+            console.info(job, success)
             self._cluster.jobs.delete_job(job)
         pods = self._cluster.jobs.get_job_pods(app, component, experiment, configuration)
         for pod in pods:
             status = self._cluster.api.get_pod_status(pod)
-            print(pod, status)
+            console.info(pod, status)
             self._cluster.delete_pod(pod)
 
     def forward_dashboard_ports(self):
@@ -478,7 +480,7 @@ class ClusterComponents:
 
         Port 8050 is the DBMSBenchmarker result dashboard; port 8888 is Jupyter.
         """
-        print("forward_dashboard_ports")
+        console.info("forward_dashboard_ports")
         pod_dashboard = self.get_dashboard_pod_name(component='dashboard')
         if pod_dashboard:
             fullcommand = f'port-forward pod/{pod_dashboard} 8050:8050 8888:8888 --address {FORWARD_ADDRESS}'
@@ -516,7 +518,7 @@ class ClusterComponents:
         :param experiment: Filter by experiment code (optional).
         :param configuration: Filter by DBMS configuration name (optional).
         """
-        print("forward_sut_port")
+        console.info("forward_sut_port")
         if experiment is None:
             experiment = ''
         if configuration is None:
@@ -528,8 +530,8 @@ class ClusterComponents:
             pod_master = pods_master[0]
             port = self.find_free_local_port(self._cluster.port)
             if port is None:
-                print(f"ERROR: No free local port from {self._cluster.port} on")
+                console.error(f"ERROR: No free local port from {self._cluster.port} on")
                 return
-            print(f"Connect to {pod_master} via localhost:{port}")
+            console.info(f"Connect to {pod_master} via localhost:{port}")
             fullcommand = f'port-forward svc/{pod_master} {port}:port-dbms --address {FORWARD_ADDRESS}'
             self._cluster.exec._port_forward(fullcommand)

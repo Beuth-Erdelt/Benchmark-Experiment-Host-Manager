@@ -28,6 +28,19 @@ The generator images of TPC-H, TPC-DS and SSB must keep the TPC EULA and the leg
 
 ---
 
+## User of the containers
+
+| Images | User | Reason |
+|---|---|---|
+| Loaders | `1000:1000` | They only read the raw data and write to `/tmp`. |
+| Loaders of Db2 and SQL Server | root | They install the client of the vendor when the container starts, because its licence does not allow to ship it. |
+| Generators | root | They write to the volume `bexhoma-data`, whose folders belong to root. |
+| Benchmarkers, evaluator | root | They write to `/results`, for DBMSBenchmarker and the evaluator the volume `bexhoma-results`, whose folders belong to root. |
+
+A new loader sets `USER 1000:1000` as well (`tests/test_tool_exit.py` checks it) and writes to `/tmp` only, not to the folder of the raw data or to `~`.
+
+---
+
 ## Subfolders
 
 ### Analytical query workloads
@@ -79,6 +92,7 @@ shared persistent volume, then one or more loader pods import those files into t
 | [`tpcds/loader_clickhouse/`](tpcds/loader_clickhouse/) | Loader | Loads TPC-DS flat files into ClickHouse (also ClickHouseCluster) via `clickhouse-client INSERT ... FORMAT CSV`. |
 | [`tpcds/loader_starrocks/`](tpcds/loader_starrocks/) | Loader | Loads TPC-DS flat files into StarRocks via Stream Load (`curl`), empty strings as NULL. |
 | [`tpcds/loader_doris/`](tpcds/loader_doris/) | Loader | Loads TPC-DS flat files into Doris via Stream Load (`curl`), empty strings as NULL. |
+| [`tpcds/loader_trino/`](tpcds/loader_trino/) | Loader | Fills the TPC-DS tables of Trino from its built-in generator with `INSERT ... SELECT` (`curl`). |
 | [`tpcds/loader_db2/`](tpcds/loader_db2/) | Loader | Loads TPC-DS flat files into IBM Db2 as remote external tables (`ibm_db`). |
 
 The `dsdgen` binary and `tpcds.idx` index file must be present in
@@ -96,7 +110,7 @@ The `dsdgen` binary and `tpcds.idx` index file must be present in
 | [`tpch/loader_clickhouse/`](tpch/loader_clickhouse/) | Loader | Loads TPC-H flat files into ClickHouse (also ClickHouseCluster) via `clickhouse-client INSERT ... FORMAT CSV`. |
 | [`tpch/loader_starrocks/`](tpch/loader_starrocks/) | Loader | Loads TPC-H flat files into StarRocks via Stream Load (`curl`). |
 | [`tpch/loader_doris/`](tpch/loader_doris/) | Loader | Loads TPC-H flat files into Doris via Stream Load (`curl`). |
-| [`trino/loader/`](trino/loader/) | Loader | TPC-H and TPC-DS: fills the tables of Trino from its built-in generators with `INSERT ... SELECT` (`curl`). |
+| [`tpch/loader_trino/`](tpch/loader_trino/) | Loader | Fills the TPC-H tables of Trino from its built-in generator with `INSERT ... SELECT` (`curl`). |
 | [`tpch/loader_sqlserver/`](tpch/loader_sqlserver/) | Loader | Loads TPC-H flat files into SQL Server via `bcp`. |
 | [`tpch/loader_oracle/`](tpch/loader_oracle/) | Loader | Loads TPC-H flat files into Oracle Database via SQL*Loader (`sqlldr`). |
 | [`tpch/loader_db2/`](tpch/loader_db2/) | Loader | Loads TPC-H flat files into IBM Db2 as remote external tables (`ibm_db`). |

@@ -73,7 +73,7 @@ class HardwareCollector(CollectorBase):
             code = self.codes[0]
         return HardwareEvaluator(code=code, path=self.path)
 
-    def get_performance_aggregated_per_phase(self) -> pd.DataFrame:
+    def get_performance_aggregated_per_phase(self, type="benchmarking") -> pd.DataFrame:  # noqa: A002 - as in CollectorBase
         """
         Combines aggregated fio performance results per phase from all experiment codes.
 
@@ -109,7 +109,7 @@ class HardwareCollector(CollectorBase):
             df_performance = pd.concat([df_performance, df_aggregated])
         return df_performance
 
-    def get_performance_aggregated_per_job(self) -> pd.DataFrame:
+    def get_performance_aggregated_per_job(self, type="benchmarking") -> pd.DataFrame:  # noqa: A002 - as in CollectorBase
         """
         Combines aggregated fio performance results per job from all experiment codes.
 

@@ -230,14 +230,13 @@ build_and_push_tpcds() {
   ) >"$(_next_log)" 2>&1 &
   _bg "bexhoma/loader_tpcds_doris:$version"
 
-  # also for TPC-H
   (
     set -e
-    cd images/trino/loader
-    _build -f Dockerfile -t "bexhoma/loader_trino:$version" .
-    _push "bexhoma/loader_trino:$version"
+    cd images/tpcds/loader_trino
+    _build -f Dockerfile -t "bexhoma/loader_tpcds_trino:$version" .
+    _push "bexhoma/loader_tpcds_trino:$version"
   ) >"$(_next_log)" 2>&1 &
-  _bg "bexhoma/loader_trino:$version"
+  _bg "bexhoma/loader_tpcds_trino:$version"
 }
 
 ###########
@@ -417,6 +416,14 @@ build_and_push_tpch() {
     _push "bexhoma/loader_tpch_doris:$version"
   ) >"$(_next_log)" 2>&1 &
   _bg "bexhoma/loader_tpch_doris:$version"
+
+  (
+    set -e
+    cd images/tpch/loader_trino
+    _build -f Dockerfile -t "bexhoma/loader_tpch_trino:$version" .
+    _push "bexhoma/loader_tpch_trino:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_tpch_trino:$version"
 
   (
     set -e

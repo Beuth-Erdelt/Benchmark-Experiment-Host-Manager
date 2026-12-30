@@ -17,6 +17,7 @@ import re
 import json
 from datetime import datetime
 
+from bexhoma import console
 from ..literal_files import read_config_file, read_literal_file
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
@@ -763,7 +764,7 @@ class EvaluatorBase:
                         break
             except (OSError, ValueError, SyntaxError, TypeError, AttributeError) as error:
                 # the connection is missing in all tables: say so in the summary
-                print(f"WARN: connection {conn_name} is left out, {entry} could not be read: {error}")
+                console.warning(f"WARN: connection {conn_name} is left out, {entry} could not be read: {error}")
                 self.workflow_errors[self.path + "/" + entry] = {'connection could not be read': [str(error)]}
         connections_sorted = sorted(connections, key=lambda conn: conn['name'])
         result: dict = dict()

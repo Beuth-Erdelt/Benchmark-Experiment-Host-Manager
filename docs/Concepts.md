@@ -142,6 +142,7 @@ See [Storage](Storage.md) for how to choose storage, how long data lives and whe
 Loader pods generate and import benchmark data into the SUT.
 Multiple loader pods can work in parallel, splitting the work by partition or table, to reduce import time at large scale factors.
 Each loader checks the reply of its own load statements (no `COUNT(*)`, nothing that reads or changes the loaded data), prints one `BEXHOMA_INGEST:<unit>:<expected>:<reported>:<ok|failed>` line per file or table, and exits with code 1 if a unit failed.
+Each benchmarker prints the exit code of its tool as `BEXHOMA_TOOL_EXIT:<tool>:<exit code>` at the end; the pod itself ends with 0, because Kubernetes would otherwise start it again and stop the other pods of the job. A code other than 0, a YCSB thread that cannot connect and a HammerDB virtual user that fails let the test `Benchmarker pods without errors` fail.
 Loading jobs never retry a pod (`backoffLimit: 0`): a retry on a half-loaded table would load rows twice.
 Waiting for other pods or for a previous phase never counts as loading time.
 

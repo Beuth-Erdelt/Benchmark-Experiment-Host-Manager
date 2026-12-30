@@ -125,3 +125,6 @@ if [ "$S3_VALID" = "1" ]; then
     done
     echo "####BEXHOMA-HISTOGRAM####"
 fi
+
+######################## Exit code ########################
+[ "$S3_VALID" = "1" ]

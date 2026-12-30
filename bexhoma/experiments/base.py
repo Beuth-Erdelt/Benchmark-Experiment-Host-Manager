@@ -26,7 +26,7 @@ from pathlib import Path
 import math
 from typing import Any, Tuple, Optional
 
-from bexhoma import evaluators
+from bexhoma import console, evaluators
 from bexhoma.__version__ import __version__
 from bexhoma.benchmarks.base import MONITORING_KEY_PREFIX, Section, render_stdout, text_section
 from bexhoma import expected_metrics
@@ -323,9 +323,9 @@ class ExperimentBase():
         if self.args.mode == 'start':
             start = default_timer()
             start_datetime = str(datetime.now())
-            print("{:30s}: has code {}".format("Experiment", self.code))
-            print("{:30s}: starts at {} ({})".format("Experiment", start_datetime, start))
-            print("{:30s}: {}".format("Experiment", self.workload['info']))
+            console.info("{:30s}: has code {}".format("Experiment", self.code))
+            console.info("{:30s}: starts at {} ({})".format("Experiment", start_datetime, start))
+            console.info("{:30s}: {}".format("Experiment", self.workload['info']))
             # configure number of clients per config = 0
             list_clients: list = []
             self.add_benchmark_list(list_clients)
@@ -341,7 +341,7 @@ class ExperimentBase():
             end = default_timer()
             end_datetime = str(datetime.now())
             duration_experiment = end - start
-            print("{:30s}: ends at {} ({}) - {:.2f}s total".format("Experiment", end_datetime, end, duration_experiment))
+            console.info("{:30s}: ends at {} ({}) - {:.2f}s total".format("Experiment", end_datetime, end, duration_experiment))
             self.workload['duration'] = math.ceil(duration_experiment)
             self.evaluate_results()
             self.store_workflow_results()
@@ -349,9 +349,9 @@ class ExperimentBase():
         elif self.args.mode == 'load':
             start = default_timer()
             start_datetime = str(datetime.now())
-            print("{:30s}: has code {}".format("Experiment", self.code))
-            print("{:30s}: starts at {} ({})".format("Experiment", start_datetime, start))
-            print("{:30s}: {}".format("Experiment", self.workload['info']))
+            console.info("{:30s}: has code {}".format("Experiment", self.code))
+            console.info("{:30s}: starts at {} ({})".format("Experiment", start_datetime, start))
+            console.info("{:30s}: {}".format("Experiment", self.workload['info']))
             # configure number of clients per config = 0
             list_clients = []
             self.add_benchmark_list(list_clients)
@@ -367,7 +367,7 @@ class ExperimentBase():
             end = default_timer()
             end_datetime = str(datetime.now())
             duration_experiment = end - start
-            print("{:30s}: ends at {} ({}) - {:.2f}s total".format("Experiment", end_datetime, end, duration_experiment))
+            console.info("{:30s}: ends at {} ({}) - {:.2f}s total".format("Experiment", end_datetime, end, duration_experiment))
             self.workload['duration'] = math.ceil(duration_experiment)
             self.evaluate_results()
             self.store_workflow_results()
@@ -378,9 +378,9 @@ class ExperimentBase():
             # total time of experiment
             start = default_timer()
             start_datetime = str(datetime.now())
-            print("{:30s}: has code {}".format("Experiment", self.code))
-            print("{:30s}: starts at {} ({})".format("Experiment", start_datetime, start))
-            print("{:30s}: {}".format("Experiment", self.workload['info']))
+            console.info("{:30s}: has code {}".format("Experiment", self.code))
+            console.info("{:30s}: starts at {} ({})".format("Experiment", start_datetime, start))
+            console.info("{:30s}: {}".format("Experiment", self.workload['info']))
             self.warn_missing_reset_scripts()
             self.notice_missing_post_load_scripts()
             # persist workflow_planned before work_benchmark_list() so a crash mid-run
@@ -392,7 +392,7 @@ class ExperimentBase():
             end = default_timer()
             end_datetime = str(datetime.now())
             duration_experiment = end - start
-            print("{:30s}: ends at {} ({}) - {:.2f}s total".format("Experiment", end_datetime, end, duration_experiment))
+            console.info("{:30s}: ends at {} ({}) - {:.2f}s total".format("Experiment", end_datetime, end, duration_experiment))
             self.workload['duration'] = math.ceil(duration_experiment)
             ##################
             self.evaluate_results()
@@ -1182,13 +1182,13 @@ class ExperimentBase():
             return
         kept = [config.configuration for config in garage if config.object_storage.bucket is not None]
         if kept:
-            print(f"{'Object storage':30s}: Garage is kept for {', '.join(kept)}; "
-                  f"'bexhoma stop -e {self.code}' removes both, and the volumes")
+            console.info(f"{'Object storage':30s}: Garage is kept for {', '.join(kept)}; "
+                         f"'bexhoma stop -e {self.code}' removes both, and the volumes")
             return
         try:
             self.cluster.object_storage.garage.stop(self.code)
         except object_storage.ObjectStorageError as error:
-            print(f"{'Object storage':30s}: {error}")
+            console.info(f"{'Object storage':30s}: {error}")
             self.results.record_runtime_failure(f'Object storage removed ({error})')
 
     def check_object_storage(self) -> None:
@@ -1335,7 +1335,7 @@ class ExperimentBase():
                 self.configurations.append(config)
                 continue
             if not sweeps(config):
-                print(f"{config.configuration:30s}: SUT is not managed by bexhoma, not swept across resources or DDL parameters")
+                console.info(f"{config.configuration:30s}: SUT is not managed by bexhoma, not swept across resources or DDL parameters")
                 self.configurations.append(config)
                 continue
             base_name = config.docker if per_docker[config.docker] == 1 else config.configuration
@@ -1359,7 +1359,7 @@ class ExperimentBase():
                     # no persistent volume here (refused by resolve_ddl_parameters())
                     clone.ddl_parameters = {**clone.ddl_parameters, **combo}
                     clone.set_eval_parameters(**{f'ddl_{key}': value for key, value in combo.items()})
-                    print("{:30s}: DDL parameters {}".format(
+                    console.info("{:30s}: DDL parameters {}".format(
                         clone.configuration, ", ".join(f"{key}={value}" for key, value in combo.items())))
                 self.configurations.append(clone)
 
@@ -1532,8 +1532,8 @@ class ExperimentBase():
         """
         self.cluster.logger.debug('base.evaluate_results()')
         if not self.results.has_result_files():
-            print("{:30s}: no results to evaluate (the experiment ended before its first result)".format("Experiment"))
-            print("{:30s}: uploading full results".format("Experiment"))
+            console.warning("{:30s}: no results to evaluate (the experiment ended before its first result)".format("Experiment"))
+            console.info("{:30s}: uploading full results".format("Experiment"))
             self.results.upload_experiment_file(filename='')
             return
         self.evaluator.evaluate_results(pod_dashboard)
@@ -1544,16 +1544,16 @@ class ExperimentBase():
             # fixed phases plus every SUT/cluster/app component registered during the run
             component_types = ['loading', 'benchmarking', 'loader', 'benchmarker'] + list(self.workload['monitoring_components'])
             for component_type in component_types:
-                print("{:30s}: transforming metrics for {}".format("Experiment", component_type))
+                console.info("{:30s}: transforming metrics for {}".format("Experiment", component_type))
                 cmd = f'python metrics.evaluation.py -r /results/ -db -ct {component_type} -e {self.code}'
                 _, stdout, _ = self.cluster.exec.execute_command_in_pod(
                     command=cmd, pod=pod_dashboard, container="dashboard", timeout=EXEC_LONG_TIMEOUT_SECONDS)
                 self.cluster.logger.debug(stdout)
-                print("{:30s}: transforming metrics for {} completed".format("Experiment", component_type))
+                console.info("{:30s}: transforming metrics for {} completed".format("Experiment", component_type))
         # download evaluation cubes
-        print("{:30s}: downloading partial results".format("Experiment"))
+        console.info("{:30s}: downloading partial results".format("Experiment"))
         self.results.download_experiment_file(filename='')
-        print("{:30s}: uploading full results".format("Experiment"))
+        console.info("{:30s}: uploading full results".format("Experiment"))
         self.results.upload_experiment_file(filename='')
     def stop_loading(self):
         """
@@ -1576,7 +1576,7 @@ class ExperimentBase():
             pods = self.cluster.jobs.get_job_pods(app, component, self.code, configuration)
             for p in pods:
                 status = self.cluster.api.get_pod_status(p)
-                print(p, status)
+                console.info(p, status)
                 self.cluster.delete_pod(p)
     def stop_monitoring(self):
         """
@@ -1609,14 +1609,14 @@ class ExperimentBase():
         # status per job
         for job in jobs:
             success = self.cluster.jobs.get_job_status(job)
-            print(job, success)
+            console.info(job, success)
             self.cluster.jobs.delete_job(job)
         # all pods to these jobs
         #self.cluster.jobs.get_job_pods(app, component, self.code, configuration)
         pods = self.cluster.jobs.get_job_pods(app, component, self.code, configuration)
         for p in pods:
             status = self.cluster.api.get_pod_status(p)
-            print(p, status)
+            console.info(p, status)
             self.cluster.delete_pod(p)
     def remove_experiment(self) -> None:
         """
@@ -2223,7 +2223,7 @@ class ExperimentBase():
         filename = 'queries.config'
         filename_local = self.results.result_filename_local(filename)
         if os.path.isfile(filename_local):
-            print("{:30s}: uploading workload file".format("Experiment"))
+            console.info("{:30s}: uploading workload file".format("Experiment"))
             self.results.upload_experiment_file(filename=filename)
 
 
@@ -2261,13 +2261,13 @@ class ExperimentBase():
                 for entry in client_round:
                     scripts += [s for s in entry.get('resetscript') or [] if s not in scripts]
             if not scripts:
-                print(f"{config.configuration:30s}: WARNING - -ar is set, but there is no reset script for this DBMS and benchmark")
+                console.warning(f"{config.configuration:30s}: WARNING - -ar is set, but there is no reset script for this DBMS and benchmark")
                 warned.append(config.configuration)
                 continue
             folder = self.experiments_configfolder + '/' + config.path_experiment_docker
             missing = [s for s in scripts if not os.path.isfile(folder + '/' + s)]
             if missing:
-                print(f"{config.configuration:30s}: WARNING - reset scripts {missing} not found in {folder}, they will be skipped")
+                console.warning(f"{config.configuration:30s}: WARNING - reset scripts {missing} not found in {folder}, they will be skipped")
                 warned.append(config.configuration)
         return warned
 
@@ -2298,7 +2298,7 @@ class ExperimentBase():
                 if step and not os.path.isfile(folder + '/' + script):
                     skipped.setdefault(config.configuration, []).append(step)
         for configuration, steps in skipped.items():
-            print(f"{configuration:30s}: no script for {', '.join(steps)} in this DBMS, skipped")
+            console.info(f"{configuration:30s}: no script for {', '.join(steps)} in this DBMS, skipped")
         return skipped
 
 
@@ -2389,7 +2389,7 @@ class ExperimentBase():
                 timing_end = re.findall('BEXHOMA_END:(.+?)\n', stdout)[0]
                 return (int(timing_start), int(timing_end))
             except Exception as e:
-                print(e)
+                console.error(e)
                 return (0,0)
         directory = os.fsencode(self.path)
         #print(jobname)
@@ -2409,7 +2409,7 @@ class ExperimentBase():
                 #(timing_start, timing_end) = get_job_timing(self.path+"/"+filename)
                 self.cluster.logger.debug(f"Found times {(timing_start, timing_end)}")
                 if (timing_start, timing_end) == (0,0):
-                    print(f"Error in {filename}: no start and end times")
+                    console.error(f"Error in {filename}: no start and end times")
                     # the pod is left out of the job's timing, so the phase may look shorter
                     self.results.record_runtime_failure(f"Start and end time in pod log {filename}")
                 else:
@@ -2494,7 +2494,7 @@ class ExperimentBase():
         # get pairs (start,end) of benchmarking pods
         timing_benchmarker = self.get_job_timing_benchmarking(jobname)
         if not timing_benchmarker:
-            print(f"{jobname:30s}: no timing data found for job {jobname}")
+            console.warning(f"{jobname:30s}: no timing data found for job {jobname}")
             self.results.record_runtime_failure(f"Start and end times of job {jobname}")
             return False
         # Unzip the pairs into two separate lists: firsts and seconds
@@ -2511,11 +2511,11 @@ class ExperimentBase():
             self._write_individual_timespans(config, connection, upload)
         time_now = str(datetime.now())
         end_time_job = int(datetime.timestamp(datetime.strptime(time_now,'%Y-%m-%d %H:%M:%S.%f')))
-        print(f"{connection:30s}: showing benchmarker times")
-        print(f"{connection:30s}: benchmarker timespan job from {start_time_job} to {end_time_job}")
-        print(f"{connection:30s}: benchmarker timespan pods from {start_time} to {end_time}")
-        print(f"{connection:30s}: benchmarker timespan (start to end single container [s]) = {end_time-start_time}")
-        print(f"{connection:30s}: benchmarker times (start/end per pod and container) = {timing_benchmarker}")
+        console.info(f"{connection:30s}: showing benchmarker times")
+        console.info(f"{connection:30s}: benchmarker timespan job from {start_time_job} to {end_time_job}")
+        console.info(f"{connection:30s}: benchmarker timespan pods from {start_time} to {end_time}")
+        console.info(f"{connection:30s}: benchmarker timespan (start to end single container [s]) = {end_time-start_time}")
+        console.info(f"{connection:30s}: benchmarker times (start/end per pod and container) = {timing_benchmarker}")
         self.cluster.logger.debug("BENCHMARKING LABELS")
         self.cluster.logger.debug("connection: "+str(connection))
         self.cluster.logger.debug("start_time: "+str(start_time))
@@ -2550,7 +2550,7 @@ class ExperimentBase():
         """
         individual_config_path = self.path + "/" + connection + ".config"
         if not os.path.exists(individual_config_path):
-            print(f"{connection:30s}: WARNING - individual config not found: {individual_config_path}")
+            console.warning(f"{connection:30s}: WARNING - individual config not found: {individual_config_path}")
             return
         try:
             individual_conns = read_config_file(individual_config_path)
@@ -2559,10 +2559,10 @@ class ExperimentBase():
                     individual_conns[ki]['hostsystem']['benchmarking_timespans'] = config.benchmarking_timespans
                     break
             write_config_file(individual_config_path, individual_conns)
-            print(f"{connection:30s}: wrote benchmarking_timespans to {individual_config_path}")
+            console.info(f"{connection:30s}: wrote benchmarking_timespans to {individual_config_path}")
             upload(connection + '.config')
         except Exception as exc:
-            print(f"{connection:30s}: WARNING - could not update {individual_config_path}: {exc}")
+            console.warning(f"{connection:30s}: WARNING - could not update {individual_config_path}: {exc}")
 
     def _write_connections_timespans(self, config, connection: str, upload) -> None:
         """Write the benchmarking timespans of a connection into ``connections.config`` and upload it.
@@ -2579,7 +2579,7 @@ class ExperimentBase():
             for k,c in enumerate(config.benchmark.connections):
                 if c['name'] == connection:
                     config.benchmark.connections[k]['hostsystem']['benchmarking_timespans'] = config.benchmarking_timespans
-                    print("{:30s}: found and updated times {}".format(c['name'], config.benchmarking_timespans))
+                    console.info("{:30s}: found and updated times {}".format(c['name'], config.benchmarking_timespans))
                     break
             write_config_file(connectionfile, config.benchmark.connections)
         # upload connections infos with benchmarking times
@@ -2599,23 +2599,23 @@ class ExperimentBase():
         """
         if 'deployment' in config.deployment_infos:
             for name, deployment in config.deployment_infos['deployment'].items():
-                print(f"{connection:30s}: needs monitoring (common metrics) for deployment {name}")
+                console.info(f"{connection:30s}: needs monitoring (common metrics) for deployment {name}")
                 if name=='sut' and config.monitoring_sut:
-                    print(f"{connection:30s}: collecting execution metrics of SUT at connection {connection}")
+                    console.info(f"{connection:30s}: collecting execution metrics of SUT at connection {connection}")
                     fetch(title="Benchmarking phase: SUT deployment", container="dbms", component=name,
                           component_type="benchmarking", metrics_type="metrics", **window)
                 elif name!='sut':
-                    print(f"{connection:30s}: collecting execution metrics of {name} at connection {connection}")
+                    console.info(f"{connection:30s}: collecting execution metrics of {name} at connection {connection}")
                     fetch(title=f"Benchmarking phase: component {name}", container=deployment['containers'][0],
                           component=name, component_type=f"{name}benchmarking", metrics_type="metrics", **window)
         if 'statefulset' in config.deployment_infos:
             for name in config.deployment_infos['statefulset']:
-                print(f"{connection:30s}: needs monitoring (custom metrics) for stateful set {name}")
-                print(f"{connection:30s}: collecting execution metrics of {name} at connection {connection}")
+                console.info(f"{connection:30s}: needs monitoring (custom metrics) for stateful set {name}")
+                console.info(f"{connection:30s}: collecting execution metrics of {name} at connection {connection}")
                 fetch(title=f"Benchmarking phase: component {name}", container="dbms", component=name,
                       component_type=f"{name}benchmarking", metrics_type=f"metrics_{name}", **window)
         if self.cluster.monitor_cluster_active:
-            print(f"{connection:30s}: collecting metrics of benchmarker at connection {connection}")
+            console.info(f"{connection:30s}: collecting metrics of benchmarker at connection {connection}")
             fetch(title="Benchmarking phase: component benchmarker", container="dbmsbenchmarker",
                   component="benchmarker", component_type="benchmarker", metrics_type="metrics", **window)
 

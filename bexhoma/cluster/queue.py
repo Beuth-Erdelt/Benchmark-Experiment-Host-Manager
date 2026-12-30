@@ -17,6 +17,8 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
+from bexhoma import console
+
 if TYPE_CHECKING:
     from ..clusters import Kubernetes
 
@@ -107,7 +109,7 @@ class ClusterQueue:
         _, stdout, _ = self._cluster.exec.execute_command_in_pod_api(command=f"redis-cli mset {pairs}", pod=pod_messagequeue)
         if str(stdout).strip() == 'OK':
             return
-        print(f"set_messagequeue_values: MSET of {len(values)} keys not confirmed ({str(stdout).strip()!r}), setting them one by one")
+        console.warning(f"set_messagequeue_values: MSET of {len(values)} keys not confirmed ({str(stdout).strip()!r}), setting them one by one")
         for key, value in values.items():
             self._cluster.exec.execute_command_in_pod(command=f"redis-cli set {key} {quoted(value)}", pod=pod_messagequeue)
 
@@ -133,10 +135,10 @@ class ClusterQueue:
             if pushed_length == length:
                 return
             if attempt < MESSAGEQUEUE_FILL_MAX_ATTEMPTS:
-                print(f"fill_messagequeue: queue {queue} has length {pushed_length} "
-                      f"after pushing {length} entries (attempt "
-                      f"{attempt}/{MESSAGEQUEUE_FILL_MAX_ATTEMPTS}), retrying in "
-                      f"{MESSAGEQUEUE_FILL_RETRY_SECONDS}s ...")
+                console.warning(f"fill_messagequeue: queue {queue} has length {pushed_length} "
+                                f"after pushing {length} entries (attempt "
+                                f"{attempt}/{MESSAGEQUEUE_FILL_MAX_ATTEMPTS}), retrying in "
+                                f"{MESSAGEQUEUE_FILL_RETRY_SECONDS}s ...")
                 self._cluster.wait(MESSAGEQUEUE_FILL_RETRY_SECONDS)
         raise RuntimeError(
             f"Chunk-assignment queue {queue} has length {pushed_length} after "
@@ -163,8 +165,8 @@ class ClusterQueue:
             if reply == 'OK':
                 return
             if attempt < MESSAGEQUEUE_FILL_MAX_ATTEMPTS:
-                print(f"set_pod_counter: {queue} not confirmed ({reply!r}, attempt {attempt}/"
-                      f"{MESSAGEQUEUE_FILL_MAX_ATTEMPTS}), retrying in {MESSAGEQUEUE_FILL_RETRY_SECONDS}s ...")
+                console.warning(f"set_pod_counter: {queue} not confirmed ({reply!r}, attempt {attempt}/"
+                                f"{MESSAGEQUEUE_FILL_MAX_ATTEMPTS}), retrying in {MESSAGEQUEUE_FILL_RETRY_SECONDS}s ...")
                 self._cluster.wait(MESSAGEQUEUE_FILL_RETRY_SECONDS)
         raise RuntimeError(
             f"Pod counter {queue} could not be set to {value} in {MESSAGEQUEUE_FILL_MAX_ATTEMPTS} attempts "

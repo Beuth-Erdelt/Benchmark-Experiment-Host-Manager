@@ -40,7 +40,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
-from bexhoma import test_status
+from bexhoma import console, test_status
 from bexhoma.experiments import call as run_call
 from bexhoma.export.base import Exporter
 
@@ -352,4 +352,4 @@ class RoCrateExporter(Exporter):
         result_dir = Path(experiment.path)
         crate = build_crate(result_dir, str(experiment.code), experiment.workload, summary.tests)
         target = write_crate(result_dir, crate)
-        print("{:30s}: RO-Crate written to {}".format("Experiment", target))
+        console.info("{:30s}: RO-Crate written to {}".format("Experiment", target))

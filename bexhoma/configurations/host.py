@@ -8,6 +8,7 @@ import re
 from collections import Counter
 from typing import TYPE_CHECKING, Optional, Tuple
 
+from bexhoma import console
 from .. import sut_restarts
 from ..cluster.api import POD_NOT_READ
 
@@ -123,9 +124,9 @@ class HostProbe:
         try:
             s.connect((ip, port))
             found = True
-            print(f"Somebody is answering at {ip}:{port}")
+            console.info(f"Somebody is answering at {ip}:{port}")
         except Exception:
-            print(f"Nobody is answering yet at {ip}:{port}")
+            console.info(f"Nobody is answering yet at {ip}:{port}")
         finally:
             s.close()
         return found
@@ -448,7 +449,7 @@ class HostProbe:
                     experiment=self._config.code)
                 pvc = deployment['pvc'][0]
                 for pod in pods:
-                    print(f"{self._config.configuration:30s}: get size via pod {pod} and write to pvc {pvc}")
+                    console.info(f"{self._config.configuration:30s}: get size via pod {pod} and write to pvc {pvc}")
                     if component == 'sut' and pod in measured:
                         size, used = measured[pod]
                     else:
@@ -461,7 +462,7 @@ class HostProbe:
                     if 'pvc' not in statefulset:
                         continue
                     pvc = statefulset['pvc'][i]
-                    print(f"{self._config.configuration:30s}: get size via pod {pod} and write to pvc {pvc}")
+                    console.info(f"{self._config.configuration:30s}: get size via pod {pod} and write to pvc {pvc}")
                     size, used = self.get_host_volume(
                         pod=pod, mount_path=statefulset.get('mount_path', ''))
                     self._label_pvc(pvc, size, used)

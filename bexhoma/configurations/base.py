@@ -6,9 +6,9 @@ from datetime import datetime
 import logging
 import os
 import re
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional, cast
 
-from bexhoma import ceph_storage, ddl_parameters, object_storage
+from bexhoma import ceph_storage, console, ddl_parameters, object_storage
 from bexhoma.cli_args import abbreviate_storage_name, limit_name, storage_suffix
 from bexhoma.load_durability import (DEFAULT_LEVEL, conflicting_set_args, expand_durability_placeholders,
                                      server_wide_settings)
@@ -22,6 +22,9 @@ from .manifest import ManifestBuilder
 from .metrics import MetricsCollector
 from .object_storage import ObjectStorageManager
 from .status import ComponentStatus
+
+if TYPE_CHECKING:
+    from bexhoma.loading_idle import IdleWatch
 
 __all__ = ['SutConfiguration']
 
@@ -46,6 +49,13 @@ class SutConfiguration:
 
     #: Class-level counter used to give each configuration a unique suffix.
     configurations: dict = {}
+
+    # Set while the experiment runs, absent before: read them with getattr().
+    volume_labels: dict            #: Labels of the loaded volume this configuration found.
+    loading_skipped: list          #: Listed loading scripts that the folder of the DBMS does not have.
+    loading_expected: list         #: Loading scripts that must leave a log.
+    loading_idle_watch: IdleWatch | None   #: Watches a load for progress (``-lit``).
+    loading_idle_error: str        #: Why the CPU of the loading pods could not be read.
 
     def __init__(
         self,
@@ -80,9 +90,9 @@ class SutConfiguration:
             clients = [1]
         self.logger = logging.getLogger('bexhoma')                              #: Logger for this configuration.
         self.experiment = experiment                                             #: Parent experiment object.
-        self.docker = docker                                                     #: Name of the Docker image.
+        self.docker: str = cast(str, docker)                                                     #: Name of the Docker image.
         if len(configuration) == 0:
-            configuration = docker
+            configuration = self.docker
             if configuration not in SutConfiguration.configurations:
                 SutConfiguration.configurations[configuration] = 1
             else:
@@ -736,7 +746,7 @@ class SutConfiguration:
         self.initscript = expand_durability_placeholders(self.initscript, self.load_durability, folder)
         self.indexscript = expand_durability_placeholders(self.indexscript, self.load_durability, folder)
         self.load_durability_scripts = [s for s in self.initscript + self.indexscript if s not in before]
-        print(f"{self.configuration:30s}: load durability {self.load_durability}, scripts {self.load_durability_scripts}")
+        console.info(f"{self.configuration:30s}: load durability {self.load_durability}, scripts {self.load_durability_scripts}")
         self.connection_parameter['load_durability'] = self.load_durability
         return self.load_durability_scripts
 
@@ -936,8 +946,8 @@ class SutConfiguration:
         )
         pods_worker_stateful = [pod for pod in pods_worker if re.search(r"-\d+$", pod)]
         if self.num_worker > 0:
-            print(f"{self.configuration:30s}: worker pods found: {pods_worker}")
-            print(f"{self.configuration:30s}: worker pods found (only stateful set pods): {pods_worker_stateful}")
+            console.info(f"{self.configuration:30s}: worker pods found: {pods_worker}")
+            console.info(f"{self.configuration:30s}: worker pods found (only stateful set pods): {pods_worker_stateful}")
         if only_stateful:
             return pods_worker_stateful
         return pods_worker
@@ -956,13 +966,13 @@ class SutConfiguration:
         if self.statefulset_name:
             for pod in pods_worker:
                 endpoints.append(pod)
-                print(f"{self.configuration:30s}: worker endpoint: {pod}")
+                console.info(f"{self.configuration:30s}: worker endpoint: {pod}")
         else:
             name_worker = self.get_worker_name()
             for pod in pods_worker:
                 endpoint = f'{pod}.{name_worker}'
                 endpoints.append(endpoint)
-                print(f"{self.configuration:30s}: worker endpoint: {endpoint}")
+                console.info(f"{self.configuration:30s}: worker endpoint: {endpoint}")
         self.logger.debug(f"get_worker_endpoints({endpoints})")
         return endpoints
 
@@ -1268,15 +1278,15 @@ class SutConfiguration:
         if (self.num_worker > 0
                 and 'attachWorker' in self.dockertemplate
                 and len(self.dockertemplate['attachWorker']) > 0):
-            print(f"{self.configuration:30s}: try to attach workers to master")
+            console.info(f"{self.configuration:30s}: try to attach workers to master")
             pods = self.experiment.cluster.api.get_pods(
                 component='sut', configuration=self.configuration, experiment=self.code)
             name_worker = self.get_worker_name()
             if len(pods) > 0:
-                print(f"{self.configuration:30s}: master found")
+                console.info(f"{self.configuration:30s}: master found")
                 pod_sut = pods[0]
                 num_worker = 0
-                print(f"{self.configuration:30s}: looking for worker pods")
+                console.info(f"{self.configuration:30s}: looking for worker pods")
                 while num_worker < self.num_worker:
                     self.wait(5)
                     num_worker = 0
@@ -1285,9 +1295,9 @@ class SutConfiguration:
                         status = self.experiment.cluster.api.get_pod_status(pod)
                         if status == "Running":
                             num_worker += 1
-                            print(f"{self.configuration:30s}: found running worker {num_worker}")
-                    print(f"{self.configuration:30s}: found {num_worker} running workers of {self.num_worker}")
-                print(f"{self.configuration:30s}: list of workers")
+                            console.info(f"{self.configuration:30s}: found running worker {num_worker}")
+                    console.info(f"{self.configuration:30s}: found {num_worker} running workers of {self.num_worker}")
+                console.info(f"{self.configuration:30s}: list of workers")
                 pods_worker = self.get_worker_pods()
                 resultfolder = (
                     self.experiment.cluster.config['benchmarker']['resultfolder']
@@ -1295,7 +1305,7 @@ class SutConfiguration:
                     .replace("C:", "")
                 )
                 for pod in pods_worker:
-                    print(f"{self.configuration:30s}: worker {pod}.{name_worker} attached")
+                    console.info(f"{self.configuration:30s}: worker {pod}.{name_worker} attached")
                     self.logger.debug(
                         f'Worker attached: {pod}.{name_worker}')
                     _, stdout, _ = self.execute_command_in_pod_sut(
@@ -1360,8 +1370,9 @@ class SutConfiguration:
         :return: The ``storage_monitoring`` record, also kept on the configuration.
         :rtype: dict
         """
-        if getattr(self, 'storage_monitoring', None) is not None:
-            return self.storage_monitoring
+        resolved = getattr(self, 'storage_monitoring', None)
+        if resolved is not None:
+            return resolved
         storage_class = self.storage.get('storageClassName') if self.storage else None
         if storage_class is None:
             record = ceph_storage.storage_monitoring_record(reason='ephemeral storage: no Ceph volume')
@@ -1450,7 +1461,7 @@ class SutConfiguration:
         if not self.uses_object_storage():
             reason = 'the SUT uses no object storage'
             return {object_storage.NEEDS_OBJECT_STORAGE: reason, object_storage.NEEDS_CEPH_GATEWAY: reason}
-        store = self.get_object_store()
+        store = cast(object_storage.ObjectStore, self.get_object_store())
         if store.source != 'claim':
             return {object_storage.NEEDS_CEPH_GATEWAY: f'store {store.name}: not a bucket claim on Ceph'}
         api = self.experiment.cluster.api
@@ -1574,7 +1585,7 @@ class SutConfiguration:
             return storage_configuration
         suffixes = [storage_suffix(storage_class)] if storage_class else []
         if getattr(self, 'uses_object_storage', lambda: False)():
-            suffixes.append(storage_suffix(self.get_object_store().name))
+            suffixes.append(storage_suffix(cast(object_storage.ObjectStore, self.get_object_store()).name))
         if not suffixes or storage_configuration.lower().endswith('-' + '-'.join(suffixes)):
             return storage_configuration
         for suffix in suffixes:
@@ -1637,8 +1648,8 @@ class SutConfiguration:
         if found is not None and found != str(self.num_worker):
             use = getattr(self, 'object_storage_use', lambda: None)()
             if use is not None and 'worker' in use.cache:
-                print(f"{self.configuration:30s}: loaded with {found} workers, used with {self.num_worker}: "
-                      f"the tables are in object storage")
+                console.info(f"{self.configuration:30s}: loaded with {found} workers, used with {self.num_worker}: "
+                             f"the tables are in object storage")
                 return
             raise ValueError(
                 f"{self.configuration}: existing storage {volume} was loaded with {found} workers, "
@@ -1722,17 +1733,17 @@ class SutConfiguration:
                               if str(value).isdigit() and int(value) > 0}
             self.volume_check['loading_errors'] = loading_errors
         if counts and loading_errors:
-            print("{:30s}: volume was loaded with failed scripts: {}".format(
+            console.warning("{:30s}: volume was loaded with failed scripts: {}".format(
                 self.configuration, ", ".join(f"{k} {v}" for k, v in loading_errors.items())))
         for kind, report in (('DDL', ddl_report), ('loading', load_report)):
             if report['from_volume']:
-                print("{:30s}: {} values taken from the volume: {}".format(
+                console.info("{:30s}: {} values taken from the volume: {}".format(
                     self.configuration, kind, ", ".join(f"{k}={v}" for k, v in report['from_volume'].items())))
             for key, (wanted, found) in report['differences'].items():
-                print(f"{self.configuration:30s}: volume loaded with {key}={found} (requested {wanted}): the run uses the volume's value; "
-                      "-rsr reloads")
+                console.info(f"{self.configuration:30s}: volume loaded with {key}={found} (requested {wanted}): the run uses the volume's value; "
+                             "-rsr reloads")
             if report['assumed']:
-                print("{:30s}: volume has no {} label for {}: assumed as requested/default".format(
+                console.info("{:30s}: volume has no {} label for {}: assumed as requested/default".format(
                     self.configuration, kind, ", ".join(report['assumed'])))
         return self.volume_check
 

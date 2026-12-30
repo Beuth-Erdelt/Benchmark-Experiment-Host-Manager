@@ -21,7 +21,7 @@ import json
 import functools
 from typing import TYPE_CHECKING, Optional
 
-from bexhoma import sut_restarts
+from bexhoma import console, sut_restarts
 from bexhoma.metric_fetching import MetricFetchBatch
 from bexhoma.parallel_steps import run_steps
 from bexhoma.cluster_calls import CALL_STATS, stored_pods
@@ -198,8 +198,8 @@ class MainLoop:
             )
         if watch.unknown == LOADING_IDLE_UNKNOWN_WARN:
             error = getattr(config, 'loading_idle_error', '') or 'no samples of its pods in Prometheus'
-            print(f"{config.configuration:30s}: WARNING - idle check of the load could not read the CPU of its pods "
-                  f"{watch.unknown} times in a row ({error})")
+            console.warning(f"{config.configuration:30s}: WARNING - idle check of the load could not read the CPU of "
+                            f"its pods {watch.unknown} times in a row ({error})")
         return None
 
     def _loading_cpu_cores(self, config: "SutConfiguration") -> Optional[float]:
@@ -272,7 +272,7 @@ class MainLoop:
             prefix = config.configuration + ': '
             if reason.startswith(prefix):
                 reason = reason[len(prefix):]
-            print(f"{config.configuration:30s}: SUT not started: {reason}")
+            console.info(f"{config.configuration:30s}: SUT not started: {reason}")
             config.loader.fail_loading_fatally(reason)
             self._abort_loading_if_needed(config, datetime.now(timezone.utc).replace(tzinfo=None))
             return False
@@ -286,7 +286,7 @@ class MainLoop:
         reason = self._loading_abort_reason(config, now)
         if reason is None:
             return False
-        print(
+        console.info(
             f"{'Experiment':30s}: {reason}; capturing diagnostics and "
             "removing all components"
         )
@@ -322,7 +322,7 @@ class MainLoop:
                       f"({', '.join(sorted(set(reasons)))}); the wait is not measured, but the "
                       f"loading time of repetition {config.num_experiment_to_apply_done + 1} "
                       f"includes it if other pods, or this pod's generator, already run")
-            print(f"{config.configuration:30s}: {reason}")
+            console.warning(f"{config.configuration:30s}: {reason}")
             self._experiment.results.record_runtime_failure(reason)
 
     def _benchmark_start_abort_reason(
@@ -378,7 +378,7 @@ class MainLoop:
         reason = self._benchmark_start_abort_reason(config, now)
         if reason is None:
             return False
-        print(f"{config.configuration:30s}: {reason}; capturing diagnostics and skipping the round")
+        console.info(f"{config.configuration:30s}: {reason}; capturing diagnostics and skipping the round")
         self._experiment.results.record_runtime_failure(reason)
         self._round_counters_unreadable.pop(self._benchmark_rounds_starting[config.configuration][0], None)
         pods = self._cluster.jobs.get_job_pods(
@@ -460,9 +460,9 @@ class MainLoop:
         if not getattr(config, 'sut_removing', False):
             return False
         if config.status.sut_exists():
-            print(f"{config.configuration:30s}: still being removed")
+            console.info(f"{config.configuration:30s}: still being removed")
             return True
-        print(f"{config.configuration:30s}: starts again")
+        console.info(f"{config.configuration:30s}: starts again")
         config.sut_removing = False
         return False
 
@@ -518,7 +518,7 @@ class MainLoop:
             self._experiment.results.upload_experiment_files(filenames)
             return
         except RuntimeError as exc:
-            print("{:30s}: WARNING - joint upload failed, uploading one by one: {}".format("Experiment", exc))
+            console.warning("{:30s}: WARNING - joint upload failed, uploading one by one: {}".format("Experiment", exc))
         for filename in filenames:
             if filename == 'connections.config':
                 self._experiment.results.upload_experiment_file(filename=filename)
@@ -526,7 +526,7 @@ class MainLoop:
             try:
                 self._experiment.results.upload_experiment_file(filename=filename)
             except Exception as exc:
-                print("{:30s}: WARNING - could not upload {}: {}".format("Experiment", filename, exc))
+                console.warning("{:30s}: WARNING - could not upload {}: {}".format("Experiment", filename, exc))
 
     def _run_parallel_steps(self, steps: list, summary: str, count=len) -> list:
         """Run the steps of one loop pass side by side, one per configuration.
@@ -544,7 +544,7 @@ class MainLoop:
         results = run_steps(steps, self._experiment.max_parallel_steps)
         done = count(results)
         if done > 1:
-            print("{:30s}: {} in {:.1f}s ({} at once; {})".format(
+            console.info("{:30s}: {} in {:.1f}s ({} at once; {})".format(
                 "Experiment", summary.format(done), time.monotonic() - started,
                 max(1, min(self._experiment.max_parallel_steps, len(steps))), CALL_STATS.since(calls_started)))
         return results
@@ -599,10 +599,10 @@ class MainLoop:
             if waiting_for:
                 for name, ready in tenants_ready.items():
                     if ready == position:
-                        print("{:30s}: waits for tenants {} to be ready for round {}".format(
+                        console.info("{:30s}: waits for tenants {} to be ready for round {}".format(
                             name, ", ".join(waiting_for), position[1]))
                 continue
-            print(f"#### Starting round {position[1]} of repetition {position[0]}")
+            console.info(f"#### Starting round {position[1]} of repetition {position[0]}")
             released += pending
         return released
 
@@ -625,7 +625,7 @@ class MainLoop:
         config.client += 1
         is_first_in_round = config.client > self._experiment.client
         if is_first_in_round:
-            print("{:30s}: Reset experiment counter. This is first run of client number {}.".format(
+            console.info("{:30s}: Reset experiment counter. This is first run of client number {}.".format(
                 "Experiment", config.client - 1))
             self._experiment.client = config.client
         # Round counter is per-configuration: initialize for every config so
@@ -639,7 +639,7 @@ class MainLoop:
         round_counter_key = (f'{app}-benchmarker-podcount-round-{experiment_run}-{client}-'
                              f'{config.configuration}-{self._experiment.code}')
         self._cluster.queue.set_pod_counter(queue=round_counter_key, value=total_round_pods)
-        print("{:30s}: Round pod counter {} initialized to {}.".format(
+        console.info("{:30s}: Round pod counter {} initialized to {}.".format(
             "Experiment", round_counter_key, total_round_pods))
         if is_first_in_round and self._experiment.tenant_per == 'container':
             # Experiment counter spans all configurations so every
@@ -652,10 +652,10 @@ class MainLoop:
             )
             exp_bm_key = f'{app}-benchmarker-podcount-exp-{self._experiment.code}'
             self._cluster.queue.set_pod_counter(queue=exp_bm_key, value=total_exp_pods)
-            print("{:30s}: Benchmarker experiment counter {} initialized to {}.".format(
+            console.info("{:30s}: Benchmarker experiment counter {} initialized to {}.".format(
                 "Experiment", exp_bm_key, total_exp_pods))
-        print(f"{config.configuration:30s}: benchmarks done {config.num_experiment_to_apply_done} of "
-              f"{config.num_experiment_to_apply}. This will be client {client}")
+        console.info(f"{config.configuration:30s}: benchmarks done {config.num_experiment_to_apply_done} of "
+                     f"{config.num_experiment_to_apply}. This will be client {client}")
         # counters are set; the jobs of all configurations are submitted together after the loop
         return functools.partial(
             self._submit_round, config, client_round, experiment_run, client,
@@ -679,7 +679,7 @@ class MainLoop:
             for bm_idx, bench_entry in enumerate(client_round):
                 benchmark_index = bm_idx + 1
                 connection = f"{config.configuration}-{experiment_run}-{client}-{benchmark_index}".lower()
-                print(f"{connection:30s}: start benchmarking (benchmark_run={benchmark_index})")
+                console.info(f"{connection:30s}: start benchmarking (benchmark_run={benchmark_index})")
                 reset_seconds = 0
                 reset_failed = None                 # None: no reset ran for this entry
                 if self._experiment.resetscript_active and bench_entry.get("resetscript"):
@@ -704,7 +704,7 @@ class MainLoop:
         except SutPodMissing as error:
             # only this round is lost: the other configurations go on
             reason = f"Benchmark round {client} of {config.configuration} not submitted completely: {error}"
-            print(f"{config.configuration:30s}: {reason}")
+            console.warning(f"{config.configuration:30s}: {reason}")
             self._experiment.results.record_runtime_failure(reason)
         # Timed from here, not from the counter, so that reset
         # scripts run before submission do not count.
@@ -752,7 +752,7 @@ class MainLoop:
                     incomplete = True
                     continue
                 reason = f"Benchmarking job {job} for {configuration} reached Kubernetes' terminal Failed condition"
-                print(f"{'Experiment':30s}: {reason}")
+                console.info(f"{'Experiment':30s}: {reason}")
                 self._experiment.results.record_runtime_failure(reason)
             # status per pod
             for p in pods:
@@ -803,7 +803,7 @@ class MainLoop:
             return False
         waiting = self._waits_for_slot(config)
         if waiting is not None:
-            print(f"{config.configuration:30s}: stopped instead of kept, {waiting} waits for its slot")
+            console.info(f"{config.configuration:30s}: stopped instead of kept, {waiting} waits for its slot")
             self._experiment.workload.setdefault('sut_stopped', {})[config.configuration] = (
                 f"stopped instead of kept: {waiting} waited for its slot")
             if stop_after_starting:
@@ -877,7 +877,7 @@ class MainLoop:
             if self.fail_fast.stopped or self.fail_fast.check_runtime_failures():
                 return
             intervals_wait = loop_pass.intervals_wait
-            print("{:30s}: took {:.1f}s ({})".format(
+            console.info("{:30s}: took {:.1f}s ({})".format(
                 "Loop pass", time.monotonic() - pass_started, CALL_STATS.since(pass_calls_started)))
             do = self._loop_goes_on(running, incomplete, loop_pass.benchmark_submitted, stop_after_starting)
 
@@ -885,7 +885,7 @@ class MainLoop:
         """Note whether a Prometheus server runs in the cluster (``cluster.components.monitor_cluster_exists``)."""
         if self._cluster.components.is_monitoring_healthy():
             self._cluster.components.monitor_cluster_exists = True
-            print("{:30s}: is running".format("Cluster monitoring"))
+            console.info("{:30s}: is running".format("Cluster monitoring"))
         else:
             self._cluster.components.monitor_cluster_exists = False
 
@@ -910,8 +910,8 @@ class MainLoop:
         elapsed_minutes = elapsed.total_seconds() / SECONDS_PER_MINUTE
         if elapsed_minutes < self._experiment.max_experiment_minutes:
             return False
-        print("{:30s}: exceeded maximum timeout of {} minutes ({:.1f} elapsed) - stopping and removing all components"
-              .format("Experiment", self._experiment.max_experiment_minutes, elapsed_minutes))
+        console.warning("{:30s}: exceeded maximum timeout of {} minutes ({:.1f} elapsed) - stopping and removing "
+                        "all components".format("Experiment", self._experiment.max_experiment_minutes, elapsed_minutes))
         self._experiment.results.record_runtime_failure(
             f"Experiment ended by --experiment-timeout after {self._experiment.max_experiment_minutes} minutes")
         self._experiment.remove_experiment()
@@ -1004,10 +1004,10 @@ class MainLoop:
         if config.experiment_done:
             return True
         if config.status.sut_pending():
-            print(f"{config.configuration:30s}: is pending")
+            console.info(f"{config.configuration:30s}: is pending")
             return True
         if self._sut_slot_free(config, loop_pass):
-            print(f"{config.configuration:30s}: will start now")
+            console.info(f"{config.configuration:30s}: will start now")
             if not self._start_sut_or_abort(config):
                 return False
             loop_pass.count_started_sut(config)
@@ -1025,14 +1025,14 @@ class MainLoop:
         free = True
         if self._experiment.max_sut is not None:
             if pods['experiment_running'] + pods['experiment_pending'] >= self._experiment.max_sut:
-                print(f"{config.configuration:30s}: has to wait - {pods['experiment_running']} running and "
-                      f"{pods['experiment_pending']} pending pods: max is {self._experiment.max_sut} "
-                      "pods per experiment")
+                console.info(f"{config.configuration:30s}: has to wait - {pods['experiment_running']} running and "
+                             f"{pods['experiment_pending']} pending pods: max is {self._experiment.max_sut} "
+                             "pods per experiment")
                 free = False
         if self._cluster.max_sut is not None:
             if pods['cluster_running'] + pods['cluster_pending'] >= self._cluster.max_sut:
-                print(f"{config.configuration:30s}: has to wait - {pods['cluster_running']} running and "
-                      f"{pods['cluster_pending']} pending pods: max is {self._cluster.max_sut} pods per cluster")
+                console.info(f"{config.configuration:30s}: has to wait - {pods['cluster_running']} running and "
+                             f"{pods['cluster_pending']} pending pods: max is {self._cluster.max_sut} pods per cluster")
                 free = False
         if config.max_sut_dbms is not None:
             dbms_type = config.docker
@@ -1041,8 +1041,9 @@ class MainLoop:
             num_pending_dbms = len(self._cluster.api.get_pods(
                 app=self._experiment.appname, component='sut', dbms=dbms_type, status='Pending'))
             if num_running_dbms + num_pending_dbms + loop_pass.pending_dbms.get(dbms_type, 0) >= config.max_sut_dbms:
-                print(f"{config.configuration:30s}: has to wait - {num_running_dbms} running and {num_pending_dbms} "
-                      f"pending pods of dbms {dbms_type}: max is {config.max_sut_dbms} pods per dbms")
+                console.info(f"{config.configuration:30s}: has to wait - {num_running_dbms} running and "
+                             f"{num_pending_dbms} pending pods of dbms {dbms_type}: "
+                             f"max is {config.max_sut_dbms} pods per dbms")
                 free = False
         return free
 
@@ -1054,7 +1055,7 @@ class MainLoop:
         """
         if not config.monitoring_active or config.status.monitoring_running():
             return False
-        print(f"{config.configuration:30s}: waits for monitoring")
+        console.info(f"{config.configuration:30s}: waits for monitoring")
         if not config.status.monitoring_pending():
             config.lifecycle.start_monitoring()
         return True
@@ -1068,13 +1069,13 @@ class MainLoop:
         """
         if config.status.sut_running():
             if not config.status.sut_healthy():
-                print(f"{config.configuration:30s}: waits for health check to succeed")
+                console.info(f"{config.configuration:30s}: waits for health check to succeed")
                 return True
             if not config.status.workers_healthy():
-                print(f"{config.configuration:30s}: waits for health check of workers to succeed")
+                console.info(f"{config.configuration:30s}: waits for health check of workers to succeed")
                 return True
             if ready:
-                print(f"{config.configuration:30s}: {ready}")
+                console.info(f"{config.configuration:30s}: {ready}")
         return False
 
     @staticmethod
@@ -1102,14 +1103,14 @@ class MainLoop:
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         if config.loading_after_time is not None:
             if now < config.loading_after_time:
-                print("{:30s}: will start loading but not before {}".format(
+                console.info("{:30s}: will start loading but not before {}".format(
                     config.configuration, config.loading_after_time.strftime('%Y-%m-%d %H:%M:%S')))
                 return False
         else:
             delay = self._delay_prepare(config)
             if delay > 0:
                 config.loading_after_time = now + timedelta(seconds=delay)
-                print("{:30s}: will start loading but not before {} (that is in {} secs)".format(
+                console.info("{:30s}: will start loading but not before {} (that is in {} secs)".format(
                     config.configuration, config.loading_after_time.strftime('%Y-%m-%d %H:%M:%S'), delay))
                 return False
         if self._experiment.tenant_per == 'container':
@@ -1163,7 +1164,7 @@ class MainLoop:
 
     def _start_tenants_loading(self) -> None:
         """Container tenancy: set the experiment-wide loader counters and start loading all tenants."""
-        print("#### Starting to load")
+        console.info("#### Starting to load")
         # Initialize experiment-level loader counter to total loading pods
         # across all configurations (count-down to zero). A configuration
         # with several parallel loader entries (experiment_dict['loader'])
@@ -1188,7 +1189,7 @@ class MainLoop:
 
     def _start_tenants_indexing(self) -> None:
         """Container tenancy: run the index scripts of all tenants."""
-        print("#### Starting to index")
+        console.info("#### Starting to index")
         for config_tmp in self._experiment.configurations:
             config_tmp.tenant_started_to_index = True
             try:
@@ -1197,7 +1198,7 @@ class MainLoop:
             except RuntimeError as exc:
                 # no 'index' label will come: the experiment aborts with diagnostics
                 reason = f"index scripts could not be uploaded: {exc}"
-                print(f"{config_tmp.configuration:30s}: {reason}")
+                console.warning(f"{config_tmp.configuration:30s}: {reason}")
                 config_tmp.loader.fail_loading_fatally(reason)
 
     def _print_loading_progress(self, config) -> None:
@@ -1216,7 +1217,7 @@ class MainLoop:
                 num_data_jobs_ready = labels.get('num_data_jobs_ready', '0')
                 if num_data_jobs:
                     progress = f" ({num_data_jobs_ready}/{num_data_jobs} parallel loading jobs done)"
-        print(f"{config.configuration:30s}: is loading{progress}")
+        console.info(f"{config.configuration:30s}: is loading{progress}")
 
     def _waits_before_benchmarking(self, config) -> bool:
         """Whether a loaded configuration waits before its first round: a SUT started from a PVC gets ``delay_prepare``.
@@ -1230,12 +1231,12 @@ class MainLoop:
             delay = self._delay_prepare(config)
             if delay > 0:
                 config.loading_after_time = now + timedelta(seconds=delay)
-                print("{:30s}: will start benchmarking but not before {} (that is in {} secs)".format(
+                console.info("{:30s}: will start benchmarking but not before {} (that is in {} secs)".format(
                     config.configuration, config.loading_after_time.strftime('%Y-%m-%d %H:%M:%S'), delay))
                 return True
         elif not now >= config.loading_after_time:
             # system might not be ready yet
-            print("{:30s}: will start benchmarking but not before {}".format(
+            console.info("{:30s}: will start benchmarking but not before {}".format(
                 config.configuration, config.loading_after_time.strftime('%Y-%m-%d %H:%M:%S')))
             return True
         return False
@@ -1262,7 +1263,9 @@ class MainLoop:
             if self._experiment.tenant_per == 'container':
                 # a container tenant starts a round, and its reset, only together
                 # with the other tenants: released after this loop
-                loop_pass.tenants_ready[config.configuration] = self._next_round_position(config)
+                position = self._next_round_position(config)
+                if position is not None:
+                    loop_pass.tenants_ready[config.configuration] = position
                 return
             # submit all parallel entries in this client round
             loop_pass.submissions.append(self._queue_round(config, app, loop_pass.submit_batch))
@@ -1297,7 +1300,7 @@ class MainLoop:
                 loop_pass.intervals_wait = self._follow_up_wait(
                     loop_pass.intervals_wait, f"{config.configuration} round skipped")
                 return True
-            print(f"{config.configuration:30s}: has running benchmarks")
+            console.info(f"{config.configuration:30s}: has running benchmarks")
         return True
 
     def _sut_pods_with_containers(self, config) -> list:
@@ -1360,7 +1363,7 @@ class MainLoop:
             pod_restarts[pod] = sut_restarts.restart_snapshot_entry(
                 restarts, per_container, uid=self._cluster.api.get_pod_uid(pod), job=job)
             summary = sut_restarts.format_restart_summary(restarts, per_container)
-            print(f"{config.configuration:30s}: had {summary} restarts at worker {pod}")
+            console.info(f"{config.configuration:30s}: had {summary} restarts at worker {pod}")
         restarts_filename = self._experiment.results.result_filename_local(
             f"bexhoma-sut-{config.configuration}-{self._experiment.code}-{number}-restarts.json".lower())
         with open(restarts_filename, 'w') as _f:
@@ -1376,7 +1379,7 @@ class MainLoop:
             # create /results/{code}, upload configs and fetch loading metrics here
             connection = (config.configuration+'-'+str(config.num_experiment_to_apply_done+1)+'-1').lower()
             config.runner.run_pod(JobSpec(connection=connection, configuration=config.configuration), only_prepare=True)
-        print(f"{config.configuration:30s}: can be stopped")
+        console.info(f"{config.configuration:30s}: can be stopped")
         self._store_sut_logs(config)
         if self.fail_fast.after_repetition(config):
             return
@@ -1393,12 +1396,12 @@ class MainLoop:
 
         :param config: The configuration, with all rounds done.
         """
-        print(f"{config.configuration:30s}: can be stopped, but we leave it running")
+        console.info(f"{config.configuration:30s}: can be stopped, but we leave it running")
         command = config.lifecycle.generate_port_forward()
         if 'sut_service' not in self._experiment.workload:
             self._experiment.workload['sut_service'] = dict()
         self._experiment.workload['sut_service'][config.configuration] = config.get_service_sut(config.configuration)
-        print(f"{config.configuration:30s}: Ready: {command}")
+        console.info(f"{config.configuration:30s}: Ready: {command}")
         if config.client == 1 and config.num_experiment_to_apply_done < config.num_experiment_to_apply:
             client = str(config.client)
             config.client = config.client+1

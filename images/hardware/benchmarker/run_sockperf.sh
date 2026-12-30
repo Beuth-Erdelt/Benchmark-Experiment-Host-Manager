@@ -131,3 +131,7 @@ if [ "$SOCKPERF_VALID" = "1" ]; then
         }' "$RESULT_LOG"
     echo "####BEXHOMA-HISTOGRAM####"
 fi
+
+######################## Exit code ########################
+# the summary line decides, as above, not the exit code of sockperf
+[ "$SOCKPERF_VALID" = "1" ]

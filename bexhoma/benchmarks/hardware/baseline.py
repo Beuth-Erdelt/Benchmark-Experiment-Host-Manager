@@ -42,7 +42,7 @@ import argparse
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from bexhoma import configurations
+from bexhoma import configurations, console
 from bexhoma.cli_args import make_base_parser
 from bexhoma.benchmarks.hardware.experiment import HardwareExperiment
 
@@ -562,7 +562,7 @@ def run_hardware_baseline(
 
         experiment.process()
     except Exception as error:
-        print(f"WARN: hardware baseline sweep failed: {error}")
+        console.warning(f"WARN: hardware baseline sweep failed: {error}")
     finally:
         experiment.remove_experiment()
 
@@ -679,7 +679,7 @@ def _collect_results(
         df_aggregated = evaluator.benchmarking_aggregate_by_parallel_pods(
             df_typed, columns=["configuration", "client"])
     except Exception as error:
-        print(f"WARN: could not parse hardware baseline results: {error}")
+        console.warning(f"WARN: could not parse hardware baseline results: {error}")
         return
     configuration_to_node = {config.configuration: node for node, config in configs_by_node.items()}
     configuration_to_storage_class = {

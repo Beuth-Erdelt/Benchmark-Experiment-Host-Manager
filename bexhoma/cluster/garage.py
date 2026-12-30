@@ -27,6 +27,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
+from bexhoma import console
 from ..object_storage import SECRET_KEYS, DashboardError, ObjectStorageError, ObjectStore, garage_name
 from .api import API_NOT_CALLED
 
@@ -158,7 +159,7 @@ class ClusterGarage:
         if owner is not None:
             return owner
         name = store.secret
-        print(f"{'Object storage':30s}: Garage {name} is starting")
+        console.info(f"{'Object storage':30s}: Garage {name} is starting")
         template = Path(self._cluster.yamlfolder + GARAGE_TEMPLATE).read_text(encoding='utf-8')
         documents = garage_documents(template, store, experiment)
         try:
@@ -203,7 +204,7 @@ class ClusterGarage:
                 self._cluster.object_storage.run(
                     store, 'check', endpoint=store.endpoint, bucket=store.bucket, secret=store.secret,
                     prefix=store.prefix)
-                print(f"{'Object storage':30s}: Garage {store.secret} is running")
+                console.info(f"{'Object storage':30s}: Garage {store.secret} is running")
                 return
             except DashboardError:
                 raise
@@ -221,7 +222,7 @@ class ClusterGarage:
         owner = self.owner(experiment)
         if owner is None:
             return
-        print(f"{'Object storage':30s}: Garage {owner['name']} is removed, with the volumes that need it")
+        console.info(f"{'Object storage':30s}: Garage {owner['name']} is removed, with the volumes that need it")
         self._cluster.delete_deployment(owner['name'])
         self._cluster.delete_service(owner['name'])
         end = time.monotonic() + STOP_TIMEOUT_SECONDS

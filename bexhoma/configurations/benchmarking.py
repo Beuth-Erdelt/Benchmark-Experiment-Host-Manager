@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Optional
 
 from dbmsbenchmarker import benchmarker, tools
 
+from bexhoma import console
 from bexhoma.cluster_calls import CALL_STATS
 from bexhoma.literal_files import write_config_file
 
@@ -121,7 +122,8 @@ class BenchmarkRunner:
             # round whose pods do not start is skipped after BENCHMARK_START_TIMEOUT_MINUTES.
             # Waiting per job made N tenants start one after another.
             calls = CALL_STATS.since(calls_started, own_thread=True)
-            print(f"{configuration:30s}: submitted benchmarker job in {time.monotonic() - started:.1f}s ({calls})")
+            seconds = time.monotonic() - started
+            console.info(f"{configuration:30s}: submitted benchmarker job in {seconds:.1f}s ({calls})")
         pods = cfg.experiment.cluster.api.get_pods(component='dashboard')
         if len(pods) > 0 and cfg.monitoring_active and cfg.monitor_loading:
             self._loading_metrics(connection, c['name'] + '.config', pods[0], fetch_batch)
@@ -233,7 +235,7 @@ class BenchmarkRunner:
                 query_template=cfg.experiment.query_management,
             )
             cfg.code = cfg.benchmark.code
-            print(f"{configuration:30s}: benchmarking results in folder {cfg.benchmark.path}")
+            console.info(f"{configuration:30s}: benchmarking results in folder {cfg.benchmark.path}")
             cfg.logger.debug(f'BenchmarkRunner.run_pod(Code={cfg.code})')
             connectionfile = cfg.benchmark.path + '/connections.config'
             if not os.path.isfile(connectionfile):
@@ -248,7 +250,7 @@ class BenchmarkRunner:
                 for query_number, query_entry in enumerate(cfg.benchmark.queryconfig['queries'], start=1):
                     query_entry['active'] = query_number in active_queries
             if c['name'] in cfg.benchmark.dbms:
-                print("Rerun connection " + connection)
+                console.info("Rerun connection " + connection)
             else:
                 cfg.benchmark.connections.append(c)
             cfg.benchmark.dbms[c['name']] = tools.dbms(c, False)
@@ -335,28 +337,28 @@ class BenchmarkRunner:
         fetches = []
         if 'deployment' in cfg.deployment_infos:
             for name, deployment in cfg.deployment_infos['deployment'].items():
-                print(f"{connection:30s}: needs monitoring (common metrics) for deployment {name}")
+                console.info(f"{connection:30s}: needs monitoring (common metrics) for deployment {name}")
                 if name == 'sut' and cfg.monitoring_sut:
-                    print(f"{connection:30s}: collecting loading metrics of SUT at connection {connection}")
+                    console.info(f"{connection:30s}: collecting loading metrics of SUT at connection {connection}")
                     fetches.append(dict(title="Loading phase: SUT deployment", container="dbms", component=name,
                                         component_type="loading", metrics_type="metrics"))
                 elif name != 'sut':
-                    print(f"{connection:30s}: collecting loading metrics of {name} at connection {connection}")
+                    console.info(f"{connection:30s}: collecting loading metrics of {name} at connection {connection}")
                     fetches.append(dict(title=f"Loading phase: component {name}", container=deployment['containers'][0],
                                         component=name, component_type=f"{name}loading", metrics_type="metrics"))
         if 'statefulset' in cfg.deployment_infos:
             for name in cfg.deployment_infos['statefulset']:
-                print(f"{connection:30s}: needs monitoring (custom metrics) for stateful set {name}")
+                console.info(f"{connection:30s}: needs monitoring (custom metrics) for stateful set {name}")
                 fetches.append(dict(title=f"Loading phase: component {name}", container="dbms", component=name,
                                     component_type=f"{name}loading", metrics_type=f"metrics_{name}"))
         # loader components are not part of the SUT: only -mc fetches them
         if cfg.experiment.cluster.monitor_cluster_active:
             if "datagenerator" in cfg.experiment.components["loader"]:
-                print(f"{connection:30s}: collecting metrics of data generator at connection {connection}")
+                console.info(f"{connection:30s}: collecting metrics of data generator at connection {connection}")
                 fetches.append(dict(title="Loading phase: component data generator", container="datagenerator",
                                     component="datagenerator", component_type="datagenerator",
                                     metrics_type="metrics", optional=True))
-            print(f"{connection:30s}: collecting metrics of data injector at connection {connection}")
+            console.info(f"{connection:30s}: collecting metrics of data injector at connection {connection}")
             fetches.append(dict(title="Loading phase: component loader", container="sensor", component="loader",
                                 component_type="loader", metrics_type="metrics"))
         if not fetches:

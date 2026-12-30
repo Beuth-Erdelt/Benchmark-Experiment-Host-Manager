@@ -34,7 +34,7 @@ bexhoma tpch -dbms PostgreSQL -sf 10 -rst shared -rss 50Gi run
 A volume is found by its name, not by the experiment that created it.
 The name consists of the DBMS (abbreviated), the storage class, the benchmark and its scale factor: `bexhoma-storage-pg-shared-tpch-10` holds the data of TPC-H with `-sf 10` for PostgreSQL on the class `shared`.
 
-* In a list of storage classes or resources, the name also has the position in the list (`pg-1-nvme`, `pg-2-cephcsi`). An experiment without a list does not find these volumes.
+* In a list of storage classes or resources, the name also has the position in the list (`pg-1-nvme`, `pg-2-cephcsi`), so that two entries with the same class do not share a volume. An experiment without a list does not find these volumes.
 * How the data was loaded is not part of the name: indexes, DDL parameters ([`-xddl`](DBMS.md#ddl-parameters--xddl)) and the number of workers are labels of the volume.
 * Two experiments that run at the same time must not use the same volume.
 
@@ -194,7 +194,8 @@ In this documentation, a cold run is the first run after a restart of the SUT, w
 
 * Only the first query of a cold run is certain to find an empty cache. Later queries may read what earlier ones brought into it.
 * The size of the cache is a factor of the experiment: compare it with the size of the data. It is set with `--set`, one experiment per value; see the examples for [ClickHouse](Example-ClickHouse.md#cache-size), [StarRocks](Example-StarRocks.md#cache-size) and [Trino](Example-Trino.md#cache).
-* The cache is on the volume of the SUT, or on the disk of its node without `-rst` (Trino: always on the disk of the node). The storage class therefore also decides how fast a hot run is, and `-rss` must leave room for the cache.
+* The cache is on the volume of the SUT, or on the disk of its node without `-rst`. The storage class therefore also decides how fast a hot run is, and `-rss` must leave room for the cache.
+* For `Trino`, the catalog is on the same volume. A cache that fills the volume stops the catalog, so make `-rss` clearly larger than the cache.
 * Caches in memory are not affected by the size of this cache, and also help a repeated query.
 
 ### Object storage needs other metrics
