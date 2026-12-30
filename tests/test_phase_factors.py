@@ -9,12 +9,14 @@ See LICENSE for details.
 """
 from __future__ import annotations
 
+import types
 import unittest
 
 import pandas as pd
 
 from bexhoma.benchmarks.base import Benchmark
 from bexhoma.collectors import get_phase_factors
+from bexhoma.evaluators.base import EvaluatorBase
 
 _CODE = "1797455674"
 
@@ -91,6 +93,41 @@ class PhaseFactorsTest(unittest.TestCase):
     def test_no_connections_no_table(self) -> None:
         self.assertTrue(get_phase_factors(pd.DataFrame()).empty)
         self.assertTrue(get_phase_factors(None).empty)
+
+
+class RecordedFactorsTest(unittest.TestCase):
+    """DDL parameters (``-xddl``) and data sources (``-xsrc``) reach the table from the recorded connections."""
+
+    def _table(self, *recorded: dict) -> pd.DataFrame:
+        """Phase factors of one Doris configuration per dict of recorded parameters."""
+        rows: dict = {}
+        evaluator = types.SimpleNamespace(get_threads=lambda parameters: 0)
+        for number, values in enumerate(recorded, start=1):
+            phase = f"doris-{number}-1-1"
+            EvaluatorBase.add_connection_to_result(evaluator, {
+                "name": f"{phase}-1-1", "configuration": f"Doris-{number}", "phase": phase, "job": f"{phase}-1",
+                "parameter": {"code": _CODE, "numExperiment": 1, "client": 1, "dockerimage": "doris",
+                              "parallelism": 1, "num_worker": 0, **values,
+                              # all effective values, defaults included
+                              "connection_parameter": {"ddl_parameters": {"buckets": f"default-{number}"}}},
+                "hostsystem": {"datadisk": 0},
+                "time_loading": 1, "time_schema": 1, "time_generated": 0, "time_ingested": 0, "time_index": 0,
+            }, phase, rows)
+        return get_phase_factors(pd.DataFrame(rows).T)
+
+    def test_a_swept_ddl_parameter_is_a_factor(self) -> None:
+        table = self._table({"ddl_table_type": "duplicate"}, {"ddl_table_type": "unique"})
+        self.assertEqual(list(table.columns), ["configuration", "ddl_table_type"])
+        self.assertEqual(list(table["ddl_table_type"]), ["duplicate", "unique"])
+
+    def test_constant_and_default_ddl_parameters_are_no_factors(self) -> None:
+        table = self._table({"ddl_table_type": "unique"}, {"ddl_table_type": "unique"})
+        self.assertEqual(list(table.columns), ["configuration"])
+
+    def test_the_data_source_is_a_factor(self) -> None:
+        table = self._table({"DATA_SOURCE": "table"}, {"DATA_SOURCE": "parquet"}, {"DATA_SOURCE": "parquet-s3"})
+        self.assertEqual(list(table.columns), ["configuration", "data_source"])
+        self.assertEqual(list(table["data_source"]), ["table", "parquet", "parquet-s3"])
 
 
 class PhaseFactorsSectionTest(unittest.TestCase):
