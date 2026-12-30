@@ -1,0 +1,681 @@
+Data Directory                : is running
+Result Directory              : is running
+Dashboard                     : is running
+Message Queue                 : is running
+Trino-1                       : DDL parameters partition_orders=none, partition_lineitem=none
+Trino-2                       : DDL parameters partition_orders=none, partition_lineitem=year
+Trino-3                       : DDL parameters partition_orders=year, partition_lineitem=none
+Trino-4                       : DDL parameters partition_orders=year, partition_lineitem=year
+Experiment                    : has code 1798620585
+Experiment                    : starts at 2026-12-30 09:49:47.831612 (1079659.8751544)
+Experiment                    : This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+TPC-H (SF=10) data is loaded and benchmark is executed.
+Query ordering is Q1 - Q22.
+All instances use the same query parameters.
+Timeout per query is 1800.
+DDL parameters: partition_orders=none,year, partition_lineitem=none,year.
+Load durability is relaxed (-xld; restored after the load).
+Experiment uses bexhoma version 0.15.0.
+Experiment is limited to DBMS ['Trino'].
+Import is handled by 1 processes (pods).
+Loading is fixed to cl-worker38.
+Benchmarking is fixed to cl-worker38.
+SUT is fixed to cl-worker36.
+Loading is tested with [1] threads, split into [1] pods.
+Benchmarking is tested with [1] threads, split into [1] pods.
+Benchmarking is run as [1] times the number of benchmarking pods.
+Experiment is run once.
+Maximum DBMS per experiment is 1.
+Experiment is stopped and removed from the cluster at the first failed test (-ff).
+Loading is not checked for idleness: that needs monitoring (-m or -mc).
+SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+Object store is ceph.
+Cluster monitoring            : is running
+Trino-1                       : will start now
+Trino-1                       : deployments ['sut']
+Trino-1                       : stateful sets ['worker']
+Trino-1                       : pvcs ['sut']
+Trino-1                       : name of SUT pods = bexhoma-sut-trino-1-1798620585
+Trino-1                       : name of SUT service = bexhoma-sut-trino-1-1798620585
+Trino-1                       : object store ceph works
+Trino-1                       : object storage bexhoma-bucket-trino-1-1798620585 (new, store ceph, bucket bexhoma-91700d71-fe10-4459-a47c-0e30d7809284/data)
+Trino-2                       : has to wait - 0 running and 1 pending pods: max is 1 pods per experiment
+Trino-3                       : has to wait - 0 running and 1 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 0 running and 1 pending pods: max is 1 pods per experiment
+Loop pass                     : took 20.1s (1 kubectl calls 3.2s, 31 API requests 6.7s)
+- waiting 30s -               : done
+Trino-1                       : is not loaded yet
+Trino-1                       : will start loading but not before 2026-12-30 08:51:48 (that is in 60 secs)
+Trino-2                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 5.0s (0 kubectl calls 0.0s, 28 API requests 2.0s)
+- waiting 30s -               : done
+Trino-1                       : is not loaded yet
+Trino-1                       : will start loading but not before 2026-12-30 08:51:48
+Trino-2                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 14.4s (0 kubectl calls 0.0s, 25 API requests 13.6s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
+- waiting 2s -                : done
+Trino-1                       : is not loaded yet
+Trino-1                       : load durability relaxed, scripts []
+Trino-1                       : connect to pod bexhoma-sut-trino-1-1798620585-76b7fb6cb7-wj4r2 to load scripts
+Trino-1                       : start asynch loading scripts of type schema
+Trino-1                       : waits for the Schema scripts (schema=True) before starting the loading jobs
+Trino-1                       : Schema scripts done after 14s
+Trino-1                       : is loading
+Trino-2                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 66.7s (7 kubectl calls 25.1s, 54 API requests 8.5s)
+- waiting 30s -               : done
+Trino-1                       : is loading
+Trino-2                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 5.3s (0 kubectl calls 0.0s, 33 API requests 2.2s)
+- waiting 30s -               : done
+Trino-1                       : is loading
+Trino-2                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 33 API requests 2.0s)
+- waiting 30s -               : done
+Trino-1                       : showing loader times (tpch-loader)
+Trino-1                       : generator times (start/end per pod and container) []
+Trino-1                       : loader times (start/end per pod and container) [(1798620790, 1798620855)]
+Trino-1                       : total times (start/end per pod and container) [(1798620790, 1798620855)]
+Trino-1                       : loader timespan (first to last [s]) = 65
+Trino-1                       : connect to pod bexhoma-sut-trino-1-1798620585-76b7fb6cb7-wj4r2 to load scripts
+Trino-1                       : start asynch loading scripts of type index
+Trino-1                       : is loading
+Trino-2                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 40.6s (5 kubectl calls 31.8s, 42 API requests 3.2s)
+- waiting 30s -               : done
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-Trino-1-1798620585 initialized to 1.
+Trino-1                       : benchmarks done 0 of 1. This will be client 1
+Trino-2                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+trino-1-1-1-1                 : start benchmarking (benchmark_run=1)
+Trino-1                       : benchmarking results in folder C:\data\benchmarks/1798620585
+Trino-1                       : submitted benchmarker job in 24.1s (4 kubectl calls 17.1s, 27 API requests 5.5s)
+Loop pass                     : took 35.2s (4 kubectl calls 17.1s, 64 API requests 11.3s)
+- waiting 30s -               : done
+Trino-2                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+trino-1-1-1-1                 : wrote benchmarking_timespans to /data/benchmarks/1798620585/trino-1-1-1-1.config
+trino-1-1-1-1                 : showing benchmarker times
+trino-1-1-1-1                 : benchmarker timespan job from 1798620990 to 1798621036
+trino-1-1-1-1                 : benchmarker timespan pods from 1798620995 to 1798621001
+trino-1-1-1-1                 : benchmarker timespan (start to end single container [s]) = 6
+trino-1-1-1-1                 : benchmarker times (start/end per pod and container) = [(1798620995, 1798621001)]
+trino-1-1-1-1                 : found and updated times {'benchmarker': [(1798620995, 1798621001)]}
+Loop pass                     : took 24.3s (3 kubectl calls 16.8s, 41 API requests 2.9s)
+Trino-1                       : can be stopped
+Trino-1                       : had 0 restarts at worker bexhoma-sut-trino-1-1798620585-76b7fb6cb7-wj4r2
+Trino-1                       : bucket bexhoma-bucket-trino-1-1798620585 should be removed
+Object storage                : bucket bexhoma-bucket-trino-1-1798620585 still exists
+- waiting 10s -               : done
+Object storage                : bucket bexhoma-bucket-trino-1-1798620585 still exists
+- waiting 10s -               : done
+Trino-1                       : bucket bexhoma-bucket-trino-1-1798620585 is gone
+Trino-2                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 38.0s (1 kubectl calls 5.2s, 55 API requests 3.8s)
+- waiting 30s -               : done
+Trino-2                       : will start now
+Trino-2                       : deployments ['sut']
+Trino-2                       : stateful sets ['worker']
+Trino-2                       : pvcs ['sut']
+Trino-2                       : name of SUT pods = bexhoma-sut-trino-2-1798620585
+Trino-2                       : name of SUT service = bexhoma-sut-trino-2-1798620585
+Trino-2                       : object storage bexhoma-bucket-trino-2-1798620585 (new, store ceph, bucket bexhoma-08555393-c60d-4060-a0ae-6565bd91c61f/data)
+Trino-3                       : has to wait - 0 running and 1 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 0 running and 1 pending pods: max is 1 pods per experiment
+Loop pass                     : took 12.9s (1 kubectl calls 3.9s, 26 API requests 1.7s)
+- waiting 30s -               : done
+Trino-2                       : is not loaded yet
+Trino-2                       : will start loading but not before 2026-12-30 09:00:22 (that is in 60 secs)
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 3.6s (0 kubectl calls 0.0s, 27 API requests 1.8s)
+- waiting 30s -               : done
+Trino-2                       : is not loaded yet
+Trino-2                       : will start loading but not before 2026-12-30 09:00:22
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 24 API requests 1.9s)
+- waiting 30s -               : done
+Trino-2                       : is not loaded yet
+Trino-2                       : load durability relaxed, scripts []
+Trino-2                       : connect to pod bexhoma-sut-trino-2-1798620585-569ff5d8c9-sslwt to load scripts
+Trino-2                       : start asynch loading scripts of type schema
+Trino-2                       : waits for the Schema scripts (schema=True) before starting the loading jobs
+Trino-2                       : Schema scripts done after 21s
+Trino-2                       : is loading
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 48.0s (7 kubectl calls 25.2s, 53 API requests 12.1s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
+- waiting 2s -                : done
+Trino-2                       : is loading
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 36.2s (0 kubectl calls 0.0s, 33 API requests 2.9s)
+- waiting 30s -               : done
+Trino-2                       : showing loader times (tpch-loader)
+Trino-2                       : generator times (start/end per pod and container) []
+Trino-2                       : loader times (start/end per pod and container) [(1798621273, 1798621339)]
+Trino-2                       : total times (start/end per pod and container) [(1798621273, 1798621339)]
+Trino-2                       : loader timespan (first to last [s]) = 66
+Trino-2                       : connect to pod bexhoma-sut-trino-2-1798620585-569ff5d8c9-sslwt to load scripts
+Trino-2                       : start asynch loading scripts of type index
+Trino-2                       : is loading
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 23.1s (5 kubectl calls 20.4s, 41 API requests 2.9s)
+- waiting 30s -               : done
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-Trino-2-1798620585 initialized to 1.
+Trino-2                       : benchmarks done 0 of 1. This will be client 1
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+trino-2-1-1-1                 : start benchmarking (benchmark_run=1)
+Trino-2                       : benchmarking results in folder C:\data\benchmarks/1798620585
+Trino-2                       : submitted benchmarker job in 24.3s (3 kubectl calls 17.7s, 26 API requests 5.6s)
+Loop pass                     : took 38.0s (3 kubectl calls 17.7s, 62 API requests 11.7s)
+- waiting 30s -               : done
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+trino-2-1-1-1                 : wrote benchmarking_timespans to /data/benchmarks/1798620585/trino-2-1-1-1.config
+trino-2-1-1-1                 : showing benchmarker times
+trino-2-1-1-1                 : benchmarker timespan job from 1798621454 to 1798621506
+trino-2-1-1-1                 : benchmarker timespan pods from 1798621472 to 1798621479
+trino-2-1-1-1                 : benchmarker timespan (start to end single container [s]) = 7
+trino-2-1-1-1                 : benchmarker times (start/end per pod and container) = [(1798621472, 1798621479)]
+trino-2-1-1-1                 : found and updated times {'benchmarker': [(1798621472, 1798621479)]}
+Loop pass                     : took 26.2s (3 kubectl calls 17.3s, 40 API requests 2.9s)
+Trino-2                       : can be stopped
+Trino-2                       : had 0 restarts at worker bexhoma-sut-trino-2-1798620585-569ff5d8c9-sslwt
+Trino-2                       : bucket bexhoma-bucket-trino-2-1798620585 should be removed
+Object storage                : bucket bexhoma-bucket-trino-2-1798620585 still exists
+- waiting 10s -               : done
+Object storage                : bucket bexhoma-bucket-trino-2-1798620585 still exists
+- waiting 10s -               : done
+Object storage                : bucket bexhoma-bucket-trino-2-1798620585 still exists
+- waiting 10s -               : done
+Object storage                : bucket bexhoma-bucket-trino-2-1798620585 still exists
+- waiting 10s -               : done
+Trino-2                       : bucket bexhoma-bucket-trino-2-1798620585 is gone
+Trino-3                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 66.2s (1 kubectl calls 7.5s, 56 API requests 3.8s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+Trino-3                       : will start now
+Trino-3                       : deployments ['sut']
+Trino-3                       : stateful sets ['worker']
+Trino-3                       : pvcs ['sut']
+Trino-3                       : name of SUT pods = bexhoma-sut-trino-3-1798620585
+Trino-3                       : name of SUT service = bexhoma-sut-trino-3-1798620585
+Trino-3                       : object storage bexhoma-bucket-trino-3-1798620585 (new, store ceph, bucket bexhoma-5645bbd9-877a-4c2a-979a-bf750da7ce1c/data)
+Trino-4                       : has to wait - 0 running and 1 pending pods: max is 1 pods per experiment
+Loop pass                     : took 58.9s (1 kubectl calls 3.6s, 30 API requests 2.7s)
+- waiting 30s -               : done
+Trino-3                       : is not loaded yet
+Trino-3                       : will start loading but not before 2026-12-30 09:09:24 (that is in 60 secs)
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 26 API requests 1.7s)
+- waiting 30s -               : done
+Trino-3                       : is not loaded yet
+Trino-3                       : will start loading but not before 2026-12-30 09:09:24
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 3.3s (0 kubectl calls 0.0s, 23 API requests 1.6s)
+- waiting 30s -               : done
+Trino-3                       : is not loaded yet
+Trino-3                       : load durability relaxed, scripts []
+Trino-3                       : connect to pod bexhoma-sut-trino-3-1798620585-77ccfb4c55-bz95k to load scripts
+Trino-3                       : start asynch loading scripts of type schema
+Trino-3                       : waits for the Schema scripts (schema=True) before starting the loading jobs
+Trino-3                       : Schema scripts done after 17s
+Trino-3                       : is loading
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 39.2s (7 kubectl calls 23.0s, 51 API requests 6.8s)
+- waiting 30s -               : done
+Trino-3                       : is loading
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 31 API requests 2.3s)
+- waiting 30s -               : done
+Trino-3                       : is loading
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 14.6s (1 kubectl calls 6.2s, 33 API requests 5.3s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+Trino-3                       : showing loader times (tpch-loader)
+Trino-3                       : generator times (start/end per pod and container) []
+Trino-3                       : loader times (start/end per pod and container) [(1798621807, 1798621872)]
+Trino-3                       : total times (start/end per pod and container) [(1798621807, 1798621872)]
+Trino-3                       : loader timespan (first to last [s]) = 65
+Trino-3                       : connect to pod bexhoma-sut-trino-3-1798620585-77ccfb4c55-bz95k to load scripts
+Trino-3                       : start asynch loading scripts of type index
+Trino-3                       : is loading
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 50.5s (4 kubectl calls 13.0s, 38 API requests 3.2s)
+- waiting 30s -               : done
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-Trino-3-1798620585 initialized to 1.
+Trino-3                       : benchmarks done 0 of 1. This will be client 1
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+trino-3-1-1-1                 : start benchmarking (benchmark_run=1)
+Trino-3                       : benchmarking results in folder C:\data\benchmarks/1798620585
+Trino-3                       : submitted benchmarker job in 22.5s (3 kubectl calls 13.7s, 26 API requests 4.6s)
+Loop pass                     : took 28.4s (3 kubectl calls 13.7s, 61 API requests 8.5s)
+- waiting 30s -               : done
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+trino-3-1-1-1                 : wrote benchmarking_timespans to /data/benchmarks/1798620585/trino-3-1-1-1.config
+trino-3-1-1-1                 : showing benchmarker times
+trino-3-1-1-1                 : benchmarker timespan job from 1798622015 to 1798622058
+trino-3-1-1-1                 : benchmarker timespan pods from 1798622026 to 1798622031
+trino-3-1-1-1                 : benchmarker timespan (start to end single container [s]) = 5
+trino-3-1-1-1                 : benchmarker times (start/end per pod and container) = [(1798622026, 1798622031)]
+trino-3-1-1-1                 : found and updated times {'benchmarker': [(1798622026, 1798622031)]}
+Loop pass                     : took 11.9s (3 kubectl calls 9.7s, 39 API requests 2.4s)
+Trino-3                       : can be stopped
+Trino-3                       : had 0 restarts at worker bexhoma-sut-trino-3-1798620585-77ccfb4c55-bz95k
+Trino-3                       : bucket bexhoma-bucket-trino-3-1798620585 should be removed
+Object storage                : bucket bexhoma-bucket-trino-3-1798620585 still exists
+- waiting 10s -               : done
+Object storage                : bucket bexhoma-bucket-trino-3-1798620585 still exists
+- waiting 10s -               : done
+Object storage                : bucket bexhoma-bucket-trino-3-1798620585 still exists
+- waiting 10s -               : done
+Trino-3                       : bucket bexhoma-bucket-trino-3-1798620585 is gone
+Trino-4                       : has to wait - 1 running and 0 pending pods: max is 1 pods per experiment
+Loop pass                     : took 49.5s (1 kubectl calls 3.2s, 54 API requests 3.9s)
+- waiting 30s -               : done
+Trino-4                       : will start now
+Trino-4                       : deployments ['sut']
+Trino-4                       : stateful sets ['worker']
+Trino-4                       : pvcs ['sut']
+Trino-4                       : name of SUT pods = bexhoma-sut-trino-4-1798620585
+Trino-4                       : name of SUT service = bexhoma-sut-trino-4-1798620585
+Trino-4                       : object storage bexhoma-bucket-trino-4-1798620585 (new, store ceph, bucket bexhoma-08579085-b6d0-4540-b397-4126d636731c/data)
+Loop pass                     : took 34.0s (1 kubectl calls 2.2s, 27 API requests 38.3s)
+- waiting 30s -               : done
+Trino-4                       : is not loaded yet
+Trino-4                       : will start loading but not before 2026-12-30 09:17:52 (that is in 60 secs)
+Loop pass                     : took 4.0s (0 kubectl calls 0.0s, 25 API requests 1.7s)
+- waiting 30s -               : done
+Trino-4                       : is not loaded yet
+Trino-4                       : will start loading but not before 2026-12-30 09:17:52
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 22 API requests 1.6s)
+- waiting 30s -               : done
+Trino-4                       : is not loaded yet
+Trino-4                       : load durability relaxed, scripts []
+Trino-4                       : connect to pod bexhoma-sut-trino-4-1798620585-8d5cc95c7-6htgs to load scripts
+Trino-4                       : start asynch loading scripts of type schema
+Trino-4                       : waits for the Schema scripts (schema=True) before starting the loading jobs
+Trino-4                       : Schema scripts done after 16s
+Trino-4                       : is loading
+Loop pass                     : took 44.3s (7 kubectl calls 26.3s, 51 API requests 5.6s)
+- waiting 30s -               : done
+Trino-4                       : is loading
+Loop pass                     : took 4.5s (0 kubectl calls 0.0s, 30 API requests 1.7s)
+- waiting 30s -               : done
+Trino-4                       : is loading
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 30 API requests 1.8s)
+- waiting 30s -               : done
+Trino-4                       : showing loader times (tpch-loader)
+Trino-4                       : generator times (start/end per pod and container) []
+Trino-4                       : loader times (start/end per pod and container) [(1798622325, 1798622386)]
+Trino-4                       : total times (start/end per pod and container) [(1798622325, 1798622386)]
+Trino-4                       : loader timespan (first to last [s]) = 61
+Trino-4                       : connect to pod bexhoma-sut-trino-4-1798620585-8d5cc95c7-6htgs to load scripts
+Trino-4                       : start asynch loading scripts of type index
+Trino-4                       : is loading
+Loop pass                     : took 22.9s (5 kubectl calls 18.4s, 39 API requests 2.4s)
+- waiting 30s -               : done
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-Trino-4-1798620585 initialized to 1.
+Trino-4                       : benchmarks done 0 of 1. This will be client 1
+trino-4-1-1-1                 : start benchmarking (benchmark_run=1)
+Trino-4                       : benchmarking results in folder C:\data\benchmarks/1798620585
+Trino-4                       : submitted benchmarker job in 20.5s (3 kubectl calls 10.4s, 26 API requests 8.1s)
+Loop pass                     : took 32.0s (3 kubectl calls 10.4s, 60 API requests 16.3s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+trino-4-1-1-1                 : wrote benchmarking_timespans to /data/benchmarks/1798620585/trino-4-1-1-1.config
+trino-4-1-1-1                 : showing benchmarker times
+trino-4-1-1-1                 : benchmarker timespan job from 1798622492 to 1798622576
+trino-4-1-1-1                 : benchmarker timespan pods from 1798622497 to 1798622504
+trino-4-1-1-1                 : benchmarker timespan (start to end single container [s]) = 7
+trino-4-1-1-1                 : benchmarker times (start/end per pod and container) = [(1798622497, 1798622504)]
+trino-4-1-1-1                 : found and updated times {'benchmarker': [(1798622497, 1798622504)]}
+Loop pass                     : took 55.7s (3 kubectl calls 12.5s, 39 API requests 3.8s)
+Trino-4                       : can be stopped
+Trino-4                       : had 0 restarts at worker bexhoma-sut-trino-4-1798620585-8d5cc95c7-6htgs
+Object storage                : waits for 1 pods to be gone before the bucket is removed
+- waiting 5s -                : done
+Trino-4                       : bucket bexhoma-bucket-trino-4-1798620585 should be removed
+Object storage                : bucket bexhoma-bucket-trino-4-1798620585 still exists
+- waiting 10s -               : done
+Object storage                : bucket bexhoma-bucket-trino-4-1798620585 still exists
+- waiting 10s -               : done
+Object storage                : bucket bexhoma-bucket-trino-4-1798620585 still exists
+- waiting 10s -               : done
+Trino-4                       : bucket bexhoma-bucket-trino-4-1798620585 is gone
+Loop pass                     : took 56.0s (1 kubectl calls 5.2s, 54 API requests 4.3s)
+Experiment                    : ends at 2026-12-30 10:24:02.430646 (1081714.4814156) - 2054.61s total
+Experiment                    : join results...done!
+Experiment                    : build evaluation cube...done!
+Experiment                    : downloading partial results
+Experiment                    : uploading full results
+Experiment                    : uploading workload file
+
+## Show Summary
+
+### Workload
+TPC-H Queries SF=10
+* Type: tpch
+* Duration: 2055s 
+* Code: 1798620585
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=10) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * DDL parameters: partition_orders=none,year, partition_lineitem=none,year.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * Experiment is limited to DBMS ['Trino'].
+  * Import is handled by 1 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Loading is tested with [1] threads, split into [1] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS per experiment is 1.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+  * Object store is ceph.
+
+### Connections
+* trino-1-1-1-1-1 uses docker image trinodb/trino:484
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750542
+  * datadisk:879
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798620585
+    * ddl_partition_orders:none
+    * ddl_partition_lineitem:none
+* trino-2-1-1-1-1 uses docker image trinodb/trino:484
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750538
+  * datadisk:879
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798620585
+    * ddl_partition_orders:none
+    * ddl_partition_lineitem:year
+* trino-3-1-1-1-1 uses docker image trinodb/trino:484
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:750855
+  * datadisk:879
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798620585
+    * ddl_partition_orders:year
+    * ddl_partition_lineitem:none
+* trino-4-1-1-1-1 uses docker image trinodb/trino:484
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:751296
+  * datadisk:879
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798620585
+    * ddl_partition_orders:year
+    * ddl_partition_lineitem:year
+
+### Object Storage
+* Trino-1-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-91700d71-fe10-4459-a47c-0e30d7809284
+  * prefix: data
+  * pair: 3e01c4ed9f8245a3
+  * reused: False
+  * after loading: 99 objects, 2262046209 bytes
+* Trino-2-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-08555393-c60d-4060-a0ae-6565bd91c61f
+  * prefix: data
+  * pair: c72b397f3268401e
+  * reused: False
+  * after loading: 95 objects, 2195831470 bytes
+* Trino-3-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-5645bbd9-877a-4c2a-979a-bf750da7ce1c
+  * prefix: data
+  * pair: b20898411b6c4575
+  * reused: False
+  * after loading: 100 objects, 2259390612 bytes
+* Trino-4-1
+  * store: ceph
+  * source: claim
+  * endpoint: rook-ceph-rgw-object-store.rook-ceph.svc:80
+  * region: us-east-1
+  * path_style: True
+  * bucket: bexhoma-08579085-b6d0-4540-b397-4126d636731c
+  * prefix: data
+  * pair: 601861df2f7a470a
+  * reused: False
+  * after loading: 94 objects, 2191545451 bytes
+
+### Ingestion
+* Trino-1: 8 of 8 units ok
+* Trino-2: 8 of 8 units ok
+* Trino-3: 8 of 8 units ok
+* Trino-4: 8 of 8 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-trino-1-1798620585-76b7fb6cb7-wj4r2: 0
+* bexhoma-sut-trino-2-1798620585-569ff5d8c9-sslwt: 0
+* bexhoma-sut-trino-3-1798620585-77ccfb4c55-bz95k: 0
+* bexhoma-sut-trino-4-1798620585-8d5cc95c7-6htgs: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS Trino-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS Trino-2 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS Trino-3 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS Trino-4 - Experiment 1 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS Trino-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS Trino-2 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS Trino-3 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS Trino-4 - Experiment 1 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| Trino-1-1 |                1 |   10 |       89.00 |          12.00 |            0.00 |         65.00 |           12.00 |              1 |         0 |             | None           |             0 | False         |              404.49 | False               |
+| Trino-2-1 |                1 |   10 |       99.00 |          18.00 |            0.00 |         66.00 |           15.00 |              1 |         0 |             | None           |             0 | False         |              363.64 | False               |
+| Trino-3-1 |                1 |   10 |       84.00 |          11.00 |            0.00 |         65.00 |            8.00 |              1 |         0 |             | None           |             0 | False         |              428.57 | False               |
+| Trino-4-1 |                1 |   10 |       84.00 |          11.00 |            0.00 |         61.00 |           12.00 |              1 |         0 |             | None           |             0 | False         |              428.57 | False               |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase       | configuration   |
+|:------------|:----------------|
+| trino-1-1-1 | Trino-1         |
+| trino-2-1-1 | Trino-2         |
+| trino-3-1-1 | Trino-3         |
+| trino-4-1-1 | Trino-4         |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments.
+
+#### Per Connection
+
+| connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| trino-1-1-1-1-1 | trino-1-1-1 | trino-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |          6 |            0.16 |           228637.85 |         132000.00 |          -1 |
+| trino-2-1-1-1-1 | trino-2-1-1 | trino-2-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |          7 |            0.13 |           278309.18 |         113142.86 |          -1 |
+| trino-3-1-1-1-1 | trino-3-1-1 | trino-3-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |          5 |            0.14 |           262494.83 |         158400.00 |          -1 |
+| trino-4-1-1-1-1 | trino-4-1-1 | trino-4-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |          7 |            0.14 |           260433.50 |         113142.86 |          -1 |
+
+#### Per Phase
+
+| DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:------------|:------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| trino-1-1-1 | trino-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |          6 |            0.16 |           228637.85 |         132000.00 |          -1 |
+| trino-2-1-1 | trino-2-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |          7 |            0.13 |           278309.18 |         113142.86 |          -1 |
+| trino-3-1-1 | trino-3-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |          5 |            0.14 |           262494.83 |         158400.00 |          -1 |
+| trino-4-1-1 | trino-4-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |          7 |            0.14 |           260433.50 |         113142.86 |          -1 |
+
+#### Query Completion per Phase
+
+| phase       |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| trino-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| trino-2-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| trino-3-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| trino-4-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   trino-1-1-1-1-1 |   trino-2-1-1-1-1 |   trino-3-1-1-1-1 |   trino-4-1-1-1-1 |
+|:----------------------------------------------------|------------------:|------------------:|------------------:|------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |            386.25 |            410.59 |            681.48 |            433.74 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |            331.32 |            246.97 |            352.34 |            272.09 |
+| Shipping Priority (TPC-H Q3)                        |            154.74 |            106.79 |            123.73 |            112.81 |
+| Order Priority Checking Query (TPC-H Q4)            |            143.35 |            225.04 |            108.23 |            100.39 |
+| Local Supplier Volume (TPC-H Q5)                    |            238.85 |            220.39 |            178.49 |            164.57 |
+| Forecasting Revenue Change (TPC-H Q6)               |            188.05 |            102.49 |             70.13 |             66.06 |
+| Volume Shipping Query (TPC-H Q7)                    |            280.27 |            243.15 |            171.20 |            167.26 |
+| National Market Share (TPC-H Q8)                    |            287.28 |            280.01 |            225.30 |            203.33 |
+| Product Type Profit Measure (TPC-H Q9)              |            159.92 |            119.92 |            148.09 |            133.00 |
+| Returned Item Reporting Query (TPC-H Q10)           |            149.00 |             93.75 |            114.11 |            116.32 |
+| Important Stock Identification (TPC-H Q11)          |            147.09 |            118.19 |            118.50 |            131.27 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |            106.90 |             95.23 |            101.73 |             98.26 |
+| Customer Distribution (TPC-H Q13)                   |             76.55 |             62.99 |             71.26 |             77.86 |
+| Promotion Effect Query (TPC-H Q14)                  |             90.78 |             75.96 |             89.79 |             86.91 |
+| Top Supplier Query (TPC-H Q15)                      |            131.96 |             82.57 |            103.34 |             93.45 |
+| Parts/Supplier Relationship (TPC-H Q16)             |            154.70 |             99.41 |            117.99 |            108.50 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |            107.33 |             76.69 |             92.70 |             92.61 |
+| Large Volume Customer (TPC-H Q18)                   |            115.01 |             94.67 |            103.60 |            115.48 |
+| Discounted Revenue (TPC-H Q19)                      |             97.84 |             72.43 |             85.68 |            159.01 |
+| Potential Part Promotion (TPC-H Q20)                |            208.86 |            175.86 |            187.62 |            386.51 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            155.81 |            179.29 |            176.69 |            271.87 |
+| Global Sales Opportunity Query (TPC-H Q22)          |            101.40 |             93.17 |            154.87 |            102.55 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
