@@ -48,6 +48,7 @@ case "$statement" in
   *"DROP COMPUTE NODE"*) host=${statement#*\'}; grep -v "^${host%:9050\'} " "$STATE/nodes" > "$STATE/n"; mv "$STATE/n" "$STATE/nodes" ;;
   *"ADD COMPUTE NODE"*) host=${statement#*\'}; echo "${host%:9050\'} 0" >> "$STATE/nodes"; echo 0 > "$STATE/looks" ;;
   *be_configs*) echo "$UNCACHED" ;;
+  *partitions_meta*) echo "${EXPECTED:-0}" ;;
 esac
 '''
 
@@ -180,6 +181,17 @@ class AttachScriptTest(unittest.TestCase):
         output, log, _ = self._attach(['w-0.w', 'w-1.w'], ['w-0.w', 'w-1.w', 'w-2.w'], 'w-2.w')
         self.assertIn('tablets per compute node: 8 8 8', output)
         self.assertGreaterEqual(log.split('ADD COMPUTE NODE')[1].count('SHOW COMPUTE NODES'), 6)
+
+    def test_waits_for_the_counts(self):
+        """StarRocks reports 0 tablets on every node for some seconds after a start: that is not an even spread."""
+        with open(os.path.join(self.state, 'mysql'), encoding='utf-8') as f:
+            late = f.read().replace('-ge 3', '-ge 6')
+        for expected, tablets in (('16', '8 8'), ('0', '0 0')):  # 0: nothing is loaded yet
+            with self.subTest(expected):
+                with open(os.path.join(self.state, 'mysql'), 'w', encoding='utf-8', newline='\n') as f:
+                    f.write(late)
+                output, _, _ = self._attach(['w-0.w'], ['w-0.w', 'w-1.w'], 'w-1.w', EXPECTED=expected)
+                self.assertIn(f'tablets per compute node: {tablets}\n', output)
 
     def test_queries_bypass_a_cache_of_size_0(self):
         for uncached, skip in (('0', 'false'), ('2', 'true')):
@@ -346,7 +358,7 @@ class ServerTest(unittest.TestCase):
         self.assertIsNotNone(spread, output)
         # the counts of StarRocks lag behind: the same difference as in the attach script
         tablets = [int(count) for count in spread.groups()]
-        self.assertGreater(min(tablets), 0, output)
+        self.assertGreaterEqual(sum(tablets), 12, output)
         self.assertLessEqual(max(tablets) - min(tablets), max(2, 0.2 * sum(tablets) / 3), output)
         self.assertEqual(self._sql(self.QUERY), expected)
         # cold, and every node works
