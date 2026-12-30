@@ -294,7 +294,7 @@ def components_with_claims(file_path: str) -> set:
     """Return the ``component`` labels of the StatefulSets of a manifest file that claim volumes.
 
     :param file_path: The SUT template.
-    :return: Component labels; without the StatefulSets that keep no data (the workers of Trino).
+    :return: Component labels; without the StatefulSets that have no volumes.
     :rtype: set
     """
     with open(file_path, 'r') as yaml_file:

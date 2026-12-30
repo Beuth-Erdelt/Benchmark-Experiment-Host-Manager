@@ -565,7 +565,7 @@ bexhoma tpch \
 
 The volume holds the catalog, the bucket holds the tables.
 Neither is of use without the other, so bexhoma keeps, reuses and removes them as a pair (`-rsr`), see [Lifetime of the Data](Storage.md#lifetime-of-the-data).
-The catalog is small: the volume has 1Gi, and `-rst` chooses its storage class, not that of the tables.
+The catalog is small. The volume also has room for a [cache](#cache) of the tables: 20Gi, or the size given by `-rss`. `-rst` chooses its storage class, not that of the tables.
 
 <details>
 <summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_trino_storage_summary.md" target="_blank" rel="noopener">docs_tpch_trino_storage.log</a></summary>
@@ -849,7 +849,7 @@ Test successful!
 
 By default, Trino reads the tables from the bucket for every query.
 Only metadata files are cached, in the memory of the coordinator.
-`BEXHOMA_S3_CACHE_SIZE` turns on Trino's cache of the tables on the disk of the node, with the given size:
+`BEXHOMA_S3_CACHE_SIZE` turns on Trino's cache of the tables on local storage, with the given size:
 
 ```bash
 bexhoma tpch \
@@ -869,6 +869,7 @@ bexhoma tpch \
   -rc 16 \
   -rr 64Gi \
   -rsr \
+  -rss 30Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -ks no \
@@ -876,8 +877,9 @@ bexhoma tpch \
 ```
 
 * The cache is empty at every start of a pod, and loading does not fill it. So every repetition (`-nc`) starts cold, and a query is hot when it is repeated (`-xqr 2`).
-* The cache is on the disk of the node, not on a volume. The node must have the space.
-* On a cluster, every worker has a cache of its own. Set the size for the workers, too: `statefulset[bexhoma-worker].container[dbms].env.BEXHOMA_S3_CACHE_SIZE=20Gi`.
+* The cache is on the volume of the SUT, next to the catalog, or on the disk of the node without `-rst`. The storage class therefore also decides how fast a hot run is.
+* Make the volume (`-rss`, default 20Gi) clearly larger than the cache: a full volume stops the catalog. A volume keeps its size when it is reused, so a larger one needs `-rsr`.
+* On a cluster, every worker has a cache of its own, on a volume of its own. Set the size for the workers, too: `statefulset[bexhoma-worker].container[dbms].env.BEXHOMA_S3_CACHE_SIZE=20Gi`.
 
 <details>
 <summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_trino_cache_summary.md" target="_blank" rel="noopener">docs_tpch_trino_cache.log</a></summary>
@@ -2108,7 +2110,7 @@ This
 * lets the workers generate and load the TPC-H data
 * runs the 22 TPC-H queries, then starts new pods on the same catalog and bucket and runs them again (`-nc 2`)
 
-The workers have no volumes: all data is in the bucket.
+All data is in the bucket. With `-rst`, each worker gets a volume, which is only used by a [cache](#cache).
 
 <details>
 <summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_trino_cluster_summary.md" target="_blank" rel="noopener">docs_tpch_trino_cluster.log</a></summary>
@@ -2880,7 +2882,7 @@ In `cluster.config` there is a section:
 
 ```python
 'Trino': {
-    'object_storage': {'volume': 'labels'},
+    'object_storage': {'cache': ['worker']},
     'loadData': "trino --server http://localhost:8080 --execute 'CREATE SCHEMA IF NOT EXISTS iceberg.{database}' && trino --server http://localhost:8080 --catalog iceberg --schema {database} --file {scriptname}",
     'template': {
         'version': '484',
@@ -2912,7 +2914,8 @@ In `cluster.config` there is a section:
 
 * The coordinator, container `dbms`. A script writes the configuration files at every start. Without workers, the coordinator also executes the queries.
 * The catalog, container `catalog` in the same pod: a PostgreSQL for Trino's Iceberg JDBC catalog. It is reachable inside the pod only. It says which files in the bucket are a table, and holds no data of the benchmark.
-* The workers, a StatefulSet without volumes. Without `-nw` it is left out.
+* The workers, a StatefulSet. Their volumes hold only a cache, so `-nw` may change when the data is reused. Without `-nw` it is left out.
+* An init container `cache-owner`, which creates the folder of the cache on the volume for the user of Trino. Without `-rst` it is left out.
 
 The Java heap is 80% of the memory limit (`-lr`), as set in the image.
 
