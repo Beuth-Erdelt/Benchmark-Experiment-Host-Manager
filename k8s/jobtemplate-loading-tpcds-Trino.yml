@@ -19,7 +19,7 @@ spec:
       tolerations:
       containers:
       - name: sensor
-        image: bexhoma/loader_trino:BEXHOMA_PACKAGE_VERSION
+        image: bexhoma/loader_tpcds_trino:BEXHOMA_PACKAGE_VERSION
         imagePullPolicy: Always
         env:
         - {name: BEXHOMA_HOST, value: 'bexhoma-sut-trino-1234567890'}

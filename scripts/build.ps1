@@ -150,8 +150,7 @@ function Build-AndPush-Tpcds {
     _BgDockerJob "bexhoma/loader_tpcds_clickhouse:$Version"  "images/tpcds/loader_clickhouse" "loader_tpcds_clickhouse"  $Version
     _BgDockerJob "bexhoma/loader_tpcds_starrocks:$Version"   "images/tpcds/loader_starrocks"  "loader_tpcds_starrocks"   $Version
     _BgDockerJob "bexhoma/loader_tpcds_doris:$Version"       "images/tpcds/loader_doris"      "loader_tpcds_doris"       $Version
-    # also for TPC-H
-    _BgDockerJob "bexhoma/loader_trino:$Version"             "images/trino/loader"            "loader_trino"             $Version
+    _BgDockerJob "bexhoma/loader_tpcds_trino:$Version"       "images/tpcds/loader_trino"      "loader_tpcds_trino"       $Version
 }
 
 function Build-AndPush-Ssb {
@@ -192,6 +191,7 @@ function Build-AndPush-Tpch {
     _BgDockerJob "bexhoma/loader_tpch_clickhouse:$Version"  "images/tpch/loader_clickhouse" "loader_tpch_clickhouse"  $Version
     _BgDockerJob "bexhoma/loader_tpch_starrocks:$Version"   "images/tpch/loader_starrocks"  "loader_tpch_starrocks"   $Version
     _BgDockerJob "bexhoma/loader_tpch_doris:$Version"       "images/tpch/loader_doris"      "loader_tpch_doris"       $Version
+    _BgDockerJob "bexhoma/loader_tpch_trino:$Version"       "images/tpch/loader_trino"      "loader_tpch_trino"       $Version
     _BgDockerJob "bexhoma/loader_tpch_sqlserver:$Version"   "images/tpch/loader_sqlserver"  "loader_tpch_sqlserver"   $Version
     _BgDockerJob "bexhoma/loader_tpch_oracle:$Version"      "images/tpch/loader_oracle"     "loader_tpch_oracle"      $Version
     _BgDockerJob "bexhoma/loader_tpch_db2:$Version"         "images/tpch/loader_db2"        "loader_tpch_db2"         $Version

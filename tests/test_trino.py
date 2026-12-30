@@ -209,11 +209,21 @@ class ScriptsTest(unittest.TestCase):
                 self.assertNotIn('initContainers', pod)
                 environment = {e['name']: e['value'] for e in pod['containers'][0]['env']}
                 self.assertEqual(environment['TRINO_SOURCE_CATALOG'], benchmark)
+                self.assertEqual(pod['containers'][0]['image'],
+                                 f'bexhoma/loader_{benchmark}_trino:BEXHOMA_PACKAGE_VERSION')
+                self.assertIn(f'TRINO_SOURCE_CATALOG={benchmark} ',
+                              _read('images', benchmark, 'loader_trino', 'Dockerfile'))
                 # a retry would insert the rows twice
                 self.assertEqual(job['spec']['backoffLimit'], 0)
 
+    def test_both_benchmarks_have_the_same_loader_script(self):
+        # each image has its own build context, so the script is a copy
+        self.assertEqual(_read('images', 'tpch', 'loader_trino', 'loader.sh'),
+                         _read('images', 'tpcds', 'loader_trino', 'loader.sh'))
+
     def test_loaders_never_repeat_a_statement(self):
-        for path in (('images', 'trino', 'loader'), ('images', 'tpch_refresh', 'loader_trino')):
+        for path in (('images', 'tpch', 'loader_trino'), ('images', 'tpcds', 'loader_trino'),
+                     ('images', 'tpch_refresh', 'loader_trino')):
             script = _read(*path, 'loader.sh')
             post = next(line for line in script.splitlines() if '-X POST' in line)
             self.assertNotIn('--retry', post)

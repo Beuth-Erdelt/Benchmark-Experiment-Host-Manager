@@ -2948,7 +2948,7 @@ A query that exceeds one of them fails:
 ### Loading
 
 Trino has generators for TPC-H and TPC-DS built in (catalogs `tpch` and `tpcds`).
-The loader ([loader_trino](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/images/trino/loader)) sends one `INSERT INTO ... SELECT` per table, and Trino generates the rows and writes the files.
+The loader ([loader_tpch_trino](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/images/tpch/loader_trino), [loader_tpcds_trino](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/images/tpcds/loader_trino)) sends one `INSERT INTO ... SELECT` per table, and Trino generates the rows and writes the files.
 There are no files of the benchmark and no data generator pods.
 
 * **Loading times are not comparable with those of other DBMS**, which load generated files: here they include the generation of the data, and exclude the way from the loader to the DBMS.
