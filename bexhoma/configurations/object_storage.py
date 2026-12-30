@@ -13,11 +13,13 @@ See LICENSE for details.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, cast
 from urllib.parse import urlsplit
 
-from ..object_storage import (BUCKET_COMPONENT, PAIR_LABEL, Bucket, ObjectStorageError, ObjectStore, claim_document,
-                              decide_pair, marker_content, new_pair_id, plain_environment, static_prefix)
+from bexhoma import console
+from ..object_storage import (BUCKET_COMPONENT, PAIR_LABEL, Bucket, ObjectStorageError, ObjectStorageUse,
+                              ObjectStore, claim_document, decide_pair, marker_content, new_pair_id,
+                              plain_environment, static_prefix)
 
 if TYPE_CHECKING:
     from .base import SutConfiguration
@@ -70,12 +72,13 @@ class ObjectStorageManager:
             self._ensure(start, already_deployed)
         except ObjectStorageError as error:
             raise ObjectStorageError(f'{start.configuration}: {error}') from error
-        cfg.sut_parameters.update(plain_environment(self.bucket))
+        cfg.sut_parameters.update(plain_environment(cast(Bucket, self.bucket)))
 
     def _ensure(self, start: SutStart, already_deployed: bool) -> None:
         """The steps of :meth:`ensure`."""
         cfg = self._config
-        store = cfg.get_object_store()
+        # never None here: ensure() returns before for a DBMS without object storage
+        store = cast(ObjectStore, cfg.get_object_store())
         self._persistent = start.use_storage and not start.use_ramdisk
         if self._persistent:
             experiment, configuration = cfg.storage_label, start.storage_configuration
@@ -125,9 +128,9 @@ class ObjectStorageManager:
             'store': store.name, 'source': store.source, 'endpoint': urlsplit(bucket.endpoint).netloc,
             'region': store.region, 'path_style': store.path_style, 'name': bucket.name, 'bucket': bucket.bucket,
             'prefix': bucket.prefix, 'pair': bucket.pair, 'reused': reused,
-            'jobs': self._config.object_storage_use().jobs}
-        print(f"{self._config.configuration:30s}: object storage {bucket.name} "
-              f"({'reused' if reused else 'new'}, store {store.name}, bucket {bucket.bucket}/{bucket.prefix})")
+            'jobs': cast(ObjectStorageUse, self._config.object_storage_use()).jobs}
+        console.info(f"{self._config.configuration:30s}: object storage {bucket.name} "
+                     f"({'reused' if reused else 'new'}, store {store.name}, bucket {bucket.bucket}/{bucket.prefix})")
 
     def _volume_pairs(self, start: SutStart) -> dict:
         """The volumes that belong to the bucket, and the pair id of each.
@@ -146,7 +149,7 @@ class ObjectStorageManager:
             raise ObjectStorageError(
                 f'{cfg.sut_template} has no volume, but a DBMS with object storage needs one with -rst: '
                 'its labels say what is loaded')
-        cache = cfg.object_storage_use().cache
+        cache = cast(ObjectStorageUse, cfg.object_storage_use()).cache
         for component, info in infos['statefulset'].items():
             if component not in cache:
                 volumes += info.get('pvc', [])
@@ -232,7 +235,7 @@ class ObjectStorageManager:
             if self._pair_of_bucket(store, name) == pair:
                 self._cluster.delete_claim(name, store.delete_timeout)
         except ObjectStorageError as error:
-            print(f"{self._config.configuration:30s}: bucket {name} is left behind: {error}")
+            console.warning(f"{self._config.configuration:30s}: bucket {name} is left behind: {error}")
 
     def _check(self, bucket: Bucket) -> None:
         """Test the store with one object, once per store and experiment."""
@@ -241,7 +244,7 @@ class ObjectStorageManager:
             return
         self._cluster.run_in(bucket, 'check')
         checked.add(bucket.store.name)
-        print(f"{self._config.configuration:30s}: object store {bucket.store.name} works")
+        console.info(f"{self._config.configuration:30s}: object store {bucket.store.name} works")
 
     # ------------------------------------------------------------------
     # After loading
@@ -258,7 +261,7 @@ class ObjectStorageManager:
                 size = self._cluster.run_in(self.bucket, 'size')
                 self.record.update(objects=size['objects'], bytes=size['bytes'])
             except ObjectStorageError as error:
-                print(f"{self._config.configuration:30s}: size of the bucket is unknown: {error}")
+                console.info(f"{self._config.configuration:30s}: size of the bucket is unknown: {error}")
                 self.record.update(objects=None, bytes=None)
         return dict(self.record)
 
@@ -268,12 +271,12 @@ class ObjectStorageManager:
 
     def _remove(self, store: ObjectStore, name: str, pair: str) -> None:
         """Remove a bucket (or the objects of a prefix) and wait until it is gone."""
-        print(f"{self._config.configuration:30s}: bucket {name} should be removed")
+        console.info(f"{self._config.configuration:30s}: bucket {name} should be removed")
         if store.source == 'claim':
             self._cluster.delete_claim(name, store.delete_timeout)
         else:
             self._cluster.purge(self._static_bucket(store, name, pair))
-        print(f"{self._config.configuration:30s}: bucket {name} is gone")
+        console.info(f"{self._config.configuration:30s}: bucket {name} is gone")
 
     def remove_after_stop(self) -> None:
         """Remove the bucket of a SUT that was stopped, unless its volumes are kept.
@@ -297,5 +300,5 @@ class ObjectStorageManager:
             left = (f'bucket {bucket.name}' if bucket.store.source == 'claim'
                     else f'prefix {bucket.prefix} in bucket {bucket.bucket}')
             reason = f'Object storage removed ({cfg.configuration}: {left} is left behind: {error})'
-            print(f"{cfg.configuration:30s}: {left} is left behind: {error}")
+            console.warning(f"{cfg.configuration:30s}: {left} is left behind: {error}")
             cfg.experiment.results.record_runtime_failure(reason)

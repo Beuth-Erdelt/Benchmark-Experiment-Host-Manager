@@ -116,3 +116,6 @@ $latency_avg_ms,$latency_p50_ms,$latency_p90_ms,$latency_p99_ms,$num_failed"
 
 echo "$RESULT_CSV"
 cat "$RESULT_CSV"
+
+######################## Exit code ########################
+[ "$num_failed" -eq 0 ]

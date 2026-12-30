@@ -115,7 +115,8 @@ fi
 ######################## Add login parameters for MonetDB ########################
 #cd /tmp/tpch/
 echo "user=monetdb
-password=monetdb" > .monetdb
+password=monetdb" > /tmp/.monetdb
+export DOTMONETDBFILE=/tmp/.monetdb
 
 ######################## Wait until all pods of job are ready ########################
 if test $BEXHOMA_SYNCH_LOAD -gt 0

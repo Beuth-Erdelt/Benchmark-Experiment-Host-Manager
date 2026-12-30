@@ -80,7 +80,8 @@ ls $destination_raw -lh
 
 ######################## Write MonetDB credentials file ########################
 echo "user=monetdb
-password=monetdb" > ~/.monetdb
+password=monetdb" > /tmp/.monetdb
+export DOTMONETDBFILE=/tmp/.monetdb
 
 ######################## Wait until all pods of job are ready ########################
 echo "Decrementing job counter bexhoma-benchmarker-podcount-job-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT"

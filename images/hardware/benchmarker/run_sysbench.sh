@@ -30,6 +30,7 @@ RESULT_MEMORY="/results/$BEXHOMA_EXPERIMENT/sysbench.$BEXHOMA_CONNECTION.$BEXHOM
 echo "=== sysbench CPU ==="
 ssh ${SSH_OPTS} "${BEXHOMA_SUT_USER}@${BEXHOMA_HOST}" \
   "sysbench cpu --cpu-max-prime=20000 --threads=${HARDWARE_THREADS} --time=${HARDWARE_DURATION} --histogram run" > "$RESULT_CPU"
+CPU_EXIT=$?
 cat "$RESULT_CPU"
 echo "$RESULT_CPU"
 
@@ -41,6 +42,7 @@ echo "$RESULT_CPU"
 echo "=== sysbench Memory ==="
 ssh ${SSH_OPTS} "${BEXHOMA_SUT_USER}@${BEXHOMA_HOST}" \
   "sysbench memory --memory-block-size=1K --memory-total-size=10G --threads=${HARDWARE_THREADS} --time=${HARDWARE_DURATION} run" > "$RESULT_MEMORY"
+MEMORY_EXIT=$?
 cat "$RESULT_MEMORY"
 echo "$RESULT_MEMORY"
 
@@ -80,3 +82,9 @@ if [ -n "$cpu_events" ]; then
         }' "$RESULT_CPU"
     echo "####BEXHOMA-HISTOGRAM####"
 fi
+
+######################## Exit code ########################
+if [ "$CPU_EXIT" -ne 0 ]; then
+    exit "$CPU_EXIT"
+fi
+exit "$MEMORY_EXIT"

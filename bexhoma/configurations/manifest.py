@@ -4,13 +4,14 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from io import StringIO
-from typing import TYPE_CHECKING, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, List, Optional, Tuple, cast
 
 import hiyapyco
 import yaml
 
+from bexhoma import console
 from ..spec import SpecError, parse_memory_quantity
-from ..object_storage import apply_object_storage
+from ..object_storage import ObjectStorageUse, apply_object_storage
 from ..ssh import apply_ssh_volume
 from ..tls import TLS_ENV, TLS_VOLUME, apply_tls_volume
 
@@ -451,13 +452,13 @@ class ManifestBuilder:
                 if any(c.get("name") == container for c in containers):
                     found_container = True
             if not found_doc:
-                print(f"{self._config.configuration:30s}: {kind}[{workload}] not found in file")
+                console.warning(f"{self._config.configuration:30s}: {kind}[{workload}] not found in file")
             elif not found_container:
-                print(f"{self._config.configuration:30s}: container[{container}] not found in {kind}[{workload}]")
+                console.warning(f"{self._config.configuration:30s}: container[{container}] not found in {kind}[{workload}]")
             elif changed_this:
-                print(f"{self._config.configuration:30s}: updated {kind}[{workload}].container[{container}].{param} = {val}")
+                console.info(f"{self._config.configuration:30s}: updated {kind}[{workload}].container[{container}].{param} = {val}")
             else:
-                print(f"{self._config.configuration:30s}: {kind}[{workload}].container[{container}].{param} already set to desired value")
+                console.info(f"{self._config.configuration:30s}: {kind}[{workload}].container[{container}].{param} already set to desired value")
         return yaml_docs
 
     def patch_volume_op(self, yaml_docs: List[dict], sel: dict, val: str) -> None:
@@ -485,25 +486,25 @@ class ManifestBuilder:
             if volume is not None:
                 volumes.append(volume)
         if not found_doc:
-            print(f"{self._config.configuration:30s}: {kind}[{workload}] not found in file")
+            console.warning(f"{self._config.configuration:30s}: {kind}[{workload}] not found in file")
             return
         if not volumes:
-            print(f"{self._config.configuration:30s}: volume[{volume_name}] not found in {kind}[{workload}]")
+            console.warning(f"{self._config.configuration:30s}: volume[{volume_name}] not found in {kind}[{workload}]")
             return
         changed = False
         for volume in volumes:
             try:
                 changed = patch_volume(volume, field, val) or changed
             except ValueError as e:
-                print(f"{self._config.configuration:30s}: {kind}[{workload}]: {e}, not changed")
+                console.info(f"{self._config.configuration:30s}: {kind}[{workload}]: {e}, not changed")
                 return
         if changed:
-            print(f"{self._config.configuration:30s}: updated {selector} = {val}")
+            console.info(f"{self._config.configuration:30s}: updated {selector} = {val}")
         else:
-            print(f"{self._config.configuration:30s}: {selector} already set to desired value")
+            console.info(f"{self._config.configuration:30s}: {selector} already set to desired value")
         memory_limit = ((getattr(self._config, "resources", None) or {}).get("limits") or {}).get("memory")
         if any(memory_volume_exceeds_limit(volume, memory_limit) for volume in volumes):
-            print(f"{self._config.configuration:30s}: warning: volume[{volume_name}] is in RAM and may grow beyond the memory limit {memory_limit} (-lr)")
+            console.warning(f"{self._config.configuration:30s}: warning: volume[{volume_name}] is in RAM and may grow beyond the memory limit {memory_limit} (-lr)")
 
     def create_manifest_job(
         self,
@@ -587,7 +588,7 @@ class ManifestBuilder:
             # the private key of the SUT's SSH Secret, for benchmarkers that drive the SUT over SSH
             apply_ssh_volume(pod_spec, getattr(cfg, 'ssh_secret', ''))
             # the SUT's bucket and its keys, for jobs that read or write it
-            if cfg.object_storage.bucket is not None and cfg.object_storage_use().jobs:
+            if cfg.object_storage.bucket is not None and cast(ObjectStorageUse, cfg.object_storage_use()).jobs:
                 apply_object_storage(pod_spec, cfg.object_storage.bucket)
             if len(nodegroup) and nodegroup in cfg.nodes:
                 if pod_spec.get('nodeSelector') is None:
@@ -637,7 +638,7 @@ class ManifestBuilder:
         cfg = self._config
         configuration = spec.configuration
         servicename = cfg.get_service_sut(configuration=configuration)
-        env_default = dict()
+        env_default: dict[str, Any] = {}
         env_default['BEXHOMA_HOST'] = servicename
         env_default['BEXHOMA_CLIENT'] = int(cfg.client) - 1
         env_default['BEXHOMA_BENCHMARK_RUN'] = spec.benchmark_run if spec.benchmark_run else '1'

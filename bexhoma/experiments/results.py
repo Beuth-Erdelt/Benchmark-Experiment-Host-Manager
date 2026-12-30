@@ -19,6 +19,7 @@ import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from bexhoma import console
 from ..cluster.process import EXEC_LONG_TIMEOUT_SECONDS
 from ..parallel_steps import OrderedUpload
 
@@ -239,11 +240,11 @@ class ResultStore:
         pod_dashboard = cluster.components.get_dashboard_pod_name(component='dashboard')
         if len(pod_dashboard) > 0:
             status = cluster.api.get_pod_status(pod_dashboard)
-            print(pod_dashboard, status)
+            console.info(pod_dashboard, status)
             while status != "Running":
                 experiment.wait(10)
                 status = cluster.api.get_pod_status(pod_dashboard)
-                print(pod_dashboard, status)
+                console.info(pod_dashboard, status)
             # zip the complete folder, with sub directories
             command = f'cd /results;zip -r {experiment.code}.zip {experiment.code}'
             cluster.exec.execute_command_in_pod(command=command, pod=pod_dashboard, container="dashboard",
@@ -279,7 +280,7 @@ class ResultStore:
                     json.dump(reasons, handle, indent=2)
                 os.replace(tmp_filename, filename)
         except OSError as exc:
-            print(f"{'Experiment':30s}: runtime failure not stored in the result folder: {exc}")
+            console.warning(f"{'Experiment':30s}: runtime failure not stored in the result folder: {exc}")
 
     def _runtime_failures_filename(self) -> str | None:
         """Path of :attr:`RUNTIME_FAILURES_FILE`, or ``None`` without an existing result folder."""

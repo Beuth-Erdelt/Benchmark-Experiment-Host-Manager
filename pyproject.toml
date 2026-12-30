@@ -163,8 +163,7 @@ select = [
 max-complexity = 25
 
 # Type checks (#1057, #1170) of the whole package (lint job of .github/workflows/tests.yml).
-# A new module is checked from the start; the modules below still have errors. A module
-# leaves the list once mypy passes on it, and none is added.
+# No module is exempt.
 [tool.mypy]
 python_version = "3.10"
 # the same result on every computer (os.killpg does not exist on Windows)
@@ -174,18 +173,6 @@ follow_imports = "silent"
 ignore_missing_imports = true
 check_untyped_defs = true
 
-[[tool.mypy.overrides]]
-module = [
-    "bexhoma.clusters",
-    "bexhoma.benchmarks.hardware.collector",
-    "bexhoma.configurations.base",
-    "bexhoma.configurations.lifecycle",
-    "bexhoma.configurations.loading",
-    "bexhoma.configurations.manifest",
-    "bexhoma.configurations.object_storage",
-    "bexhoma.experiments.main_loop",
-]
-ignore_errors = true
 
 # ---- Dynamic metadata sources ----
 [tool.setuptools.dynamic]

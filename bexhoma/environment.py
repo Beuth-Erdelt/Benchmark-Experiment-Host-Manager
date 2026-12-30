@@ -61,7 +61,7 @@ import yaml
 from kubernetes.client.rest import ApiException
 from kubernetes.stream import stream as kubernetes_stream
 
-from bexhoma import ceph_storage
+from bexhoma import ceph_storage, console
 from bexhoma.spec import metrics_source_sha256, parse_memory_quantity
 
 #: Bump whenever environment.yml's top-level shape (nodes/occupancy_source/
@@ -384,7 +384,7 @@ def _progress(step: str, message: str) -> None:
     :param step: What is being collected, e.g. ``"Nodes"``.
     :param message: What is happening or was found.
     """
-    print(f"{step:30s}: {message}", flush=True)
+    console.info(f"{step:30s}: {message}")
 
 
 def _curate_resource_quantities(quantities: dict[str, str]) -> dict[str, str]:
@@ -737,14 +737,14 @@ def collect_node_usage_prometheus(cluster: Any, nodes: list[NodeInfo]) -> bool:
         return False
     pod = cluster.components.get_dashboard_pod_name()
     if not pod:
-        print("WARN: no dashboard pod to reach Prometheus from - falling back to the pod listing")
+        console.warning("WARN: no dashboard pod to reach Prometheus from - falling back to the pod listing")
         return False
     _progress("Occupancy", f"querying Prometheus {url} from pod {pod}")
     try:
         # An empty answer means kube-state-metrics is not scraped, which would
         # otherwise read as "nothing requested anywhere".
         if not _query_prometheus(cluster, pod, url, "count(kube_node_status_allocatable)"):
-            print("WARN: Prometheus has no kube-state-metrics - falling back to the pod listing")
+            console.warning("WARN: Prometheus has no kube-state-metrics - falling back to the pod listing")
             return False
         amounts = {}
         for kind in ("requests", "limits"):
@@ -755,7 +755,7 @@ def collect_node_usage_prometheus(cluster: Any, nodes: list[NodeInfo]) -> bool:
             )
             amounts[kind] = _prometheus_amounts_by_node(_query_prometheus(cluster, pod, url, query), nodes)
     except Exception as error:
-        print(f"WARN: could not read occupancy from Prometheus ({error}) - falling back to the pod listing")
+        console.warning(f"WARN: could not read occupancy from Prometheus ({error}) - falling back to the pod listing")
         return False
     _apply_node_usage(nodes, amounts["requests"], amounts["limits"])
     return True
@@ -810,7 +810,7 @@ def _available_series(cluster: Any, series_names: list[str]) -> tuple[Optional[s
     try:
         result = _query_prometheus(cluster, pod, url, f'count by (__name__) ({{__name__=~"{pattern}"}})')
     except Exception as error:
-        print(f"WARN: could not check metric availability in Prometheus ({error})")
+        console.warning(f"WARN: could not check metric availability in Prometheus ({error})")
         return None, COLLECTOR_BEXHOMA
     if not series_names:
         return None, COLLECTOR_CLUSTER
@@ -1017,7 +1017,7 @@ def collect_current_load(cluster: Any, nodes: list[NodeInfo]) -> bool:
     url = _prometheus_url(cluster)
     pod = cluster.components.get_dashboard_pod_name() if url else ""
     if not (url and pod):
-        print("WARN: current load needs the cluster's Prometheus and a dashboard pod - not collected")
+        console.warning("WARN: current load needs the cluster's Prometheus and a dashboard pod - not collected")
         return False
     collected_at = _now()
     try:
@@ -1026,14 +1026,14 @@ def collect_current_load(cluster: Any, nodes: list[NodeInfo]) -> bool:
             for field_name, query in _current_load_queries().items()
         }
     except Exception as error:
-        print(f"WARN: could not read the current load from Prometheus ({error})")
+        console.warning(f"WARN: could not read the current load from Prometheus ({error})")
         return False
     load = _current_load_by_node(results, nodes, collected_at)
     for node in nodes:
         node.current_load = load.get(node.name, {})
     missing = [node.name for node in nodes if node.name not in load]
     if missing:
-        print(f"WARN: node-exporter reports no load for {', '.join(missing)}")
+        console.warning(f"WARN: node-exporter reports no load for {', '.join(missing)}")
     return True
 
 
@@ -1081,7 +1081,7 @@ def collect_node_usage(cluster: Any, nodes: list[NodeInfo]) -> str:
                 break
     except ApiException as error:
         if error.status == _HTTP_FORBIDDEN:
-            print(
+            console.warning(
                 "WARN: no permission to list pods cluster-wide "
                 "(need cluster-scoped 'pods' list access) - skipping free-capacity "
                 "accounting; every node's 'free' will stay empty"
@@ -1155,7 +1155,7 @@ def apply_ceph_metrics_support(cluster: Any, storage_classes: list[StorageClassI
         per_image = {series.get("metric", {}).get("pool")
                      for series in _query_prometheus(cluster, pod, url, ceph_storage.promql_volume_check(pools))}
     except Exception as error:
-        print(f"WARN: could not check Ceph metrics in Prometheus ({error})")
+        console.warning(f"WARN: could not check Ceph metrics in Prometheus ({error})")
         return False
     for storage_class in storage_classes:
         if not storage_class.ceph:
@@ -1661,8 +1661,8 @@ def apply_hardware_baseline(
     named_classes = [name for name in (storage_classes or []) if name]
     ran = hardware_baseline.runnable_parts(parts, network_topology, named_classes)
     if not ran:
-        print("WARN: hardware baseline: nothing to run for these parts "
-              "(the network test needs -xhwnet star or full, named storage classes need -xhwsc)")
+        console.warning("WARN: hardware baseline: nothing to run for these parts "
+                        "(the network test needs -xhwnet star or full, named storage classes need -xhwsc)")
         return []
     node_names = [node["name"] for node in environment["nodes"]]
     try:
@@ -1673,7 +1673,7 @@ def apply_hardware_baseline(
             parts=ran,
         )
     except hardware_baseline.HardwareBaselineError as error:
-        print(f"WARN: hardware baseline sweep skipped: {error}")
+        console.warning(f"WARN: hardware baseline sweep skipped: {error}")
         return []
     per_node_parts = [part for part in ran if part in hardware_baseline.PER_NODE_PARTS]
     for node in environment["nodes"]:
@@ -1706,8 +1706,8 @@ def apply_hardware_baseline(
         "missing": missing,
     }
     if result.missing:
-        print(f"WARN: hardware baseline incomplete: {len(result.missing)} scheduled results missing "
-              f"(sweep timed out or rounds failed); see hardware_baseline_status in environment.yml")
+        console.warning(f"WARN: hardware baseline incomplete: {len(result.missing)} scheduled results missing "
+                        f"(sweep timed out or rounds failed); see hardware_baseline_status in environment.yml")
     return ran
 
 

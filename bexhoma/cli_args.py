@@ -255,7 +255,7 @@ def storage_suffix(storage_type) -> str:
     return re.sub(r'[^a-z0-9-]+', '-', (storage_type or 'ephemeral').lower()).strip('-')
 
 
-def abbreviate_storage_name(name: str, dockers: dict) -> str:
+def abbreviate_storage_name(name: str, dockers: dict | None) -> str:
     """
     Shorten a storage name by the abbreviation of the DBMS it starts with.
 
@@ -273,7 +273,8 @@ def abbreviate_storage_name(name: str, dockers: dict) -> str:
     :rtype: str
     """
     lowered = name.lower()
-    for dbms in sorted(dockers or {}, key=len, reverse=True):
+    dockers = dockers or {}
+    for dbms in sorted(dockers, key=len, reverse=True):
         abbreviation = (dockers[dbms] or {}).get('abbreviation')
         prefix = dbms.lower()
         if abbreviation and (lowered == prefix or lowered.startswith(prefix + '-')):

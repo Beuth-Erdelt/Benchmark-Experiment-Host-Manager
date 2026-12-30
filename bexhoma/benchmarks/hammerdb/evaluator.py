@@ -16,6 +16,7 @@ import re
 import traceback
 from datetime import datetime
 import glob
+from bexhoma import console
 from bexhoma.evaluators.base import natural_sort_rows
 from bexhoma.evaluators.logger import LogEvaluator
 from bexhoma.evaluators.pooling import weighted_mean
@@ -134,13 +135,13 @@ class HammerdbEvaluator(LogEvaluator):
             error_timesynch = re.findall('start time has already passed', stdout)
             if len(error_timesynch) > 0:
                 # log is incomplete
-                print(filename, "log is incomplete")
+                console.warning(filename, "log is incomplete")
                 return pd.DataFrame()
             pod_count = re.findall('BEXHOMA_NUM_PODS:(.+?)\n', stdout)[0]
             errors = re.findall('Error ', stdout)
             if len(errors) > 0:
                 # something went wrong
-                print(filename, "something went wrong")
+                console.error(filename, "something went wrong")
             num_errors = len(errors)
             results = re.findall("Vuser 1:TEST RESULT : System achieved (.+?) NOPM from (.+?) (.+?) TPM", stdout)
             vusers = re.findall("Vuser 1:(.+?) Active", stdout)
@@ -190,8 +191,8 @@ class HammerdbEvaluator(LogEvaluator):
             df.index.name = connection_name
             return df
         except Exception as e:
-            print(e)
-            print(traceback.format_exc())
+            console.error(e)
+            console.error(traceback.format_exc())
             return pd.DataFrame()
     def benchmarking_set_datatypes(self, df):
         """
@@ -718,13 +719,13 @@ class HammerdbEvaluator(LogEvaluator):
         if not checked:
             return
         if failed:
-            print("virtual users FINISHED FAILED: " + ", ".join(failed))
+            console.error("virtual users FINISHED FAILED: " + ", ".join(failed))
         experiment._record_test(
             not failed,
             "No virtual user FINISHED FAILED" if not failed else
             "Virtual users FINISHED FAILED: " + ", ".join(failed))
         if short:
-            print("benchmarker pods that ran shorter than configured: " + ", ".join(short))
+            console.warning("benchmarker pods that ran shorter than configured: " + ", ".join(short))
         experiment._record_test(
             not short,
             "Every pod ran for the configured time" if not short else

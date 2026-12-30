@@ -81,8 +81,8 @@ then
 
     if test $sleep_seconds -lt 0
     then
-        echo "start time has already passed"
-        exit 0
+        echo "FATAL: start time has already passed"
+        exit 1
     fi
 
     sleep $sleep_seconds
@@ -306,6 +306,7 @@ if echo "$BENCHBASE_STATUS_INTERVAL" | grep -qE '^[0-9]+$'; then
 else
     { time sh ./entrypoint.sh run --bench $BENCHBASE_BENCH -c $FILENAME --create=false --load=false --execute=true ; } 2>&1
 fi
+TOOL_EXIT=$?
 
 
 
@@ -407,5 +408,9 @@ print_benchbase_histograms() {
 }
 print_benchbase_histograms
 
-######################## Exit successfully ###################
+######################## Exit ########################
+# A failed tool fails the test "Benchmarker pods without errors" through this line, not through
+# the exit code: Kubernetes would start a pod that finds no child number in the queue any more,
+# and stop the other pods of the job while they still measure.
+echo "BEXHOMA_TOOL_EXIT:benchbase:$TOOL_EXIT"
 exit 0

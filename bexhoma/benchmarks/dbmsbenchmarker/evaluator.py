@@ -17,6 +17,7 @@ from typing import Any
 from dbmsbenchmarker import parameter, inspector
 from datetime import datetime
 import numpy as np
+from bexhoma import console
 from bexhoma.evaluators.base import natural_sort, resolve_within_result_folder
 from bexhoma.evaluators.logger import LogEvaluator
 pd.set_option("display.max_rows", None)
@@ -196,7 +197,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
                 incomplete.append(f"{job} ({len(rows)} of {expected}{detail})")
         label = "Results of all benchmarker pods"
         if incomplete:
-            print(f"benchmarker jobs without a result of every pod: {', '.join(incomplete)}")
+            console.warning(f"benchmarker jobs without a result of every pod: {', '.join(incomplete)}")
             label += " - incomplete: " + ", ".join(incomplete)
         experiment._record_test(not incomplete, label)
     @staticmethod

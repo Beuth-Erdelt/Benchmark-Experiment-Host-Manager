@@ -17,6 +17,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Callable
 
+from bexhoma import console
 from .cluster_calls import CALL_STATS
 
 __all__ = ['DEFAULT_MAX_PARALLEL_FETCHES', 'MetricFetchBatch', 'fetch_failed']
@@ -109,19 +110,19 @@ class MetricFetchBatch:
                         failed.append(futures[future])
             # repeated one by one: a run fails when it read a config file another run was writing
             for config, kwargs in failed:
-                print("{:30s}: repeating failed metrics fetch {}".format(kwargs['connection'], kwargs['component_type']))
+                console.warning("{:30s}: repeating failed metrics fetch {}".format(kwargs['connection'], kwargs['component_type']))
                 config.metrics.fetch(register=False, upload=False, **kwargs)
         for action in self.after:
             action()
         if self.fetches:
             self.fetches[0][0].upload_experiment_file('connections.config')
         if self.fetches:
-            print("{:30s}: fetched {} metric sets in {:.0f}s ({} at once, {} repeated, {} follow-up actions; {})".format(
+            console.info("{:30s}: fetched {} metric sets in {:.0f}s ({} at once, {} repeated, {} follow-up actions; {})".format(
                 "Experiment", len(self.fetches), time.monotonic() - started,
                 max(1, min(max_workers, len(self.fetches))), len(failed), len(self.after),
                 CALL_STATS.since(calls_started)))
         else:
-            print("{:30s}: ran {} follow-up actions (e.g. reused loading metrics) in {:.0f}s".format(
+            console.info("{:30s}: ran {} follow-up actions (e.g. reused loading metrics) in {:.0f}s".format(
                 "Experiment", len(self.after), time.monotonic() - started))
         self.fetches = []
         self.after = []
