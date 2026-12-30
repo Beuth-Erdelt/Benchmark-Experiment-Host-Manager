@@ -130,9 +130,12 @@ class QueryFilesTest(unittest.TestCase):
         """Q29 as upstream starrocks/queries.sql: StarRocks reads backslash escapes in literals."""
         query = _load_config('queries-clickbench.config')['queries'][28]
         self.assertIn(r"'^https?://(?:www\.)?([^/]+)/.*$', '\\1'", query['DBMS']['StarRocks'])
-        others = [q['title'] for q in _load_config('queries-clickbench.config')['queries']
-                  if 'StarRocks' in q.get('DBMS', {})]
-        self.assertEqual(others, [query['title']])
+        # Doris: the same text in upstream doris/queries.sql
+        self.assertEqual(query['DBMS']['Doris'], query['DBMS']['StarRocks'])
+        for dbms in ('StarRocks', 'Doris'):
+            others = [q['title'] for q in _load_config('queries-clickbench.config')['queries']
+                      if dbms in q.get('DBMS', {})]
+            self.assertEqual(others, [query['title']])
 
     def test_empty_file(self):
         config = _load_config('queries-clickbench-empty.config')
@@ -482,6 +485,15 @@ class EntryScriptTest(_EntryScriptTestBase):
                 self.assertEqual(config.loading_parameters['STARROCKS_HTTP_PORT'], '8040')
                 self.assertEqual(config.loading_parameters['CLICKBENCH_BATCH'], '10000000')
 
+    def test_doris(self):
+        for docker in ('Doris', 'DorisCluster'):
+            with self.subTest(docker=docker):
+                config = self.run_script('run', '-dbms', docker, '-xbatch', '10000000').configurations[0]
+                self.assertEqual(config.path_experiment_docker, 'Doris')
+                self.assertEqual(config.jobtemplate_loading, 'jobtemplate-loading-clickbench-Doris.yml')
+                self.assertEqual(config.loading_parameters['DORIS_HTTP_PORT'], '8040')
+                self.assertEqual(config.loading_parameters['CLICKBENCH_BATCH'], '10000000')
+
     def test_starrocks_ddl_parameters(self):
         # the default of the frontend; fewer than 3 backends: fewer copies, as in the other StarRocks benchmarks
         for argv, value in (((), 'default'), (('-xddl', 'replication_num=1'), '1')):
@@ -495,7 +507,7 @@ class EntryScriptTest(_EntryScriptTestBase):
         self.assertEqual(config.loading_parameters['CLICKBENCH_COPY_FREEZE'], '0')
 
     def test_batch_same_for_all_dbms(self):
-        dbms = ['PostgreSQL', 'PgDuckDB', 'CedarDB', 'ClickHouse', 'MonetDB', 'MariaDBCS', 'StarRocks']
+        dbms = ['PostgreSQL', 'PgDuckDB', 'CedarDB', 'ClickHouse', 'MonetDB', 'MariaDBCS', 'StarRocks', 'Doris']
         experiment = self.run_script('run', '-dbms', *dbms, '-xbatch', '10000000')
         self.assertEqual(len(experiment.configurations), len(dbms))
         for config in experiment.configurations:
@@ -510,7 +522,7 @@ class EntryScriptTest(_EntryScriptTestBase):
             self.assertIn('clickbench_load()', f.read())
         # loader_s3 uploads a file, it sends no rows
         loaders = [d for d in os.listdir(_IMAGES) if d.startswith('loader_') and d != 'loader_s3']
-        self.assertEqual(len(loaders), 5)
+        self.assertEqual(len(loaders), 6)
         for loader in loaders:
             with self.subTest(loader=loader):
                 with open(os.path.join(_IMAGES, loader, 'loader.sh'), encoding='utf-8') as f:

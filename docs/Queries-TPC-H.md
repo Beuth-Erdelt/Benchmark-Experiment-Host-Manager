@@ -3162,7 +3162,7 @@ order by cntrycode
 A checkmark means that DBMS has a SQL override in the config; blank means the default SQL is used.
 Trino has the dialect `PostgreSQL` and runs the PostgreSQL overrides.
 StarRocks has the dialect `PostgreSQL`: it runs the PostgreSQL overrides, except where it has its own (Q8 and Q10: the main text, as StarRocks has no `DOUBLE PRECISION`; Q22: `substring(c_phone, 1, 2)`).
-Doris has the dialect `PostgreSQL` as well, with overrides of its own for Q8 and Q10 (the main text, as Doris has no `DOUBLE PRECISION`).
+Doris (also DorisCluster) has the dialect `PostgreSQL` as well, with overrides of its own for Q8 and Q10 (the main text, as Doris has no `DOUBLE PRECISION`).
 
 | Query | MySQL | T-SQL | Oracle | DB2 | MonetDB | Clickhouse | OmniSci | MariaDBCS | Citus | PostgreSQL | StarRocks | Doris |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
