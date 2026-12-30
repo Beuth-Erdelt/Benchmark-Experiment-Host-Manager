@@ -70,7 +70,7 @@ RUN apk add --no-cache curl python3
 ENV YCSB_VERSION=0.17.0
 WORKDIR /download
 
-# YCSB; Bexhoma runs the bindings jdbc, redis, cassandra-cql and aerospike only,
+# YCSB; Bexhoma runs the bindings jdbc, redis, cassandra-cql, aerospike and mongodb only,
 # the other bindings (about 840 MB) are removed
 RUN curl -sSfL -O https://github.com/brianfrankcooper/YCSB/releases/download/${YCSB_VERSION}/ycsb-${YCSB_VERSION}.tar.gz && \
     tar xzf ycsb-${YCSB_VERSION}.tar.gz && \
@@ -79,7 +79,7 @@ RUN curl -sSfL -O https://github.com/brianfrankcooper/YCSB/releases/download/${Y
     cd ycsb && \
     for d in *-binding; do \
         case "$d" in \
-            jdbc-binding|redis-binding|cassandra-binding|aerospike-binding) ;; \
+            jdbc-binding|redis-binding|cassandra-binding|aerospike-binding|mongodb-binding) ;; \
             *) rm -rf "$d" ;; \
         esac; \
     done

@@ -1177,8 +1177,8 @@ See [Example: Benchmark ScyllaDB](Example-ScyllaDB.md) for configuration, deploy
 
 ## MongoDB
 
-`MongoDB` is the configuration key for MongoDB Community Server as a single node, meant as the SUT for YCSB with its `mongodb` binding.
-YCSB cannot run on it yet: the YCSB images do not support the binding (#1188).
+`MongoDB` is the configuration key for MongoDB Community Server as a single node, the SUT for YCSB with its `mongodb` binding.
+The init scripts have the suffix `.sql`, so that they run through `loadData`, but contain JavaScript for `mongosh`.
 There is no exporter, so only cAdvisor metrics are collected.
 
 License: Server Side Public License (SSPL) v1, no benchmark clause.

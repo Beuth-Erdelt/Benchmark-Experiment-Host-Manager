@@ -212,7 +212,7 @@ else
 fi
 
 ######################## Generate driver file ########################
-# Redis, Cassandra, Aerospike or JDBC
+# Redis, Cassandra, Aerospike, MongoDB or JDBC
 #redis.cluster=false  # Set to true if using Redis Cluster
 #redis.pipeline=true  # Enable pipelining for performance
 #redis.pipeline.maxsize=50  # Adjust based on workload
@@ -254,6 +254,22 @@ elif [[ "$BEXHOMA_DBMS_TYPE" == "aerospike" ]]; then
     echo "as.host=$BEXHOMA_HOST
 as.port=$BEXHOMA_PORT
 as.namespace=${AEROSPIKE_NAMESPACE:-ycsb}
+" > db.properties
+elif [[ "$BEXHOMA_DBMS_TYPE" == "mongodb" ]]; then
+    echo "BEXHOMA_DBMS_TYPE is set to MongoDB"
+    # The members of a replica set are the workers. The driver connects to them under the names
+    # in the configuration of the set, so these must be the names in BEXHOMA_WORKER_LIST.
+    if [ -n "$BEXHOMA_WORKER_LIST" ]; then
+        MONGODB_HOSTS="${BEXHOMA_WORKER_LIST//,/:27017,}:27017"
+    else
+        MONGODB_HOSTS="$BEXHOMA_HOST:$BEXHOMA_PORT"
+    fi
+    # All threads share one client: one connection per thread, the default is at most 100.
+    MONGODB_OPTIONS="w=${MONGODB_WRITE_CONCERN:-majority}&readPreference=${MONGODB_READ_PREFERENCE:-primary}&maxPoolSize=$YCSB_THREADCOUNT"
+    if [ -n "$MONGODB_REPLICASET" ]; then
+        MONGODB_OPTIONS="replicaSet=$MONGODB_REPLICASET&$MONGODB_OPTIONS"
+    fi
+    echo "mongodb.url=mongodb://$MONGODB_HOSTS/${MONGODB_DATABASE:-ycsb}?$MONGODB_OPTIONS
 " > db.properties
 else
     echo "db.driver=$BEXHOMA_DRIVER
@@ -383,6 +399,16 @@ elif [[ "$BEXHOMA_DBMS_TYPE" == "aerospike" ]]; then
         YCSB_RC=${PIPESTATUS[0]}
     else
         time bin/ycsb load aerospike -P $FILENAME -P db.properties $YCSB_MAXEXECTIME_FLAG $YCSB_EXPORT_FLAGS 2>&1 | tee -a /tmp/ycsb_load.txt
+        YCSB_RC=${PIPESTATUS[0]}
+    fi
+elif [[ "$BEXHOMA_DBMS_TYPE" == "mongodb" ]]; then
+    if test $YCSB_STATUS -ne 0
+    then
+        # report status
+        time bin/ycsb load mongodb -P $FILENAME -P db.properties $YCSB_MAXEXECTIME_FLAG $YCSB_EXPORT_FLAGS -s 2>&1 | tee -a /tmp/ycsb_load.txt
+        YCSB_RC=${PIPESTATUS[0]}
+    else
+        time bin/ycsb load mongodb -P $FILENAME -P db.properties $YCSB_MAXEXECTIME_FLAG $YCSB_EXPORT_FLAGS 2>&1 | tee -a /tmp/ycsb_load.txt
         YCSB_RC=${PIPESTATUS[0]}
     fi
 else

@@ -50,6 +50,13 @@ class MongoDBTest(unittest.TestCase):
             self.assertTrue(patch_container(self.deployment, 'dbms', 'wiredTigerCacheSizeGB', value))
         self.assertEqual(self.container['args'], ['--bind_ip_all', '--wiredTigerCacheSizeGB=1'])
 
+    def test_scripts_run_in_mongosh(self):
+        """The .sql scripts are JavaScript; mongosh reaches the server through the port of the Service."""
+        command = self.docker['loadData'].format(scriptname='/tmp/initschema-ycsb.sql', service_name='sut')
+        port = self.service['spec']['ports'][0]['port']
+        self.assertEqual(
+            command, f'HOME=/tmp mongosh --quiet mongodb://sut:{port}/ycsb --file /tmp/initschema-ycsb.sql')
+
     def test_loading_and_benchmarking_use_the_same_client_settings(self):
         ycsb = self.docker['benchmarks']['ycsb']
         for name in ('MONGODB_WRITE_CONCERN', 'MONGODB_READ_PREFERENCE'):
