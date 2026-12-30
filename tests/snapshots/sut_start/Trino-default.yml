@@ -8,6 +8,7 @@ configuration:
         containers:
         - catalog
         - dbms
+        data_path: /tmp/bexhoma-cache
         init_containers: []
         name: bexhoma-sut-<configuration>-<code>
         name_service: bexhoma-sut-<configuration>-<code>

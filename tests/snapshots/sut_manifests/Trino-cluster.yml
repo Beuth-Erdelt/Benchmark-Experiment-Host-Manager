@@ -126,7 +126,7 @@ spec:
       - command:
         - bash
         - -ec
-        - "etc=/etc/trino\n# set_property FILE KEY [VALUE]: a key may be in a file only once, without VALUE it is removed.\n# The image has neither sed nor grep\nset_property() {\n  local line lines=\n  while IFS= read -r line; do\n    [[ $line == \"$2=\"* ]] || lines+=\"$line\"$'\\n'\n  done < \"$1\"\n  printf '%s' \"$lines\" > \"$1\"\n  if [ $# -gt 2 ]; then echo \"$2=$3\" >> \"$1\"; fi\n}\nset_property $etc/config.properties coordinator false\nset_property $etc/config.properties node-scheduler.include-coordinator\nset_property $etc/config.properties discovery.uri \"http://$BEXHOMA_SUT_NAME:9091\"\n# iceberg is the only catalog with a configuration of its own\nrm -f $etc/catalog/*.properties\nprintf '%s\\n' 'connector.name=tpch' 'tpch.column-naming=STANDARD' 'tpch.double-type-mapping=DECIMAL' > $etc/catalog/tpch.properties\nprintf '%s\\n' 'connector.name=tpcds' > $etc/catalog/tpcds.properties\ncat > $etc/catalog/iceberg.properties <<'EOF'\nconnector.name=iceberg\niceberg.catalog.type=jdbc\niceberg.jdbc-catalog.catalog-name=bexhoma\niceberg.jdbc-catalog.driver-class=org.postgresql.Driver\niceberg.jdbc-catalog.connection-url=jdbc:postgresql://127.0.0.1:5432/iceberg\niceberg.jdbc-catalog.connection-user=iceberg\niceberg.jdbc-catalog.connection-password=iceberg\nfs.s3.enabled=true\ns3.endpoint=${ENV:BEXHOMA_S3_ENDPOINT}\ns3.region=${ENV:BEXHOMA_S3_REGION}\ns3.path-style-access=${ENV:BEXHOMA_S3_PATH_STYLE}\nEOF\necho \"iceberg.jdbc-catalog.default-warehouse-dir=s3://$BEXHOMA_S3_BUCKET/$BEXHOMA_S3_PREFIX/trino\" >> $etc/catalog/iceberg.properties\nif [ \"$BEXHOMA_S3_CACHE_SIZE\" != \"0\" ]; then\n  # 10Gi -> 10GB, which means GiB for Trino; the disk cache is a second cache manager next to the one of\n  # the image, which caches metadata files in the memory of the coordinator\n  mkdir -p /tmp/bexhoma-cache\n  printf '%s\\n' 'cache-manager.name=alluxio' 'fs.cache.directories=/tmp/bexhoma-cache' \"fs.cache.max-sizes=${BEXHOMA_S3_CACHE_SIZE%i}B\" > $etc/cache-manager-alluxio.properties\n  set_property $etc/config.properties cache-manager.config-files \"$etc/cache-manager-alluxio.properties,$etc/cache-manager-memory.properties\"\n  echo 'fs.cache.enabled=true' >> $etc/catalog/iceberg.properties\nfi\nif [ \"$BEXHOMA_S3_TLS_VERIFY\" = \"false\" ]; then\n  echo \"tls_verify = False is not supported by Trino: use ca_secret\" >&2\n  exit 1\nfi\nif [ -f /etc/bexhoma-s3-ca/ca.crt ]; then\n  # Java has a trust store of its own, which only root can change\n  cp \"$JAVA_HOME/lib/security/cacerts\" /tmp/bexhoma-cacerts\n  chmod u+w /tmp/bexhoma-cacerts\n  \"$JAVA_HOME/bin/keytool\" -importcert -noprompt -keystore /tmp/bexhoma-cacerts -storepass changeit -alias bexhoma-s3 -file /etc/bexhoma-s3-ca/ca.crt\n  echo '-Djavax.net.ssl.trustStore=/tmp/bexhoma-cacerts' >> $etc/jvm.config\nfi\nwhile IFS='=' read -r name value; do\n  case $name in\n    TRINO_CONFIG_*) set_property $etc/config.properties \"${name#TRINO_CONFIG_}\" \"$value\" ;;\n    TRINO_ICEBERG_*) set_property $etc/catalog/iceberg.properties \"${name#TRINO_ICEBERG_}\" \"$value\" ;;\n    *) continue ;;\n  esac\n  echo \"option of bexhoma: $name=$value\"\ndone < <(env)\n# not as properties: Trino prints s3.aws-access-key to its log\nexport AWS_ACCESS_KEY_ID=\"$BEXHOMA_S3_ACCESS_KEY\" AWS_SECRET_ACCESS_KEY=\"$BEXHOMA_S3_SECRET_KEY\"\nexec /usr/lib/trino/bin/launcher run --etc-dir $etc\n"
+        - "etc=/etc/trino\n# set_property FILE KEY [VALUE]: a key may be in a file only once, without VALUE it is removed.\n# The image has neither sed nor grep\nset_property() {\n  local line lines=\n  while IFS= read -r line; do\n    [[ $line == \"$2=\"* ]] || lines+=\"$line\"$'\\n'\n  done < \"$1\"\n  printf '%s' \"$lines\" > \"$1\"\n  if [ $# -gt 2 ]; then echo \"$2=$3\" >> \"$1\"; fi\n}\nset_property $etc/config.properties coordinator false\nset_property $etc/config.properties node-scheduler.include-coordinator\nset_property $etc/config.properties discovery.uri \"http://$BEXHOMA_SUT_NAME:9091\"\n# iceberg is the only catalog with a configuration of its own\nrm -f $etc/catalog/*.properties\nprintf '%s\\n' 'connector.name=tpch' 'tpch.column-naming=STANDARD' 'tpch.double-type-mapping=DECIMAL' > $etc/catalog/tpch.properties\nprintf '%s\\n' 'connector.name=tpcds' > $etc/catalog/tpcds.properties\ncat > $etc/catalog/iceberg.properties <<'EOF'\nconnector.name=iceberg\niceberg.catalog.type=jdbc\niceberg.jdbc-catalog.catalog-name=bexhoma\niceberg.jdbc-catalog.driver-class=org.postgresql.Driver\niceberg.jdbc-catalog.connection-url=jdbc:postgresql://127.0.0.1:5432/iceberg\niceberg.jdbc-catalog.connection-user=iceberg\niceberg.jdbc-catalog.connection-password=iceberg\nfs.s3.enabled=true\ns3.endpoint=${ENV:BEXHOMA_S3_ENDPOINT}\ns3.region=${ENV:BEXHOMA_S3_REGION}\ns3.path-style-access=${ENV:BEXHOMA_S3_PATH_STYLE}\nEOF\necho \"iceberg.jdbc-catalog.default-warehouse-dir=s3://$BEXHOMA_S3_BUCKET/$BEXHOMA_S3_PREFIX/trino\" >> $etc/catalog/iceberg.properties\n# an empty cache at every start of the server: each repetition starts cold\nmkdir -p /tmp/bexhoma-cache\nrm -rf /tmp/bexhoma-cache/*\nif [ \"$BEXHOMA_S3_CACHE_SIZE\" != \"0\" ]; then\n  # 10Gi -> 10GB, which means GiB for Trino; the disk cache is a second cache manager next to the one of\n  # the image, which caches metadata files in the memory of the coordinator\n  printf '%s\\n' 'cache-manager.name=alluxio' 'fs.cache.directories=/tmp/bexhoma-cache' \"fs.cache.max-sizes=${BEXHOMA_S3_CACHE_SIZE%i}B\" > $etc/cache-manager-alluxio.properties\n  set_property $etc/config.properties cache-manager.config-files \"$etc/cache-manager-alluxio.properties,$etc/cache-manager-memory.properties\"\n  echo 'fs.cache.enabled=true' >> $etc/catalog/iceberg.properties\nfi\nif [ \"$BEXHOMA_S3_TLS_VERIFY\" = \"false\" ]; then\n  echo \"tls_verify = False is not supported by Trino: use ca_secret\" >&2\n  exit 1\nfi\nif [ -f /etc/bexhoma-s3-ca/ca.crt ]; then\n  # Java has a trust store of its own, which only root can change\n  cp \"$JAVA_HOME/lib/security/cacerts\" /tmp/bexhoma-cacerts\n  chmod u+w /tmp/bexhoma-cacerts\n  \"$JAVA_HOME/bin/keytool\" -importcert -noprompt -keystore /tmp/bexhoma-cacerts -storepass changeit -alias bexhoma-s3 -file /etc/bexhoma-s3-ca/ca.crt\n  echo '-Djavax.net.ssl.trustStore=/tmp/bexhoma-cacerts' >> $etc/jvm.config\nfi\nwhile IFS='=' read -r name value; do\n  case $name in\n    TRINO_CONFIG_*) set_property $etc/config.properties \"${name#TRINO_CONFIG_}\" \"$value\" ;;\n    TRINO_ICEBERG_*) set_property $etc/catalog/iceberg.properties \"${name#TRINO_ICEBERG_}\" \"$value\" ;;\n    *) continue ;;\n  esac\n  echo \"option of bexhoma: $name=$value\"\ndone < <(env)\n# not as properties: Trino prints s3.aws-access-key to its log\nexport AWS_ACCESS_KEY_ID=\"$BEXHOMA_S3_ACCESS_KEY\" AWS_SECRET_ACCESS_KEY=\"$BEXHOMA_S3_SECRET_KEY\"\nexec /usr/lib/trino/bin/launcher run --etc-dir $etc\n"
         env:
         - name: BEXHOMA_S3_CACHE_SIZE
           value: '0'
@@ -173,11 +173,42 @@ spec:
           requests:
             cpu: '8'
             memory: 16Gi
+        volumeMounts:
+        - mountPath: /tmp/bexhoma-cache
+          name: bxw
+          subPath: trino-cache
       imagePullSecrets:
       - name: dockerhub
       nodeSelector: null
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
       terminationGracePeriodSeconds: 60
       tolerations: null
+      volumes:
+      - name: bxw
+        persistentVolumeClaim:
+          claimName: bxw
+  volumeClaimTemplates:
+  - metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: worker
+        configuration: <configuration>-nvme
+        dbms: PostgreSQL
+        experiment: tpch-1
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+      name: bxw
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 50Gi
+      storageClassName: nvme
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -239,7 +270,7 @@ spec:
       - command:
         - bash
         - -ec
-        - "etc=/etc/trino\n# set_property FILE KEY [VALUE]: a key may be in a file only once, without VALUE it is removed.\n# The image has neither sed nor grep\nset_property() {\n  local line lines=\n  while IFS= read -r line; do\n    [[ $line == \"$2=\"* ]] || lines+=\"$line\"$'\\n'\n  done < \"$1\"\n  printf '%s' \"$lines\" > \"$1\"\n  if [ $# -gt 2 ]; then echo \"$2=$3\" >> \"$1\"; fi\n}\nset_property $etc/config.properties coordinator true\nif [ -z \"$BEXHOMA_WORKER_LIST\" ]; then\n  set_property $etc/config.properties node-scheduler.include-coordinator true\nelse\n  # a query waits until all workers have registered, so none runs on fewer\n  IFS=',' read -ra workers <<< \"$BEXHOMA_WORKER_LIST\"\n  set_property $etc/config.properties node-scheduler.include-coordinator false\n  set_property $etc/config.properties query-manager.required-workers \"${#workers[@]}\"\nfi\n# iceberg is the only catalog with a configuration of its own\nrm -f $etc/catalog/*.properties\nprintf '%s\\n' 'connector.name=tpch' 'tpch.column-naming=STANDARD' 'tpch.double-type-mapping=DECIMAL' > $etc/catalog/tpch.properties\nprintf '%s\\n' 'connector.name=tpcds' > $etc/catalog/tpcds.properties\ncat > $etc/catalog/iceberg.properties <<'EOF'\nconnector.name=iceberg\niceberg.catalog.type=jdbc\niceberg.jdbc-catalog.catalog-name=bexhoma\niceberg.jdbc-catalog.driver-class=org.postgresql.Driver\niceberg.jdbc-catalog.connection-url=jdbc:postgresql://127.0.0.1:5432/iceberg\niceberg.jdbc-catalog.connection-user=iceberg\niceberg.jdbc-catalog.connection-password=iceberg\nfs.s3.enabled=true\ns3.endpoint=${ENV:BEXHOMA_S3_ENDPOINT}\ns3.region=${ENV:BEXHOMA_S3_REGION}\ns3.path-style-access=${ENV:BEXHOMA_S3_PATH_STYLE}\nEOF\necho \"iceberg.jdbc-catalog.default-warehouse-dir=s3://$BEXHOMA_S3_BUCKET/$BEXHOMA_S3_PREFIX/trino\" >> $etc/catalog/iceberg.properties\nif [ \"$BEXHOMA_S3_CACHE_SIZE\" != \"0\" ]; then\n  # 10Gi -> 10GB, which means GiB for Trino; the disk cache is a second cache manager next to the one of\n  # the image, which caches metadata files in the memory of the coordinator\n  mkdir -p /tmp/bexhoma-cache\n  printf '%s\\n' 'cache-manager.name=alluxio' 'fs.cache.directories=/tmp/bexhoma-cache' \"fs.cache.max-sizes=${BEXHOMA_S3_CACHE_SIZE%i}B\" > $etc/cache-manager-alluxio.properties\n  set_property $etc/config.properties cache-manager.config-files \"$etc/cache-manager-alluxio.properties,$etc/cache-manager-memory.properties\"\n  echo 'fs.cache.enabled=true' >> $etc/catalog/iceberg.properties\nfi\nif [ \"$BEXHOMA_S3_TLS_VERIFY\" = \"false\" ]; then\n  echo \"tls_verify = False is not supported by Trino: use ca_secret\" >&2\n  exit 1\nfi\nif [ -f /etc/bexhoma-s3-ca/ca.crt ]; then\n  # Java has a trust store of its own, which only root can change\n  cp \"$JAVA_HOME/lib/security/cacerts\" /tmp/bexhoma-cacerts\n  chmod u+w /tmp/bexhoma-cacerts\n  \"$JAVA_HOME/bin/keytool\" -importcert -noprompt -keystore /tmp/bexhoma-cacerts -storepass changeit -alias bexhoma-s3 -file /etc/bexhoma-s3-ca/ca.crt\n  echo '-Djavax.net.ssl.trustStore=/tmp/bexhoma-cacerts' >> $etc/jvm.config\nfi\nwhile IFS='=' read -r name value; do\n  case $name in\n    TRINO_CONFIG_*) set_property $etc/config.properties \"${name#TRINO_CONFIG_}\" \"$value\" ;;\n    TRINO_ICEBERG_*) set_property $etc/catalog/iceberg.properties \"${name#TRINO_ICEBERG_}\" \"$value\" ;;\n    *) continue ;;\n  esac\n  echo \"option of bexhoma: $name=$value\"\ndone < <(env)\n# not as properties: Trino prints s3.aws-access-key to its log\nexport AWS_ACCESS_KEY_ID=\"$BEXHOMA_S3_ACCESS_KEY\" AWS_SECRET_ACCESS_KEY=\"$BEXHOMA_S3_SECRET_KEY\"\nexec /usr/lib/trino/bin/launcher run --etc-dir $etc\n"
+        - "etc=/etc/trino\n# set_property FILE KEY [VALUE]: a key may be in a file only once, without VALUE it is removed.\n# The image has neither sed nor grep\nset_property() {\n  local line lines=\n  while IFS= read -r line; do\n    [[ $line == \"$2=\"* ]] || lines+=\"$line\"$'\\n'\n  done < \"$1\"\n  printf '%s' \"$lines\" > \"$1\"\n  if [ $# -gt 2 ]; then echo \"$2=$3\" >> \"$1\"; fi\n}\nset_property $etc/config.properties coordinator true\nif [ -z \"$BEXHOMA_WORKER_LIST\" ]; then\n  set_property $etc/config.properties node-scheduler.include-coordinator true\nelse\n  # a query waits until all workers have registered, so none runs on fewer\n  IFS=',' read -ra workers <<< \"$BEXHOMA_WORKER_LIST\"\n  set_property $etc/config.properties node-scheduler.include-coordinator false\n  set_property $etc/config.properties query-manager.required-workers \"${#workers[@]}\"\nfi\n# iceberg is the only catalog with a configuration of its own\nrm -f $etc/catalog/*.properties\nprintf '%s\\n' 'connector.name=tpch' 'tpch.column-naming=STANDARD' 'tpch.double-type-mapping=DECIMAL' > $etc/catalog/tpch.properties\nprintf '%s\\n' 'connector.name=tpcds' > $etc/catalog/tpcds.properties\ncat > $etc/catalog/iceberg.properties <<'EOF'\nconnector.name=iceberg\niceberg.catalog.type=jdbc\niceberg.jdbc-catalog.catalog-name=bexhoma\niceberg.jdbc-catalog.driver-class=org.postgresql.Driver\niceberg.jdbc-catalog.connection-url=jdbc:postgresql://127.0.0.1:5432/iceberg\niceberg.jdbc-catalog.connection-user=iceberg\niceberg.jdbc-catalog.connection-password=iceberg\nfs.s3.enabled=true\ns3.endpoint=${ENV:BEXHOMA_S3_ENDPOINT}\ns3.region=${ENV:BEXHOMA_S3_REGION}\ns3.path-style-access=${ENV:BEXHOMA_S3_PATH_STYLE}\nEOF\necho \"iceberg.jdbc-catalog.default-warehouse-dir=s3://$BEXHOMA_S3_BUCKET/$BEXHOMA_S3_PREFIX/trino\" >> $etc/catalog/iceberg.properties\n# an empty cache at every start of the server: each repetition starts cold\nmkdir -p /tmp/bexhoma-cache\nrm -rf /tmp/bexhoma-cache/*\nif [ \"$BEXHOMA_S3_CACHE_SIZE\" != \"0\" ]; then\n  # 10Gi -> 10GB, which means GiB for Trino; the disk cache is a second cache manager next to the one of\n  # the image, which caches metadata files in the memory of the coordinator\n  printf '%s\\n' 'cache-manager.name=alluxio' 'fs.cache.directories=/tmp/bexhoma-cache' \"fs.cache.max-sizes=${BEXHOMA_S3_CACHE_SIZE%i}B\" > $etc/cache-manager-alluxio.properties\n  set_property $etc/config.properties cache-manager.config-files \"$etc/cache-manager-alluxio.properties,$etc/cache-manager-memory.properties\"\n  echo 'fs.cache.enabled=true' >> $etc/catalog/iceberg.properties\nfi\nif [ \"$BEXHOMA_S3_TLS_VERIFY\" = \"false\" ]; then\n  echo \"tls_verify = False is not supported by Trino: use ca_secret\" >&2\n  exit 1\nfi\nif [ -f /etc/bexhoma-s3-ca/ca.crt ]; then\n  # Java has a trust store of its own, which only root can change\n  cp \"$JAVA_HOME/lib/security/cacerts\" /tmp/bexhoma-cacerts\n  chmod u+w /tmp/bexhoma-cacerts\n  \"$JAVA_HOME/bin/keytool\" -importcert -noprompt -keystore /tmp/bexhoma-cacerts -storepass changeit -alias bexhoma-s3 -file /etc/bexhoma-s3-ca/ca.crt\n  echo '-Djavax.net.ssl.trustStore=/tmp/bexhoma-cacerts' >> $etc/jvm.config\nfi\nwhile IFS='=' read -r name value; do\n  case $name in\n    TRINO_CONFIG_*) set_property $etc/config.properties \"${name#TRINO_CONFIG_}\" \"$value\" ;;\n    TRINO_ICEBERG_*) set_property $etc/catalog/iceberg.properties \"${name#TRINO_ICEBERG_}\" \"$value\" ;;\n    *) continue ;;\n  esac\n  echo \"option of bexhoma: $name=$value\"\ndone < <(env)\n# not as properties: Trino prints s3.aws-access-key to its log\nexport AWS_ACCESS_KEY_ID=\"$BEXHOMA_S3_ACCESS_KEY\" AWS_SECRET_ACCESS_KEY=\"$BEXHOMA_S3_SECRET_KEY\"\nexec /usr/lib/trino/bin/launcher run --etc-dir $etc\n"
         env:
         - name: BEXHOMA_S3_CACHE_SIZE
           value: '0'
@@ -286,6 +317,10 @@ spec:
           requests:
             cpu: '8'
             memory: 16Gi
+        volumeMounts:
+        - mountPath: /tmp/bexhoma-cache
+          name: benchmark-storage-volume
+          subPath: trino-cache
       - command:
         - sh
         - -ec
@@ -347,6 +382,23 @@ spec:
           name: benchmark-storage-volume
       imagePullSecrets:
       - name: dockerhub
+      initContainers:
+      - command:
+        - sh
+        - -ec
+        - mkdir -p /volume/trino-cache; chown 1000:1000 /volume/trino-cache
+        image: postgres:18.7-alpine
+        name: cache-owner
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 128Mi
+          requests:
+            cpu: 100m
+            memory: 16Mi
+        volumeMounts:
+        - mountPath: /volume
+          name: benchmark-storage-volume
       nodeSelector: {}
       terminationGracePeriodSeconds: 60
       tolerations: null
