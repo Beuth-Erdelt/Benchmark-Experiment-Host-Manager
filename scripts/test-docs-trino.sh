@@ -158,14 +158,14 @@ report_result $? "TPC-H Trino storage  sf=10  nc=2"
 ####################################################
 
 
-# Cache: TPC-H on Trino with a cache of the tables on the disk of the node
+# Cache: TPC-H on Trino with a cache of the tables on the volume
 # -dbms Trino                   DBMS under test
 # -sf 10                        scaling factor (controls database size in GB)
 # -xqr 2                        run each query twice in a row
 # -nc 2                         number of repeated runs per configuration (2nd run: data survives the SUT restart)
 # -ne 1                         parallel client counts to sweep (comma-separated)
 # -nlp 1                        one loader pod: it sends the statements, Trino generates the data
-# --set 'deployment[bexhoma-deployment-trino].container[dbms].env.BEXHOMA_S3_CACHE_SIZE=20Gi' size of the cache of the tables on the disk of the node
+# --set 'deployment[bexhoma-deployment-trino].container[dbms].env.BEXHOMA_S3_CACHE_SIZE=20Gi' size of the cache of the tables
 # -xdt                          also measure data transfer volume per query
 # -m                            collect SUT resource metrics
 # -ma                           collect application-level metrics
@@ -175,7 +175,8 @@ report_result $? "TPC-H Trino storage  sf=10  nc=2"
 # -rc 16                        CPU requested for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rsr                          delete any existing PVC (and bucket) for the SUT before starting
-# -rst $BEXHOMA_STORAGE_CLASS   storage class of the volume of the catalog
+# -rss 30Gi                     size of the volume of catalog and cache
+# -rst $BEXHOMA_STORAGE_CLASS   storage class of the volume of catalog and cache
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -197,6 +198,7 @@ bexhoma tpch \
   -rc 16 \
   -rr 64Gi \
   -rsr \
+  -rss 30Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -ks no \
