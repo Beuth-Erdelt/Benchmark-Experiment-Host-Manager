@@ -161,7 +161,11 @@ class RecordingExperiment:
 
 #: name -> (argv after the program name, answers of the cluster, options)
 CASES = {
-    'stop-all': (['stop'], {}, {}),
+    'stop-all': (['stop', '-y'], {}, {}),
+    # no terminal to ask at: nothing is stopped
+    'stop-all-unconfirmed': (['stop'], {'list_pods_full': PODS}, {}),
+    'stop-all-confirmed': (['stop'], {'list_pods_full': PODS}, {'answer': 'y'}),
+    'stop-all-declined': (['stop'], {'list_pods_full': PODS}, {'answer': ''}),
     'stop-connection': (['stop', '-c', 'PG-1'], {}, {}),
     'stop-experiment': (['stop', '-e', '42'], {'remove_of_experiment': []}, {}),
     'summary': (['summary', '-e', '42'], {}, {}),
@@ -220,6 +224,7 @@ def run_case(name: str) -> str:
 
         def printed(*args, **kwargs):
             record('print: ' + ' '.join(str(a) for a in args))
+        terminal = types.SimpleNamespace(isatty=lambda: 'answer' in options)
         exit_code = None
         with mock.patch.object(experimentsmanager.clusters, 'Kubernetes', make_cluster), \
                 mock.patch.object(experimentsmanager, 'datetime', UtcDatetime), \
@@ -231,6 +236,8 @@ def run_case(name: str) -> str:
                 mock.patch('subprocess.Popen', lambda cmd: record(f"Popen {cmd!r}")), \
                 mock.patch('logging.basicConfig', lambda **kw: record(f"logging.basicConfig {kw!r}")), \
                 mock.patch.object(sys, 'argv', ['bexperiments', *argv]), \
+                mock.patch.object(sys, 'stdin', terminal), \
+                mock.patch('builtins.input', lambda prompt: record('input: ' + prompt) or options['answer']), \
                 mock.patch('builtins.print', printed):
             try:
                 experimentsmanager.manage()

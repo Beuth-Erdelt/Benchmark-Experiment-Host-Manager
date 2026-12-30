@@ -161,6 +161,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument('-ex', '--export', help='also write the summary in these formats, comma-separated (report: Markdown report for agents, rocrate: RO-Crate metadata of the folder); they describe the result folder after its per-connection files are cleaned up', type=export_names, default=[])
     parser.add_argument('-e', '--experiment', help='code of experiment', default=None)
     parser.add_argument('-c', '--connection', help='name of DBMS', default=None)
+    parser.add_argument('-y', '--yes', help='for mode stop without -e and -c: stop all experiments without asking', action='store_true')
     parser.add_argument('-v', '--verbose', help='gives more details about Kubernetes objects', action='store_true')
     parser.add_argument('-cx', '--context', help='context of Kubernetes (for a multi cluster environment), default is current context', default=None)
     parser.add_argument('-o', '--output', help='for mode publish: folder of the cleaned copy, its zip and the mapping of the pseudonyms', default='publish')
@@ -183,10 +184,30 @@ def _cluster(args, **kwargs):
     return clusters.Kubernetes(CLUSTER_CONFIG, context=args.context, **kwargs)
 
 
+def _confirm_stop_all(cluster) -> bool:
+    """Ask before ``stop`` without ``-e`` and ``-c`` ends every experiment of the namespace.
+
+    The namespace may be shared, so these can be experiments of other people.
+
+    :param cluster: The cluster.
+    :return: Whether to go on; False without a terminal to ask at.
+    """
+    running = sorted({_labels(pod)['experiment'] for pod in cluster.api.list_pods_full(app=cluster.appname)
+                      if 'experiment' in _labels(pod)})
+    print(f"This stops all experiments in the namespace, also those of others: {', '.join(running) or 'no pods found'}")
+    if not sys.stdin.isatty():
+        print("bexhoma stop: name an experiment (-e) or a DBMS (-c), or confirm with -y")
+        return False
+    return input("Stop all? [y/N] ").strip().lower() in ('y', 'yes')
+
+
 def _stop(args) -> None:
     """Stop all components, of one connection (``-c``) or of one experiment (``-e``)."""
     cluster = _cluster(args)
     if args.experiment is None:
+        if not args.connection and not args.yes and not _confirm_stop_all(cluster):
+            print("Nothing stopped")
+            sys.exit(1)
         connection = args.connection if args.connection is not None else ''
         cluster.components.stop_sut(configuration=connection)
         cluster.components.stop_monitoring(configuration=connection)
