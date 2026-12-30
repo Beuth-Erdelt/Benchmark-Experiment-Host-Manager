@@ -2,7 +2,7 @@
 The S3 code of bexhoma against a real store: Garage in a container (#1068).
 
 Runs only with ``BEXHOMA_TEST_GARAGE=1``; needs Docker and boto3. The CI job ``s3-garage`` of
-``.github/workflows/tests.yml`` runs it. The container has the image, command and configuration of
+``.github/workflows/tests-s3.yml`` runs it. The container has the image, command and configuration of
 the store that bexhoma starts for ``'source': 'garage'``.
 
 Authors: Patrick K. Erdelt

@@ -3,7 +3,7 @@ ClickBench on a Parquet file in a bucket (``-xsrc parquet-s3``) with real server
 
 Runs only with ``BEXHOMA_TEST_PARQUET_S3`` set to the DBMS to test, e.g. ``PgDuckDB`` or
 ``PgDuckDB,ClickHouse,StarRocks``; needs Docker, boto3 and internet access (images, extensions of
-DuckDB). The CI job ``parquet-s3`` of ``.github/workflows/tests.yml`` runs it. The store is Garage
+DuckDB). The CI job ``parquet-s3`` of ``.github/workflows/tests-s3.yml`` runs it. The store is Garage
 with the configuration of bexhoma. Each DBMS runs with the image, command and environment of its
 template and the scripts of its folder, in the order bexhoma uses: schema, upload of the file,
 post-load scripts.
