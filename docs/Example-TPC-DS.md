@@ -376,7 +376,7 @@ Test successful!
 </details>
 
 This gives a survey about the errors and warnings (result set mismatch) and the latencies of execution per query.
-Moreover the loading times (schema creation, ingestion and indexing), the geometric mean of query execution times and the TPC-DS metrics power and throughput are reported.
+Moreover the loading times (schema creation, ingestion and indexing), the geometric mean of query times and the TPC-DS metrics power and throughput are reported. These metrics [use different times](Concepts.md#times-behind-geo-times-powersize-and-throughputsize).
 The results are not official TPC-DS results.
 The data maintenance functions are not included.
 
