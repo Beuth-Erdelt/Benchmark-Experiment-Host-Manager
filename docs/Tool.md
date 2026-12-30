@@ -64,9 +64,9 @@ Cluster Prometheus: Running
 +---------------------------------------+---------------+------------+------------+----------+--------+
 | Volumes                               | configuration | experiment | dbms       | status   | used   |
 +========================================+===============+============+============+==========+========+
-| bexhoma-storage-postgresql-tpch-10     | postgresql    | tpch-10    | PostgreSQL | Bound    | 17G    |
+| bexhoma-storage-pg-shared-tpch-10      | pg-shared     | tpch-10    | PostgreSQL | Bound    | 17G    |
 +---------------------------------------+---------------+------------+------------+----------+--------+
-| bexhoma-storage-monetdb-tpch-100       | monetdb       | tpch-100   | MonetDB    | Bound    | 210G   |
+| bexhoma-storage-mo-shared-tpch-100     | mo-shared     | tpch-100   | MonetDB    | Bound    | 210G   |
 +---------------------------------------+---------------+------------+------------+----------+--------+
 ```
 
@@ -81,7 +81,7 @@ If the cluster context declares [object stores](Config.md#object-stores), two mo
 | Status | Meaning |
 |---|---|
 | `In use` | a SUT that is running uses it |
-| `Kept` | it is kept with a volume (`-rst`), see [Lifetime of the Data](Object-Storage.md#lifetime-of-the-data) |
+| `Kept` | it is kept with a volume (`-rst`), see [Lifetime of the Data](Storage.md#lifetime-of-the-data) |
 | `No volume` | neither a SUT nor a volume of this namespace belongs to it |
 
 A prefix without a volume is usually left over: `bexhoma stop -e <experiment>` removes that of an experiment.

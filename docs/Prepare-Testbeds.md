@@ -32,7 +32,7 @@ Every benchmark script (`ycsb.py`, `benchbase.py`, `hammerdb.py`, `tpch.py`, `tp
 | `load` | Start the SUT and run the data loading phase. Stops before benchmarking. Useful to pre-populate a volume and check import metrics. |
 | `run` | Full experiment: start SUT, load data (or reuse an existing volume), run the benchmark, collect results. |
 
-Data volumes are identified by DBMS, benchmark, and scale factor.
+Data volumes are identified by DBMS, storage class, benchmark, and scale factor, see [Storage](Storage.md#how-a-volume-is-found).
 If a volume already exists and is marked as loaded, the `load` step is skipped automatically in `run` mode — the data is reused.
 
 ### Keeping or stopping the SUT

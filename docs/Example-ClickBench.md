@@ -1877,7 +1877,7 @@ With `-xsrc`, the queries read the data from a loaded table or from one Parquet 
 The runs below use the first 10 million rows (`-xrows`).
 
 * Each source is a configuration of its own; the summary lists it as `DATA_SOURCE` under `### Connections`.
-* `parquet-s3` needs an object store in `cluster.config`, see [Object Storage](Object-Storage.md).
+* `parquet-s3` needs an object store in `cluster.config`, see [Object Storage](Storage.md#object-storage).
 * The load of a Parquet source copies or uploads a file, it does not build a table.
 * `-nc 2` with `-rst` repeats the run on the same volume and bucket, so the second repetition does not load again.
 * `-rsr` removes existing volumes and buckets of these configurations first.
