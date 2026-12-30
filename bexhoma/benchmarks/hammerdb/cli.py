@@ -11,10 +11,12 @@ See LICENSE for details.
 """
 import sys
 from bexhoma.experiments.call import remember_call
-from bexhoma import clusters
 from bexhoma.cli_args import make_base_parser, resolve_scaling_factor
+from bexhoma.experiments.cli_setup import (apply_experiment_settings, client_counts, connect_cluster,
+                                           enable_debug_logging, set_aws_nodes)
 from bexhoma.experiments.system_builder import build_configuration, entry_parameters, selected_dockers, argument_error
 from bexhoma.system_descriptors import dbms_choices
+import itertools
 import logging
 import urllib3
 import argparse
@@ -24,13 +26,12 @@ from bexhoma.benchmarks.hammerdb.experiment import HammerdbExperiment
 urllib3.disable_warnings()
 logging.basicConfig(level=logging.ERROR)
 
-def main() -> None:
-    """Run the entry script with the command line in ``sys.argv``."""
-    remember_call('hammerdb')
+
+def build_parser() -> argparse.ArgumentParser:
+    """Build the argument parser of the entry script."""
     description = """Run HammerDB TPC-C benchmarks against a DBMS in Kubernetes.
     Controls loading virtual user count, benchmark duration, ramp-up time, and optional latency profiling.
     """
-    # argparse
     parser = argparse.ArgumentParser(description=description, parents=[make_base_parser()])
     parser.add_argument('mode', help='experiment phase: start SUT only, load data, run the full benchmark, or summarize results', choices=['run', 'start', 'load', 'summary'])
     parser.add_argument('-dbms', '--dbms', help='one or more DBMS engines to test', choices=dbms_choices('hammerdb'), default=[], nargs='*')
@@ -40,156 +41,82 @@ def main() -> None:
     parser.add_argument('-xsd',   '--xscaling-duration', help='benchmark duration in minutes', default=5, dest='scaling_duration')
     parser.add_argument('-xlat',  '--extra-latency', help='record per-transaction latency profile (HammerDB TIMEPROFILE)', action='store_true', default=False)
     parser.add_argument('-xkey',  '--extra-keying', help='simulate TPC-C keying and think times between transactions', action='store_true', default=False)
-    # evaluate args
+    return parser
+
+
+def _job_parameters(args: argparse.Namespace) -> dict:
+    """Parameters that the loader and the benchmarkers have in common."""
+    return dict(
+        HAMMERDB_DURATION = str(args.scaling_duration),
+        HAMMERDB_RAMPUP = str(args.num_rampup_time),
+        HAMMERDB_KEYANDTHINK = "true" if args.extra_keying else "false",
+        HAMMERDB_TIMEPROFILE = "true" if args.extra_latency else "false",
+    )
+
+
+def _add_configurations(experiment, args: argparse.Namespace, list_clients: list) -> None:
+    """Add the configurations: per number of loading threads and DBMS, each with its benchmark rounds.
+
+    :param experiment: The experiment.
+    :param args: Parsed command line.
+    :param list_clients: Client counts (``-ne``).
+    """
+    dockers = experiment.cluster.dockers
+    for loading_threads in experiment.get_parameter_as_list('num_loading_threads'):
+        # every DBMS that can run TPC-C (or the ones named by -dbms), as declared in cluster.config
+        for docker in selected_dockers(dockers, 'hammerdb', args.dbms, args):
+            # HammerDB loads with a single pod
+            config = build_configuration(
+                experiment, docker, 'hammerdb', args,
+                loading_parameters={'HAMMERDB_VUSERS': int(loading_threads)})
+            config.set_loading(parallel=1, num_pods=1)
+            benchmarking_parameters = entry_parameters(dockers, docker, 'hammerdb', 'benchmarking_parameters', args)
+            executor_list = []
+            for threads, pods, num_executor in itertools.product(
+                    experiment.get_parameter_as_list('num_benchmarking_threads'),
+                    experiment.get_parameter_as_list('num_benchmarking_pods'),
+                    list_clients):
+                pods_scaled = num_executor*pods
+                executor_list.append(pods_scaled)
+                config.add_benchmarking_parameters(
+                    **benchmarking_parameters,
+                    HAMMERDB_NUM_VU = str(pods_scaled),
+                    HAMMERDB_VUSERS = int(threads/pods),
+                    )
+            config.add_benchmark_list(executor_list)
+
+
+def main() -> None:
+    """Run the entry script with the command line in ``sys.argv``."""
+    remember_call('hammerdb')
+    parser = build_parser()
     args = parser.parse_args()
     reason = argument_error('hammerdb', args)
     if reason:
         parser.error(reason)
-    if args.debug:
-        logging.basicConfig(level=logging.DEBUG)
-    if args.debug:
-        logger_bexhoma = logging.getLogger('bexhoma')
-        logger_bexhoma.setLevel(logging.DEBUG)
-        logger_loader = logging.getLogger('load_data_asynch')
-        logger_loader.setLevel(logging.DEBUG)
-    ##############
-    ### set parameters
-    ##############
-    command_args = vars(args)
-    ##############
-    ### workflow parameters
-    ##############
-    # start with old experiment?
-    code = args.experiment
-    # only create testbed or also run a benchmark?
-    mode = str(args.mode)
-    # scaling of data
-    SF = str(args.scaling_factor)
-    # timeout of a benchmark
-    timeout = int(args.timeout)
-    # how often to repeat experiment?
-    num_experiment_to_apply = int(args.num_config)
-    # should results be tested for validity?
-    # configure number of clients per config
-    list_clients = args.num_query_executors.split(",")
-    if len(list_clients) > 0:
-        list_clients = [int(x) for x in list_clients if len(x) > 0]
-    else:
-        list_clients = []
-    ##############
-    ### specific to: Benchbase
-    ##############
-    SD = str(args.scaling_duration)
-    num_rampup = args.num_rampup_time
-    extra_latency = int(args.extra_latency)
-    if extra_latency:
-        HAMMERDB_TIMEPROFILE = "true"
-    else:
-        HAMMERDB_TIMEPROFILE = "false"
-    extra_keying = int(args.extra_keying)
-    if extra_keying:
-        HAMMERDB_KEYANDTHINK = "true"
-    else:
-        HAMMERDB_KEYANDTHINK = "false"
-    ##############
-    ### set cluster
-    ##############
-    aws = args.aws
-    if aws:
-        cluster = clusters.AWS(context=args.context)
-        # scale up
-        #cluster.scale_nodegroups(node_sizes)
-    else:
-        cluster = clusters.Kubernetes(context=args.context)
-    if args.max_sut is not None:
-        cluster.max_sut = int(args.max_sut)
+    enable_debug_logging(args)
+    list_clients = client_counts(args)
+    parameters = _job_parameters(args)
+    cluster = connect_cluster(args)
     # summary mode resumes an existing experiment: use its own persisted SF
     # instead of the -sf CLI default (see resolve_scaling_factor docstring)
-    SF = resolve_scaling_factor(cluster, code, mode, args.scaling_factor)
-    ##############
-    ### prepare and configure experiment
-    ##############
-    experiment = HammerdbExperiment(cluster=cluster, SF=SF, timeout=timeout, code=code, num_experiment_to_apply=num_experiment_to_apply)
-    if args.max_sut_experiment is not None:
-        experiment.max_sut = int(args.max_sut_experiment)
-    experiment.prometheus_interval = "10s"
-    experiment.prometheus_timeout = "10s"
-    # remove running dbms
-    #experiment.clean()
-    experiment.prepare_testbed(command_args)
-    num_loading_threads = experiment.get_parameter_as_list('num_loading_threads')
-    num_benchmarking_pods = experiment.get_parameter_as_list('num_benchmarking_pods')
-    num_benchmarking_threads = experiment.get_parameter_as_list('num_benchmarking_threads')
-    # -rc/-lc/-rr/-lr/-rst may each carry a comma list: experiment.process()
-    # then clones every configuration below once per resource cell
-    # set node groups for components
-    if aws:
-        # set node labes for components
-        experiment.set_nodes(
-            sut = 'sut',
-            loading = 'sut',
-            monitoring = 'auxiliary',
-            benchmarking = 'sut',
-            )
+    SF = resolve_scaling_factor(cluster, args.experiment, str(args.mode), args.scaling_factor)
+    experiment = HammerdbExperiment(cluster=cluster, SF=SF, timeout=int(args.timeout), code=args.experiment,
+                                    num_experiment_to_apply=int(args.num_config))
+    apply_experiment_settings(experiment, args, "10s")
+    experiment.prepare_testbed(vars(args))
+    set_aws_nodes(experiment, args, loading='sut', benchmarking='sut')
     # add labels about the use case
     experiment.set_additional_labels(
         usecase="hammerdb_tpcc",
         experiment_design="4",
         warehouses=SF,
-        #users_loading=scaling_users,
-        #users_benchmarking=str(num_virtual_users),
         )
-    experiment.set_default_loading_parameters(
-        SF = SF,
-        HAMMERDB_DURATION = str(SD),
-        HAMMERDB_RAMPUP = str(num_rampup),
-        HAMMERDB_KEYANDTHINK = HAMMERDB_KEYANDTHINK,
-        HAMMERDB_TIMEPROFILE = HAMMERDB_TIMEPROFILE,
-        HAMMERDB_NUM_VU = 1,
-    )
-    experiment.set_default_benchmarking_parameters(
-        SF = SF,
-        BEXHOMA_SYNCH_LOAD = 1,
-        HAMMERDB_DURATION = str(SD),
-        HAMMERDB_RAMPUP = str(num_rampup),
-        HAMMERDB_KEYANDTHINK = HAMMERDB_KEYANDTHINK,
-        HAMMERDB_TIMEPROFILE = HAMMERDB_TIMEPROFILE,
-    )
-    ##############
-    ### add configs of dbms to be tested
-    ##############
-    for loading_threads in num_loading_threads:
-        for loading_pods in [1]:
-            loading_threads_per_pod = int(loading_threads/loading_pods)
-            # every DBMS that can run TPC-C (or the ones named by -dbms), as declared in cluster.config
-            for docker in selected_dockers(cluster.dockers, 'hammerdb', args.dbms, args):
-                config = build_configuration(
-                    experiment, docker, 'hammerdb', args,
-                    loading_parameters={'HAMMERDB_VUSERS': loading_threads_per_pod})
-                config.set_loading(parallel=1, num_pods=1)
-                benchmarking_parameters = entry_parameters(cluster.dockers, docker, 'hammerdb', 'benchmarking_parameters', args)
-                executor_list = []
-                for benchmarking_threads in num_benchmarking_threads:
-                    for benchmarking_pods in num_benchmarking_pods:
-                        for num_executor in list_clients:
-                            benchmarking_pods_scaled = num_executor*benchmarking_pods
-                            benchmarking_threads_per_pod = int(benchmarking_threads/benchmarking_pods)
-                            executor_list.append(benchmarking_pods_scaled)
-                            config.add_benchmarking_parameters(
-                                **benchmarking_parameters,
-                                HAMMERDB_NUM_VU = str(benchmarking_pods_scaled),
-                                HAMMERDB_VUSERS = benchmarking_threads_per_pod,
-                                )
-                config.add_benchmark_list(executor_list)
-    ##############
-    ### wait for necessary nodegroups to have planned size
-    ##############
-    if aws:
-        #cluster.wait_for_nodegroups(node_sizes)
-        pass
-    ##############
-    ### branch for workflows
-    ##############
+    experiment.set_default_loading_parameters(SF=SF, **parameters, HAMMERDB_NUM_VU=1)
+    experiment.set_default_benchmarking_parameters(SF=SF, BEXHOMA_SYNCH_LOAD=1, **parameters)
+    # -rc/-lc/-rr/-lr/-rst may each carry a comma list: experiment.process()
+    # then clones every configuration once per resource cell
+    _add_configurations(experiment, args, list_clients)
     sys.exit(experiment.process())
 
 

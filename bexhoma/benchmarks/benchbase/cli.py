@@ -11,11 +11,13 @@ See LICENSE for details.
 """
 import sys
 from bexhoma.experiments.call import remember_call
-from bexhoma import clusters
 from bexhoma.cli_args import make_base_parser, resolve_scaling_factor, threads_per_pod_error
+from bexhoma.experiments.cli_setup import (apply_experiment_settings, client_counts, connect_cluster,
+                                           enable_debug_logging, set_aws_nodes)
 from bexhoma.experiments.system_builder import (build_configuration, entry_parameters, pooling_variants,
                                                 selected_dockers, argument_error, tenant_ids)
 from bexhoma.system_descriptors import benchmark_entry, dbms_choices, expand, storage_prefix
+import itertools
 import logging
 import urllib3
 import argparse
@@ -80,6 +82,7 @@ def target_per_pod(target, pods):
         return 0
     return max(1, int(target/pods))
 
+
 def _check_loading_threads(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
     """Refuse ``-nlt`` values that are not integers of at least 0, or that do not split over ``-nlp``.
 
@@ -129,13 +132,11 @@ def _add_rounds(config, benchmarking_parameters: dict, tenant_benchmarking: dict
     config.add_benchmark_list(executor_list)
 
 
-def main() -> None:
-    """Run the entry script with the command line in ``sys.argv``."""
-    remember_call('benchbase')
+def build_parser() -> argparse.ArgumentParser:
+    """Build the argument parser of the entry script."""
     description = """Run Benchbase benchmarks (TPC-C, YCSB, Twitter, CH-Benchmark) against a DBMS in Kubernetes.
     Controls loading concurrency, benchmarking throughput targets, optional connection pooling, and resource allocation.
     """
-    # argparse
     parser = argparse.ArgumentParser(description=description, parents=[make_base_parser()])
     parser.add_argument('mode', help='experiment phase: start SUT only, load data, run the full benchmark, or summarize results', choices=['run', 'start', 'load', 'summary'])
     parser.add_argument('-dbms', '--dbms', help='one or more DBMS engines to test', choices=dbms_choices('benchbase'), default=[], nargs='*')
@@ -156,175 +157,96 @@ def main() -> None:
     parser.add_argument('-xwu',   '--xwarmup', help='warmup in seconds before the measured benchmark duration (not part of the results; goodput and efficiency are not shown then)', default=0, dest='warmup')
     # -nlt is BenchBase's loaderThreads of the one loader pod; 0 = one thread per processor it sees
     parser.set_defaults(num_worker=1, num_loading_threads="0")
-    # evaluate args
+    return parser
+
+
+def _job_parameters(args: argparse.Namespace) -> dict:
+    """Parameters that the loader and the benchmarkers have in common."""
+    return dict(
+        BENCHBASE_BENCH = args.benchmark,
+        BENCHBASE_TIME = int(args.scaling_duration)*60,
+        BENCHBASE_WARMUP = int(args.warmup),                        # seconds, not measured
+        BENCHBASE_ISOLATION = "TRANSACTION_READ_COMMITTED",
+        BENCHBASE_BATCHSIZE = int(args.extra_batchsize),
+        BENCHBASE_STATUS_INTERVAL = int(args.scaling_logging)*1000,
+        BENCHBASE_KEY_AND_THINK = "true" if args.extra_keying else "false",
+    )
+
+
+def _add_configurations(experiment, args: argparse.Namespace, target_base: int, list_clients: list) -> None:
+    """Add the configurations: per number of loading threads, DBMS, pooler setting and container tenant.
+
+    :param experiment: The experiment.
+    :param args: Parsed command line.
+    :param target_base: Base ops-per-second target (``-xtb``).
+    :param list_clients: Client counts (``-ne``).
+    """
+    dockers = experiment.cluster.dockers
+    # what the descriptors of cluster.config need besides the command line
+    context = {'newconn': "true" if args.extra_new_connection else "false"}
+    # BenchBase loads with a single pod; 0 threads = one per processor
+    for loading_threads in experiment.get_parameter_as_list('num_loading_threads'):
+        # every DBMS that can run Benchbase (or the ones named by -dbms), as declared in cluster.config
+        for docker in selected_dockers(dockers, 'benchbase', args.dbms, args):
+            entry = benchmark_entry(dockers, docker, 'benchbase')
+            benchmarking_parameters = entry_parameters(
+                dockers, docker, 'benchbase', 'benchmarking_parameters', args, context)
+            # a DBMS behind a connection pooler gets a configuration per pooler setting,
+            # and one in the multi-tenant variants gets one per tenant (container-tenancy)
+            for pooling, tenant in itertools.product(
+                    pooling_variants(entry, experiment.get_parameter_as_list('num_pooling_pods'),
+                                     experiment.get_parameter_as_list('num_pooling_in') or [1],
+                                     experiment.get_parameter_as_list('num_pooling_out') or [1]),
+                    tenant_ids(experiment, entry)):
+                tenants = tenant_parameters(experiment, entry, tenant, storage_prefix(dockers, docker))
+                config = build_configuration(
+                    experiment, docker, 'benchbase', args,
+                    loading_parameters={'BENCHBASE_LOADER_THREADS': int(loading_threads), **tenants.get('loading', {})},
+                    storage_configuration=tenants.get('storage'),
+                    context=context, pooling=pooling or None)
+                pods = tenants.get('tenants_per_job', 1)
+                config.set_loading(parallel=pods, num_pods=pods)
+                if tenants.get('eval'):
+                    config.set_eval_parameters(**tenants['eval'])
+                if tenants.get('experiment'):
+                    config.set_experiment(**tenants['experiment'])
+                _add_rounds(config, benchmarking_parameters, tenants.get('benchmarking', {}), target_base,
+                            experiment.get_parameter_as_list('num_benchmarking_target_factors'),
+                            experiment.get_parameter_as_list('num_benchmarking_threads'),
+                            experiment.get_parameter_as_list('num_benchmarking_pods'), list_clients)
+
+
+def main() -> None:
+    """Run the entry script with the command line in ``sys.argv``."""
+    remember_call('benchbase')
+    parser = build_parser()
     args = parser.parse_args()
     reason = argument_error('benchbase', args)
     if reason:
         parser.error(reason)
     _check_loading_threads(parser, args)
-    if args.debug:
-        logging.basicConfig(level=logging.DEBUG)
-    if args.debug:
-        logger_bexhoma = logging.getLogger('bexhoma')
-        logger_bexhoma.setLevel(logging.DEBUG)
-        logger_loader = logging.getLogger('load_data_asynch')
-        logger_loader.setLevel(logging.DEBUG)
-    ##############
-    ### set parameters
-    ##############
-    command_args = vars(args)
-    ##############
-    ### workflow parameters
-    ##############
-    # start with old experiment?
-    code = args.experiment
-    # only create testbed or also run a benchmark?
-    mode = str(args.mode)
-    # scaling of data
-    SF = str(args.scaling_factor)
-    # timeout of a benchmark
-    timeout = int(args.timeout)
-    # how often to repeat experiment?
-    num_experiment_to_apply = int(args.num_config)
-    # should results be tested for validity?
-    # configure number of clients per config
-    list_clients = args.num_query_executors.split(",")
-    if len(list_clients) > 0:
-        list_clients = [int(x) for x in list_clients if len(x) > 0]
-    else:
-        list_clients = []
-    ##############
-    ### specific to: Benchbase
-    ##############
-    SD = int(args.scaling_duration)*60
-    warmup = int(args.warmup)                             # seconds, not measured
+    enable_debug_logging(args)
+    list_clients = client_counts(args)
+    parameters = _job_parameters(args)
     target_base = int(args.target_base)
-    type_of_benchmark = args.benchmark                    # twitter, tpccc, ycsb etc
-    scaling_logging = int(args.scaling_logging)*1000      # adjust unit to miliseconds
-    extra_keying = int(args.extra_keying)                 # activate key and think time (tpc-c)
-    extra_batchsize = int(args.extra_batchsize)           # size of batch for inserts
-    if extra_keying:
-        BENCHBASE_KEY_AND_THINK = "true"
-    else:
-        BENCHBASE_KEY_AND_THINK = "false"
-    extra_new_connection = int(args.extra_new_connection) # reconnect for every transaction
-    if extra_new_connection:
-        BENCHBASE_NEWCONNPERTXN = "true"
-    else:
-        BENCHBASE_NEWCONNPERTXN = "false"
-    # what the descriptors of cluster.config need besides the command line
-    context = {'newconn': BENCHBASE_NEWCONNPERTXN}
-    ##############
-    ### set cluster
-    ##############
-    aws = args.aws
-    if aws:
-        cluster = clusters.AWS(context=args.context)
-        # scale up
-        #cluster.scale_nodegroups(node_sizes)
-    else:
-        cluster = clusters.Kubernetes(context=args.context)
-    if args.max_sut is not None:
-        cluster.max_sut = int(args.max_sut)
+    cluster = connect_cluster(args)
     # summary mode resumes an existing experiment: use its own persisted SF
     # instead of the -sf CLI default (see resolve_scaling_factor docstring)
-    SF = resolve_scaling_factor(cluster, code, mode, args.scaling_factor)
-    ##############
-    ### prepare and configure experiment
-    ##############
-    experiment = BenchbaseExperiment(cluster=cluster, SF=SF, timeout=timeout, code=code, num_experiment_to_apply=num_experiment_to_apply)
-    if args.max_sut_experiment is not None:
-        experiment.max_sut = int(args.max_sut_experiment)
-    experiment.set_benchmark_type(type_of_benchmark)
-    experiment.prometheus_interval = "10s"
-    experiment.prometheus_timeout = "10s"
-    # remove running dbms
-    #experiment.clean()
-    experiment.prepare_testbed(command_args)
-    num_loading_threads = experiment.get_parameter_as_list('num_loading_threads')
-    num_benchmarking_pods = experiment.get_parameter_as_list('num_benchmarking_pods')
-    num_benchmarking_threads = experiment.get_parameter_as_list('num_benchmarking_threads')
-    num_benchmarking_target_factors = experiment.get_parameter_as_list('num_benchmarking_target_factors')
-    num_pooling_pods = experiment.get_parameter_as_list('num_pooling_pods')
-    num_pooling_in = experiment.get_parameter_as_list('num_pooling_in')
-    num_pooling_out = experiment.get_parameter_as_list('num_pooling_out')
-    # set node groups for components
-    if aws:
-        # set node labes for components
-        experiment.set_nodes(
-            sut = 'sut',
-            loading = 'sut',
-            monitoring = 'auxiliary',
-            benchmarking = 'sut',
-            )
+    SF = resolve_scaling_factor(cluster, args.experiment, str(args.mode), args.scaling_factor)
+    experiment = BenchbaseExperiment(cluster=cluster, SF=SF, timeout=int(args.timeout), code=args.experiment,
+                                     num_experiment_to_apply=int(args.num_config))
+    experiment.set_benchmark_type(args.benchmark)
+    apply_experiment_settings(experiment, args, "10s")
+    experiment.prepare_testbed(vars(args))
+    set_aws_nodes(experiment, args, loading='sut', benchmarking='sut')
     # add labels about the use case
     experiment.set_additional_labels(
-        usecase=f"benchbase_{type_of_benchmark}",
+        usecase=f"benchbase_{args.benchmark}",
         warehouses=SF,
-        #users_loading=scaling_users,
-        #users_benchmarking=str(num_virtual_users),
         )
-    experiment.set_default_loading_parameters(
-        SF = SF,
-        BENCHBASE_BENCH = type_of_benchmark,
-        BENCHBASE_TIME = SD,
-        BENCHBASE_WARMUP = warmup,
-        BENCHBASE_ISOLATION = "TRANSACTION_READ_COMMITTED",
-        BENCHBASE_BATCHSIZE = extra_batchsize,
-        BENCHBASE_STATUS_INTERVAL = scaling_logging,
-        BENCHBASE_KEY_AND_THINK = BENCHBASE_KEY_AND_THINK,
-    )
-    experiment.set_default_benchmarking_parameters(
-        SF = SF,
-        BENCHBASE_BENCH = type_of_benchmark,
-        BENCHBASE_TIME = SD,
-        BENCHBASE_WARMUP = warmup,
-        BENCHBASE_ISOLATION = "TRANSACTION_READ_COMMITTED",
-        BENCHBASE_BATCHSIZE = extra_batchsize,
-        BENCHBASE_STATUS_INTERVAL = scaling_logging,
-        BENCHBASE_KEY_AND_THINK = BENCHBASE_KEY_AND_THINK,
-    )
-    ##############
-    ### add configs of dbms to be tested
-    ##############
-    for loading_threads in num_loading_threads:     # 0 = one thread per processor
-        for loading_pods in [1]:                    # BenchBase loads with a single pod
-            loading_threads_per_pod = int(loading_threads/loading_pods)
-            # every DBMS that can run Benchbase (or the ones named by -dbms), as declared in cluster.config
-            for docker in selected_dockers(cluster.dockers, 'benchbase', args.dbms, args):
-                entry = benchmark_entry(cluster.dockers, docker, 'benchbase')
-                # a DBMS behind a connection pooler gets a configuration per pooler setting
-                for pooling in pooling_variants(entry, num_pooling_pods,
-                                                num_pooling_in or [1],
-                                                num_pooling_out or [1]):
-                    # a DBMS in the multi-tenant variants gets one configuration per tenant (container-tenancy)
-                    for tenant in tenant_ids(experiment, entry):
-                        tenants = tenant_parameters(experiment, entry, tenant, storage_prefix(cluster.dockers, docker))
-                        config = build_configuration(
-                            experiment, docker, 'benchbase', args,
-                            loading_parameters={'BENCHBASE_LOADER_THREADS': loading_threads_per_pod, **tenants.get('loading', {})},
-                            storage_configuration=tenants.get('storage'),
-                            context=context, pooling=pooling or None)
-                        pods = loading_pods * tenants.get('tenants_per_job', 1)
-                        config.set_loading(parallel=pods, num_pods=pods)
-                        if tenants.get('eval'):
-                            config.set_eval_parameters(**tenants['eval'])
-                        if tenants.get('experiment'):
-                            config.set_experiment(**tenants['experiment'])
-                        benchmarking_parameters = entry_parameters(
-                            cluster.dockers, docker, 'benchbase', 'benchmarking_parameters', args, context)
-                        _add_rounds(config, benchmarking_parameters, tenants.get('benchmarking', {}), target_base,
-                                    num_benchmarking_target_factors, num_benchmarking_threads,
-                                    num_benchmarking_pods, list_clients)
-    ##############
-    ### wait for necessary nodegroups to have planned size
-    ##############
-    if aws:
-        #cluster.wait_for_nodegroups(node_sizes)
-        pass
-    ##############
-    ### branch for workflows
-    ##############
+    experiment.set_default_loading_parameters(SF=SF, **parameters)
+    experiment.set_default_benchmarking_parameters(SF=SF, **parameters)
+    _add_configurations(experiment, args, target_base, list_clients)
     sys.exit(experiment.process())
 
 

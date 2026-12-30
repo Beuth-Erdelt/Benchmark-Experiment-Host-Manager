@@ -61,7 +61,7 @@ class _SweepTestBase(unittest.TestCase):
             self.captured = experiment_self
 
         for patch in (
-            mock.patch.object(self.module.clusters, 'Kubernetes', return_value=self.cluster),
+            mock.patch('bexhoma.clusters.Kubernetes', return_value=self.cluster),
             mock.patch.object(self.experiment_class, 'process', capture),
         ):
             patch.start()
