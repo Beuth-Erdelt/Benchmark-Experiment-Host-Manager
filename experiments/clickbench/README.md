@@ -1,8 +1,8 @@
 # ClickBench Experiments
 
 This folder contains the query files and the DDL scripts of ClickBench for PostgreSQL, MonetDB,
-ClickHouse, MariaDB ColumnStore, CedarDB and StarRocks (PgDuckDB uses the PostgreSQL scripts,
-StarRocksCluster those of StarRocks). The entry
+ClickHouse, MariaDB ColumnStore, CedarDB, StarRocks and Doris (PgDuckDB uses the PostgreSQL scripts,
+StarRocksCluster those of StarRocks, DorisCluster those of Doris). The entry
 script is `clickbench.py` (`bexhoma clickbench run ...`), the images are in `images/clickbench/`.
 
 ## Sources
@@ -10,7 +10,7 @@ script is `clickbench.py` (`bexhoma clickbench run ...`), the images are in `ima
 | What | Source |
 |---|---|
 | Benchmark | ClickBench, <https://github.com/ClickHouse/ClickBench>, commit `44da44eb6d8b19a369ef9cf16ef2c12fadd9ca43` (2026-11-30) |
-| Queries | `<system>/queries.sql` of that commit: `postgresql` (also the text of `clickhouse`, `monetdb`, `pg_duckdb`), `mariadb-columnstore` (dialect `MySQL`), `cedardb` (dialect `CedarDB`), `starrocks` (key `StarRocks`, picked by the connection name) |
+| Queries | `<system>/queries.sql` of that commit: `postgresql` (also the text of `clickhouse`, `monetdb`, `pg_duckdb`), `mariadb-columnstore` (dialect `MySQL`), `cedardb` (dialect `CedarDB`), `starrocks` and `doris` (keys `StarRocks` and `Doris`, picked by the connection name) |
 | Table definitions | `<system>/create.sql` of that commit |
 | Data | <https://datasets.clickhouse.com/hits_compatible/hits.tsv.gz>, downloaded by the generator image |
 | Data as Parquet (`-xsrc parquet`, `parquet-s3`) | <https://datasets.clickhouse.com/hits_compatible/hits.parquet>, downloaded by the same image; with `-xrows N`, DuckDB writes its first N rows to a new file |
@@ -27,9 +27,9 @@ CC BY-NC-SA 4.0 as well ([licence text](../../LICENSES/CC-BY-NC-SA-4.0.txt)):
 
 | File | Taken from upstream | Changes |
 |---|---|---|
-| `queries_upstream.py` | `postgresql/queries.sql`, `mariadb-columnstore/queries.sql`, `cedardb/queries.sql`, `starrocks/queries.sql` | Python strings; variants keyed by query number and dialect |
+| `queries_upstream.py` | `postgresql/queries.sql`, `mariadb-columnstore/queries.sql`, `cedardb/queries.sql`, `starrocks/queries.sql`, `doris/queries.sql` | Python strings; variants keyed by query number and dialect |
 | `queries-clickbench.config` (written by `make_queries.py`) | the same queries | numbered Q1-Q43 (upstream Q0-Q42), no trailing semicolons, dialect variants as DBMS-specific queries |
-| `<DBMS>/initschema-clickbench.sql` | `<system>/create.sql` | header comments; MariaDBCS: table name qualified with the database; StarRocks: `"replication_num" = "1"` is the DDL parameter `replication_num`, by default left out |
+| `<DBMS>/initschema-clickbench.sql` | `<system>/create.sql` | header comments; MariaDBCS: table name qualified with the database; StarRocks, Doris: `"replication_num" = "1"` is the DDL parameter `replication_num`, by default left out |
 
 | `PgDuckDB/parquet/initschema-clickbench.sql` | `pg_duckdb-parquet/create.sql` | header comments; before the view: extensions, access to the bucket; the view reads the file in the bucket or on the volume of the SUT |
 | `ClickHouse/parquet/initschema-clickbench.sql` | `clickhouse-parquet/create.sql` | header comments; engine `S3` with a named collection of the server instead of `File` |
@@ -66,7 +66,7 @@ cannot hold one load command of all rows at 32 GiB RAM (CedarDB runs out of work
 | `queries-clickbench.config` | 43 queries, constants of upstream ClickBench, 3 runs each (mode `run`) |
 | `queries-clickbench-empty.config` | `select 1` (mode `empty`) |
 | `<DBMS>/initschema-clickbench.sql` | table `hits` as upstream |
-| `StarRocks/ddl-parameters.config` | DDL parameter `replication_num` (`-xddl replication_num=1`), as in the other StarRocks benchmarks |
+| `StarRocks/ddl-parameters.config`, `Doris/ddl-parameters.config` | DDL parameter `replication_num` (`-xddl replication_num=1`), as in the other benchmarks of the DBMS |
 | `<DBMS>/initindexes-clickbench.sql` | `-xii`; upstream uses no secondary indexes, so these are placeholders |
 | `<DBMS>/initstatistics-clickbench.sql` | `-xis`: `ANALYZE` (ClickHouse: `OPTIMIZE TABLE hits FINAL`; StarRocks: `ANALYZE FULL TABLE hits WITH SYNC MODE`) |
 | `<DBMS>/checkschema-clickbench.sql` | last post-load script: row count and size |

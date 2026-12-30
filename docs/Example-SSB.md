@@ -4,7 +4,7 @@ The Star Schema Benchmark (SSB) is a data warehouse benchmark derived from TPC-H
 table `lineorder` (TPC-H's `lineitem` and `orders` combined) and four dimensions `customer`,
 `supplier`, `part` and `dates`, queried by 13 queries in four flights. Bexhoma runs it with the
 DBMSBenchmarker, like TPC-H and TPC-DS, on PostgreSQL, MonetDB and ClickHouse (the default
-set), and on ClickHouseCluster, Citus, PgDuckDB, MySQL, MariaDB, MariaDBCS, CedarDB, StarRocks, StarRocksCluster and Doris.
+set), and on ClickHouseCluster, Citus, PgDuckDB, MySQL, MariaDB, MariaDBCS, CedarDB, StarRocks, StarRocksCluster, Doris and DorisCluster.
 
 Two options choose what is measured:
 
@@ -3096,7 +3096,7 @@ usage: ssb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
               [-rnp [REQUEST_NODE_POOLING]] [-rnw [REQUEST_NODE_WORKER]]
               [-mtn MULTI_TENANT_NUM] [-mtb MULTI_TENANT_BY] [-mtv] [-rp]
               [-ex EXPORT] [--set SETS]
-              [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3,Doris,Citus} ...]]
+              [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3,Doris,DorisCluster,Citus} ...]]
               [-xsv {normal,flat}] [-xdim {replicated,distributed}]
               [-xqv {spec,random}] [-xlit LIMIT_IMPORT_TABLE] [-xdt]
               [-xqr NUM_RUN] [-xnls NUM_LOADING_SPLIT] [-xii] [-xic] [-xis]
@@ -3298,7 +3298,7 @@ options:
                         of the SUT via
                         deployment[NAME].volume[VOLUME].sizeLimit=64Gi or
                         .medium=Memory (empty: node disk)
-  -dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3,Doris,Citus} ...], --dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3,Doris,Citus} ...]
+  -dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3,Doris,DorisCluster,Citus} ...], --dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3,Doris,DorisCluster,Citus} ...]
                         one or more DBMS engines to test (default: PostgreSQL,
                         MonetDB, ClickHouse)
   -xsv {normal,flat}, --xschema-variant {normal,flat}

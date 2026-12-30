@@ -1,11 +1,12 @@
 # Example: Benchmark Doris
 
-This example shows how to benchmark Apache Doris with TPC-H, TPC-DS and SSB on a single node managed by bexhoma.
+This example shows how to benchmark Apache Doris with TPC-H, TPC-DS, SSB and ClickBench, on a single node and on a cluster managed by bexhoma.
 
 <img src="https://raw.githubusercontent.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/master/docs/workflow-sketch-simple.png"/>
 
 [Apache Doris](https://doris.apache.org/) is a vectorized MPP column store for analytical workloads, a project of the Apache Software Foundation under the Apache License 2.0, which allows publishing benchmark results.
 Bexhoma runs it shared-nothing as a single node: the all-in-one image `apache/doris:all-in-one-4.1.5` runs one frontend (FE: SQL, catalog, planning) and one backend (BE: storage, execution).
+`DorisCluster` runs one frontend and several backends in pods of their own, see [Cluster](#cluster).
 Queries run over JDBC (MySQL protocol of the frontend), loaders send Stream Load (HTTP) per file.
 [StarRocks](Example-StarRocks.md) started as a fork of Doris, so the two setups are built alike.
 
@@ -20,6 +21,7 @@ References:
 1. [TPC-H](https://www.tpc.org/tpch/)
 1. [TPC-DS](https://www.tpc.org/tpcds/)
 1. [Star Schema Benchmark](https://www.cs.umb.edu/~poneil/StarSchemaB.PDF)
+1. [ClickBench](https://github.com/ClickHouse/ClickBench)
 
 
 ## Perform TPC-H Benchmark
@@ -29,6 +31,7 @@ You will have to change the node selectors there (to names of nodes, that exist 
 BEXHOMA_NODE_SUT="cl-worker36"
 BEXHOMA_NODE_LOAD="cl-worker38"
 BEXHOMA_NODE_BENCHMARK="cl-worker38"
+BEXHOMA_NODES_WORKER="cl-worker36+cl-worker37+cl-worker29"
 LOG_DIR="./logs_tests"
 BEXHOMA_MS=10
 BEXHOMA_STORAGE_CLASS="nvme"
@@ -2076,7 +2079,7 @@ In `cluster.config` there is a section:
 },
 ```
 
-* The database is the name of the volume (`tpch`, `tpcds`, `ssb`); `loadData` creates it and runs each script in it.
+* The database is the name of the volume (`tpch`, `tpcds`, `ssb`, `clickbench`); `loadData` creates it and runs each script in it.
 * `dialect` is `PostgreSQL`: Doris runs the standard SQL of the PostgreSQL variants (e.g. `GROUP BY ROLLUP(...)` instead of MySQL's `WITH ROLLUP` in the TPC-DS main texts). The variants with the key `Doris` are picked on top, because the connection names start with `doris`.
 * `init_SQL` runs on every connection: `PIPES_AS_CONCAT` makes `||` concatenate strings, as in the PostgreSQL variants.
 * `logfile` lists the log files of the frontend (`fe.log`) and the backend (`be.INFO`); bexhoma stores both in the result folder.
@@ -2123,12 +2126,14 @@ A file counts as loaded only with the status `Success` (or `Publish Timeout`, co
 * TPC-DS ([loader_tpcds_doris](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/images/tpcds/loader_doris)): an empty field is NULL in TPC-DS. Stream Load makes it NULL for numbers and dates, but `''` for strings, so the loader reads the columns of the table from the frontend's schema API and stores `nullif(<column>, '')` for every string column.
 * SSB ([loader_ssb_doris](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/images/ssb/loader_doris)): normal and flat (`-xsv flat`). The fact tables list `lo_orderdate` first, because it leads the sort key; the loader names the columns in file order.
 * TPC-H refresh stream ([loader_tpch_refresh_doris](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/images/tpch_refresh/loader_doris), `-xrs`): RF1 is a Stream Load, RF2 deletes by key in lists of 1024 keys, the most Doris takes in one `DELETE`.
+* ClickBench ([loader_clickbench_doris](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/images/clickbench/loader_doris)): the rows go from stdin, one Stream Load per batch (`-xbatch`), each a transaction of its own. A Stream Load is capped in size (`streaming_load_max_mb` of the backend, 10 GB by default), so all rows of `hits` need `-xbatch`. The key columns come first in the table; the loader names the columns in file order.
 
 ### Schema and Scripts
 
 * [TPC-H Doris](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/tpch/Doris)
 * [TPC-DS Doris](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/tpcds/Doris)
 * [SSB Doris](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/ssb/Doris)
+* [ClickBench Doris](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/clickbench/Doris)
 
 Every table needs a key model and a distribution at creation.
 The key columns are the sort key and must be the first columns of the table; Doris has no separate sort key for these tables.
@@ -2136,6 +2141,7 @@ The key columns are the sort key and must be the first columns of the table; Dor
 * TPC-H: the key columns are the primary key of the benchmark, Duplicate Key (default) or Unique Key (`table_type`); tablets are hashed by the first key column, orders and lineitem by order key.
 * TPC-DS: Duplicate Key tables in the column order of the files, so dimensions are sorted by their key, sales and returns by date; sales and returns of a channel are hashed by item. `dbgen_version` has one bucket.
 * SSB: Duplicate Key tables; dimensions sorted and hashed by their key, `lineorder` sorted by order date and hashed by order key.
+* ClickBench: the table of upstream ClickBench, Duplicate Key, sorted by `CounterID`, `EventDate`, `UserID`, `EventTime`, `WatchID` and hashed by `UserID` into 192 buckets.
 * CHAR is VARCHAR (Doris keeps no blank padding).
 * `-xii` and `-xic` run placeholder scripts that only print a note, so the steps show in the loading logs: the sort key is Doris' prefix index, and every column gets zone maps.
 * `-xis` runs `ANALYZE TABLE ... WITH SYNC` per table. Without it Doris collects statistics automatically in the background after a load, so the first queries may run before they are there.
@@ -2150,7 +2156,7 @@ DDL parameters (`-xddl`, see [DDL parameters](DBMS.md#ddl-parameters--xddl)):
 | `partition_lineitem` | TPC-H | `none`, `year`, `month` | `none` | partitions of lineitem by ship date (auto partitions): queries with a ship date range (Q1, Q6, Q14, Q15, Q20) skip whole partitions; buckets are per partition. Only with table_type=duplicate |
 | `buckets` | TPC-H, TPC-DS, SSB | `auto`, `1`, `4`, `8`, `12`, `16`, `32`, `64`, `128` | `auto` | buckets (tablets) per table or partition of all tables but the smallest (1 bucket): auto lets Doris choose from the data size and the number of backends; more buckets mean more parallel scans and more tablets to manage |
 | `compression` | TPC-H, TPC-DS, SSB | `lz4`, `zstd`, `zlib`, `snappy` | `lz4` | compression of all tables (Doris default LZ4): bytes read vs. CPU per scan |
-| `replication_num` | TPC-H, TPC-DS, SSB | `default`, `1`, `2`, `3` | `default` | copies of each tablet: default is default_replication_num of the frontend (1 on a single node, 3 on a cluster); must not exceed the number of backends |
+| `replication_num` | TPC-H, TPC-DS, SSB, ClickBench | `default`, `1`, `2`, `3` | `default` | copies of each tablet: default is default_replication_num of the frontend (1 on a single node, 3 on a cluster); must not exceed the number of backends |
 | `colocate_orders` | TPC-H | `off`, `on` | `off` | orders and lineitem in one colocation group: the same bucket of both tables is on the same backend, so their join on the order key runs without a shuffle (Colocate Join); takes effect on a cluster. All tables of a group need the same number of buckets, so it needs an explicit bucket count (buckets, not auto) |
 | `colocate_part` | TPC-H | `off`, `on` | `off` | part and partsupp in one colocation group (a group of its own: the part key is INT, the order key BIGINT): their join on the part key runs without a shuffle; takes effect on a cluster. Needs an explicit bucket count (buckets, not auto) |
 | `bloom_lineitem` | TPC-H | `off`, `on` | `off` | bloom filter indexes on the foreign keys of lineitem: data pages without a filtered value (=, IN, also runtime filters of joins) are skipped; costs load time and space |
@@ -2167,6 +2173,7 @@ DDL parameters (`-xddl`, see [DDL parameters](DBMS.md#ddl-parameters--xddl)):
 |---|---|---|---|
 | TPC-H | Q8, Q10 | the PostgreSQL variant casts to `DOUBLE PRECISION`, a syntax error in Doris | the main text |
 | TPC-DS | Q36, Q70, Q86 | `grouping()` is not allowed in `ORDER BY` | the sort keys are columns of a derived table |
+| ClickBench | Q29 | Doris reads backslash escapes in string literals | the backreference is `\\1`, as in the Doris queries of upstream ClickBench |
 
 The results were compared with PostgreSQL 18 on the same data (SF 1, rounded to 2 decimals): TPC-H 22 of 22, SSB 13 of 13 (normal and flat) and TPC-DS 98 of 99 are identical.
 
@@ -2192,3 +2199,388 @@ With `-ar`, the reset runs before each benchmarking round:
 3. Counters: n/a (the Prometheus counters of frontend and backend cannot be reset)
 
 See [Reset scripts](DBMS.md#reset-scripts--ar) for the reset contract.
+
+
+## ClickBench
+
+```bash
+bexhoma clickbench \
+  -dbms Doris \
+  -xqr 1 \
+  -nlp 4 \
+  -xbatch 10000000 \
+  -xdt \
+  -ms $BEXHOMA_MS \
+  -t 1800 \
+  -lc 16 \
+  -lr 32Gi \
+  -rc 16 \
+  -rr 32Gi \
+  -rss 100Gi \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_clickbench_doris.log
+```
+
+This loads all rows of `hits` in load commands of 10 million rows and runs the 43 queries once each.
+The options are explained in [Benchmark: ClickBench](Example-ClickBench.md).
+
+
+## Cluster
+
+`DorisCluster` runs the frontend and the backends in pods of their own: one frontend (StatefulSet) and `-nw` backends (the workers).
+It uses the scripts, loaders and query variants of Doris.
+The data is on the volumes of the backends (shared-nothing).
+
+### TPC-H on the Cluster
+
+```bash
+bexhoma tpch \
+  -dbms DorisCluster \
+  -sf 10 \
+  -nc 2 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms $BEXHOMA_MS \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_doriscluster.log
+```
+
+This
+* starts a frontend and 3 backends (`-nw`), the frontend and each backend on a node of their own as far as the nodes allow (`-rnw`)
+  * the backends with 16 CPUs and 64 GiB RAM each (`-rc`, `-lc`, `-rr`, `-lr`) and a volume of 50 GiB each (`-rss`, `-rst`)
+  * the frontend with the resources of its template and a volume of 10 GiB for the catalog
+* registers the backends at the frontend
+* creates the TPC-H schema with 3 copies of each tablet (Doris' default) and loads the data (`-nlp`)
+* runs the 22 TPC-H queries, then starts new pods on the loaded volumes and runs them again (`-nc 2`)
+
+### Copies of the Tablets
+
+```bash
+bexhoma tpch \
+  -dbms DorisCluster \
+  -sf 10 \
+  -xddl replication_num=1,3 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -ms $BEXHOMA_MS \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_doriscluster_copies.log
+```
+
+This compares 1 and 3 copies of each tablet (`-xddl replication_num=1,3`, two configurations) on 3 backends.
+
+### TPC-DS on the Cluster
+
+```bash
+bexhoma tpcds \
+  -dbms DorisCluster \
+  -sf 3 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms $BEXHOMA_MS \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpcds_doriscluster.log
+```
+
+### SSB on the Cluster
+
+```bash
+bexhoma ssb \
+  -dbms DorisCluster \
+  -sf 10 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms $BEXHOMA_MS \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_ssb_doriscluster.log
+```
+
+### ClickBench on the Cluster
+
+```bash
+bexhoma clickbench \
+  -dbms DorisCluster \
+  -xqr 1 \
+  -nlp 4 \
+  -nw 3 \
+  -xbatch 10000000 \
+  -xdt \
+  -ms $BEXHOMA_MS \
+  -t 1800 \
+  -lc 16 \
+  -lr 32Gi \
+  -rc 16 \
+  -rr 32Gi \
+  -rss 100Gi \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_clickbench_doriscluster.log
+```
+
+### Deployment of the Cluster
+
+* [deploymenttemplate-DorisCluster.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-DorisCluster.yml), images `apache/doris:fe-4.1.5` and `apache/doris:be-4.1.5`, no privileges and no operator.
+* Frontend: a StatefulSet of one pod with a volume for the catalog (`fe/doris-meta`); it keeps the resources of its template (4 CPUs, 16 GiB RAM, Java heap 8 GiB). The experiment's resources and volume size go to the backends.
+* Backends: the worker StatefulSet, one volume per backend for its tablets (`be/storage`).
+* Frontend and backends run in FQDN mode (`enable_fqdn_mode`): the catalog keeps their DNS names (`<pod>.<service>`), not their IPs. With `-rst`, bexhoma names the StatefulSets and their volumes after the storage, so a later experiment finds the same names, and new pods on the loaded volumes find the catalog and the tablets.
+* The SUT pod is a client (the frontend image, for `mysql`): it runs the scripts against the frontend and registers each backend (`attachWorker`: `ALTER SYSTEM ADD BACKEND '<pod>.<service>:9050'`), unless the catalog has it already, then waits until the backend is alive.
+* The SUT service routes to the frontend: 9091 → 9030 (MySQL protocol, JDBC and scripts), 8030 (schema API of the TPC-DS loader), and 8040 → 8030, so the loaders of Doris send Stream Load to the frontend unchanged; the frontend redirects each load to a backend.
+* Colocation (`-xddl colocate_orders=on`, `colocate_part=on`, TPC-DS `colocate=on`): tables of a colocation group keep the same bucket on the same backends, so joins on the bucketing key run locally on each backend.
+* Copies: Doris' default of 3 copies per tablet (`default_replication_num = 3`). With fewer backends, tables cannot be created; set `-xddl replication_num=1` or `2`.
+* Reset (`-ar`): `reset-flush.sh` (`sync`) runs in every backend.
+* Server options: `DORIS_FE_<key>` in the frontend's env goes to `fe.conf`, `DORIS_BE_<key>` in a backend's env to `be.conf`, e.g. `--set statefulset[bexhoma-worker].container[dbms].env.DORIS_BE_<key>=<value>`.
+* Application metrics come from the frontend (8030) and every backend (8040), summed over the pods.
+* Logs: frontend and backends log to the console (`--console`), so bexhoma stores their logs with the results (`<pod>.dbms.log`, and `<pod>.dbms.previous.log` after a restart).
+
+
+## Doris and StarRocks
+
+These runs put Doris and [StarRocks](Example-StarRocks.md) under the same conditions: scale factor, CPU, RAM, volume and number of backends are the same, one DBMS runs at a time (`-ms 1`), and a second run reads the loaded volume (`-nc 2`).
+Each DBMS uses its own scripts and query variants with their defaults.
+
+### Single Node
+
+```bash
+bexhoma tpch \
+  -dbms StarRocks Doris \
+  -sf 10 \
+  -nc 2 \
+  -ne 1 \
+  -nlp 8 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_doris_starrocks.log
+```
+
+```bash
+bexhoma tpcds \
+  -dbms StarRocks Doris \
+  -sf 10 \
+  -nc 2 \
+  -ne 1 \
+  -nlp 8 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_tpcds_doris_starrocks.log
+```
+
+```bash
+bexhoma ssb \
+  -dbms StarRocks Doris \
+  -sf 10 \
+  -nc 2 \
+  -ne 1 \
+  -nlp 8 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_ssb_doris_starrocks.log
+```
+
+```bash
+bexhoma clickbench \
+  -dbms StarRocks Doris \
+  -xqr 3 \
+  -xrows 10000000 \
+  -nc 2 \
+  -nlp 4 \
+  -xbatch 10000000 \
+  -ms 1 \
+  -m \
+  -ma \
+  -t 1800 \
+  -lc 16 \
+  -lr 32Gi \
+  -rc 16 \
+  -rr 32Gi \
+  -rsr \
+  -rss 100Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_clickbench_doris_starrocks.log
+```
+
+### Clusters with 3 Backends
+
+```bash
+bexhoma tpch \
+  -dbms StarRocksCluster DorisCluster \
+  -sf 10 \
+  -nc 2 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_doris_starrocks_cluster.log
+```
+
+```bash
+bexhoma tpcds \
+  -dbms StarRocksCluster DorisCluster \
+  -sf 10 \
+  -nc 2 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpcds_doris_starrocks_cluster.log
+```
+
+```bash
+bexhoma ssb \
+  -dbms StarRocksCluster DorisCluster \
+  -sf 10 \
+  -nc 2 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_ssb_doris_starrocks_cluster.log
+```
+
+```bash
+bexhoma clickbench \
+  -dbms StarRocksCluster DorisCluster \
+  -xqr 3 \
+  -xrows 10000000 \
+  -nc 2 \
+  -nlp 4 \
+  -nw 3 \
+  -xbatch 10000000 \
+  -ms 1 \
+  -m \
+  -ma \
+  -t 1800 \
+  -lc 16 \
+  -lr 32Gi \
+  -rc 16 \
+  -rr 32Gi \
+  -rsr \
+  -rss 100Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_clickbench_doris_starrocks_cluster.log
+```
