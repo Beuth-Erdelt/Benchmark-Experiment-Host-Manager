@@ -1,10 +1,12 @@
 """
-Tests for Apache Doris (issue #823).
+Tests for Apache Doris (issues #823, #1191, #1192).
 
 The template runs the all-in-one image (one frontend and one backend) without
 the image's settings for small test machines; the loaders send Stream Load per
 file. The sort key of a table is its key columns, which must be its first
 columns, so some tables list their columns in another order than the files.
+DorisCluster runs the frontend and the backends (workers) as StatefulSets of
+their own, with the scripts of Doris.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -14,15 +16,19 @@ See LICENSE for details.
 import ast
 import os
 import re
+import subprocess
 import unittest
 
 import yaml
 
 from bexhoma import ddl_parameters
+from tests.bash import BASH
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _SCHEMAS = (('tpch', 'initschema-tpch.sql'), ('tpcds', 'initschema-tpcds.sql'),
             ('ssb', 'initschema-ssb.sql'), ('ssb', 'initschema-ssb-flat.sql'))
+#: every benchmark of Doris; ClickBench's table keeps the clauses of upstream (test_clickbench_*)
+_BENCHMARKS = ('tpch', 'tpcds', 'ssb', 'clickbench')
 
 
 def _read(*path):
@@ -102,7 +108,7 @@ class DorisTemplateTest(unittest.TestCase):
         # port-sut-* are kept without monitoring: the loaders need them
         self.assertEqual(ports, {'port-dbms': (9091, 9030), 'port-sut-be-http': (8040, 8040),
                                  'port-sut-fe-http': (8030, 8030)})
-        self.assertEqual(set(self.docker['benchmarks']), {'tpch', 'tpcds', 'ssb'})
+        self.assertEqual(set(self.docker['benchmarks']), set(_BENCHMARKS))
         for benchmark in self.docker['benchmarks'].values():
             self.assertEqual(benchmark['loading_parameters'], {'DORIS_HTTP_PORT': '8040'})
 
@@ -186,6 +192,29 @@ class DorisScriptsTest(unittest.TestCase):
         self.assertEqual(_tables(_script('tpcds', 'initschema-tpcds.sql')),
                          _tables_of('tpcds', 'MySQL', 'initschema-tpcds.sql'))
 
+    def test_clickbench_columns_and_file_order(self):
+        """hits has the columns of PostgreSQL's (file order), the key columns first; the loader names the file order."""
+        doris = _tables(_script('clickbench', 'initschema-clickbench.sql'))['hits']
+        file_order = _tables_of('clickbench', 'PostgreSQL', 'initschema-clickbench.sql')['hits']
+        self.assertEqual(sorted(doris), sorted(file_order))
+        self.assertEqual(doris[:5], ['CounterID', 'EventDate', 'UserID', 'EventTime', 'WatchID'])
+        self.assertEqual(re.search(r'DORIS_COLUMNS="([\w,]+)"', _loader('clickbench')).group(1).split(','), file_order)
+        # upstream but for the number of copies, which is the default of the frontend unless -xddl sets it
+        declarations = ddl_parameters.load_declarations(os.path.join(_REPO, 'experiments', 'clickbench'), 'Doris')
+        self.assertEqual(list(declarations), ['replication_num'])
+        sql = re.sub(r'--.*', '', _script('clickbench', 'initschema-clickbench.sql'))
+        for given, end in (({}, ''), ({'replication_num': '2'}, ' PROPERTIES ("replication_num" = "2")')):
+            filled = ddl_parameters.fill(sql, ddl_parameters.fill_values(declarations, ddl_parameters.resolve(declarations, given)))
+            self.assertTrue(filled.rstrip().endswith(f'DISTRIBUTED BY HASH(UserID) BUCKETS 192{end};'))
+
+    def test_clickbench_loader_checks_every_batch(self):
+        loader = _loader('clickbench')
+        self.assertIn('--location-trusted', loader)
+        self.assertIn('-T - ', loader)
+        self.assertIn("jq -r '.NumberLoadedRows // empty'", loader)
+        self.assertIn('[ "$loaded" = "$BATCH_LINES" ]', loader)
+        self.assertIn(':$loaded:failed"', loader)
+
     def test_loaders_check_the_answer(self):
         for benchmark in ('tpch', 'tpcds', 'ssb'):
             loader = _loader(benchmark)
@@ -204,9 +233,9 @@ class DorisScriptsTest(unittest.TestCase):
 class DorisQueriesTest(unittest.TestCase):
     def test_no_other_variant_key_is_a_prefix_of_doris(self):
         """DBMS-Benchmarker picks every variant whose key starts the connection name."""
-        for benchmark in ('tpch', 'tpcds', 'ssb'):
+        for benchmark in _BENCHMARKS:
             keys = {k for q in _queries(benchmark) for k in q.get('DBMS', {})}
-            self.assertLessEqual({k for k in keys if 'doris-1'.startswith(k.lower())}, {'Doris'})
+            self.assertLessEqual({k for k in keys if 'doriscluster-1'.startswith(k.lower())}, {'Doris'})
 
     def test_variants_avoid_what_doris_refuses(self):
         """No DOUBLE PRECISION (TPC-H), no grouping() in ORDER BY (TPC-DS)."""
@@ -235,5 +264,110 @@ class DorisSchemaApiTest(unittest.TestCase):
         self.assertIn('"=nullif(tmp_" + .name + "," + $empty + ")"', _loader('tpcds'))
 
 
-if __name__ == '__main__':
-    unittest.main()
+def _dbms_container(document):
+    return [c for c in document['spec']['template']['spec']['containers'] if c['name'] == 'dbms'][0]
+
+
+class DorisClusterTest(unittest.TestCase):
+    """FE StatefulSet, BE StatefulSet (the workers) and a placeholder SUT that registers the BEs (#1191)."""
+
+    def setUp(self):
+        self.docker = _config()['dockers']['DorisCluster']
+        self.single = _config()['dockers']['Doris']
+        self.documents = list(yaml.safe_load_all(_read('k8s', 'deploymenttemplate-DorisCluster.yml')))
+        self.statefulsets = {d['metadata']['labels']['component']: d for d in self.documents if d['kind'] == 'StatefulSet'}
+        self.services = {d['metadata']['labels']['component']: d for d in self.documents if d['kind'] == 'Service'}
+        self.placeholder = [d for d in self.documents if d['kind'] == 'Deployment'][0]
+
+    def test_components(self):
+        self.assertEqual(set(self.statefulsets), {'fe', 'worker'})
+        self.assertEqual(set(self.services), {'sut', 'fe', 'worker'})
+        version = self.docker['template']['version']
+        self.assertEqual(version, self.single['template']['version'])
+        self.assertEqual(_dbms_container(self.statefulsets['fe'])['image'], 'apache/doris:fe-' + version)
+        self.assertEqual(_dbms_container(self.statefulsets['worker'])['image'], 'apache/doris:be-' + version)
+        # the placeholder needs mysql, which the FE image brings
+        self.assertEqual(_dbms_container(self.placeholder)['image'], 'apache/doris:fe-' + version)
+        # the SUT has no volume of its own: the FE's catalog and the BEs' tablets are on their own volumes
+        self.assertFalse([d for d in self.documents if d['kind'] == 'PersistentVolumeClaim'])
+        for component, path in (('fe', '/opt/apache-doris/fe/doris-meta'), ('worker', '/opt/apache-doris/be/storage')):
+            statefulset = self.statefulsets[component]
+            with self.subTest(component=component):
+                self.assertEqual(statefulset['spec']['volumeClaimTemplates'][0]['metadata']['name'], 'bxw')
+                self.assertEqual([(m['name'], m['mountPath']) for m in _dbms_container(statefulset)['volumeMounts']],
+                                 [('bxw', path)])
+                # headless, published before ready: the names resolve while the cluster forms
+                service = self.services[component]
+                self.assertEqual(service['spec']['clusterIP'], 'None')
+                self.assertTrue(service['spec']['publishNotReadyAddresses'])
+        self.assertEqual(self.docker['datadir'], '/opt/apache-doris/be/storage/')
+
+    def test_fqdn_mode_and_env_to_config(self):
+        fe = _dbms_container(self.statefulsets['fe'])['command'][2]
+        backend = _dbms_container(self.statefulsets['worker'])
+        be = backend['command'][2]
+        self.assertIn('echo "enable_fqdn_mode = true" >> /opt/apache-doris/fe/conf/fe.conf', fe)
+        self.assertTrue(fe.rstrip().endswith('exec /opt/apache-doris/fe/bin/start_fe.sh --console'))
+        # the BEs resolve the FE by DNS; /etc/hosts would have the FE's own name at once
+        self.assertIn('getent -s dns hosts "$self"', fe)
+        self.assertTrue(be.rstrip().endswith('exec /opt/apache-doris/be/bin/start_be.sh --console'))
+        self.assertIn('DORIS_FE_*) echo "${var#DORIS_FE_} = ${!var}" >> /opt/apache-doris/fe/conf/fe.conf', fe)
+        self.assertIn('DORIS_BE_*) echo "${var#DORIS_BE_} = ${!var}" >> /opt/apache-doris/be/conf/be.conf', be)
+        # vm.max_map_count is a setting of the node: the check is skipped, nothing is privileged
+        self.assertIn({'name': 'SKIP_CHECK_ULIMIT', 'value': 'true'}, backend['env'])
+        self.assertNotIn('privileged', re.sub(r'#.*', '', _read('k8s', 'deploymenttemplate-DorisCluster.yml')))
+
+    def test_sut_service_routes_to_the_fe(self):
+        service = self.services['sut']
+        self.assertEqual(service['spec']['selector']['component'], 'fe')
+        ports = {p['name']: (p['port'], p['targetPort']) for p in service['spec']['ports']}
+        # the loaders of Doris send Stream Load to port 8040 of the service: here the FE,
+        # which redirects to a BE; 8030 is the FE's schema API (TPC-DS loader)
+        self.assertEqual(ports, {'port-dbms': (9091, 9030), 'port-sut-fe-http': (8030, 8030),
+                                 'port-sut-stream-load': (8040, 8030)})
+        self.assertEqual(set(self.docker['benchmarks']), set(self.single['benchmarks']))
+        for benchmark, entry in self.docker['benchmarks'].items():
+            with self.subTest(benchmark=benchmark):
+                self.assertEqual(entry, {**self.single['benchmarks'][benchmark],
+                                         'eval_parameters': {'BEXHOMA_WORKERS': '{num_worker}'}})
+
+    def test_registration_script(self):
+        """attachWorker runs the script the placeholder writes; it skips a BE the catalog already has."""
+        command = _dbms_container(self.placeholder)['command'][2]
+        script = re.search(r"cat > /tmp/bexhoma-attach-be.sh <<'EOF'\n(.*?)\nEOF\n", command, re.S).group(1)
+        self.assertEqual(self.docker['attachWorker'], 'bash /tmp/bexhoma-attach-be.sh {worker}.{service_sut}')
+        self.assertIn("ALTER SYSTEM ADD BACKEND '$host:9050'", script)
+        self.assertIn('$BEXHOMA_SUT_NAME -P 9091', script)
+        self.assertTrue(command.rstrip().endswith('while true; do sleep 10; done'))
+        if BASH:
+            # the columns are found by name, for exactly this host
+            function = re.search(r'column\(\) \{\n.*?\n\}', script, re.S).group(0)
+            table = 'BackendId\\tHost\\tLastStartTime\\tAlive\\n1\\tw-1.s\\t2026-12-30 10:00:00\\ttrue\\n2\\tw-10.s\\tNULL\\tfalse\\n'
+            for host, column, expected in (('w-1.s', 'Alive', 'true'), ('w-10.s', 'Alive', 'false'),
+                                           ('w-10.s', 'BackendId', '2'), ('w-2.s', 'BackendId', '')):
+                with self.subTest(host=host, column=column):
+                    result = subprocess.run([BASH], input=f"host='{host}'\n{function}\nprintf '{table}' | column {column}\n",
+                                            text=True, capture_output=True)
+                    self.assertEqual((result.returncode, result.stdout.strip()), (0, expected), result.stderr)
+            result = subprocess.run([BASH, '-n'], input=script, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_entry(self):
+        self.assertTrue(self.docker['workers'])
+        self.assertEqual(self.docker['base_system'], 'Doris')
+        self.assertEqual(self.docker['sut_attributes'],
+                         {'sut_role': 'placeholder', 'monitoring_sut': False, 'script_target': 'workers',
+                          'data_components': ['worker'], 'resources': {'replicas_fe': 1}})
+        # no $ in commands bexhoma runs through a shell (a local shell might expand it)
+        for key in ('loadData', 'attachWorker'):
+            self.assertNotIn('$', self.docker[key])
+        self.assertIn('-h {service_name} -P9091', self.docker['loadData'])
+        for key in ('JDBC', 'init_SQL', 'dialect'):
+            self.assertEqual(self.docker['template'][key], self.single['template'][key])
+        discovery = self.docker['monitor']['worker']['discovery_config']
+        self.assertIn('regex: bexhoma;fe;DorisCluster', discovery)
+        self.assertIn('regex: bexhoma;worker;DorisCluster', discovery)
+        self.assertEqual(self.docker['monitor']['worker']['metrics'], 'doris')
+
+
+if __name__ == '__main__':    unittest.main()

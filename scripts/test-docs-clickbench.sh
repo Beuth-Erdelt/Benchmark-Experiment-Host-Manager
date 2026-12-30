@@ -219,6 +219,84 @@ bexhoma clickbench \
 report_result $? "ClickBench StarRocksCluster"
 
 
+#### ClickBench Doris (Example-ClickBench.md)
+# -dbms Doris                   DBMS under test
+# -xqr 1                        each query runs once (upstream: 3)
+# -nlp 4                        4 loading pods in parallel, each loads its quarter of the rows
+# -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
+# -xdt                          also measure data transfer volume per query
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -t 1800                       query timeout in seconds
+# -lc 16                        CPU limit for the SUT container
+# -lr 32Gi                      RAM limit for the SUT container (upstream: 32 GiB)
+# -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
+# -rr 32Gi                      RAM requested for the SUT container
+# -rss 100Gi                    size of the persistent volume claim
+# -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
+# -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
+# -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
+# -ks no                        remove the SUT at the end
+bexhoma clickbench \
+  -dbms Doris \
+  -xqr 1 \
+  -nlp 4 \
+  -xbatch 10000000 \
+  -xdt \
+  -ms $BEXHOMA_MS \
+  -t 1800 \
+  -lc 16 \
+  -lr 32Gi \
+  -rc 16 \
+  -rr 32Gi \
+  -rss 100Gi \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_clickbench_doris.log
+
+report_result $? "ClickBench Doris"
+
+
+#### ClickBench DorisCluster (Example-ClickBench.md)
+# -dbms DorisCluster            DBMS under test: one frontend and -nw backends
+# -xqr 1                        each query runs once (upstream: 3)
+# -nlp 4                        4 loading pods in parallel, each loads its quarter of the rows
+# -nw 3                         number of backends (workers); each tablet has 3 copies (default of Doris)
+# -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
+# -xdt                          also measure data transfer volume per query
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -t 1800                       query timeout in seconds
+# -lc 16                        CPU limit for the SUT container and each backend
+# -lr 32Gi                      RAM limit for the SUT container and each backend (upstream: 32 GiB)
+# -rc 16                        CPU requested for the SUT container and each backend (upstream: 16 vCPU)
+# -rr 32Gi                      RAM requested for the SUT container and each backend
+# -rss 100Gi                    size of the persistent volume claim of each backend
+# -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
+# -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
+# -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
+# -rnw $BEXHOMA_NODES_WORKER    schedule frontend and backends on these nodes, one pod per node
+# -ks no                        remove the SUT at the end
+bexhoma clickbench \
+  -dbms DorisCluster \
+  -xqr 1 \
+  -nlp 4 \
+  -nw 3 \
+  -xbatch 10000000 \
+  -xdt \
+  -ms $BEXHOMA_MS \
+  -t 1800 \
+  -lc 16 \
+  -lr 32Gi \
+  -rc 16 \
+  -rr 32Gi \
+  -rss 100Gi \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_clickbench_doriscluster.log
+
+report_result $? "ClickBench DorisCluster"
+
+
 #### ClickBench PgDuckDB (Example-ClickBench.md)
 # -dbms PgDuckDB                DBMS under test
 # -xqr 1                        each query runs once (upstream: 3)
