@@ -27,12 +27,12 @@ References:
 
 You will have to change the node selectors there (to names of nodes, that exist in your cluster - or to leave out the corresponding parameters):
 ```bash
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
+BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_LOAD="cl-worker38"
+BEXHOMA_NODE_BENCHMARK="cl-worker38"
 LOG_DIR="./logs_tests"
-BEXHOMA_MS=1
-BEXHOMA_STORAGE_CLASS="shared"
+BEXHOMA_MS=10
+BEXHOMA_STORAGE_CLASS="nvme"
 
 mkdir -p $LOG_DIR
 ```
@@ -70,7 +70,7 @@ This
     * each stream (pod) having 16 threads to simulate 16 users (`-nbt`)
     * `-nbp`: first stream 1 pod
     * target is 16x (`-xnbf`) 1024 (`-xtb`) ops
-* with a maximum of 1 DBMS per time (`-ms`)
+* with a maximum of 10 DBMS per time (`-ms`)
 * shows a summary
 
 ### Evaluate Results
@@ -476,12 +476,12 @@ OLTP-Bench to run multiple workloads. It uses our built-in implementation of TPC
 
 You will have to change the node selectors there (to names of nodes, that exist in your cluster - or to leave out the corresponding parameters):
 ```bash
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
+BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_LOAD="cl-worker38"
+BEXHOMA_NODE_BENCHMARK="cl-worker38"
 LOG_DIR="./logs_tests"
-BEXHOMA_MS=1
-BEXHOMA_STORAGE_CLASS="shared"
+BEXHOMA_MS=10
+BEXHOMA_STORAGE_CLASS="nvme"
 
 mkdir -p $LOG_DIR
 ```
@@ -519,7 +519,7 @@ This
     * each stream (pod) having 100 threads to simulate 100 users (`-nbt`)
     * `-nbp`: first stream 1 pod
     * target is 16x (`-xnbf`) 1024 (`-xtb`) ops
-* with a maximum of 1 DBMS per time (`-ms`)
+* with a maximum of 10 DBMS per time (`-ms`)
 * shows a summary
 
 ### Evaluate Results
@@ -891,12 +891,12 @@ Test successful!
 
 You will have to change the node selectors there (to names of nodes, that exist in your cluster - or to leave out the corresponding parameters):
 ```bash
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
+BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_LOAD="cl-worker38"
+BEXHOMA_NODE_BENCHMARK="cl-worker38"
 LOG_DIR="./logs_tests"
-BEXHOMA_MS=1
-BEXHOMA_STORAGE_CLASS="shared"
+BEXHOMA_MS=10
+BEXHOMA_STORAGE_CLASS="nvme"
 
 mkdir -p $LOG_DIR
 ```
@@ -935,7 +935,7 @@ This
     * 32 threads in total to simulate 32 users (`-nbt`)
     * `-nbp`: first stream 1 pod, second stream 2 pods (16 threads each)
     * target is 16x (`-xnbf`) 1024 (`-xtb`) ops
-* with a maximum of 1 DBMS per time (`-ms`)
+* with a maximum of 10 DBMS per time (`-ms`)
 * shows a summary
 
 ### Evaluate Results

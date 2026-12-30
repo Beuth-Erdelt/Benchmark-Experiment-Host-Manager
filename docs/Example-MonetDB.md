@@ -26,12 +26,12 @@ References:
 
 You will have to change the node selectors there (to names of nodes, that exist in your cluster - or to leave out the corresponding parameters):
 ```bash
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
+BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_LOAD="cl-worker38"
+BEXHOMA_NODE_BENCHMARK="cl-worker38"
 LOG_DIR="./logs_tests"
-BEXHOMA_MS=1
-BEXHOMA_STORAGE_CLASS="shared"
+BEXHOMA_MS=10
+BEXHOMA_STORAGE_CLASS="nvme"
 
 mkdir -p $LOG_DIR
 ```
@@ -1021,20 +1021,20 @@ First, the script generates TPC-H data at SF=100 (`-sf`) with 8 parallel generat
 The generated data is stored at the shared disk `data`.
 Moreover the data is loaded into an instance of MonetDB using again 8 parallel loaders.
 Afterwards the script creates contraints (`-xic`) and indexes (`-xii`) and updates table statistics (`-xis`).
-The database is located in another shared disk of storageClass shared (`-rst`) and of size 1000Gi (`-rss`).
+The database is located in another shared disk of storageClass nvme (`-rst`) and of size 1000Gi (`-rss`).
 
 The script also runs a power test (`-ne` set to 1) with timeout 1200s (`-t`) and data transfer activated (`-xdt`) once (`-nc` set to 1).
-To avoid conflicts with other experiments, it runs at most 1 DBMS at a time (`-ms`).
+It runs at most 10 DBMS at a time (`-ms`).
 Monitoring is activated (`-m`) for the SUT.
 The components, that is the SUT (`-rnn`) and the loader (`-rnl`) and the benchmark driver (`-rnb`), are fixed to specific nodes in the cluster.
 
 ```bash
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
+BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_LOAD="cl-worker38"
+BEXHOMA_NODE_BENCHMARK="cl-worker38"
 LOG_DIR="./logs_tests"
-BEXHOMA_MS=1
-BEXHOMA_STORAGE_CLASS="shared"
+BEXHOMA_MS=10
+BEXHOMA_STORAGE_CLASS="nvme"
 
 mkdir -p $LOG_DIR
 
@@ -1319,12 +1319,12 @@ This is repeated 2 times (`-nc`).
 
 ```bash
 mkdir -p ./logs/
-BEXHOMA_MS=1
-BEXHOMA_STORAGE_CLASS="shared"
+BEXHOMA_MS=10
+BEXHOMA_STORAGE_CLASS="nvme"
 
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
+BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_LOAD="cl-worker38"
+BEXHOMA_NODE_BENCHMARK="cl-worker38"
 
 bexhoma tpch \
   -dbms MonetDB \
@@ -1612,12 +1612,12 @@ It runs two power tests, one after the other, then a throughput test with 3 para
 
 ```bash
 mkdir -p ./logs/
-BEXHOMA_MS=1
-BEXHOMA_STORAGE_CLASS="shared"
+BEXHOMA_MS=10
+BEXHOMA_STORAGE_CLASS="nvme"
 
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
+BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_LOAD="cl-worker38"
+BEXHOMA_NODE_BENCHMARK="cl-worker38"
 
 bexhoma tpch \
   -dbms MonetDB \
@@ -2903,17 +2903,17 @@ The database is located in a persistent volume of storageClass nvme (`-rst`) and
 Storage is cleaned if it has existed (`-rsr`).
 
 The script also runs a power test (`-ne` set to 1) with timeout 14400s (`-t`) and data transfer activated (`-xdt`) once (`-nc` set to 1).
-To avoid conflicts with other experiments, it runs at most 1 DBMS at a time (`-ms`).
+It runs at most 10 DBMS at a time (`-ms`).
 Monitoring is activated (`-m`) for the SUT.
 A node is requested that has 900Gi RAM (`-rr`), the RAM limit is 1024Gi (`-lr`).
 
 ```bash
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
+BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_LOAD="cl-worker38"
+BEXHOMA_NODE_BENCHMARK="cl-worker38"
 LOG_DIR="./logs_tests"
-BEXHOMA_MS=1
-BEXHOMA_STORAGE_CLASS="shared"
+BEXHOMA_MS=10
+BEXHOMA_STORAGE_CLASS="nvme"
 
 mkdir -p $LOG_DIR
 

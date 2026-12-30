@@ -572,7 +572,8 @@ report_result $? "SSB StarRocksCluster  sf=10  nw=3"
 # -xdt                          also measure data transfer volume per query
 # -m                            hardware metrics of the SUT
 # -ma                           application metrics (S3 counters of StarRocks)
-# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -mse 1                        one DBMS at a time, so that they do not compete for the node
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
 # -rc 16                        CPU requested for the SUT container
@@ -594,7 +595,8 @@ bexhoma tpch \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -708,7 +710,8 @@ report_result $? "ClickBench StarRocksS3  10M rows"
 # -xdt                          also measure data transfer volume per query
 # -m                            hardware metrics of the SUT
 # -ma                           application metrics (S3 counters of StarRocks)
-# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -mse 1                        one DBMS at a time, so that they do not compete for the node
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
 # -rc 16                        CPU requested for the SUT container
@@ -731,7 +734,8 @@ bexhoma tpch \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -757,7 +761,8 @@ report_result $? "TPC-H StarRocksS3 without cache  sf=3"
 # -xdt                          also measure data transfer volume per query
 # -m                            hardware metrics of the SUT
 # -ma                           application metrics (S3 counters of StarRocks)
-# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -mse 1                        one DBMS at a time, so that they do not compete for the node
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
 # -rc 16                        CPU requested for the SUT container
@@ -781,7 +786,8 @@ bexhoma tpch \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -808,7 +814,8 @@ report_result $? "TPC-H StarRocksCluster vs StarRocksClusterS3  sf=3  nw=3"
 # -xdt                          also measure data transfer volume per query
 # -m                            hardware metrics of the SUT
 # -ma                           application metrics (S3 counters of StarRocks)
-# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -mse 1                        one DBMS at a time, so that they do not compete for the node
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
 # -rc 16                        CPU requested for the SUT container
@@ -831,7 +838,8 @@ bexhoma tpch \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -858,7 +866,8 @@ report_result $? "TPC-H StarRocksClusterS3 on the bucket of the run before  sf=3
 # -xdt                          also measure data transfer volume per query
 # -m                            hardware metrics of the SUT
 # -ma                           application metrics (S3 counters of StarRocks)
-# -ms 1                         one DBMS at a time, so that they do not compete for the node
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -mse 1                        one DBMS at a time, so that they do not compete for the node
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
 # -rc 16                        CPU requested for the SUT container
@@ -883,7 +892,8 @@ bexhoma tpch \
   -xdt \
   -m \
   -ma \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \

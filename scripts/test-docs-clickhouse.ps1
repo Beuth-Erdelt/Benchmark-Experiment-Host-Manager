@@ -318,7 +318,8 @@ bexhoma tpch `
   -xdt                          <# also measure data transfer volume per query #> `
   -m                            <# hardware metrics of the SUT #> `
   -ma                           <# application metrics (S3 counters of ClickHouse) #> `
-  -ms 1                         <# one DBMS at a time, so that they do not compete for the node #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -mse 1                        <# one DBMS at a time, so that they do not compete for the node #> `
   -lc 16                        <# CPU limit for the SUT container #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rc 16                        <# CPU requested for the SUT container #> `
@@ -326,7 +327,9 @@ bexhoma tpch `
   -rsr                          <# delete any existing PVC (and bucket) for the SUT before starting #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
-  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK `
+  -rnn $BEXHOMA_NODE_SUT `
+  -rnl $BEXHOMA_NODE_LOAD `
+  -rnb $BEXHOMA_NODE_BENCHMARK `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_clickhouse_s3.log" -Encoding utf8
 
@@ -394,7 +397,8 @@ bexhoma tpch `
   -xdt                          <# also measure data transfer volume per query #> `
   -m                            <# hardware metrics of the SUT #> `
   -ma                           <# application metrics (S3 counters of ClickHouse) #> `
-  -ms 1                         <# one DBMS at a time, so that they do not compete for the node #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -mse 1                        <# one DBMS at a time, so that they do not compete for the node #> `
   -lc 16                        <# CPU limit for the SUT container #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rc 16                        <# CPU requested for the SUT container #> `
@@ -402,7 +406,9 @@ bexhoma tpch `
   -rsr                          <# delete any existing PVC (and bucket) for the SUT before starting #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
-  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK `
+  -rnn $BEXHOMA_NODE_SUT `
+  -rnl $BEXHOMA_NODE_LOAD `
+  -rnb $BEXHOMA_NODE_BENCHMARK `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_clickhouse_s3_nocache.log" -Encoding utf8
 
