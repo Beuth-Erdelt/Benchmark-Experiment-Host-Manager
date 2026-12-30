@@ -15,6 +15,7 @@ images/clickbench/
 ├── loader_monetdb/       — mclient COPY <n> RECORDS INTO hits FROM STDIN USING DELIMITERS '\t'
 ├── loader_mariadb/       — LOAD DATA LOCAL INFILE '/dev/stdin' (MariaDB ColumnStore)
 ├── loader_starrocks/     — Stream Load (curl, HTTP PUT from stdin) per batch (StarRocks, StarRocksCluster)
+├── loader_doris/         — Stream Load (curl, HTTP PUT from stdin) per batch (Doris, DorisCluster)
 ├── loader_s3/            — uploads hits.parquet to the S3 bucket of the SUT (`-xsrc parquet-s3`)
 └── README.md             — this file
 ```

@@ -323,6 +323,7 @@ Each DBMS configuration in `dockers` references the relevant set by component (`
 | `clickhouse` | ClickHouse and ClickHouseS3 (SUT), ClickHouseCluster and ClickHouseKeeper (coordinator and shards, summed) |
 | `trino` | Trino (coordinator and workers, summed) |
 | `starrocks` | StarRocks and StarRocksS3 (SUT), StarRocksCluster and StarRocksClusterS3 (frontend and workers, summed) |
+| `doris` | Doris (SUT), DorisCluster (frontend and workers, summed) |
 | `starrocks_shared_data` | StarRocksS3 and StarRocksClusterS3, in addition to `starrocks`: traffic with the bucket that holds the tables |
 | `starrocks_external_files` | StarRocks, in addition to `starrocks`: traffic with a bucket whose files are only read |
 

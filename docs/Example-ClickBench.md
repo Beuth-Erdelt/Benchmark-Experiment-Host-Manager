@@ -2,8 +2,8 @@
 
 ClickBench is an analytical benchmark of ClickHouse: one wide table `hits` (105 columns, 99,997,497 rows
 of anonymized web analytics data) and 43 queries on it. Bexhoma runs it with the DBMSBenchmarker, like
-TPC-H, TPC-DS and SSB, on ClickHouse, MonetDB, MariaDBCS, PgDuckDB, PostgreSQL, CedarDB, StarRocks and
-StarRocksCluster.
+TPC-H, TPC-DS and SSB, on ClickHouse, MonetDB, MariaDBCS, PgDuckDB, PostgreSQL, CedarDB, StarRocks,
+StarRocksCluster, Doris and DorisCluster.
 
 Each query runs three times in one stream, as upstream. The summary reports run 1 and the hot run
 (the smaller of runs 2 and 3). Caches are not dropped before run 1.
@@ -3365,7 +3365,7 @@ usage: clickbench.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                      [-rnw [REQUEST_NODE_WORKER]] [-mtn MULTI_TENANT_NUM]
                      [-mtb MULTI_TENANT_BY] [-mtv] [-rp] [-ex EXPORT]
                      [--set SETS]
-                     [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3} ...]]
+                     [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3,Doris,DorisCluster} ...]]
                      [-xqv {fixed}] [-xrows ROWS] [-xsrc DATA_SOURCES]
                      [-xbatch BATCH] [-xdt] [-xqr NUM_RUN] [-xii] [-xis]
                      [-xrd] [-xaq ACTIVE_QUERIES] [-xve] [-xse]
@@ -3562,7 +3562,7 @@ options:
                         of the SUT via
                         deployment[NAME].volume[VOLUME].sizeLimit=64Gi or
                         .medium=Memory (empty: node disk)
-  -dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3} ...], --dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3} ...]
+  -dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3,Doris,DorisCluster} ...], --dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3,Doris,DorisCluster} ...]
                         one or more DBMS engines to test (default: the DBMS
                         marked default for ClickBench in cluster.config)
   -xqv {fixed}, --xquery-variant {fixed}
