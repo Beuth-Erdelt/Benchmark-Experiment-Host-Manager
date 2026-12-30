@@ -23,12 +23,12 @@ For a comparison of multiple DBMS (PostgreSQL, MonetDB, MySQL, MariaDB) see [Tes
 
 You will have to change the node selectors there (to names of nodes, that exist in your cluster - or to leave out the corresponding parameters):
 ```bash
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
+BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_LOAD="cl-worker38"
+BEXHOMA_NODE_BENCHMARK="cl-worker38"
 LOG_DIR="./logs_tests"
-BEXHOMA_MS=1
-BEXHOMA_STORAGE_CLASS="shared"
+BEXHOMA_MS=10
+BEXHOMA_STORAGE_CLASS="nvme"
 
 mkdir -p $LOG_DIR
 ```
@@ -2395,6 +2395,16 @@ In the resulting summary, `### Latency of Timer Execution` lists only Q1, Q9, Q1
 
 
 
+
+## Experiment from a YAML File
+
+An experiment can also be described in a YAML file instead of command line options.
+Example, PostgreSQL and PgDuckDB as defined in [tpch-postgres-vs-pgduckdb.yaml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/tests/yaml_experiments/tpch-postgres-vs-pgduckdb.yaml):
+```bash
+bexhoma experiment tests/yaml_experiments/tpch-postgres-vs-pgduckdb.yaml &>$LOG_DIR/docs_tpch_yaml_experiment.log
+```
+
+The result is in [docs_tpch_yaml_experiment.log](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_yaml_experiment_summary.md).
 
 ## MonetDB at SF 100
 

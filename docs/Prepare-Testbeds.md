@@ -89,11 +89,11 @@ The examples below assume three node-selector variables and a log directory.
 Adjust the node names to match your cluster, or drop `-rnn`/`-rnl`/`-rnb` entirely to let Kubernetes schedule freely.
 
 ```bash
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
+BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_LOAD="cl-worker38"
+BEXHOMA_NODE_BENCHMARK="cl-worker38"
 LOG_DIR="./logs_tests"
-BEXHOMA_MS=1        # number of parallel experiment management processes
+BEXHOMA_MS=10       # at most this many DBMS (SUTs) at the same time
 
 mkdir -p $LOG_DIR
 ```

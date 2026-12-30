@@ -1708,7 +1708,28 @@ Test successful!
 
 </details>
 
-Flat schema: the same with `-xsv flat` (log `docs_ssb_starrocks_flat.log`).
+Flat schema:
+
+```bash
+bexhoma ssb \
+  -dbms StarRocks \
+  -sf 10 \
+  -xsv flat \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -xdt \
+  -m \
+  -ma \
+  -ms $BEXHOMA_MS \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_ssb_starrocks_flat.log
+```
 
 ### Example Result: Flat Schema
 
