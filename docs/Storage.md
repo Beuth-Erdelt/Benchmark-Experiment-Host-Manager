@@ -87,7 +87,6 @@ Whatever the source, a SUT sees a bucket and a prefix and writes only below it; 
 
 * A store with the source `garage` is the exception: it lives as long as the experiment, and the volumes go with it even with `-rst`. See [Garage](Config.md#garage).
 * `bexhoma status` lists the buckets of claims, and the prefixes in all `static` stores of the context, see [status](Tool.md#status).
-* Bexhoma up to v0.14.4 wrote to the root of the bucket of a claim. A bucket that was kept from then is refused, because its data would not be found: load again with `-rsr`.
 * To remove data that was kept with `-rst` without running an experiment, delete the volumes with `kubectl delete pvc`. With a bucket, delete both halves of the pair: the volumes, and the `ObjectBucketClaim` or the objects below the prefix.
 * If the removal of a bucket fails, the summary has a failed test `Object storage removed`, which names what is left behind.
 
