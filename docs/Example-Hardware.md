@@ -6328,7 +6328,7 @@ References:
 ### Using S3 in bexhoma
 
 Select it with `-xht s3`. The cluster config must declare an [object store](Config.md#object-stores);
-if there are several, choose one with `-ros`; for an overview see [Object Storage (S3)](Object-Storage.md). bexhoma creates a bucket for the SUT and removes it
+if there are several, choose one with `-ros`; for an overview see [Object Storage](Storage.md#object-storage). bexhoma creates a bucket for the SUT and removes it
 after the experiment. The benchmarker pods connect to the store directly and the SUT is idle, so the node of
 the benchmarker (`-rnb`) matters and that of the SUT does not.
 

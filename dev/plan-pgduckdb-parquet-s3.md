@@ -331,7 +331,7 @@ The TSV mode does not change.
 | M4 | PgDuckDB `parquet` and its copy script | the same |
 | M5 | ClickHouse `parquet-s3` | the same, results as `table` |
 | M6 | StarRocks `parquet-s3` | the same, results as `table` |
-| M7 | CI tests, `test-docs-clickbench.sh` and `.ps1`, cluster runs with 10,000,000 rows, docs | section in `docs/Example-ClickBench.md`, plus `docs/DBMS.md` and `docs/Object-Storage.md` |
+| M7 | CI tests, `test-docs-clickbench.sh` and `.ps1`, cluster runs with 10,000,000 rows, docs | section in `docs/Example-ClickBench.md`, plus `docs/DBMS.md` and `docs/Storage.md` |
 | M8 | Cluster runs with all rows | after a separate go-ahead, with the S3 traffic of M7 known |
 
 M3 and M4 do not depend on each other.
