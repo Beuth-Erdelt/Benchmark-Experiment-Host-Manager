@@ -784,7 +784,7 @@ alongside; S.3 after these; S.4 and S.5 later.
 | S.0c | Client-side S3 metrics, store-side metrics as an add-on (#1070); implemented 2026-12-24 | S–M | high (needed to read S.1–S.3) |
 | S.0 | Measure and document the cluster's S3 (#1069): `-xht s3` in the Hardware benchmark; implemented 2026-12-24, larger runs open | S | high (prerequisite) |
 | S.0a | Second S3 implementation (Garage) as a Bexhoma component for compatibility tests, incl. CI (#1068): implemented 2026-12-26 | S–M | high (prerequisite for "any S3") |
-| S.1 | StarRocks shared-data vs. shared-nothing (TPC-H, SSB, ClickBench; cache size as factor) (#1071): DBMS `StarRocksS3`, single node; implemented 2026-12-25, cluster of several compute nodes open | M | high |
+| S.1 | StarRocks shared-data vs. shared-nothing (TPC-H, SSB, ClickBench; cache size as factor) (#1071): DBMS `StarRocksS3`, single node; implemented 2026-12-25; cluster of several compute nodes (#1142): DBMS `StarRocksClusterS3`, implemented 2026-12-29, cluster runs open | M | high |
 | S.2 | ClickHouse on an S3 disk vs. local storage (#1072): DBMS `ClickHouseS3`; implemented 2026-12-24, larger runs open | S–M | high |
 | S.3 | PgDuckDB on Parquet in S3 vs. loaded tables (ClickBench) | S–M | high |
 | S.4 | Snapshot/restore of loaded databases via S3 instead of reloading | M per system | medium |

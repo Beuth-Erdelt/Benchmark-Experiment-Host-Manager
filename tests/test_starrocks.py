@@ -403,6 +403,8 @@ class StarRocksClusterTest(unittest.TestCase):
         self.assertIn('regex: bexhoma;fe;StarRocksCluster', discovery)
         self.assertIn('regex: bexhoma;worker;StarRocksCluster', discovery)
         self.assertEqual(self.docker['monitor']['worker']['metrics'], 'starrocks')
+        # the bucket (ClickBench on Parquet) only holds a file that is read
+        self.assertEqual(self.single['monitor']['sut']['metrics'], ['starrocks', 'starrocks_external_files'])
 
 
 if __name__ == '__main__':

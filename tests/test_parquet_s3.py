@@ -171,6 +171,20 @@ class ParquetS3Test(unittest.TestCase):
             output += docker('exec', name, 'sh', '-c', command)
         return output
 
+    def _backend_counters(self, name: str) -> dict:
+        """The series the S3 metrics of StarRocks read, from its own endpoint: metric key to value."""
+        monitor = self.config['credentials']['k8s']['monitor']
+        text = docker('exec', name, 'curl', '-s', 'http://127.0.0.1:8040/metrics')
+        values = {}
+        for metric_set in self.config['dockers']['StarRocks']['monitor']['sut']['metrics']:
+            for key, metric in monitor[metric_set]['metrics'].items():
+                if metric.get('needs') == 'object_storage':
+                    series = re.search(r'sum\((.*?)\)', metric['query'].format()).group(1)
+                    found = re.search(rf'(?m)^{re.escape(series)} (\S+)$', text)
+                    self.assertIsNotNone(found, f'{key}: the server has no {series}')
+                    values[key] = float(found.group(1))
+        return values
+
     def test_queries(self):
         for dbms in SELECTED:
             with self.subTest(dbms):
@@ -180,6 +194,8 @@ class ParquetS3Test(unittest.TestCase):
                 name = self._start(dbms, variant)
                 ready = {'StarRocks': ['bash', '-c', 'cd /data/deploy && ./health_check.sh']}
                 self._wait(name, ready.get(dbms, [*CLIENTS[dbms], 'SELECT 1']))
+                # before anything is read: the metrics of the loading phase need the series, too
+                before = self._backend_counters(name) if dbms == 'StarRocks' else {}
                 self._scripts(name, entry['loadData'], 'Schema')
                 with tempfile.TemporaryDirectory() as folder:
                     path = Path(folder) / 'hits.parquet'
@@ -196,6 +212,9 @@ class ParquetS3Test(unittest.TestCase):
                              "SELECT count(*) FROM hits "
                              "WHERE EventDate >= '2013-07-01' AND EventTime < '2013-07-15 00:01:00'")
                 self.assertEqual(row, '60')
+                if before:
+                    key = 'starrocks_s3_files_read'
+                    self.assertGreater(self._backend_counters(name)[key], before[key])
                 log = subprocess.run(['docker', 'logs', name], capture_output=True, text=True, encoding='utf-8')
                 for key, value in self.keys.items():
                     # without the output and the key in the message

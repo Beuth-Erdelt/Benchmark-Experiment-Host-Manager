@@ -22,7 +22,8 @@ from bexhoma import environment, spec
 from bexhoma import object_storage as s3
 from bexhoma.collectors.base import CollectorBase
 from bexhoma.configurations.base import SutConfiguration
-from bexhoma.configurations.metrics import apply_metric_override, switch_off_unserved
+from bexhoma.configurations.metrics import (MetricsCollector, application_metrics, apply_metric_override,
+                                             switch_off_unserved)
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.export import report
 
@@ -110,12 +111,16 @@ class DefinitionsTest(unittest.TestCase):
                 self.assertIn('{instance!=""}', metric["query"].format())
 
     def test_dbms_counters(self) -> None:
-        for name, written in (("clickhouse", "write_requests"), ("starrocks", "objects_written")):
-            with self.subTest(name):
-                metrics = _monitor()[name]["metrics"]
+        for name, sets, keys in (
+                ("clickhouse", ["clickhouse"], ["read", "write", "read_requests", "write_requests", "cache_read"]),
+                ("starrocks", ["starrocks", "starrocks_shared_data"],
+                 ["cache_read", "read", "write", "read_requests", "objects_written"]),
+                ("starrocks", ["starrocks", "starrocks_external_files"], ["cache_read", "files_read"])):
+            with self.subTest(sets):
+                metrics, unknown = application_metrics(sets, _monitor())
+                self.assertEqual(unknown, [])
                 needing = [key for key, metric in metrics.items() if metric.get("needs") == s3.NEEDS_OBJECT_STORAGE]
-                self.assertEqual(needing, [f"{name}_s3_{key}" for key in (
-                    "read", "write", "read_requests", written, "cache_read")])
+                self.assertEqual(needing, [f"{name}_s3_{key}" for key in keys])
                 # the summary shows the first five of a DBMS: they stay what they were
                 self.assertFalse(set(needing) & set(list(metrics)[:5]))
 
@@ -140,6 +145,69 @@ def _connection(name, bucket=True, jobs=False, active=True) -> dict:
     if bucket:
         connection["object_storage"] = {"store": "ceph", "jobs": jobs}
     return connection
+
+
+class ApplicationMetricsTest(unittest.TestCase):
+    """A DBMS names one or several sets of application metrics."""
+
+    CONFIG = ast.literal_eval((REPO / "k8s-cluster.config").read_text(encoding="utf-8"))
+    MONITOR = CONFIG["credentials"]["k8s"]["monitor"]
+    WITH_TABLES = {"starrocks_s3_read", "starrocks_s3_write", "starrocks_s3_read_requests", "starrocks_s3_objects_written"}
+
+    def _collected(self, monitoring, bucket=True):
+        """Keys of the active S3 metrics of a connection, all definitions, and what was printed."""
+        cfg = mock.Mock(configuration="SR-1", dockertemplate={"monitor": monitoring}, deployment_infos={"statefulset": {}})
+        cfg.set_metric_of_config_default = lambda metric, **values: metric.format()
+        connection = {"monitoring": {"metrics": {}}, "worker": {}}
+        with mock.patch("builtins.print") as printed:
+            MetricsCollector(cfg)._add_application_metrics(
+                connection, self.MONITOR, dict(host="", gpuid="", schema="", database=""), {},
+                {} if bucket else {"object_storage": "the SUT uses no object storage"})
+        metrics = connection["monitoring"]["metrics"]
+        active = {key for key, metric in metrics.items() if metric["active"] and metric.get("needs")}
+        return active, metrics, str(printed.call_args_list)
+
+    def test_metrics_follow_the_use_of_the_bucket(self) -> None:
+        for dbms, bucket, expected in (
+                ("StarRocksS3", True, self.WITH_TABLES | {"starrocks_s3_cache_read"}),
+                ("StarRocks", True, {"starrocks_s3_files_read", "starrocks_s3_cache_read"}),
+                ("StarRocks", False, set())):
+            with self.subTest(dbms, bucket=bucket):
+                active, metrics, printed = self._collected(self.CONFIG["dockers"][dbms]["monitor"], bucket)
+                self.assertEqual(active, expected)
+                self.assertTrue(metrics["starrocks_query_rate"]["active"])
+                self.assertTrue(all(metric["component"] == "sut" for metric in metrics.values()))
+                self.assertNotIn("not found", printed)
+        self.assertEqual(metrics["starrocks_s3_files_read"]["query"],
+                         'sum(starrocks_be_io_read_bytes{tag="NONE"})/1024/1024')
+
+    def test_one_name(self) -> None:
+        _, metrics, _ = self._collected({"sut": {"metrics": "mysql"}})
+        self.assertEqual(set(metrics), set(self.MONITOR["mysql"]["metrics"]))
+
+    def test_unknown_set_is_named(self) -> None:
+        _, metrics, printed = self._collected({"sut": {"metrics": ["mysql", "nothing"]}})
+        self.assertEqual(set(metrics), set(self.MONITOR["mysql"]["metrics"]))
+        self.assertIn("type nothing not found", printed)
+        self.assertEqual(self._collected({"sut": {"metrics": "nothing"}})[1], {})
+
+    def test_sets_in_the_repository(self) -> None:
+        """Every set exists, and no metric is in two sets of the same component."""
+        for dbms, docker in self.CONFIG["dockers"].items():
+            for component, monitoring in (docker.get("monitor") or {}).items():
+                if not isinstance(monitoring, dict):
+                    continue
+                with self.subTest(dbms, component=component):
+                    names = monitoring["metrics"]
+                    names = [names] if isinstance(names, str) else names
+                    self.assertLessEqual(set(names), set(self.MONITOR))
+                    keys = [key for name in names for key in self.MONITOR[name]["metrics"]]
+                    self.assertEqual(len(keys), len(set(keys)))
+
+    def test_definitions_are_not_changed(self) -> None:
+        before = repr(self.MONITOR)
+        self._collected(self.CONFIG["dockers"]["StarRocks"]["monitor"], bucket=False)
+        self.assertEqual(repr(self.MONITOR), before)
 
 
 class TableTest(unittest.TestCase):

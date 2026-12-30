@@ -22,7 +22,7 @@ Each supported DBMS has a short section below; configuration, deployment, script
 | Relational / SQL | [MariaDB ColumnStore](#mariadb-columnstore) | `MariaDBCS` | TPC-H, TPC-DS, SSB, ClickBench | [Example-MariaDBCS](Example-MariaDBCS.md) |
 | Relational / SQL | [MonetDB](#monetdb) | `MonetDB` | TPC-H, TPC-DS, SSB, ClickBench | [Example-MonetDB](Example-MonetDB.md) |
 | Relational / SQL | [ClickHouse](#clickhouse) | `ClickHouse`, `ClickHouseS3`, `ClickHouseCluster` | TPC-H, TPC-DS, SSB, ClickBench (`ClickHouse`, `ClickHouseS3`) | [Example-ClickHouse](Example-ClickHouse.md) |
-| Relational / SQL | [StarRocks](#starrocks) | `StarRocks`, `StarRocksS3`, `StarRocksCluster` | TPC-H, TPC-DS, SSB, ClickBench | [Example-StarRocks](Example-StarRocks.md) |
+| Relational / SQL | [StarRocks](#starrocks) | `StarRocks`, `StarRocksS3`, `StarRocksCluster`, `StarRocksClusterS3` | TPC-H, TPC-DS, SSB, ClickBench | [Example-StarRocks](Example-StarRocks.md) |
 | Relational / SQL | [Doris](#doris) | `Doris` | TPC-H, TPC-DS, SSB | [Example-Doris](Example-Doris.md) |
 | Relational / SQL | [Trino](#trino) | `Trino` | TPC-H, TPC-DS | [Example-Trino](Example-Trino.md) |
 | Relational / SQL | [CedarDB](#cedardb) | `CedarDB` | TPC-H, SSB, ClickBench, YCSB, Benchbase | [Example-Other-DBMS](Example-Other-DBMS.md#cedardb) |
@@ -103,7 +103,7 @@ A DBMS with `object_storage` in its docker entry gets a bucket of an [object sto
 |---|---|---|
 | `jobs` | `False` | `True`: the loading and benchmarking jobs get the bucket, too |
 | `volume` | `'data'` | `'labels'`: the DBMS keeps all data in the bucket; its volume (`-rst`) only holds the labels bexhoma keeps about the data, and possibly a small catalog, and has a size of 1Gi |
-| `cache` | `[]` | Components (stateful sets) whose volumes only cache data of the bucket; they do not belong to the pair of bucket and volumes |
+| `cache` | `[]` | Components (stateful sets) whose volumes only cache data of the bucket; they do not belong to the pair of bucket and volumes. With `worker` in the list, a loaded bucket can be used with another number of workers (`-nw`) |
 
 The containers of the SUT and its components get these variables:
 
@@ -491,7 +491,7 @@ A step without an equivalent is a comment line `step N (...): n/a - <reason>` in
 | ClickHouse, ClickHouseS3 | n/a (no optimizer statistics unless declared per column) | `reset-flush.sh`: `sync` (an `INSERT` writes its parts without fsync) | n/a (`system.events` cannot be reset) |
 | StarRocks, StarRocksS3 | n/a (statistics are collected automatically after loads, in full with `-xis`) | `reset-flush.sh`: `sync` (segment files of committed loads may still be dirty in the page cache) | n/a (the Prometheus counters of frontend and backend cannot be reset) |
 | Trino | n/a (collected while a table is written) | n/a (`reset-flush.sh` only prints a note: a commit ends after the files are in the object store) | n/a (the metrics cannot be reset) |
-| StarRocksCluster | n/a (as StarRocks) | `reset-flush.sh` (`sync`) in every backend | n/a |
+| StarRocksCluster, StarRocksClusterS3 | n/a (as StarRocks) | `reset-flush.sh` (`sync`) in every backend or compute node | n/a |
 | Doris | n/a (statistics are collected automatically after loads, in full with `-xis`) | `reset-flush.sh`: `sync` (segment files of committed loads may still be dirty in the page cache) | n/a (the Prometheus counters of frontend and backend cannot be reset) |
 | ClickHouseCluster | n/a | `SYSTEM FLUSH DISTRIBUTED` on every Distributed table and `SYSTEM SYNC REPLICA ON CLUSTER` on every replicated table (`reset-<benchmark>.sql`, coordinator), then `reset-flush.sh` (`sync`) in every worker | n/a |
 | YugabyteDB | `ANALYZE VERBOSE` (cluster-wide) | n/a (no `CHECKPOINT` in YSQL, no `yb-admin` in the helper pod) | `reset-counters.sh`: `pg_stat_reset()` on every tserver (`yb-tserver-N.yb-tservers`), not once through the service, which picks one tserver per connection |
@@ -757,7 +757,6 @@ In ClickBench, `StarRocks` can also read the data as one Parquet file from the S
 * The definition of the table has the address of the bucket, but no keys: StarRocks takes them from the environment of the server. Every user of the database who can create such a table can read the bucket.
 * An object store with `tls_verify: False` is refused, `ca_secret` works.
 * StarRocks keeps what it has read in a data cache on the volume of the SUT (its default). It is emptied at every start of the server. `StarRocksS3` has a cache of a fixed size, this has not.
-* With application metrics (`-ma`), the test `Monitoring metrics missing` fails: four S3 metrics exist only for `StarRocksS3` ([#1153](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/issues/1153)). Run it without `-ma`.
 * This is not `StarRocksS3`, which stores StarRocks' own tables in the bucket.
 
 `StarRocksCluster` is the configuration key for a shared-nothing StarRocks cluster: one frontend (StatefulSet) and `-nw` backends (worker StatefulSet), each with a volume of its own, registered by their DNS names; the SUT pod is a client that runs the scripts and registers the backends.
@@ -768,6 +767,8 @@ bexhoma tpch -dbms StarRocksCluster -sf 1 -nw 3 run
 ```
 
 See [Example: Benchmark StarRocks](Example-StarRocks.md#cluster) for the cluster.
+
+`StarRocksClusterS3` is a cluster in shared-data mode: one frontend and `-nw` compute nodes that only keep a cache, with the tables in object storage (opt-in). The same bucket can be used with another number of compute nodes, see [Shared-Data Cluster](Example-StarRocks.md#shared-data-cluster).
 
 ---
 

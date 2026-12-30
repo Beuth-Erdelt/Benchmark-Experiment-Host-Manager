@@ -191,6 +191,8 @@ The `monitor` block sits inside `credentials.k8s` and controls how Prometheus me
 }
 ```
 
+Besides `metrics`, every set of metrics is one for the application metrics of a DBMS (`-ma`), which names one or several of them, see [Monitoring](Monitoring.md#named-application-metric-sets).
+
 #### Prometheus endpoints
 
 | Key | Description |

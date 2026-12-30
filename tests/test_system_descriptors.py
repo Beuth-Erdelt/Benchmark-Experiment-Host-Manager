@@ -335,6 +335,7 @@ OPT_IN = {
     'MariaDBCS': ('tpch', 'tpcds', 'ssb'),
     'StarRocks': ('tpch', 'tpcds', 'ssb', 'clickbench'),
     'StarRocksCluster': ('tpch', 'tpcds', 'ssb', 'clickbench'),
+    'StarRocksClusterS3': ('tpch', 'tpcds', 'ssb', 'clickbench'),
     'Doris': ('tpch', 'tpcds', 'ssb'),
 }
 

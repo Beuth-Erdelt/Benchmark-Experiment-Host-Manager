@@ -6,7 +6,7 @@ This example shows how to benchmark StarRocks with TPC-H, TPC-DS and SSB on a si
 
 [StarRocks](https://docs.starrocks.io/) is a vectorized MPP column store for analytical workloads, a Linux Foundation project under the Apache License 2.0, which allows publishing benchmark results.
 Bexhoma runs it shared-nothing by default, as a single node (`StarRocks`: the all-in-one image `starrocks/allin1-ubuntu` runs one frontend (FE: SQL, catalog, planning) and one backend (BE: storage, execution)) or as a cluster (`StarRocksCluster`: one frontend and `-nw` backends in pods of their own, see [Cluster](#cluster)).
-`StarRocksS3` is the single node in shared-data mode, with its tables in object storage (S3), see [Shared-Data](#shared-data).
+`StarRocksS3` is the single node in shared-data mode, with its tables in object storage (S3), see [Shared-Data](#shared-data); `StarRocksClusterS3` is a cluster in this mode, see [Shared-Data Cluster](#shared-data-cluster).
 Queries run over JDBC (MySQL protocol of the frontend), loaders send Stream Load (HTTP) per file.
 
 **The results are not official benchmark results.
@@ -3598,3 +3598,172 @@ Test successful!
 * Server options: `SR_FE_<key>` in the frontend's env goes to `fe.conf`, `SR_BE_<key>` in a backend's env to `be.conf`, e.g. `--set statefulset[bexhoma-worker].container[dbms].env.SR_BE_<key>=<value>`.
 * Application metrics come from the frontend (8030) and every backend (8040), summed over the pods.
 * Logs: frontend and backends log to the console (`--logconsole`), so bexhoma stores their logs with the results (`<pod>.dbms.log`, and `<pod>.dbms.previous.log` after a restart); there is no log on the shared volume, as the SUT pod is a client.
+
+
+## Shared-Data Cluster
+
+`StarRocksClusterS3` is the cluster in shared-data mode: one frontend and `-nw` compute nodes (the workers).
+The tables are in object storage, each compute node keeps a cache on local storage.
+It needs an entry in `object_stores` of the cluster context and follows the rules of the single node, see [Shared-Data](#shared-data).
+
+### TPC-H
+
+```bash
+bexhoma tpch \
+  -dbms StarRocksCluster StarRocksClusterS3 \
+  -sf 3 \
+  -xqr 2 \
+  -nc 2 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_starrocksclusters3.log
+```
+
+* `StarRocksCluster` keeps 3 copies of each tablet on the volumes of its backends. In shared-data mode StarRocks stores a tablet once, and the store takes care of redundancy.
+* `-rss` is the size of the volume of each worker: tablets for `StarRocksCluster`, the cache for `StarRocksClusterS3`.
+* Cold and hot runs are those of [the single node](#cold-and-hot-runs): the cache of every compute node is empty at each start, and loading fills it.
+
+### Number of Compute Nodes
+
+The compute nodes hold no data, so a bucket can be used with another number of them.
+Without `-rsr`, this run finds the data of the run above, which was loaded with 3 compute nodes:
+
+```bash
+bexhoma tpch \
+  -dbms StarRocksClusterS3 \
+  -sf 3 \
+  -xqr 2 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 2 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_starrocksclusters3_nw2.log
+```
+
+* The client pod drops the compute nodes of the earlier run from the catalog. StarRocks then spreads the tablets over the nodes of this run without moving data. The client pod waits for that, at most 2 minutes, since a new node has no tablets at first and would take no part in the queries.
+* The loading times in the results are those of the run that loaded the data.
+* The number of tablets is chosen at loading time (`-xddl buckets=auto`). With more compute nodes than tablets of a table, some of the nodes have nothing to scan.
+* All other clusters refuse a volume that was loaded with another number of workers.
+
+### Cache Size of the Compute Nodes
+
+The cache takes up to 10 GiB on each compute node.
+`--set` changes the size (one experiment per value), and `0` makes queries bypass the cache:
+
+```bash
+bexhoma tpch \
+  -dbms StarRocksClusterS3 \
+  -sf 3 \
+  -xqr 2 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  --set 'statefulset[bexhoma-worker].container[dbms].env.BEXHOMA_S3_CACHE_SIZE=0' \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_starrocksclusters3_nocache.log
+```
+
+### SSB and ClickBench on the Shared-Data Cluster
+
+```bash
+bexhoma ssb \
+  -dbms StarRocksCluster StarRocksClusterS3 \
+  -sf 3 \
+  -xqr 2 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_ssb_starrocksclusters3.log
+```
+
+```bash
+bexhoma clickbench \
+  -dbms StarRocksCluster StarRocksClusterS3 \
+  -xrows 10000000 \
+  -xqr 3 \
+  -nlp 4 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms 1 \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_clickbench_starrocksclusters3.log
+```
+
+### Deployment of the Shared-Data Cluster
+
+[deploymenttemplate-StarRocksClusterS3.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-StarRocksClusterS3.yml) is the template of the [cluster](#deployment-of-the-cluster), except:
+
+* The frontend starts with `run_mode = shared_data` and creates the storage volume `bexhoma` before it is ready, as for the [single node](#deployment-of-the-shared-data-node).
+* The workers run `start_cn.sh`; the image `starrocks/be-ubuntu` contains the compute node, too. Server options `SR_BE_<key>` go to `cn.conf`.
+* The volume of a compute node is emptied at every start. It is only a cache and does not belong to the pair of bucket and volumes. The volume of the frontend (catalog) and the small volume `bexhoma-storage`, which carries the labels, belong to it.
+* The client pod registers the compute nodes (`ALTER SYSTEM ADD COMPUTE NODE`). It also sets `skip_local_disk_cache`: on if the compute nodes have a cache of size `0`, else off.
+
+The docker entry is that of `StarRocksCluster` with `'object_storage': {'volume': 'labels', 'cache': ['worker']}`, names and monitoring jobs of its own, and the S3 metrics of `StarRocksS3`.

@@ -109,6 +109,7 @@ EXPECTED = {
         'StarRocks': [_FLUSH],
         'StarRocksS3': [_FLUSH],
         'StarRocksCluster': [_FLUSH],
+        'StarRocksClusterS3': [_FLUSH],
         'Doris': [_FLUSH],
         'Trino': [_FLUSH],
     },
@@ -126,6 +127,7 @@ EXPECTED = {
         'StarRocks': [_FLUSH],
         'StarRocksS3': [_FLUSH],
         'StarRocksCluster': [_FLUSH],
+        'StarRocksClusterS3': [_FLUSH],
         'Doris': [_FLUSH],
         'Trino': [_FLUSH],
     },
@@ -145,6 +147,7 @@ EXPECTED = {
         'StarRocks': [_FLUSH],
         'StarRocksS3': [_FLUSH],
         'StarRocksCluster': [_FLUSH],
+        'StarRocksClusterS3': [_FLUSH],
         'Doris': [_FLUSH],
     },
 }

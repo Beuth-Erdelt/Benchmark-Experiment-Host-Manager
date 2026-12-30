@@ -138,6 +138,9 @@ class ConfigurationTest(unittest.TestCase):
             values = [d['template'].get(key) for d in self.dockers.values() if 'template' in d]
             self.assertEqual(values.count(self.entry['template'][key]), 1, key)
 
+    def test_metrics_of_tables_in_the_bucket(self):
+        self.assertEqual(self.entry['monitor']['sut']['metrics'], ['starrocks', 'starrocks_shared_data'])
+
     def test_monitoring_selects_its_own_pods(self):
         self.assertEqual(self.entry['monitor']['sut']['discovery_config'].count(f'regex: bexhoma;sut;{_DOCKER}\n'), 2)
 
