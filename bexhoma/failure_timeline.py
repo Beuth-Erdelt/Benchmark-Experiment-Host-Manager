@@ -145,18 +145,20 @@ def place_events(events: list[FailureEvent], windows: dict[str, PhaseWindow]) ->
     :rtype: list[FailureEvent]
     """
     placed: list[FailureEvent] = []
-    timed = {phase: window for phase, window in windows.items() if window.begin is not None and window.end is not None}
+    # begin and end of the phases that have both
+    timed = {phase: (window.begin, window.end) for phase, window in windows.items()
+             if window.begin is not None and window.end is not None}
     for event in events:
         if event.begin is None and event.phase in windows:
             window = windows[event.phase]
             event = replace(event, begin=window.begin, end=window.end)
         elif event.begin is not None and not event.phase:
-            running = [phase for phase, window in timed.items() if window.begin <= event.begin <= window.end]
-            ended = [phase for phase, window in timed.items() if window.end < event.begin]
+            running = [phase for phase, (begin, end) in timed.items() if begin <= event.begin <= end]
+            ended = [phase for phase, (_, end) in timed.items() if end < event.begin]
             if running:
                 event = replace(event, phase=", ".join(sorted(running)))
             elif ended:
-                event = replace(event, after=max(ended, key=lambda phase: timed[phase].end))
+                event = replace(event, after=max(ended, key=lambda phase: timed[phase][1]))
         placed.append(event)
     return sorted(placed, key=lambda e: (e.begin is None, e.begin or datetime.min, e.phase))
 
@@ -172,9 +174,9 @@ def _format_event(event: FailureEvent, windows: dict[str, PhaseWindow]) -> str:
     if event.phase:
         pods = [windows[phase].pods for phase in event.phase.split(", ") if phase in windows]
         where = f"phase {event.phase}" + (f" ({pods[0]} pods)" if len(pods) == 1 else "")
-    elif event.after and event.begin is not None:
+    elif event.after and event.begin is not None and (end := windows[event.after].end) is not None:
         window = windows[event.after]
-        seconds = int((event.begin - window.end).total_seconds())
+        seconds = int((event.begin - end).total_seconds())
         where = f"no benchmark phase running; {seconds} s after phase {event.after} ({window.pods} pods) ended"
     else:
         where = "no benchmark phase running"

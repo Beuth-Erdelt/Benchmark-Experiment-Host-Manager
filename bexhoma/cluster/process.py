@@ -264,7 +264,7 @@ def script_end_line(command: str, stdout: str) -> str:
     return f'\nbexhoma: script ended without {SCRIPT_END_MARKER} (the pod or the connection went away)\n'
 
 
-def _shorten(text: str, limit: int) -> str:
+def _shorten(text: object, limit: int) -> str:
     """
     Cut a text for a status line.
 

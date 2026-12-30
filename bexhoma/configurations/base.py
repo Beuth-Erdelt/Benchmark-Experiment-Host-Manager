@@ -6,7 +6,7 @@ from datetime import datetime
 import logging
 import os
 import re
-from typing import Optional
+from typing import Any, Optional
 
 from bexhoma import ceph_storage, ddl_parameters, object_storage
 from bexhoma.cli_args import abbreviate_storage_name, limit_name, storage_suffix
@@ -55,7 +55,7 @@ class SutConfiguration:
         script: Optional[str] = None,
         alias: Optional[str] = None,
         num_experiment_to_apply: Optional[int] = None,
-        clients: list = None,
+        clients: list | None = None,
         dialect: str = '',
         worker: int = 0,
         dockerimage: str = '',
@@ -108,7 +108,7 @@ class SutConfiguration:
         else:
             self.indexscript = []                                                #: Empty when no separate indexing step is configured.
         self.load_durability = getattr(experiment, 'load_durability', DEFAULT_LEVEL)  #: Requested import durability (-xld): durable, relaxed or unsafe.
-        self.load_durability_scripts = None                                      #: Durability scripts included in the loading phase; None until loading starts.
+        self.load_durability_scripts: list | None = None                         #: Durability scripts included in the loading phase; None until loading starts.
         if alias is None and docker is not None:
             alias = (self.dockertemplate.get('template') or {}).get('alias')     # one alias per DBMS: template.alias in cluster.config
         self.alias = alias                                                       #: Human-readable alias for this configuration in result reports; default: ``template.alias`` of the DBMS.
@@ -120,34 +120,34 @@ class SutConfiguration:
         self.appname = self.experiment.cluster.appname                          #: Kubernetes app label used to identify bexhoma resources.
         self.code = self.experiment.code                                 #: Unique experiment run code shared across all configurations in this run.
         self.path = self.experiment.path                                         #: Filesystem path to the experiment's working directory.
-        self.resources = {}                                                      #: Dict of Kubernetes resource requests/limits for the SUT pod.
-        self.ddl_parameters = {}                                                 #: DDL schema parameters for init scripts.
-        self.ddl_given = set()                                                   #: DDL keys whose value was given (-xddl, -nwr/-nws), not a default.
-        self.volume_check = {}                                                   #: Reused volume: its DDL and loading values against the requested ones (see apply_volume_parameters).
-        self.eval_parameters = {}                                                #: Parameters forwarded to dbmsbenchmarker for evaluation.
-        self.storage = {}                                                        #: Parameters for persistent storage.
-        self.nodes = {}                                                          #: Dict of node infos to guide component placement.
-        self.loading_parameters = {}                                             #: Parameters for the loading component.
-        self.sut_parameters = {}                                                 #: Parameters for the SUT and worker components.
+        self.resources: dict = {}                                                      #: Dict of Kubernetes resource requests/limits for the SUT pod.
+        self.ddl_parameters: dict = {}                                                 #: DDL schema parameters for init scripts.
+        self.ddl_given: set = set()                                                   #: DDL keys whose value was given (-xddl, -nwr/-nws), not a default.
+        self.volume_check: dict = {}                                                   #: Reused volume: its DDL and loading values against the requested ones (see apply_volume_parameters).
+        self.eval_parameters: dict = {}                                                #: Parameters forwarded to dbmsbenchmarker for evaluation.
+        self.storage: dict = {}                                                        #: Parameters for persistent storage.
+        self.nodes: dict = {}                                                          #: Dict of node infos to guide component placement.
+        self.loading_parameters: dict = {}                                             #: Parameters for the loading component.
+        self.sut_parameters: dict = {}                                                 #: Parameters for the SUT and worker components.
         self.pod_sut = ''                                                        #: Name of the SUT's master pod.
         self.set_resources(**self.experiment.resources)
         self.set_ddl_parameters(**self.experiment.ddl_parameters)
         self.set_eval_parameters(**self.experiment.eval_parameters)
-        self.connection_management = {}                                          #: Dict of connection management parameters.
+        self.connection_management: dict = {}                                          #: Dict of connection management parameters.
         self.set_connection_management(**self.experiment.connection_management)
         self.set_storage(**self.experiment.storage)
         self.set_nodes(**self.experiment.nodes)
         self.experiment_dict: dict = {"loader": [], "benchmarker": []}          #: Central experiment dict describing all loader and benchmarker jobs.
         self.set_loading_parameters(**self.experiment.loading_parameters)
         self.set_sut_parameters(**self.experiment.sut_parameters)
-        self.loading_patch = None                                                #: Patch dict applied to the loading job YAML manifest.
+        self.loading_patch: Any = None                                           #: Patch dict applied to the loading job YAML manifest.
         self.patch_loading(self.experiment.loading_patch)
-        self.benchmarking_patch = None                                           #: Patch dict applied to the benchmarking job YAML manifest.
+        self.benchmarking_patch: Any = None                                      #: Patch dict applied to the benchmarking job YAML manifest.
         self.patch_benchmarking(self.experiment.benchmarking_patch)
-        self.benchmarking_parameters = {}                                        #: Dict of parameters forwarded to the benchmarking tool.
+        self.benchmarking_parameters: dict = {}                                        #: Dict of parameters forwarded to the benchmarking tool.
         self.set_benchmarking_parameters(**self.experiment.benchmarking_parameters)
-        self.benchmarking_parameters_list = []                                   #: List of per-run benchmarking parameter dicts.
-        self.additional_labels = {}                                              #: Extra Kubernetes labels added to all managed pods.
+        self.benchmarking_parameters_list: list = []                                   #: List of per-run benchmarking parameter dicts.
+        self.additional_labels: dict = {}                                              #: Extra Kubernetes labels added to all managed pods.
         self.set_additional_labels(**self.experiment.additional_labels)
         self.experiment.add_configuration(self)
         self.experiment_name = self.code                                         #: Identifier of experiment.
@@ -181,49 +181,49 @@ class SutConfiguration:
         self.dockerimage = dockerimage                                            #: Docker image name of the SUT.
         self.sut_template = "deploymenttemplate-" + self.docker + ".yml"        #: Name of YAML manifest in k8s/ for SUT deployment.
         self.path_experiment_docker = self.docker                                #: Experiment subfolder matching the docker image name.
-        self.connection_parameter = {}                                           #: Collects parameters that may be interesting for result evaluation.
-        self.time_loading = 0                                                     #: Seconds taken for the initial data load.
+        self.connection_parameter: dict = {}                                           #: Collects parameters that may be interesting for result evaluation.
+        self.time_loading: float = 0                                              #: Seconds taken for the initial data load.
         self.storage_reused = False                                              #: True iff the SUT found a loaded volume from an earlier experiment, so loading was skipped and its times inherited.
         self.loading_inherited = False                                           #: True iff this repetition found a loaded volume (of this or an earlier experiment), so it did not load and its loading times are copied.
-        self.loading_failed = []                                                 #: Why this repetition's load counts as failed (SUT restart, script upload); its volume is then never labelled loaded=True.
+        self.loading_failed: list = []                                                 #: Why this repetition's load counts as failed (SUT restart, script upload); its volume is then never labelled loaded=True.
         self.loading_failed_fatal = ''                                           #: Reason that aborts the experiment (e.g. index scripts could not be uploaded); empty while loading may go on.
         self.sut_restarts_at_loading_start = None                                #: Sum of the SUT pod's container restarts when this repetition's loading started.
         self.sut_pod_uid_at_loading_start = ''                                   #: UID of the SUT pod when this repetition's loading started ('' if unknown).
-        self.storage_monitoring = None                                           #: Storage placeholders for Ceph monitoring (see resolve_storage_monitoring()), resolved once after deployment.
-        self.time_generating = 0                                                  #: Seconds taken for data generation.
-        self.time_ingesting = 0                                                   #: Seconds taken for ingesting existing data.
-        self.time_schema = 0                                                      #: Seconds taken for schema creation.
-        self.time_index = 0                                                       #: Seconds taken for index creation.
-        self.times_scripts = {}                                                  #: Per-script timing dict.
+        self.storage_monitoring: dict | None = None                              #: Storage placeholders for Ceph monitoring (see resolve_storage_monitoring()), resolved once after deployment.
+        self.time_generating: float = 0                                           #: Seconds taken for data generation.
+        self.time_ingesting: float = 0                                            #: Seconds taken for ingesting existing data.
+        self.time_schema: float = 0                                               #: Seconds taken for schema creation.
+        self.time_index: float = 0                                                #: Seconds taken for index creation.
+        self.times_scripts: dict = {}                                                  #: Per-script timing dict.
         self.loading_started = False                                             #: True once loading has been initiated.
         self.loading_started_at: Optional[datetime] = None                       #: Local wall-clock start used for the load-only timeout.
         self.loading_after_time = None                                           #: Optional unix timestamp after which loading should start.
         self.loading_finished = False                                            #: True once loading has completed.
-        self.client = 1                                                          #: Current position in the benchmarker sequence.
+        self.client: Any = 1                                                     #: Current position in the benchmarker sequence.
         self.time_loading_start = 0                                                #: Unix timestamp when loading started.
         self.time_loading_end = 0                                                  #: Unix timestamp when loading ended.
-        self.loading_timespans = {}                                              #: Per-container (start, end) pairs for loading pods.
-        self.benchmarking_timespans = {}                                         #: Per-container (start, end) pairs for benchmarking pods.
+        self.loading_timespans: dict = {}                                              #: Per-container (start, end) pairs for loading pods.
+        self.benchmarking_timespans: dict = {}                                         #: Per-container (start, end) pairs for benchmarking pods.
         self.sut_service_name = ""                                               #: Fixed service name for SUTs not controlled by bexhoma.
         self.sut_pod_name = ""                                                   #: Fixed pod name for SUTs not controlled by bexhoma.
         self.sut_container_name = "dbms"                                         #: Container name in the SUT pod used for monitoring and exec.
-        self.sut_startup_args = []                                               #: Args set for the SUT container in YAML at startup.
+        self.sut_startup_args: list = []                                               #: Args set for the SUT container in YAML at startup.
         self.statefulset_name = ""                                               #: Name of the stateful set managing pods of a distributed DBMS.
-        self.deployment_infos = {}                                               #: Info about deployed deployments, stateful sets, PVCs, pods, and containers.
+        self.deployment_infos: dict = {}                                               #: Info about deployed deployments, stateful sets, PVCs, pods, and containers.
         self.sut_has_pool = False                                                #: True iff there is a pool component (for monitoring).
         self.is_sut_ready = False                                                #: True once the SUT pod reports ready.
         self.are_worker_ready = False                                            #: True once all worker pods report ready.
         self.are_pool_ready = False                                              #: True once all pool (e.g. PGBouncer) pods report ready.
         self.reset_sut()
-        self.benchmark = None                                                    #: Optional dbmsbenchmarker instance.
+        self.benchmark: Any = None                                               #: Optional dbmsbenchmarker instance.
         self.current_benchmark_connection = ""                                   #: Name of the connection currently being benchmarked.
         self.volume_per_tenant = False                                           #: True iff each tenant gets its own persistent volume.
         self.service = ""                                                        #: Name of the Kubernetes Service currently exposing the SUT.
-        self.worker_startup_args = []                                            #: Args set for the worker container in YAML at startup.
+        self.worker_startup_args: list = []                                            #: Args set for the worker container in YAML at startup.
         self.tls_secret = ''                                                     #: Name of the SUT's TLS Secret (see bexhoma.tls); empty when the DBMS uses none.
         self.ssh_secret = ''                                                     #: Name of the SUT's SSH key Secret (see bexhoma.ssh); empty when the DBMS uses none.
         self.script_target = 'sut'                                               #: Where shell init/reset scripts run: 'sut' (first SUT pod) or 'workers' (every worker pod).
-        self.data_components = None                                              #: StatefulSet components that get the experiment's resources and volume size; None = all.
+        self.data_components: list | None = None                                 #: StatefulSet components that get the experiment's resources and volume size; None = all.
         self.sut_role = 'data'                                                   #: 'data' (SUT pod holds data) or 'placeholder' (entry point/client/helper; keeps template resources).
         self.pvc_selector = ''                                                   #: Label selector of extra PVCs for storage monitoring (volumes bexhoma did not create, e.g. 'app=yb-tserver').
         self.connection = ""                                                     #: Name of the dbmsbenchmarker connection currently being executed.
@@ -362,7 +362,7 @@ class SutConfiguration:
             new_benchmarker.append(round_entries)
         self.experiment_dict['benchmarker'] = new_benchmarker
 
-    def add_benchmarking_parameters(self, parallelism: int = None, **env_vars) -> None:
+    def add_benchmarking_parameters(self, parallelism: int | None = None, **env_vars) -> None:
         """Add a new sequential client round to the experiment dict.
 
         Clones the first benchmarker entry's header keys and merges ``env_vars``
@@ -404,7 +404,7 @@ class SutConfiguration:
         benchmarker: str,
         parallelism: int = 1,
         target: str = 'sut',
-        resetscript: list = None,
+        resetscript: list | None = None,
         **env_vars,
     ) -> None:
         """Add a parallel benchmark to the last client round.
@@ -461,7 +461,7 @@ class SutConfiguration:
         template: str,
         benchmarker: str,
         parallelism: int = 1,
-        num_pods: int = None,
+        num_pods: int | None = None,
         target: str = 'sut',
         **env_vars,
     ) -> None:
@@ -638,7 +638,7 @@ class SutConfiguration:
         if self.experiment_dict['loader']:
             self.experiment_dict['loader'][0]['parameters'].update(self.loading_parameters)
 
-    def set_loading(self, parallel: int, num_pods: int = None) -> None:
+    def set_loading(self, parallel: int, num_pods: int | None = None) -> None:
         """Set job parameters for loading: parallel pods and total pod count.
 
         :param parallel: Number of parallel pods.
@@ -1103,8 +1103,8 @@ class SutConfiguration:
         gpuid: str,
         schema: str,
         database: str,
-        experiment: str = None,
-        pods: str = None,
+        experiment: str | None = None,
+        pods: str | None = None,
     ) -> str:
         """Substitute placeholders in a PromQL query for bexhoma-managed components.
 

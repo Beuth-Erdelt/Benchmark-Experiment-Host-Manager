@@ -11,6 +11,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import pandas as pd
+from typing import Any
 import os
 import re
 from datetime import datetime
@@ -128,7 +129,7 @@ class YcsbEvaluator(LogEvaluator):
             code = re.findall('BEXHOMA_EXPERIMENT:(.+?)\n', stdout)[0]
             experiment_run = re.findall('BEXHOMA_EXPERIMENT_RUN:(.+?)\n', stdout)[0]
             client = re.findall('BEXHOMA_CLIENT:(.+?)\n', stdout)[0]
-            benchmark_run = re.findall('BEXHOMA_BENCHMARK_RUN:(.+?)\n', stdout)
+            benchmark_run: Any = re.findall('BEXHOMA_BENCHMARK_RUN:(.+?)\n', stdout)
             benchmark_run = benchmark_run[0] if benchmark_run else '1'
             target = re.findall('YCSB_TARGET:(.+?)\n', stdout)[0]
             threads = re.findall('YCSB_THREADCOUNT:(.+?)\n', stdout)[0]
@@ -633,7 +634,7 @@ class YcsbEvaluator(LogEvaluator):
                 if match:
                     current_ops_per_sec = float(match.group(1))  # First captured group
                 sections = re.findall(r"\[(\w+): ([^\]]+)\]", log)
-                metrics = {}
+                metrics: dict = {}
                 for section, content in sections:
                     # Extract key-value pairs
                     metrics[section] = {}
@@ -731,7 +732,7 @@ class YcsbEvaluator(LogEvaluator):
         def find_matching_files(directory, pattern):
             return glob.glob(os.path.join(directory, pattern))
         if not aggregate:
-            df_total = []
+            df_total: Any = []
         else:
             df_total = pd.DataFrame()
         num_logs = 0

@@ -11,6 +11,7 @@ Copyright (C) 2020 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
+from typing import Any
 from dbmsbenchmarker import parameter
 import logging
 import urllib3
@@ -143,7 +144,7 @@ class TpchExperiment(DbmsBenchmarkerExperiment):
         })
         self.add_benchmark(benchmarks.RefreshStreamBenchmark(name=REFRESH_ENTRY, SF=self.SF))
 
-    def add_configuration(self, configuration: object) -> None:
+    def add_configuration(self, configuration: Any) -> None:
         """
         Add a configuration; its refresh entry gets the ``refresh_template`` of its DBMS.
 

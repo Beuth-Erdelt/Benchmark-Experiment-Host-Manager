@@ -500,7 +500,7 @@ class LogEvaluator(EvaluatorBase):
         """
         raise NotImplementedError(f"{type(self).__name__} has no time series of its logs")
 
-    def benchmark_logs_to_timeseries_df(self, list_logs: list, metric: str = None,
+    def benchmark_logs_to_timeseries_df(self, list_logs: list, metric: str | None = None,
                                         aggregate: bool = True) -> pd.DataFrame:
         """
         Combine the time series of several benchmarker pod logs for one metric.
@@ -514,7 +514,7 @@ class LogEvaluator(EvaluatorBase):
         """
         raise NotImplementedError(f"{type(self).__name__} has no time series of its logs")
 
-    def get_benchmark_logs_timeseries_df_aggregated(self, metric: str = None, configuration: str = "",
+    def get_benchmark_logs_timeseries_df_aggregated(self, metric: str | None = None, configuration: str = "",
                                                     client: str = '1', experiment_run: str = '1') -> pd.DataFrame:
         """
         The time series of a phase, aggregated over its pods.
@@ -525,7 +525,7 @@ class LogEvaluator(EvaluatorBase):
         """
         raise NotImplementedError(f"{type(self).__name__} has no time series of its logs")
 
-    def get_benchmark_logs_timeseries_df_single(self, metric: str = None, configuration: str = "",
+    def get_benchmark_logs_timeseries_df_single(self, metric: str | None = None, configuration: str = "",
                                                 client: str = '1', experiment_run: str = '1') -> pd.DataFrame:
         """
         The time series of a phase, one column per pod.
@@ -662,7 +662,7 @@ class LogEvaluator(EvaluatorBase):
             connections = self.get_connection_config()
         except (OSError, SyntaxError, ValueError):
             return []
-        sparse = set()
+        sparse: set = set()
         for connection in connections:
             if is_sparse(connection, metric, component):
                 sparse.update((connection.get('orig_name'), connection.get('name')))

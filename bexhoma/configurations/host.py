@@ -506,7 +506,7 @@ class HostProbe:
         pod_object = self._read_pod()
         uid = pod_object.metadata.uid if pod_object is not None else None
         cached = self._static_host_info.get(uid, {}) if uid else {}
-        volume = {}
+        volume: dict = {}
 
         def volume_value(key):
             if not volume:

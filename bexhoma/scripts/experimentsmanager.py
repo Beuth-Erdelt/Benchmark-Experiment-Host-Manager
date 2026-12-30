@@ -65,7 +65,7 @@ def _statefulset_pvcs(pvcs: list) -> list:
 
 def _worker_volumes(pvcs: list) -> dict:
     """Rows of the 'Volumes of Workers' table, keyed by PVC name, whatever the PVC's component label."""
-    volumes = {}
+    volumes: dict = {}
     for pvc in _statefulset_pvcs(pvcs):
         pvc_labels = _labels(pvc)
         name = pvc.metadata.name
@@ -84,7 +84,7 @@ def _worker_volumes(pvcs: list) -> dict:
 
 def _pod_status_counts(pods: list) -> dict:
     """Count already bulk-fetched Pod objects by their status phase."""
-    counts = {}
+    counts: dict = {}
     for pod in pods:
         phase = pod.status.phase
         counts[phase] = counts.get(phase, 0) + 1
@@ -464,7 +464,7 @@ def _print_cluster_components(cluster, all_pods: list, all_pvcs: list) -> None:
 
 def _storage_volumes(pvcs: list) -> dict:
     """Rows of the 'Volumes' table: the volumes of the SUTs, keyed by PVC name."""
-    volumes = {}
+    volumes: dict = {}
     for pvc in _filter_by_labels(pvcs, component='storage'):
         pvc_labels = _labels(pvc)
         name = pvc.metadata.name
@@ -592,7 +592,7 @@ def _sut_cells(row: dict, pods: list, pod_labels: dict) -> dict:
 
 def _benchmarker_cell(pods: list, pod_labels: dict) -> str:
     """The benchmarker cell of a configuration's row: number of pods per client and state."""
-    num_pods = {}
+    num_pods: dict = {}
     for pod in pods:
         labels = pod_labels[pod.metadata.name]
         client_display = '{}. '.format(labels['client']) if 'client' in labels else ''

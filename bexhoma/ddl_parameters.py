@@ -42,6 +42,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import ast
+from typing import Any
 import itertools
 import os
 import re
@@ -300,7 +301,7 @@ def compare_with_volume(requested: dict, given: set, labels: dict, defaults: dic
     :rtype: tuple[dict, dict]
     """
     effective = {}
-    report = {'from_volume': {}, 'differences': {}, 'matching': [], 'assumed': [], 'unknown': []}
+    report: dict[str, Any] = {'from_volume': {}, 'differences': {}, 'matching': [], 'assumed': [], 'unknown': []}
     for key, value in requested.items():
         label = prefix + key
         if label not in labels:
