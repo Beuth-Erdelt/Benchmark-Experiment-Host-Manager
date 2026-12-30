@@ -5,7 +5,8 @@ Tests of the RO-Crate of a result folder (#1041, E4): :mod:`bexhoma.export.rocra
 * inputs and results of the run, status, times and container images;
 * the crate is valid: ro-crate-py reads it and the RO-Crate validator passes the
   required checks of Process Run Crate 0.5. Both are test-only dependencies
-  (decision D3) and installed in CI; without them that test is skipped.
+  (decision D3) and installed in CI; without them that test is skipped. The validator
+  runs offline, with the JSON-LD contexts stored in tests/rocrate_contexts.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -33,9 +34,13 @@ from bexhoma.export.summary import exporters
 __all__: list[str] = []
 
 CODE = "1234567890"
-# Parts of the messages requests/urllib3 give a failed download, as roc-validator reports them
-NETWORK_ERRORS = ("Connection aborted", "RemoteDisconnected", "ConnectionError", "Max retries exceeded",
-                  "Read timed out", "NameResolutionError", "Temporary failure in name resolution")
+# Unchanged copies of the JSON-LD contexts the crate refers to, so that validating needs no network (#1089).
+# w3id.org redirects to the files; when a context of the crate changes, download the new one from there.
+CONTEXTS_FOLDER = Path(__file__).parent / "rocrate_contexts"
+CONTEXTS = {
+    "https://w3id.org/ro/crate/1.1/context": "ro-crate-1.1.jsonld",
+    "https://w3id.org/ro/terms/workflow-run/context": "workflow-run.jsonld",
+}
 
 WORKLOAD = {"name": "Made-up Workload", "intro": "An experiment.", "info": "One DBMS.", "duration": 90}
 
@@ -224,18 +229,54 @@ class ValidCrateTest(unittest.TestCase):
         rocrate.write_crate(self.folder, rocrate.build_crate(self.folder, CODE, WORKLOAD, None, published=True))
         self._validate()
 
+    def test_validator_rejects_a_broken_crate(self) -> None:
+        # offline, the validator must still check: without a licence the root breaks a required rule
+        path = self.folder / rocrate.METADATA_FILE
+        crate = json.loads(path.read_text())
+        del _graph(crate)["./"]["license"]
+        path.write_text(json.dumps(crate))
+        self.assertFalse(self._result().passed())
+
     def _validate(self) -> None:
+        result = self._result()
+        self.assertTrue(result.passed(), [str(issue.message) for issue in result.get_issues()])
+
+    def _result(self):
+        """The result of roc-validator, run offline with the stored contexts."""
         from rocrate_validator import models, services
-        settings = services.ValidationSettings(rocrate_uri=str(self.folder),
-                                               profile_identifier="process-run-crate-0.5",
-                                               requirement_severity=models.Severity.REQUIRED)
-        result = services.validate(settings)
-        messages = [str(issue.message) for issue in result.get_issues()]
-        # roc-validator fetches the JSON-LD context and profile resources while validating and
-        # reports a failed download as an issue: that is the network, not the crate (#1089)
-        if messages and all(any(marker in message for marker in NETWORK_ERRORS) for message in messages):
-            self.skipTest(f"roc-validator could not fetch remote resources: {messages}")
-        self.assertTrue(result.passed(), messages)
+        from rocrate_validator.utils.http import HttpRequester
+        # offline, roc-validator only warns about a context it does not have and skips the checks
+        # that need it, so the crate would pass unchecked
+        context = json.loads((self.folder / rocrate.METADATA_FILE).read_text())["@context"]
+        urls = [entry for entry in (context if isinstance(context, list) else [context]) if isinstance(entry, str)]
+        self.assertEqual(sorted(set(urls) - set(CONTEXTS)), [], "contexts missing in tests/rocrate_contexts")
+        cache = self.root / "http_cache"
+        _fill_cache(cache)
+        self.addCleanup(HttpRequester.reset)  # closes the cache file before the folder is removed
+        return services.validate(services.ValidationSettings(rocrate_uri=str(self.folder),
+                                                             profile_identifier="process-run-crate-0.5",
+                                                             requirement_severity=models.Severity.REQUIRED,
+                                                             cache_path=cache, offline=True))
+
+
+def _fill_cache(cache: Path) -> None:
+    """Write the stored contexts into a new HTTP cache of roc-validator, as if they had been downloaded."""
+    from requests.adapters import HTTPAdapter
+    from requests_cache import CachedSession
+    from urllib3 import HTTPResponse
+
+    class StoredContexts(HTTPAdapter):
+        """Answers a request with the stored file."""
+
+        def send(self, request, *args, **kwargs):
+            body = io.BytesIO((CONTEXTS_FOLDER / CONTEXTS[request.url]).read_bytes())
+            return self.build_response(request, HTTPResponse(body, {"Content-Type": "application/ld+json"}, 200,
+                                                             preload_content=False, request_url=request.url))
+
+    with CachedSession(str(cache), backend="sqlite", expire_after=-1) as session:
+        session.mount("https://", StoredContexts())
+        for url in CONTEXTS:
+            session.get(url)
 
 
 if __name__ == "__main__":
