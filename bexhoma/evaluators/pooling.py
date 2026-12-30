@@ -21,6 +21,8 @@ import json
 
 import pandas as pd
 
+from bexhoma import console
+
 __all__ = ["HISTOGRAM_COLUMN", "HISTOGRAM_MARKER", "PERCENTILES", "histogram_percentile", "histograms_to_json",
            "merge_histograms", "min_of_active", "missing_histograms_note", "pooled_percentiles", "read_histograms",
            "weighted_mean"]
@@ -169,7 +171,7 @@ def pooled_percentiles(column: pd.Series, total: str | None = None, round_up: bo
         if total is not None:
             merged.update(merge_histograms([{total: histogram} for histogram in merged.values()]))
     except ValueError as exc:
-        print(f"no pooled percentiles: {exc}")
+        console.warning(f"no pooled percentiles: {exc}")
         return None
     return {operation: {label: histogram_percentile(histogram['buckets'], per_mille, round_up)
                         for label, per_mille in PERCENTILES.items()}

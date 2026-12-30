@@ -222,3 +222,9 @@ if [ "$FIO_VALID" = "1" ]; then
         | {tool: "fio", operation: $direction, unit: "ns", count: add, buckets: .}' "$RESULT_JSON"
     echo "####BEXHOMA-HISTOGRAM####"
 fi
+
+######################## Exit code ########################
+if [ "$FIO_VALID" != "1" ] && [ "$FIO_EXIT" = "0" ]; then
+    exit 1
+fi
+exit "$FIO_EXIT"

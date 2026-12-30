@@ -18,6 +18,7 @@ import pandas as pd
 import re
 import traceback
 
+from bexhoma import console
 from bexhoma.evaluators.logger import LogEvaluator
 from bexhoma.evaluators.pooling import HISTOGRAM_COLUMN, PERCENTILES, pooled_percentiles, weighted_mean
 
@@ -220,7 +221,7 @@ class HardwareEvaluator(LogEvaluator):
             error_timesynch = re.findall('start time has already passed', stdout)
             if len(error_timesynch) > 0:
                 # log is incomplete
-                print(filename, "log is incomplete")
+                console.warning(filename, "log is incomplete")
                 return pd.DataFrame()
             pod_name = filename[filename.rindex("-") + 1:-len(".log")]
             hardware_type_match = re.findall(re.escape('HARDWARE_TYPE') + ':(.*?)\n', stdout)
@@ -271,8 +272,8 @@ class HardwareEvaluator(LogEvaluator):
             df.index.name = connection_name
             return df
         except Exception as e:
-            print(e)
-            print(traceback.format_exc())
+            console.error(e)
+            console.error(traceback.format_exc())
             return pd.DataFrame()
 
     def rows_with_results(self, df):

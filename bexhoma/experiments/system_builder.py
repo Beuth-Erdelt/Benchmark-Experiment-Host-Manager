@@ -13,7 +13,7 @@ Copyright (C) 2026 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
-from bexhoma import configurations
+from bexhoma import configurations, console
 from bexhoma import system_descriptors as descriptors
 from bexhoma.cli_args import threads_per_pod_error
 
@@ -282,7 +282,7 @@ def limit_loading_pods(entry: dict, docker: str, total: int, parallel: int) -> t
     if limit is None or (total <= limit and parallel <= limit):
         return total, parallel
     if total > limit:
-        print(f'{docker:30s}: loads with {limit} pod, ignoring -nlp {total}')
+        console.info(f'{docker:30s}: loads with {limit} pod, ignoring -nlp {total}')
     return min(total, limit), min(parallel, limit)
 
 
@@ -305,7 +305,7 @@ def loading_variants(entry: dict, threads: list, docker: str | None = None) -> l
         ignored = sorted({int(count) for count in threads if int(count) != 1})
         if docker and ignored:
             counts = ",".join(str(count) for count in ignored)
-            print(f'{docker:30s}: the loader does not use loading threads, ignoring -nlt {counts}')
+            console.info(f'{docker:30s}: the loader does not use loading threads, ignoring -nlt {counts}')
         return [{}]
     return [descriptors.expand(declared, {'threads': int(count)}) for count in threads]
 

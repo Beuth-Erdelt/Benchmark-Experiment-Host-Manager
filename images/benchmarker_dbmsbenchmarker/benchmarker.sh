@@ -82,8 +82,8 @@ then
 
     if test $sleep_seconds -lt 0
     then
-        echo "start time has already passed"
-        exit 0
+        echo "FATAL: start time has already passed"
+        exit 1
     fi
 
     sleep $sleep_seconds
@@ -338,6 +338,7 @@ then
         -fixs "${BEXHOMA_SCHEMA:-""}" \
         -rw "$DBMSBENCHMARKER_RECONNECT_WAIT" \
         | tee /tmp/dbmsbenchmarker.log
+    TOOL_EXIT=${PIPESTATUS[0]}
 else
     python -u ./benchmark.py run -b -w connection \
         -f /results/$DBMSBENCHMARKER_CODE \
@@ -357,6 +358,7 @@ else
         -fixs "${BEXHOMA_SCHEMA:-""}" \
         -rw "$DBMSBENCHMARKER_RECONNECT_WAIT" \
         | tee /tmp/dbmsbenchmarker.log
+    TOOL_EXIT=${PIPESTATUS[0]}
 fi
 
 ######################## End time measurement ########################
@@ -410,5 +412,9 @@ echo "SF:$SF"
 echo "DBMSBENCHMARKER_SHUFFLE_QUERIES:$DBMSBENCHMARKER_SHUFFLE_QUERIES"
 echo "DBMSBENCHMARKER_RECREATE_PARAMETER:$DBMSBENCHMARKER_RECREATE_PARAMETER"
 
-######################## Exit successfully ########################
+######################## Exit ########################
+# A failed tool fails the test "Benchmarker pods without errors" through this line, not through
+# the exit code: Kubernetes would start a pod that finds no child number in the queue any more,
+# and stop the other pods of the job while they still measure.
+echo "BEXHOMA_TOOL_EXIT:dbmsbenchmarker:$TOOL_EXIT"
 exit 0

@@ -67,4 +67,7 @@ RUN mkdir -p /tmp/ssb
 COPY ./loader.sh /tmp/loader.sh
 RUN chmod +x /tmp/loader.sh
 
+# no root: a loader only reads the raw data, and writes to /tmp
+USER 1000:1000
+
 CMD ["/bin/bash", "-c", "/tmp/loader.sh"]

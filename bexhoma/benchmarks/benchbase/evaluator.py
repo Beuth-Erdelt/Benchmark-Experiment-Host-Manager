@@ -18,6 +18,7 @@ import json
 import traceback
 from datetime import datetime
 import glob
+from bexhoma import console
 from bexhoma.evaluators.base import natural_sort, natural_sort_rows
 from bexhoma.evaluators.logger import LogEvaluator
 from bexhoma.evaluators.pooling import HISTOGRAM_COLUMN, PERCENTILES, pooled_percentiles, weighted_mean
@@ -207,13 +208,13 @@ class BenchbaseEvaluator(LogEvaluator):
                         df["efficiency"] = 0.45 * 60. * 100. * df['Goodput (requests/second)'] / 12.86 / df['sf']
                     return df
                 else:
-                    print(f"no results found in log file {filename}")
+                    console.warning(f"no results found in log file {filename}")
                     return df_header
             else:
                 return df_header
         except Exception as e:
-            print(e)
-            print(traceback.format_exc())
+            console.error(e)
+            console.error(traceback.format_exc())
             return df_header
     def drop_rows_without_results(self, df):
         """
@@ -231,7 +232,7 @@ class BenchbaseEvaluator(LogEvaluator):
         """
         has_result = self._has_result(df)
         for pod in df.loc[~has_result, 'pod'] if 'pod' in df.columns else []:
-            print(f"no benchbase results for pod {pod}, left out of the summary")
+            console.warning(f"no benchbase results for pod {pod}, left out of the summary")
         return df[has_result]
     @staticmethod
     def _has_result(df):
@@ -722,7 +723,7 @@ class BenchbaseEvaluator(LogEvaluator):
             if elapsed / 1e9 < self.DURATION_TOLERANCE * planned:
                 short.append(f"{row.get('connection', '')} ({elapsed / 1e9:.0f}s of {planned:.0f}s)")
         if short:
-            print("benchmarker pods that ran shorter than configured: " + ", ".join(short))
+            console.warning("benchmarker pods that ran shorter than configured: " + ", ".join(short))
         experiment._record_test(
             not short,
             "Every pod ran for the configured time" if not short else

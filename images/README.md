@@ -28,6 +28,19 @@ The generator images of TPC-H, TPC-DS and SSB must keep the TPC EULA and the leg
 
 ---
 
+## User of the containers
+
+| Images | User | Reason |
+|---|---|---|
+| Loaders | `1000:1000` | They only read the raw data and write to `/tmp`. |
+| Loaders of Db2 and SQL Server | root | They install the client of the vendor when the container starts, because its licence does not allow to ship it. |
+| Generators | root | They write to the volume `bexhoma-data`, whose folders belong to root. |
+| Benchmarkers, evaluator | root | They write to `/results`, for DBMSBenchmarker and the evaluator the volume `bexhoma-results`, whose folders belong to root. |
+
+A new loader sets `USER 1000:1000` as well (`tests/test_tool_exit.py` checks it) and writes to `/tmp` only, not to the folder of the raw data or to `~`.
+
+---
+
 ## Subfolders
 
 ### Analytical query workloads

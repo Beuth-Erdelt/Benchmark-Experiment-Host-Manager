@@ -85,8 +85,8 @@ then
 
     if test $sleep_seconds -lt 0
     then
-        echo "start time has already passed"
-        exit 0
+        echo "FATAL: start time has already passed"
+        exit 1
     fi
 
     sleep $sleep_seconds
@@ -509,7 +509,15 @@ bexhoma_start_epoch=$(date -u +%s)
 # libpq (PostgreSQL, Citus) takes this as application_name, so the sessions show up
 # in the "Number of Active Application Sessions" metric; other DBMS ignore it
 export PGAPPNAME=hammerdb
-./hammerdbcli auto benchmark.tcl
+# HammerDB ends with 0 even if no virtual user could connect; the output is kept to find failed ones
+./hammerdbcli auto benchmark.tcl 2>&1 | tee /tmp/hammerdb.stdout
+TOOL_EXIT=${PIPESTATUS[0]}
+# no ^: a carriage return may precede the line
+USERS_FAILED=$(grep -c 'Vuser [0-9]*:FINISHED FAILED' /tmp/hammerdb.stdout)
+if [ "$TOOL_EXIT" -eq 0 ] && [ "$USERS_FAILED" -gt 0 ]; then
+    echo "FATAL: $USERS_FAILED HammerDB virtual users failed"
+    TOOL_EXIT=1
+fi
 
 ######################## End time measurement ###################
 SECONDS_END=$SECONDS
@@ -578,5 +586,9 @@ echo "HAMMERDB_ALLWAREHOUSES:$HAMMERDB_ALLWAREHOUSES"
 echo "HAMMERDB_KEYANDTHINK:$HAMMERDB_KEYANDTHINK"
 echo "BEXHOMA_CHILD:$BEXHOMA_CHILD"
 
-######################## Exit successfully ###################
+######################## Exit ########################
+# A failed tool fails the test "Benchmarker pods without errors" through this line, not through
+# the exit code: Kubernetes would start a pod that finds no child number in the queue any more,
+# and stop the other pods of the job while they still measure.
+echo "BEXHOMA_TOOL_EXIT:hammerdb:$TOOL_EXIT"
 exit 0

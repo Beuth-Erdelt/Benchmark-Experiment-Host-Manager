@@ -24,6 +24,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
+from bexhoma import console
 from .. import object_storage_client
 from ..object_storage import (BUCKET_COMPONENT, PAIR_LABEL, PREFIX_LABEL, Bucket, DashboardError,
                               ObjectStorageError, ObjectStore, claim_endpoint, static_prefix)
@@ -159,7 +160,7 @@ class ClusterObjectStorage:
         while self.get_claim(name) is not None:
             if time.monotonic() > end:
                 raise ObjectStorageError(f'bucket claim {name} still exists after {timeout}s')
-            print(f"{'Object storage':30s}: bucket {name} still exists")
+            console.info(f"{'Object storage':30s}: bucket {name} still exists")
             self._cluster.wait(10)
 
     def bucket_of_claim(self, store: ObjectStore, claim: dict) -> Bucket:
@@ -304,7 +305,7 @@ class ClusterObjectStorage:
             if time.monotonic() > end:
                 raise ObjectStorageError(
                     f'prefix {bucket.prefix} still has objects after {bucket.store.delete_timeout}s')
-            print(f"{'Object storage':30s}: prefix {bucket.prefix} still has objects")
+            console.info(f"{'Object storage':30s}: prefix {bucket.prefix} still has objects")
 
     def markers(self, store: ObjectStore) -> list:
         """The markers of all prefixes in a ``static`` store, whoever created them.
@@ -340,7 +341,7 @@ class ClusterObjectStorage:
                 return
             if time.monotonic() > end:
                 raise ObjectStorageError(f"pods still running after {PODS_GONE_TIMEOUT_SECONDS}s: {', '.join(pods)}")
-            print(f"{'Object storage':30s}: waits for {len(pods)} pods to be gone before the bucket is removed")
+            console.info(f"{'Object storage':30s}: waits for {len(pods)} pods to be gone before the bucket is removed")
             self._cluster.wait(5)
 
     def remove_of_experiment(self, experiment: str) -> list:
@@ -373,7 +374,7 @@ class ClusterObjectStorage:
                 store = stores.get(claim['metadata']['labels'].get('store'))
                 try:
                     self.delete_claim(name, store.delete_timeout if store else ObjectStore.delete_timeout)
-                    print(f"{'Object storage':30s}: bucket {name} is removed")
+                    console.info(f"{'Object storage':30s}: bucket {name} is removed")
                 except ObjectStorageError as error:
                     failures.append(str(error))
         for store in stores.values():
@@ -390,7 +391,7 @@ class ClusterObjectStorage:
                                     prefix=static_prefix(store, marker['name']), secret=store.secret,
                                     pair=marker['pair'])
                     self.purge(bucket)
-                    print(f"{'Object storage':30s}: prefix {bucket.prefix} in store {store.name} is removed")
+                    console.info(f"{'Object storage':30s}: prefix {bucket.prefix} in store {store.name} is removed")
             except ObjectStorageError as error:
                 failures.append(str(error))
         return failures

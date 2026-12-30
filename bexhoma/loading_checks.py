@@ -20,6 +20,10 @@ Three sources:
       BEXHOMA_INGEST:<unit>:<expected>:<reported>:<ok|failed>
 
   ``expected`` and ``reported`` are empty when the loader cannot know them.
+  The benchmarker images end with the exit code of their tool, which is not that
+  of the pod (#1169)::
+
+      BEXHOMA_TOOL_EXIT:<tool>:<exit code>
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -33,10 +37,12 @@ import re
 from dataclasses import dataclass, field
 
 __all__ = ['IngestUnit', 'LoaderCheck', 'check_benchmarker_pods', 'check_job_pods', 'check_loader_pods',
-           'parse_ingest_markers', 'parse_pod_description', 'parse_job_failed_pods']
+           'parse_ingest_markers', 'parse_pod_description', 'parse_job_failed_pods', 'parse_tool_exits']
 
 #: One ingested unit, as printed by a loader container.
 _INGEST_MARKER = re.compile(r'^BEXHOMA_INGEST:([^:\r\n]*):([^:\r\n]*):([^:\r\n]*):(ok|failed)\s*$', re.M)
+#: Exit code of the tool, as printed at the end by a benchmarker container.
+_TOOL_EXIT_MARKER = re.compile(r'^BEXHOMA_TOOL_EXIT:([^:\r\n]*):(\d+)\s*$', re.M)
 _JOB_FAILED = re.compile(r'^Pods Statuses:.*/\s*(\d+)\s+Failed', re.M)
 _POD_STATUS = re.compile(r'^Status:\s+(\S+)', re.M)
 
@@ -78,6 +84,16 @@ def parse_ingest_markers(text: str, pod: str = '', container: str = '') -> list[
     """
     return [IngestUnit(pod, container, unit, expected, reported, status == 'ok')
             for unit, expected, reported, status in _INGEST_MARKER.findall(text or '')]
+
+
+def parse_tool_exits(text: str) -> list[tuple[str, int]]:
+    """Return the ``BEXHOMA_TOOL_EXIT`` lines of a container log.
+
+    :param text: Content of the log.
+    :return: ``(tool, exit code)`` per line; empty for images before #1169.
+    :rtype: list[tuple[str, int]]
+    """
+    return [(tool, int(code)) for tool, code in _TOOL_EXIT_MARKER.findall(text or '')]
 
 
 def parse_pod_description(text: str) -> tuple[str, list[tuple[str, str, str]]]:
@@ -216,6 +232,9 @@ def check_job_pods(folder: str, appname: str, code: str, configurations: list,
                 if not unit.ok:
                     check.failures.append('pod {} unit {} failed (expected {}, reported {})'.format(
                         pod, unit.unit, unit.expected or '?', unit.reported or '?'))
+            for tool, exit_code in parse_tool_exits(text):
+                if exit_code != 0:
+                    check.failures.append(f'pod {pod}: {tool} ended with exit code {exit_code}')
     # failed pods whose description is gone (e.g. replaced by a retry of the job)
     for job, (configuration, failed) in sorted(jobs_failed.items()):
         missing = failed - pods_failed_per_job.get(job, 0)

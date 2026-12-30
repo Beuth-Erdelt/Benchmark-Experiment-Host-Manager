@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from typing import Optional, Sequence, TYPE_CHECKING
 
-from bexhoma import live_checks
+from bexhoma import console, live_checks
 from bexhoma.loading_checks import check_benchmarker_pods, check_loader_pods
 
 if TYPE_CHECKING:
@@ -88,8 +88,8 @@ class FailFast:
         where = f" after {checkpoint} of {configuration}" if checkpoint else ''
         reason = f"{STOPPED_EARLY}{where} (-ff): {'; '.join(reasons)}"
         keep_sut = bool(getattr(self._experiment, 'keep_sut', False))
-        print(f"{'Experiment':30s}: {reason}; storing logs and removing "
-              + ("the loading and benchmarker jobs, the SUTs are kept (-ks)" if keep_sut else "all components"))
+        console.info(f"{'Experiment':30s}: {reason}; storing logs and removing "
+                     + ("the loading and benchmarker jobs, the SUTs are kept (-ks)" if keep_sut else "all components"))
         self.stopped = reason
         self._experiment.results.record_runtime_failure(reason)
         self._store_evidence(sut_logs_stored)
@@ -99,7 +99,7 @@ class FailFast:
             for config in self._experiment.configurations:
                 if self._sut_running(config):
                     command = config.lifecycle.generate_port_forward()
-                    print(f"{config.configuration:30s}: kept for inspection: {command}")
+                    console.info(f"{config.configuration:30s}: kept for inspection: {command}")
         else:
             self._experiment.remove_experiment()
         return True
@@ -133,18 +133,18 @@ class FailFast:
             from .main_loop import LoopPass
             self._main_loop._end_jobs_of_pass(LoopPass(0, {}))
         except Exception as exc:  # noqa: BLE001
-            print(f"{'Experiment':30s}: WARNING - finished benchmarker jobs not ended: {exc}")
+            console.warning(f"{'Experiment':30s}: WARNING - finished benchmarker jobs not ended: {exc}")
         for component in ('loading', 'benchmarker'):
             try:
                 pods = cluster.jobs.get_job_pods(cluster.appname, component, experiment.code, '') or []
             except Exception as exc:  # noqa: BLE001
-                print(f"{'Experiment':30s}: WARNING - {component} pods not listed: {exc}")
+                console.warning(f"{'Experiment':30s}: WARNING - {component} pods not listed: {exc}")
                 continue
             for pod in pods:
                 try:
                     self._main_loop._store_finished_job_pod(component, pod)
                 except Exception as exc:  # noqa: BLE001
-                    print(f"{'Experiment':30s}: WARNING - logs of {pod} not stored: {exc}")
+                    console.warning(f"{'Experiment':30s}: WARNING - logs of {pod} not stored: {exc}")
         for config in experiment.configurations:
             if (config is sut_logs_stored or not getattr(config, 'loading_started', False)
                     or not self._sut_running(config)):
@@ -152,7 +152,7 @@ class FailFast:
             try:
                 self._main_loop._store_sut_logs(config)
             except Exception as exc:  # noqa: BLE001
-                print(f"{config.configuration:30s}: WARNING - SUT logs not stored: {exc}")
+                console.warning(f"{config.configuration:30s}: WARNING - SUT logs not stored: {exc}")
 
     def check_runtime_failures(self) -> bool:
         """Stop the experiment if a test failed while it ran since the last pass.

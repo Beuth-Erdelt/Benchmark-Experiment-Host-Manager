@@ -4,12 +4,13 @@ from __future__ import annotations
 import copy
 import re
 import textwrap
-from typing import Any, TYPE_CHECKING
+from typing import Any, TYPE_CHECKING, cast
 
 import yaml
 
+from bexhoma import console
 from ..__version__ import __version__
-from ..object_storage import LABEL_VOLUME_SIZE, PAIR_LABEL, apply_object_storage
+from ..object_storage import LABEL_VOLUME_SIZE, PAIR_LABEL, Bucket, ObjectStorageUse, apply_object_storage
 from ..ssh import SSH_COMPONENT, apply_ssh_volume, build_ssh_secret
 from ..tls import TLS_COMPONENT, apply_tls_volume, build_tls_secret
 
@@ -496,10 +497,10 @@ class LifecycleManager:
         name_monitor_application = self.create_monitoring(
             app, name_monitor_application_component, experiment, configuration)
         if cfg.experiment.cluster.monitor_cluster_active:
-            print(f"{configuration:30s}: wants to monitor all components in cluster")
+            console.info(f"{configuration:30s}: wants to monitor all components in cluster")
         if not cfg.experiment.cluster.components.monitor_cluster_exists:
-            print(f"{configuration:30s}: cannot rely on preinstalled monitoring")
-        print(f"{configuration:30s}: starts monitoring with prometheus pod")
+            console.info(f"{configuration:30s}: cannot rely on preinstalled monitoring")
+        console.info(f"{configuration:30s}: starts monitoring with prometheus pod")
         deployment_experiment = cfg.experiment.path + f'/{name}.yml'
         prometheus_config = self._prometheus_config(
             configuration, name_sut, name_monitor_application, app, experiment)
@@ -579,7 +580,7 @@ scrape_configs:"""
             endpoints_cluster = cfg.experiment.cluster.api.get_service_endpoints(
                 service_name="bexhoma-service-monitoring-default")
             for endpoint in endpoints_cluster:
-                print(f"{configuration:30s}: found monitoring endpoint (cAdvisor) for monitoring {endpoint} (added to Prometheus) of daemonset")
+                console.info(f"{configuration:30s}: found monitoring endpoint (cAdvisor) for monitoring {endpoint} (added to Prometheus) of daemonset")
                 prometheus_config += f"""
   - job_name: 'monitor-cadvisor-{endpoint}'
     scrape_interval: {cfg.prometheus_interval}
@@ -605,7 +606,7 @@ scrape_configs:"""
         cfg = self._config
         prometheus_config = ''
         for monitor_component, application_monitoring in cfg.dockertemplate['monitor'].items():
-            print(f"{configuration:30s}: need application monitoring for {monitor_component}")
+            console.info(f"{configuration:30s}: need application monitoring for {monitor_component}")
             if ('discovery' in application_monitoring
                     and application_monitoring['discovery']
                     and 'discovery_config' in application_monitoring
@@ -618,8 +619,8 @@ scrape_configs:"""
                 discovery_config, foreign_jobs = scope_discovery_jobs(
                     discovery_config, app, experiment, configuration)
                 for job_name in foreign_jobs:
-                    print(f"{configuration:30s}: scrape job {job_name} selects pods not deployed by bexhoma, "
-                          "it is not limited to this experiment")
+                    console.info(f"{configuration:30s}: scrape job {job_name} selects pods not deployed by bexhoma, "
+                                 "it is not limited to this experiment")
                 prometheus_config += discovery_config
             elif ('blackbox' in application_monitoring
                   and application_monitoring['blackbox']):
@@ -644,7 +645,7 @@ scrape_configs:"""
             elif ('headless' in application_monitoring
                   and application_monitoring['headless']):
                 for endpoint in cfg.get_worker_endpoints():
-                    print(f"{configuration:30s}: found worker endpoint for application monitoring {endpoint} (added to Prometheus)")
+                    console.info(f"{configuration:30s}: found worker endpoint for application monitoring {endpoint} (added to Prometheus)")
                     prometheus_config += f"""
   - job_name: 'monitor-app-{endpoint}'
     scrape_interval: {cfg.prometheus_interval}
@@ -722,12 +723,12 @@ scrape_configs:"""
         jobs = cfg.experiment.cluster.jobs.get_jobs(app, component, experiment, configuration)
         for job in jobs:
             success = cfg.experiment.cluster.jobs.get_job_status(job)
-            print(job, success)
+            console.info(job, success)
             cfg.experiment.cluster.jobs.delete_job(job)
         pods = cfg.experiment.cluster.jobs.get_job_pods(app, component, experiment, configuration)
         for pod in pods:
             status = cfg.experiment.cluster.api.get_pod_status(pod)
-            print(pod, status)
+            console.info(pod, status)
             containers = cfg.experiment.cluster.api.get_pod_containers(pod)
             for container in containers:
                 stdout = cfg.experiment.cluster.api.pod_log(pod=pod, container=container)
@@ -817,12 +818,12 @@ scrape_configs:"""
         jobs = cfg.experiment.cluster.jobs.get_jobs(app, component, experiment, configuration)
         for job in jobs:
             success = cfg.experiment.cluster.jobs.get_job_status(job)
-            print(job, success)
+            console.info(job, success)
             cfg.experiment.cluster.jobs.delete_job(job)
         pods = cfg.experiment.cluster.jobs.get_job_pods(app, component, experiment, configuration)
         for pod in pods:
             status = cfg.experiment.cluster.api.get_pod_status(pod)
-            print(pod, status)
+            console.info(pod, status)
             cfg.experiment.cluster.delete_pod(pod)
 
     def generate_port_forward(self) -> str:
@@ -886,7 +887,7 @@ scrape_configs:"""
         self._describe_components(start, sut_manifest_file)
         start.labels_on_existing_pvc = self._labels_of_loaded_pvc(start)
         if start.use_storage and not start.use_ramdisk:
-            print(f"{configuration:30s}: found labels on pvc = {start.labels_on_existing_pvc}")
+            console.info(f"{configuration:30s}: found labels on pvc = {start.labels_on_existing_pvc}")
         cfg.service = start.name
         start.name_worker = cfg.get_worker_name(component='worker')
         start.name_pvc = cfg.generate_component_name(
@@ -942,7 +943,7 @@ scrape_configs:"""
 
         :param dep: A Deployment, StatefulSet or Job of the SUT.
         """
-        bucket = self._config.object_storage.bucket
+        bucket = cast(Bucket, self._config.object_storage.bucket)
         apply_object_storage(dep['spec']['template']['spec'], bucket)
         if dep['metadata']['labels'].get('component') == 'sut':
             dep['spec']['template']['metadata']['labels'][PAIR_LABEL] = bucket.pair
@@ -953,7 +954,7 @@ scrape_configs:"""
         :param metadata: ``metadata`` of a PersistentVolumeClaim or a claim template.
         """
         storage = self._config.object_storage
-        metadata['labels'][PAIR_LABEL] = storage.bucket.pair
+        metadata['labels'][PAIR_LABEL] = cast(Bucket, storage.bucket).pair
         if storage.volume_owner is not None:
             metadata['ownerReferences'] = [dict(storage.volume_owner)]
 
@@ -966,9 +967,9 @@ scrape_configs:"""
         cfg = self._config
         app, configuration = start.app, start.configuration
         deploys, ssets, pvcs = component_labels_of_manifest(sut_manifest_file)
-        print(f"{configuration:30s}: deployments {deploys}")
-        print(f"{configuration:30s}: stateful sets {ssets}")
-        print(f"{configuration:30s}: pvcs {pvcs}")
+        console.info(f"{configuration:30s}: deployments {deploys}")
+        console.info(f"{configuration:30s}: stateful sets {ssets}")
+        console.info(f"{configuration:30s}: pvcs {pvcs}")
         with_volumes = start.use_storage and not start.use_ramdisk
         if 'deployment' not in cfg.deployment_infos:
             cfg.deployment_infos['deployment'] = {}
@@ -1019,15 +1020,15 @@ scrape_configs:"""
         """
         cfg = self._config
         if cfg.removes_storage_now():
-            print(f"{configuration:30s}: storage {pvc} should be removed")
+            console.info(f"{configuration:30s}: storage {pvc} should be removed")
             cfg.experiment.cluster.delete_pvc(pvc)
             cfg.wait(10)
             pvcs_remaining = cfg.experiment.cluster.api.get_pvc(pvc=pvc)
             while len(pvcs_remaining) > 0:
-                print(f"{configuration:30s}: storage {pvc} still exists")
+                console.info(f"{configuration:30s}: storage {pvc} still exists")
                 cfg.wait(10)
                 pvcs_remaining = cfg.experiment.cluster.api.get_pvc(pvc=pvc)
-            print(f"{configuration:30s}: storage {pvc} is gone")
+            console.info(f"{configuration:30s}: storage {pvc} is gone")
 
     def _check_storage_class_of_existing_pvc(self, configuration: str, volume: str) -> None:
         """Refuse an existing volume on another storage class than requested.
@@ -1065,16 +1066,16 @@ scrape_configs:"""
         configuration = start.configuration
         if start.use_storage and not start.use_ramdisk and not cfg.removes_storage_now():
             list_of_pvc = cfg.get_list_of_pvc()
-            print(f"{cfg.configuration:30s}: list of pvcs {list_of_pvc}")
+            console.info(f"{cfg.configuration:30s}: list of pvcs {list_of_pvc}")
             if not list_of_pvc:
                 # the template has no volume (e.g. a DBMS outside of Kubernetes): nothing loaded to find
-                print(f"{configuration:30s}: template has no volume, runs without storage")
+                console.info(f"{configuration:30s}: template has no volume, runs without storage")
                 return []
             volume = list_of_pvc[0]
             pvcs_labels = cfg.experiment.cluster.api.get_pvc_labels(pvc=volume)
             cfg.logger.debug(pvcs_labels)
             if len(pvcs_labels) > 0:
-                print(f"{configuration:30s}: storage {volume} exists")
+                console.info(f"{configuration:30s}: storage {volume} exists")
                 self._check_storage_class_of_existing_pvc(configuration, volume)
                 pvc_labels = pvcs_labels[0]
                 cfg.check_volume_shape(volume, pvc_labels)
@@ -1107,10 +1108,10 @@ scrape_configs:"""
             cfg.apply_volume_parameters(getattr(cfg, 'volume_labels', {}))
             dep['spec']['template']['metadata']['labels']['storage_exists'] = "True"
             for label in labels_on_existing_pvc:
-                print(f"{configuration:30s}: copied label {label} = {labels_on_existing_pvc[label]}")
+                console.info(f"{configuration:30s}: copied label {label} = {labels_on_existing_pvc[label]}")
                 dep['spec']['template']['metadata']['labels'][label] = (
                     labels_on_existing_pvc[label])
-            print(f"{configuration:30s}: loading is set to finished")
+            console.info(f"{configuration:30s}: loading is set to finished")
             cfg.loading_active = False
             cfg.monitor_loading = False
 
@@ -1136,7 +1137,7 @@ scrape_configs:"""
                     name=cfg.tls_secret, service=start.name,
                     namespace=cfg.experiment.cluster.namespace, labels=labels)
                 cfg.experiment.cluster.apply_secret(secret)
-                print(f"{configuration:30s}: TLS secret = {cfg.tls_secret}")
+                console.info(f"{configuration:30s}: TLS secret = {cfg.tls_secret}")
         else:
             cfg.tls_secret = ''
 
@@ -1160,7 +1161,7 @@ scrape_configs:"""
                           'configuration': configuration, 'experiment': start.experiment}
                 secret = build_ssh_secret(name=cfg.ssh_secret, comment=start.name, labels=labels)
                 cfg.experiment.cluster.apply_secret(secret)
-                print(f"{configuration:30s}: SSH secret = {cfg.ssh_secret}")
+                console.info(f"{configuration:30s}: SSH secret = {cfg.ssh_secret}")
         else:
             cfg.ssh_secret = ''
 
@@ -1171,16 +1172,16 @@ scrape_configs:"""
         """
         cfg = self._config
         configuration = start.configuration
-        print(f"{configuration:30s}: name of SUT pods = {start.name}")
-        print(f"{configuration:30s}: name of SUT service = {start.name}")
+        console.info(f"{configuration:30s}: name of SUT pods = {start.name}")
+        console.info(f"{configuration:30s}: name of SUT service = {start.name}")
         if start.use_storage:
             if start.use_ramdisk:
-                print(f"{configuration:30s}: uses RAM disk")
+                console.info(f"{configuration:30s}: uses RAM disk")
             else:
-                print(f"{configuration:30s}: name of SUT PVC name = {start.name_pvc}")
+                console.info(f"{configuration:30s}: name of SUT PVC name = {start.name_pvc}")
         if cfg.num_worker > 0:
-            print(f"{configuration:30s}: name of worker pods = {start.name_worker}")
-            print(f"{configuration:30s}: name of worker service headless = {start.name_worker}")
+            console.info(f"{configuration:30s}: name of worker pods = {start.name_worker}")
+            console.info(f"{configuration:30s}: name of worker service headless = {start.name_worker}")
 
     def _sut_environment(self, start: SutStart) -> None:
         """Set the environment of the SUT's containers (``cfg.sut_parameters``): names and addresses of its pods.
@@ -1313,7 +1314,7 @@ scrape_configs:"""
                 dep['spec']['resources']['requests']['storage'] = cfg.storage['storageSize']
             if cfg.object_storage.bucket is not None:
                 self._join_pair(dep['metadata'])
-                if cfg.object_storage_use().label_volume:
+                if cast(ObjectStorageUse, cfg.object_storage_use()).label_volume:
                     dep['spec']['resources']['requests']['storage'] = LABEL_VOLUME_SIZE
             pvcs = cfg.experiment.cluster.api.get_pvc(
                 app=start.app, component='storage',
@@ -1324,7 +1325,7 @@ scrape_configs:"""
                 else:
                     del result[key]
         if cfg.volume_per_tenant:
-            print(f"I need {cfg.num_tenants} copies of PVC")
+            console.info(f"I need {cfg.num_tenants} copies of PVC")
             for i in range(cfg.num_tenants):
                 dep_tenant = copy.deepcopy(dep)
                 dep_tenant['metadata']['name'] = (
@@ -1530,7 +1531,8 @@ scrape_configs:"""
         self._set_labels(start, claim['metadata'], start.storage_configuration, cfg.storage_label,
                          component=statefulset_type)
         self._set_additional_labels(claim['metadata']['labels'])
-        if cfg.object_storage.bucket is not None and statefulset_type not in cfg.object_storage_use().cache:
+        if (cfg.object_storage.bucket is not None
+                and statefulset_type not in cast(ObjectStorageUse, cfg.object_storage_use()).cache):
             self._join_pair(claim['metadata'])
         if (cfg.storage['storageClassName'] is not None
                 and len(cfg.storage['storageClassName']) > 0):
@@ -1559,20 +1561,20 @@ scrape_configs:"""
         for statefulset_name_pvc in pvcs:
             pvc_exists = cfg.experiment.cluster.api.pvc_exists(statefulset_name_pvc)
             if pvc_exists > 0:
-                print(f"{configuration:30s}: storage {statefulset_name_pvc} exists")
+                console.info(f"{configuration:30s}: storage {statefulset_name_pvc} exists")
                 old_pvc_exist = True
                 if remove_old_pvcs:
-                    print(f"{configuration:30s}: storage {statefulset_name_pvc} should be removed")
+                    console.info(f"{configuration:30s}: storage {statefulset_name_pvc} should be removed")
                     cfg.experiment.cluster.delete_pvc(statefulset_name_pvc)
         if old_pvc_exist and remove_old_pvcs:
             cfg.wait(10)
             for statefulset_name_pvc in pvcs:
                 pvc_exists = cfg.experiment.cluster.api.pvc_exists(statefulset_name_pvc)
                 while pvc_exists:
-                    print(f"{configuration:30s}: storage {statefulset_name_pvc} still exists")
+                    console.info(f"{configuration:30s}: storage {statefulset_name_pvc} still exists")
                     cfg.wait(10)
                     pvc_exists = cfg.experiment.cluster.api.pvc_exists(statefulset_name_pvc)
-                print(f"{configuration:30s}: storage {statefulset_name_pvc} is gone")
+                console.info(f"{configuration:30s}: storage {statefulset_name_pvc} is gone")
 
     # ------------------------------------------------------------------
     # Job and Service
@@ -1719,7 +1721,7 @@ scrape_configs:"""
                         # where the pvc sits, for HostProbe.check_volumes()
                         info['mount_path'] = vol['mountPath']
                     if cfg.volume_per_tenant:
-                        print(f"I need {cfg.num_tenants} copies of volumeMounts")
+                        console.info(f"I need {cfg.num_tenants} copies of volumeMounts")
                         container['volumeMounts'].extend(self._tenant_mounts(vol))
                 if vol['name'] == 'benchmark-data-volume':
                     if not start.use_data:
@@ -1767,7 +1769,7 @@ scrape_configs:"""
                 else:
                     vol['persistentVolumeClaim']['claimName'] = start.name_pvc
                     if cfg.volume_per_tenant:
-                        print(f"I need {cfg.num_tenants} copies of volumes")
+                        console.info(f"I need {cfg.num_tenants} copies of volumes")
                         for i in range(cfg.num_tenants):
                             vol_tenant = copy.deepcopy(vol)
                             vol_tenant['name'] = vol_tenant['name'] + "-" + str(i)
@@ -1797,7 +1799,7 @@ scrape_configs:"""
             if 'volumeMounts' in container and len(container['volumeMounts']) > 0:
                 for vol in reversed(list(container['volumeMounts'])):
                     if vol['name'] == 'benchmark-storage-volume' and cfg.volume_per_tenant:
-                        print(f"I need {cfg.num_tenants} copies of volumeMounts")
+                        console.info(f"I need {cfg.num_tenants} copies of volumeMounts")
                         container['volumeMounts'].extend(self._tenant_mounts(vol))
 
     def _set_pool(self, pod_spec: dict, dep: dict) -> None:

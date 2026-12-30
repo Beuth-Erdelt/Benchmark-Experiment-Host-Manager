@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from bexhoma import console
 from ..__version__ import __version__
 
 
@@ -225,7 +226,7 @@ class ClusterArchive:
                 self._cluster.logger.debug(f"{'Bexhoma':30s}: (try #{attempt}) stores pod log into {filename_log}")
                 stdout = self._cluster.api.pod_log(pod_name, container, previous=previous)
                 if stdout is None:
-                    print(f"{'Bexhoma':30s}: no data error for log {filename_log}")
+                    console.warning(f"{'Bexhoma':30s}: no data error for log {filename_log}")
                     attempt += 1
                 elif stdout:
                     with open(filename_log, "w", encoding='utf-8') as f:
@@ -237,7 +238,7 @@ class ClusterArchive:
             # that could not be read at all is a gap. The experiment records these as
             # failed tests (ResultStore.record_runtime_gaps).
             if stdout is None:
-                print(f"{'Bexhoma':30s}: gave up storing log {filename_log}")
+                console.error(f"{'Bexhoma':30s}: gave up storing log {filename_log}")
                 self.logs_not_stored.append(os.path.basename(filename_log))
 
     @staticmethod
@@ -293,7 +294,7 @@ class ClusterArchive:
             data = (stdout or '').encode('utf-8')
             error = stderr or ''
             if not data and error.strip():
-                print(f"{'Bexhoma':30s}: no log file {path} in {pod_name} ({container}): {error.strip()}")
+                console.warning(f"{'Bexhoma':30s}: no log file {path} in {pod_name} ({container}): {error.strip()}")
                 continue
             self._cluster.logger.debug(f"{'Bexhoma':30s}: stores log file {path} into {filename_local}")
             with open(filename_local, "wb") as f:

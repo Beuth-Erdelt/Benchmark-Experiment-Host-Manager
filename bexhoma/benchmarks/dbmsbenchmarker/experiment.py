@@ -14,6 +14,7 @@ See LICENSE for details.
 import logging
 import urllib3
 
+from bexhoma import console
 from bexhoma.cluster.process import EXEC_LONG_TIMEOUT_SECONDS
 from bexhoma.experiments.mixed import MixedExperiment
 from bexhoma.benchmarks.dbmsbenchmarker.evaluator import DbmsBenchmarkerEvaluator
@@ -96,8 +97,8 @@ class DbmsBenchmarkerExperiment(MixedExperiment):
             return stdout, stderr
         stdout, stderr = build('basic')
         if "invalid choice: 'basic'" in stderr:
-            print("full evaluation, since the dashboard pod has an older DBMSBenchmarker "
-                  "(restart the dashboard with a current image)...", end="", flush=True)
+            console.info("full evaluation, since the dashboard pod has an older DBMSBenchmarker "
+                         "(restart the dashboard with a current image)...", end="")
             stdout, stderr = build('yes')
         with open(f"{self.cluster.resultfolder}/{self.code}/evaluate_results.log", "w", encoding="utf-8") as f:
             f.write(stdout)
@@ -140,18 +141,18 @@ class DbmsBenchmarkerExperiment(MixedExperiment):
         cmd = {}
         if self.benchmarking_is_active():
             #print("Join results ", end="", flush=True)
-            print("{:30s}: join results...".format("Experiment"), end="", flush=True)
+            console.info("{:30s}: join results...".format("Experiment"), end="")
             cmd['merge_results'] = 'python merge.py -r /results/ -c '+str(self.code)
             self.cluster.exec.execute_command_in_pod(command=cmd['merge_results'], pod=pod_dashboard, container="dashboard", timeout=EXEC_LONG_TIMEOUT_SECONDS)
-            print("done!")
+            console.info("done!")
         #print("Build evaluation cube ", end="", flush=True)
-        print("{:30s}: build evaluation cube...".format("Experiment"), end="", flush=True)
+        console.info("{:30s}: build evaluation cube...".format("Experiment"), end="")
         self.build_evaluation_cube(pod_dashboard)
-        print("done!")
+        console.info("done!")
         # download evaluation cubes
-        print("{:30s}: downloading partial results".format("Experiment"))
+        console.info("{:30s}: downloading partial results".format("Experiment"))
         self.results.download_experiment_file(filename='')
-        print("{:30s}: uploading full results".format("Experiment"))
+        console.info("{:30s}: uploading full results".format("Experiment"))
         self.results.upload_experiment_file(filename='')
 
 

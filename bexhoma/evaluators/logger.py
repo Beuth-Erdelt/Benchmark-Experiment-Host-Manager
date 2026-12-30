@@ -14,6 +14,7 @@ See LICENSE for details.
 import pandas as pd
 import os
 from dbmsbenchmarker import monitor
+from bexhoma import console
 from ..literal_files import read_literal_file
 from ..monitoring_math import is_sparse
 from .base import EvaluatorBase, natural_sort, resolve_within_result_folder
@@ -191,8 +192,8 @@ class LogEvaluator(EvaluatorBase):
                 if df.empty:
                     self.num_missing_loading_dfs += 1
                     if full_path in self.workflow_errors:
-                        print("Error in " + filename)
-                        print(self.workflow_errors)
+                        console.error("Error in " + filename)
+                        console.error(self.workflow_errors)
                 else:
                     df = self.add_histograms(df, full_path)
                     self.write_frame(df, self.path + "/" + filename + self.FRAME_SUFFIX)
@@ -741,10 +742,10 @@ class LogEvaluator(EvaluatorBase):
         duplicate = sorted(c for c, pods in pods_per_connection.items() if c in planned_names and len(pods) > 1)
         label = "Results of all benchmarker pods"
         if missing:
-            print(f"benchmarker pods without results: {', '.join(missing)}")
+            console.warning(f"benchmarker pods without results: {', '.join(missing)}")
             label += f" - missing: {', '.join(missing)}"
         if duplicate:
-            print(f"more than one benchmarker pod with the same child: {', '.join(duplicate)}")
+            console.warning(f"more than one benchmarker pod with the same child: {', '.join(duplicate)}")
             label += f" - same child twice: {', '.join(duplicate)}"
         experiment._record_test(not missing and not duplicate, label)
 

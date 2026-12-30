@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 from kubernetes import client as kubernetes_client
 from kubernetes.client.rest import ApiException
 
+from bexhoma import console
 from .. import ceph_storage, object_storage
 from ..cluster_calls import ClusterUnreachable, bounded_api_retry
 from .process import _is_not_found, decode_output
@@ -482,7 +483,7 @@ class ClusterApi:
                 self._cluster.namespace, label_selector=label_selector)
             return [p.metadata.name for p in api_response.items]
         except Exception as e:
-            print(f"WARN: could not list PVCs with selector {label_selector} ({getattr(e, 'status', e)})")
+            console.warning(f"WARN: could not list PVCs with selector {label_selector} ({getattr(e, 'status', e)})")
             return []
 
     @bounded_api_retry
@@ -534,8 +535,8 @@ class ClusterApi:
             info = {'provisioner': storage_class.provisioner or '', 'pool': pool, 'kind': kind}
         except Exception as e:
             status = getattr(e, 'status', None)
-            print(f"WARN: could not read StorageClass {name} for storage monitoring "
-                  f"({status if status is not None else e})")
+            console.warning(f"WARN: could not read StorageClass {name} for storage monitoring "
+                            f"({status if status is not None else e})")
         self._storage_class_info[name] = info
         return info
 
@@ -561,8 +562,8 @@ class ClusterApi:
             pv = self._cluster.v1core.read_persistent_volume(name=volume_name)
         except Exception as e:
             status = getattr(e, 'status', None)
-            print(f"WARN: could not read the volume of PVC {name} for storage monitoring "
-                  f"({status if status is not None else e})")
+            console.warning(f"WARN: could not read the volume of PVC {name} for storage monitoring "
+                            f"({status if status is not None else e})")
             return None
         csi = pv.spec.csi if pv.spec is not None else None
         image = (csi.volume_attributes or {}).get('imageName') if csi is not None else None
@@ -600,7 +601,7 @@ class ClusterApi:
                     'volume_metrics': any(series.get('metric', {}).get('pool') == pool for series in volumes),
                 }
             except Exception as e:
-                print(f"WARN: could not check Ceph metrics of pool {pool} in Prometheus ({e})")
+                console.warning(f"WARN: could not check Ceph metrics of pool {pool} in Prometheus ({e})")
         self._ceph_metrics_support[pool] = support
         return support
 
@@ -625,7 +626,7 @@ class ClusterApi:
                 support = bool(environment._query_prometheus(
                     self._cluster, pod, url, object_storage.PROMQL_GATEWAY_CHECK))
             except Exception as e:
-                print(f"WARN: could not check the metrics of the Ceph object gateways in Prometheus ({e})")
+                console.warning(f"WARN: could not check the metrics of the Ceph object gateways in Prometheus ({e})")
         self._ceph_gateway_support = support
         self._ceph_gateway_support_known = True
         return support
@@ -1170,5 +1171,5 @@ class ClusterApi:
                     self._cluster.logger.debug(f"endpoints: {endpoints_list}")
                     return endpoints_list
         except Exception as e:
-            print("{:30s}: failure in reading endpoints of {} ({})".format("Experiment", service_name, e))
+            console.error("{:30s}: failure in reading endpoints of {} ({})".format("Experiment", service_name, e))
         return []
