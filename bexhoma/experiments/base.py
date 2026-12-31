@@ -1529,6 +1529,9 @@ class ExperimentBase():
         An experiment that ended before its first result was written (see
         :meth:`_has_result_files`) has nothing to evaluate or download: only the
         local result folder (logs, descriptions) is uploaded.
+
+        The logs are parsed after the download: in a re-evaluation the pod still has the DataFrames of the
+        previous evaluation, and the download would replace the new ones with them.
         """
         self.cluster.logger.debug('base.evaluate_results()')
         if not self.results.has_result_files():
@@ -1536,8 +1539,6 @@ class ExperimentBase():
             console.info("{:30s}: uploading full results".format("Experiment"))
             self.results.upload_experiment_file(filename='')
             return
-        self.evaluator.evaluate_results(pod_dashboard)
-        self.workload['workflow_errors'] = self.evaluator.workflow_errors
         if len(pod_dashboard) == 0:
             pod_dashboard = self.get_dashboard_pod()
         if self.monitoring_active:
@@ -1553,6 +1554,8 @@ class ExperimentBase():
         # download evaluation cubes
         console.info("{:30s}: downloading partial results".format("Experiment"))
         self.results.download_experiment_file(filename='')
+        self.evaluator.evaluate_results(pod_dashboard)
+        self.workload['workflow_errors'] = self.evaluator.workflow_errors
         console.info("{:30s}: uploading full results".format("Experiment"))
         self.results.upload_experiment_file(filename='')
     def stop_loading(self):
