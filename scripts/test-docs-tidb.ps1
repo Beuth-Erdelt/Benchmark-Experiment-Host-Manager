@@ -179,6 +179,67 @@ bexhoma benchbase `
 Write-ExperimentResult $LASTEXITCODE "Benchbase TiDB  sf=16  nbp=1,2  nc=2  nvme"
 
 
+####################################################
+#### TPC-H #########################################
+####################################################
+
+
+# TPC-H with columnar replicas
+bexhoma tpch `
+  -dbms TiDB                    <# DBMS under test #> `
+  -sf 10                        <# scaling factor (controls database size) #> `
+  -xii                          <# create indexes after loading #> `
+  -xic                          <# add constraints after loading #> `
+  -xis                          <# collect statistics after loading #> `
+  -xse                          <# store the query plans (storage engines per query) #> `
+  -nlp 8                        <# number of data loader pods #> `
+  -xntf 3                       <# number of TiFlash (columnar replica) nodes #> `
+  -xnsr 1                       <# number of TiDB server (SQL frontend) replicas #> `
+  -nw 3                         <# number of worker nodes in the cluster #> `
+  -xnpd 3                       <# number of PD (Placement Driver) nodes #> `
+  -nwr 3                        <# number of worker node replicas #> `
+  -m                            <# collect SUT resource metrics #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -lr 64Gi                      <# RAM limit for the SUT container #> `
+  -rr 64Gi                      <# RAM requested for the SUT container #> `
+  -rss 100Gi                    <# size of the persistent volume claim #> `
+  -rnw $BEXHOMA_NODES_WORKER    <# schedule worker pods on these nodes (joined by '+') #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_tpch_tidb_tiflash.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "TPC-H TiDB TiFlash  sf=10"
+
+
+####################################################
+#### Benchbase CH-benCHmark ########################
+####################################################
+
+
+# CH-benCHmark with columnar replicas
+bexhoma benchbase `
+  -dbms TiDB                    <# DBMS under test #> `
+  -sf 16                        <# scaling factor (controls database size) #> `
+  -xbt chbenchmark              <# Benchbase benchmark: TPC-C transactions and 22 analytical queries #> `
+  -xsd 5                        <# benchmark duration in minutes #> `
+  -xtb 1024                     <# base ops/s used to compute the throughput target (2^10) #> `
+  -xnbf 16                      <# throughput target as a multiple of the base ops/s #> `
+  -nbp 1                        <# benchmarking pod counts to sweep (comma-separated) #> `
+  -nbt 16                       <# threads per benchmarking pod #> `
+  -xntf 3                       <# number of TiFlash (columnar replica) nodes #> `
+  -xnsr 3                       <# number of TiDB server (SQL frontend) replicas #> `
+  -nw 3                         <# number of worker nodes in the cluster #> `
+  -xnpd 3                       <# number of PD (Placement Driver) nodes #> `
+  -nwr 3                        <# number of worker node replicas #> `
+  -m                            <# collect SUT resource metrics #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -lr 64Gi                      <# RAM limit for the SUT container #> `
+  -rr 64Gi                      <# RAM requested for the SUT container #> `
+  -rss 50Gi                     <# size of the persistent volume claim #> `
+  -rnw $BEXHOMA_NODES_WORKER    <# schedule worker pods on these nodes (joined by '+') #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_tidb_chbenchmark_tiflash.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "Benchbase CH-benCHmark TiDB TiFlash  sf=16  nbp=1"
+
+
 ###########################################
 ############## Clean Folder ###############
 ###########################################

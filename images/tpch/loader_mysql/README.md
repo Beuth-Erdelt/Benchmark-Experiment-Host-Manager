@@ -15,7 +15,7 @@ See [images/tpch/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment
    configuration has more than one parallel loader entry — see [bexhoma/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/bexhoma/README.md)).
 5. Loop over `.tbl` files; skip `nation` and `region` for pods > 1 in non-tenant mode.
 6. If `TPCH_TABLE` is set: only load that table.
-7. Execute `mysql LOAD DATA LOCAL INFILE` per table with column mapping via `NULLIF`; retry on known transient errors.
+7. Execute `mysql LOAD DATA LOCAL INFILE` per table with column mapping via `NULLIF`; retry on known transient errors. The number of rows the DBMS reports (`Query OK, N rows affected`) must equal the number of lines sent, otherwise the pod fails.
 8. Emit `BEXHOMA_DURATION`, `BEXHOMA_START`, `BEXHOMA_END`.
 
 ## Environment variables
@@ -51,3 +51,4 @@ See [images/tpch/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment
 * `BEXHOMA_SYNCH_LOAD`: `1` = wait on Redis counter `bexhoma-loader-podcount-<CONNECTION>-<EXPERIMENT>` until all loader pods have checked in before starting. Default: `0`.
 * `TPCH_TABLE`: When set to a table name only that table is loaded; all others are skipped. Default: `""`.
 * `MYSQL_LOADING_FROM`: Must be `LOCAL` to use `LOAD DATA LOCAL INFILE`. Default: `LOCAL`.
+* `MYSQL_LOADING_LINES`: `0` = each file is sent with one `LOAD DATA`; `> 0` = a longer file is sent in parts of this many lines, each in a transaction of its own. TiDB needs this, because it keeps a whole transaction in memory. Default: `0`.

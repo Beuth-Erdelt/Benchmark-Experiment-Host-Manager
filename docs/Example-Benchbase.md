@@ -969,7 +969,7 @@ The benchmark writes data, so the volume grows from run to run.
 For repeated benchmarking rounds against the same TPC-C database, bloat and stale planner statistics can drift the result away from the first round.
 Bexhoma can run a pre-benchmark reset script (for PostgreSQL `VACUUM ANALYZE`, `CHECKPOINT` and a reset of the statistics counters) before each round to start every round from a comparable state.
 The feature is off by default; pass `-ar` to activate it.
-Every DBMS has a reset for `tpcc`, PostgreSQL and PGBouncer also for `twitter`, `ycsb` and `chbenchmark`; see [Reset scripts](DBMS.md#reset-scripts--ar) for what each DBMS does.
+Every DBMS has a reset for `tpcc`, PostgreSQL and PGBouncer also for `twitter`, `ycsb` and `chbenchmark`, TiDB also for `chbenchmark`; see [Reset scripts](DBMS.md#reset-scripts--ar) for what each DBMS does.
 It also works with multi-tenancy (`-mtb`): with `schema` the script runs once and covers all tenants, with `database` once per tenant, with `container` in each tenant's own container.
 
 Example (`-nc 2` repeats the experiment twice, so the reset script runs before each repeat):

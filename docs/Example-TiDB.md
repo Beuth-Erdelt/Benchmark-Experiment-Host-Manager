@@ -1,6 +1,6 @@
 # Example: Benchmark TiDB
 
-This example shows how to benchmark TiDB with YCSB and Benchbase's TPC-C, as a cluster managed by bexhoma.
+This example shows how to benchmark TiDB with YCSB, TPC-H and Benchbase's TPC-C and CH-benCHmark, as a cluster managed by bexhoma.
 
 <img src="https://raw.githubusercontent.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/master/docs/workflow-sketch-simple.png"/>
 
@@ -1527,7 +1527,7 @@ The optimizer decides per query (and per table) which of the two it reads.
 * `-xddl tiflash_replica=2` sets another number of replicas per table. It needs at least as many TiFlash nodes, otherwise TiDB refuses the statement and the loading script fails.
 * `-xntf 1 -xddl tiflash_replica=0` deploys TiFlash without using it.
 
-YCSB sets the replica in `initschema-ycsb.sql`, so it is filled during the load.
+YCSB and TPC-H set the replica in `initschema-<benchmark>.sql`, so it is filled during the load.
 Benchbase creates its tables itself, so `waitreplicas-benchbase.sh` sets the replicas after the load.
 In both cases `waitreplicas-<benchmark>.sh` waits until the replicas are complete before the benchmark starts (at most 30 minutes); this time is part of the indexing phase.
 
@@ -1593,8 +1593,8 @@ DDL parameters (`-xddl`, see [DDL parameters](DBMS.md#ddl-parameters--xddl)):
 
 | Key | Benchmarks | Values | Default | Effect |
 |---|---|---|---|---|
-| `num_worker_replicas` | YCSB, BenchBase TPC-C | integer | `3` | PD max-replicas (TiDB default 3) |
-| `tiflash_replica` | YCSB, BenchBase TPC-C | integer | `0` | columnar replicas (TiFlash) per table; needs at least as many TiFlash nodes (`-xntf`). Default 1 with TiFlash nodes, else 0 |
+| `num_worker_replicas` | YCSB, TPC-H, BenchBase TPC-C, CH-benCHmark | integer | `3` | PD max-replicas (TiDB default 3) |
+| `tiflash_replica` | YCSB, TPC-H, BenchBase TPC-C, CH-benCHmark | integer | `0` | columnar replicas (TiFlash) per table; needs at least as many TiFlash nodes (`-xntf`). Default 1 with TiFlash nodes, else 0 |
 | `clustered` | YCSB | `default`, `clustered`, `nonclustered` | `default` | clustered index of usertable (default: tidb_enable_clustered_index of the server); clustered saves a lookup, nonclustered stores rows by a hidden _tidb_rowid |
 | `split_regions` | YCSB | `none`, `4`, `8`, `16`, `32`, `64`, `128` | `none` | regions of usertable on all TiKV nodes before the load, over the YCSB key range user0..user9; needs a clustered key (nonclustered rows are stored by the integer _tidb_rowid, which SHARD_ROW_ID_BITS spreads instead). PRE_SPLIT_REGIONS needs SHARD_ROW_ID_BITS or AUTO_RANDOM, not a VARCHAR key. Requires `clustered` = `default` or `clustered` |
 | `shard_row_id_bits` | YCSB | `none`, `2`, `4`, `6` | `none` | shard bits of the hidden _tidb_rowid of a nonclustered usertable (2^n ranges): spreads the insert hot spot of increasing row ids; too many cost RPCs in scans. Requires `clustered` = `nonclustered` |
@@ -1614,6 +1614,38 @@ With `-ar`, the reset script `reset-<benchmark>.sql` runs before each benchmarki
 3. Counters: `FLUSH STATUS` on the TiDB server the connection reaches
 
 See [Reset scripts](DBMS.md#reset-scripts--ar) for the reset contract and [Test: Reset Scripts](Test-Reset.md) for the test runs, with results for [YCSB](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_reset_ycsb_tidb_summary.md), [Benchbase](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_reset_benchbase_tidb_summary.md).
+
+
+## TPC-H
+
+TPC-H uses the MySQL variants of the queries and the MySQL loader.
+
+```bash
+bexhoma tpch \
+  -dbms TiDB \
+  -sf 10 \
+  -xii -xic -xis \
+  -xse \
+  -nlp 8 \
+  -xntf 3 \
+  -xnsr 1 \
+  -nw 3 \
+  -xnpd 3 \
+  -nwr 3 \
+  -m \
+  -ms $BEXHOMA_MS \
+  -lr 64Gi \
+  -rr 64Gi \
+  -rss 100Gi \
+  -rnw $BEXHOMA_NODES_WORKER \
+  run &>$LOG_DIR/docs_tpch_tidb_tiflash.log
+```
+
+* The scripts are in [experiments/tpch/TiDB](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/tpch/TiDB). The primary keys are part of `CREATE TABLE`, because TiDB stores a table by its primary key only if the key exists from the beginning. `-xii`, `-xic` and `-xis` add the other indexes, the foreign keys and the statistics.
+* TiDB keeps a whole transaction in memory (at most `tidb_mem_quota_query`, 1 GiB by default), and a `LOAD DATA` is one transaction. The loader therefore sends a file in parts of 500000 lines (`MYSQL_LOADING_LINES`).
+* The columnar replicas are filled during the load. `waitreplicas-tpch.sh` waits until they are complete.
+* Without `-xntf` all queries read from TiKV. `-xntf 3 -xddl tiflash_replica=0` does the same on a cluster with the same pods.
+* With `-xse` the summary has a section "Storage Engines (query plans)": the engines each query reads from, TiKV, TiFlash or both, taken from the stored plans.
 
 
 ## Benchbase's TPC-C
@@ -3118,3 +3150,37 @@ Test successful!
 ```
 
 </details>
+
+
+## Benchbase's CH-benCHmark
+
+[CH-benCHmark](Example-Benchbase-Others.md#ch-benchmark) runs the transactions of TPC-C and 22 analytical queries at the same time on the same tables.
+
+```bash
+bexhoma benchbase \
+  -dbms TiDB \
+  -sf 16 \
+  -xbt chbenchmark \
+  -xsd 5 \
+  -xtb 1024 \
+  -xnbf 16 \
+  -nbp 1 \
+  -nbt 16 \
+  -xntf 3 \
+  -xnsr 3 \
+  -nw 3 \
+  -xnpd 3 \
+  -nwr 3 \
+  -m \
+  -ms $BEXHOMA_MS \
+  -lr 64Gi \
+  -rr 64Gi \
+  -rss 50Gi \
+  -rnw $BEXHOMA_NODES_WORKER \
+  run &>$LOG_DIR/docs_benchbase_tidb_chbenchmark_tiflash.log
+```
+
+* The scripts are in [experiments/benchbase/chbenchmark/TiDB](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/benchbase/chbenchmark/TiDB).
+* The summary has two more sections: "Transactions and Analytical Queries" with throughput and latency of both parts, and "Median Latency of Analytical Queries [ms]" per query.
+* `-xntf 3 -xddl tiflash_replica=0` runs the same on TiKV only.
+* Q15 creates and drops a view (`revenue0`) that all terminals share, so with more than one terminal some Q15 fail ("Unknown table", "already exists") and count as errors. The SQL comes from Benchbase.

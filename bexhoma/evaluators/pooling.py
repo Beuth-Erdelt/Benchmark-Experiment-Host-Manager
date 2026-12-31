@@ -24,7 +24,8 @@ import pandas as pd
 from bexhoma import console
 
 __all__ = ["HISTOGRAM_COLUMN", "HISTOGRAM_MARKER", "PERCENTILES", "histogram_percentile", "histograms_to_json",
-           "merge_histograms", "min_of_active", "missing_histograms_note", "pooled_percentiles", "read_histograms",
+           "merge_histograms", "min_of_active", "missing_histograms_note",
+           "operation_counts", "pooled_percentiles", "read_histograms",
            "weighted_mean"]
 
 #: Line before and after the histograms in a pod log.
@@ -148,7 +149,24 @@ def _has_histograms(value) -> bool:
     return isinstance(value, str) and value != ''
 
 
-def pooled_percentiles(column: pd.Series, total: str | None = None, round_up: bool = False) -> dict | None:
+def operation_counts(column: pd.Series) -> dict | None:
+    """
+    Number of operations per type over a group of pods.
+
+    :param column: Column :data:`HISTOGRAM_COLUMN` of the pods.
+    :return: ``{operation: count}``; None when a pod has no histogram.
+    """
+    if column.empty or not all(_has_histograms(value) for value in column):
+        return None
+    counts: dict = {}
+    for value in column:
+        for operation, histogram in json.loads(value).items():
+            counts[operation] = counts.get(operation, 0) + sum(histogram['buckets'].values())
+    return counts
+
+
+def pooled_percentiles(column: pd.Series, total: str | None = None, round_up: bool = False,
+                       only: list | None = None) -> dict | None:
     """
     Percentiles over all operations of a group of pods.
 
@@ -156,13 +174,15 @@ def pooled_percentiles(column: pd.Series, total: str | None = None, round_up: bo
     :param total: Name of an additional entry over all operation types together, for a tool that
                   reports them so; no such entry when no pod ran an operation.
     :param round_up: How the tool rounds the rank, see :func:`histogram_percentile`.
+    :param only: Take only these operation types.
     :return: ``{operation: {'p50': ..., 'p95': ..., 'p99': ..., 'p99.9': ...}}`` in the unit of the tool;
              None when a pod has no histogram (the rest would look complete and is not) or when the
              histograms cannot be added.
     """
     if column.empty or not all(_has_histograms(value) for value in column):
         return None
-    pods = [json.loads(value) for value in column]
+    pods = [{operation: histogram for operation, histogram in json.loads(value).items()
+             if only is None or operation in only} for value in column]
     for pod in pods:
         for histogram in pod.values():
             histogram['buckets'] = {float(value): count for value, count in histogram['buckets'].items()}

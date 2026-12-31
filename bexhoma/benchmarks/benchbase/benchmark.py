@@ -77,6 +77,27 @@ class Benchbase(Benchmark):
         """
         return _key_metrics_section_from_columns(df_aggregated_reduced, ["Throughput (requests/second)"])
 
+    def _show_extra_sections(self, experiment, df_aggregated_reduced: pd.DataFrame) -> tuple[list[Section], dict, Section | None]:
+        """
+        Show the transactions and the analytical queries of CH-benCHmark apart from each other.
+
+        :param experiment: The owning experiment object.
+        :param df_aggregated_reduced: The per-phase execution DataFrame.
+        :return: See :meth:`~bexhoma.benchmarks.base.Benchmark._show_extra_sections`.
+        :rtype: tuple[list[Section], dict, Section | None]
+        """
+        sections, context, explain = super()._show_extra_sections(experiment, df_aggregated_reduced)
+        if not experiment.benchmarking_is_active():
+            return sections, context, explain
+        df_classes, df_medians = self.evaluator.get_mixed_workload_per_phase()
+        if not df_classes.empty:
+            sections = sections + [
+                Section(heading="Transactions and Analytical Queries", level=3, dataframe=df_classes, lines=[
+                    "", "The two workloads of CH-benCHmark apart; the tables above are over both. "
+                        "Latencies are pooled over the pods of a phase."]),
+                Section(heading="Median Latency of Analytical Queries [ms]", level=3, dataframe=df_medians)]
+        return sections, context, explain
+
     def configure_workload(self, experiment, parameter: dict) -> None:
         """
         Parse CLI args and set Benchbase workload metadata on the experiment.

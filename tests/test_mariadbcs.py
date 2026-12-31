@@ -127,7 +127,7 @@ class MariaDBCSScriptsTest(unittest.TestCase):
             names = ['Checks', 'Index', 'Index_and_Constraints_and_Statistics'] + schemas
             for name in names:
                 for script in scripts[name]:
-                    if script not in ('durability.sql', 'restoredurability.sql'):
+                    if script not in ('durability.sql', 'restoredurability.sql', 'waitreplicas-tpch.sh'):   # the last one: TiDB only
                         with self.subTest(benchmark=benchmark, script=script):
                             self.assertTrue(os.path.isfile(os.path.join(_REPO, 'experiments', benchmark, 'MariaDBCS', script)))
 

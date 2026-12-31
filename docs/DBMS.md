@@ -32,7 +32,7 @@ Each supported DBMS has a short section below; configuration, deployment, script
 | Distributed SQL | [Citus](#citus) | `Citus` | TPC-H, SSB, YCSB, Benchbase, HammerDB | [Example-Citus](Example-Citus.md) |
 | Distributed SQL | [YugabyteDB](#yugabytedb) | `YugabyteDB` | YCSB, Benchbase | [Example-YugaByteDB](Example-YugaByteDB.md) |
 | Distributed SQL | [CockroachDB](#cockroachdb) | `CockroachDB` | YCSB, Benchbase | [Example-CockroachDB](Example-CockroachDB.md) |
-| Distributed SQL | [TiDB](#tidb) | `TiDB` | YCSB, Benchbase | [Example-TiDB](Example-TiDB.md) |
+| Distributed SQL | [TiDB](#tidb) | `TiDB` | TPC-H, YCSB, Benchbase | [Example-TiDB](Example-TiDB.md) |
 | Key-Value | [Redis](#redis) | `Redis` | YCSB | [Example-Redis](Example-Redis.md) |
 | Key-Value | [Dragonfly](#dragonfly) | `Dragonfly` | YCSB | [Example-Dragonfly](Example-Dragonfly.md) |
 | Key-Value | [Valkey](#valkey) | `Valkey` | YCSB | [Example-Valkey](Example-Valkey.md) |
@@ -81,6 +81,7 @@ Every entry in the `dockers` section of `cluster.config` may contain the followi
 | `initial_cluster` | no | `{component, port, scheme, env}`: the members of this component are passed to the SUT pods as `env`, for a DBMS that bootstraps as a cluster (TiDB: the `pd` nodes) |
 | `template.alias` | yes | The name of the DBMS in the reports: one per DBMS, the same for every benchmark and experiment. It names the architecture, not the product (`General-A`, `Columnwise-B`, `Cloud-Native-1`, `Key-Value-2`, ...), and does not show whether a DBMS is built on another one. `template.alias` and the short `template.docker_alias` (used in the connection names of anonymized DBMSBenchmarker runs, e.g. `GP-B`, `CW-A`) must be unique across `dockers` (checked by `validate_descriptors`) |
 | `template.dialect` | no | SQL dialect of the DBMS: the key of its query variants in the query files (`MySQL`, `Clickhouse`, `CedarDB`, ...) |
+| `template.plan_engines` | no | `{engine: text}`: the storage engines a query can read from, each with a text that only occurs in a query plan that uses it (TiDB: `[tikv]`, `[tiflash]`). With stored plans (`-xse`), the summary lists the engines per query |
 | `monitor.<component>.blackbox_database` | no | Database that the blackbox probe of the application monitoring connects to |
 
 ¹ Only required for SQL DBMS queried via DBMSBenchmarker. Entries whose SUT is
@@ -510,7 +511,7 @@ A step without an equivalent is a comment line `step N (...): n/a - <reason>` in
 | MongoDB | n/a | `save-snapshot.sh`: `fsync` writes all changed data to disk in a checkpoint and returns when it is done | n/a (the counters of `serverStatus` only restart with the server) |
 
 DatabaseService has no reset.
-Benchbase `twitter`, `ycsb` and `chbenchmark` have a reset for PostgreSQL, PGBouncer, OrioleDB and CedarDB only (the other DBMS have no scripts for them).
+Benchbase `twitter`, `ycsb` and `chbenchmark` have a reset for PostgreSQL, PGBouncer, OrioleDB and CedarDB only, `chbenchmark` also for TiDB (the other DBMS have no scripts for them).
 With `-ar` on a configuration without a reset, the experiment prints a warning at the start; a listed script missing in the experiment folder is skipped with a message.
 
 Scripts are in the experiment folder of the DBMS (`experiments/<benchmark>/<DBMS>/`, Benchbase `experiments/benchbase/<benchmark>/<DBMS>/`), named `reset-<benchmark>.sql`, plus `reset-flush.sh` (MySQL, MariaDB, ClickHouse, StarRocks, Doris), `reset-counters.sh` (YugabyteDB) or `save-snapshot.sh` (Dragonfly, Redis, Aerospike, Cassandra, ScyllaDB, MongoDB).
@@ -1097,7 +1098,7 @@ See [Example: Benchmark CockroachDB](Example-CockroachDB.md) for configuration, 
 
 ## TiDB
 
-`TiDB` is the configuration key for TiDB, a distributed, MySQL-compatible DBMS, used as the SUT for YCSB and Benchbase.
+`TiDB` is the configuration key for TiDB, a distributed, MySQL-compatible DBMS, used as the SUT for TPC-H, YCSB and Benchbase.
 It consists of the TiDB SQL layer (SUT), TiKV storage nodes (worker) and the Placement Driver (PD); all three are deployed and monitored separately.
 TiFlash nodes (columnar replicas) are optional (`-xntf`).
 

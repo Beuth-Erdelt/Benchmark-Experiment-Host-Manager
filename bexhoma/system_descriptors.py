@@ -21,7 +21,7 @@ the entry script of that benchmark needs to configure the DBMS:
 ``notes``
     Lines for the workload info of the experiment: ``[{'text': ..., 'when': ...}]``. ``text`` is
     formatted with the command line arguments (``{num_pd_nodes}``). ``when`` is ``selected``
-    (the DBMS is in ``-dbms``, or ``-dbms`` is not given) or the name of a boolean argument
+    (the DBMS is in ``-dbms``, or a default one and ``-dbms`` is not given) or the name of a boolean argument
     that has to be set; without ``when`` the line is always shown.
 ``refresh_template``
     Name of the job template in ``k8s/`` that runs the benchmark's refresh stream against this DBMS.
@@ -277,7 +277,7 @@ def notes(dockers: dict, benchmark: str, args) -> str:
     :return: Each line with a leading newline, ``''`` when none applies.
     :rtype: str
     """
-    selected = getattr(args, 'dbms', None) or []
+    selected = getattr(args, 'dbms', None) or default_dockers(dockers, benchmark)
     text = ''
     for name in compatible_dockers(dockers, benchmark):
         for note in dockers[name]['benchmarks'][benchmark].get('notes') or []:
@@ -285,7 +285,7 @@ def notes(dockers: dict, benchmark: str, args) -> str:
             if when is None:
                 applies = True
             elif when == 'selected':
-                applies = not selected or name in selected
+                applies = name in selected
             else:
                 applies = bool(getattr(args, when, False))
             if applies:
