@@ -4581,6 +4581,9 @@
    "dialect": "",
    "docker": "MongoDB",
    "eval_parameters": {
+    "BEXHOMA_WORKERS": 0,
+    "MONGODB_READ_PREFERENCE": "primary",
+    "MONGODB_WRITE_CONCERN": "majority",
     "code": "<CODE>"
    },
    "experiment_dict": {
@@ -4810,6 +4813,9 @@
    "dialect": "",
    "docker": "MongoDB",
    "eval_parameters": {
+    "BEXHOMA_WORKERS": 0,
+    "MONGODB_READ_PREFERENCE": "primary",
+    "MONGODB_WRITE_CONCERN": "majority",
     "code": "<CODE>"
    },
    "experiment_dict": {

@@ -1,0 +1,288 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-service
+spec:
+  ports:
+  - {port: 9091, protocol: TCP, name: port-dbms, targetPort: 27017}
+  selector: {app: bexhoma, component: worker, configuration: default, experiment: default}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-deployment-mongodb
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  template:
+    metadata:
+      labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - {name: dockerhub}
+      nodeSelector:
+      tolerations:
+      #- key: "nvidia.com/gpu"
+      #  effect: "NoSchedule"
+      containers:
+      - name: dbms
+        image: mongodb/mongodb-community-server:8.0.40-ubuntu2204
+        resources:
+          # placeholder SUT (mongosh for the scripts; data lives in the workers): bexhoma keeps these values (sut_role placeholder)
+          limits: {cpu: 1000m, memory: 1Gi}
+          requests: {cpu: 250m, memory: 512Mi}
+        command: ["/bin/sh"]
+        args: ["-c", "while true; do sleep 10; done"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bexhoma-worker
+  labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+spec:
+  ports:
+  - {port: 27017, protocol: TCP, name: port-dbms, targetPort: 27017}
+  # the members and the init job reach each other by name before the pods are ready
+  publishNotReadyAddresses: true
+  clusterIP: None
+  selector: {app: bexhoma, component: worker, configuration: default, experiment: default}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: bexhoma-worker
+  labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+  annotations: {bexhoma/arg-style: flag}   # --set writes --key=value elements
+spec:
+  serviceName: bexhoma-worker
+  replicas: 3
+  # all members start at once: none is ready before the init job has reached all of them
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      {app: bexhoma, component: worker, configuration: default, experiment: default}
+  template:
+    metadata:
+      labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - {name: dockerhub}
+      nodeSelector:
+      tolerations:
+      #- key: "nvidia.com/gpu"
+      #  effect: "NoSchedule"
+      terminationGracePeriodSeconds: 180
+      # the image runs as user mongodb (UID and GID 1000): the volume must be writable for this group
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+      - name: dbms
+        # Community Server, index digest sha256:3afc4f85109fcde266c8d9cfdd07a765f025a7623f2beb8e1a4d3d820b615a4f
+        image: mongodb/mongodb-community-server:8.0.40-ubuntu2204
+        # Not the entrypoint of the image: it does not pass SIGTERM on, so mongod would be killed
+        # after the grace period instead of shutting down cleanly.
+        command:
+          - "/bin/bash"
+          - "-c"
+          - |
+            # bash as the first process ignores SIGTERM: stop also while waiting for DNS
+            trap 'exit 143' TERM
+            # A member looks for its own name in the stored configuration of the set. After a
+            # restart, DNS may still have no address or the old one: wait up to 2 minutes for the new one.
+            NAME="$POD_NAME.$BEXHOMA_WORKER_NAME"
+            END=$((SECONDS + 120))
+            until getent ahosts "$NAME" | grep -qwF "$POD_IP"; do
+              if [ "$SECONDS" -ge "$END" ]; then
+                echo "WARNING: $NAME does not lead to $POD_IP after 120 s, starting mongod anyway"
+                break
+              fi
+              sleep 1
+            done
+            # MongoDB recommends at least 64000 open files; the soft limit may be 1024
+            ulimit -n "$(ulimit -Hn)"
+            exec mongod "$@"
+          - "mongod"
+        # Default cache: half of (memory - 1 GB), from the memory limit (-lr), or from the node without one.
+        # Change it with --set statefulset[bexhoma-worker].container[dbms].wiredTigerCacheSizeGB=8
+        args:
+          - "--bind_ip_all"   # the default is localhost only
+          - "--replSet=rs0"   # the same name is in the init job and in MONGODB_REPLICASET
+        env:
+          - name: POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: POD_IP
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          - name: BEXHOMA_WORKER_NAME   # set by bexhoma
+            value: bexhoma-worker
+        ports:
+          - containerPort: 27017
+            name: server
+        # Ready when this member is primary or secondary and knows a primary, so that loading
+        # starts on a working set. Only at the start: mongosh costs about 1 s of CPU per probe.
+        startupProbe:
+          exec:
+            command:
+              - "/bin/bash"
+              - "-c"
+              - |
+                HOME=/tmp mongosh --quiet --eval 'const h = db.hello(); quit(h.primary && (h.isWritablePrimary || h.secondary) ? 0 : 1)'
+          timeoutSeconds: 15
+          periodSeconds: 5
+          # one hour: a restart by this probe would disturb a set that is still forming
+          failureThreshold: 720
+        readinessProbe:
+          tcpSocket:
+            port: 27017
+          periodSeconds: 5
+        livenessProbe:
+          tcpSocket:
+            port: 27017
+          periodSeconds: 10
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+        resources:
+          limits: {cpu: 16000m, memory: 128Gi}
+          requests: {cpu: 1000m, memory: 1Gi}
+        volumeMounts:
+        - {mountPath: /data/db, name: bxw}
+      volumes:
+      - name: bxw
+        persistentVolumeClaim: {claimName: bxw}
+  volumeClaimTemplates:
+  - metadata:
+      name: bxw
+      labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+    spec:
+      accessModes:
+        - "ReadWriteOnce"
+      resources:
+        requests:
+          storage: 20Gi
+      storageClassName: shared
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cluster-init
+  labels: {app: bexhoma, component: init, configuration: default, experiment: default}
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels: {app: bexhoma, component: init, configuration: default, experiment: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - {name: dockerhub}
+      containers:
+      - name: dbms
+        image: mongodb/mongodb-community-server:8.0.40-ubuntu2204
+        env:
+          - name: HOME   # the data folder in the image
+            value: /tmp
+          - name: BEXHOMA_WORKER_LIST   # set by bexhoma
+            value: bexhoma-worker-0.bexhoma-worker,bexhoma-worker-1.bexhoma-worker,bexhoma-worker-2.bexhoma-worker
+          - name: INIT_TIMEOUT   # seconds per attempt
+            value: "600"
+        # JavaScript for mongosh. It connects to the members by their names in the headless
+        # service, not through bexhoma-service, which only leads to ready pods.
+        command:
+          - "mongosh"
+          - "--nodb"
+          - "--quiet"
+          - "--eval"
+          - |
+            const hosts = process.env.BEXHOMA_WORKER_LIST.split(",").map(name => name + ":27017");
+            const timeout = Number(process.env.INIT_TIMEOUT);
+            const end = Date.now() + timeout * 1000;
+
+            function fail(message) {
+              print("ERROR: " + message);
+              quit(1);
+            }
+
+            // repeats a step until it returns something; an error is kept for the message
+            function retry(what, step) {
+              let problem = "";
+              while (Date.now() < end) {
+                try {
+                  const result = step();
+                  if (result) return result;
+                } catch (error) {
+                  if (error.message !== problem) print("waiting: " + what + " (" + error.message + ")");
+                  problem = error.message;
+                }
+                sleep(2000);
+              }
+              fail("not reached within " + timeout + " s: " + what + (problem ? " (" + problem + ")" : ""));
+            }
+
+            function connect_to(host) {
+              return new Mongo("mongodb://" + host + "/?directConnection=true&serverSelectionTimeoutMS=5000").getDB("admin");
+            }
+
+            // a member without a stored configuration answers with NotYetInitialized (94)
+            function has_configuration(admin) {
+              try {
+                admin.adminCommand({replSetGetStatus: 1});
+                return true;
+              } catch (error) {
+                if (error.code === 94) return false;
+                if (error.code === 93) return true;   // it has one, but does not find itself in it
+                throw error;
+              }
+            }
+
+            if (hosts.length > 7) fail("a replica set has at most 7 voting members, not " + hosts.length);
+
+            // 1. all members answer
+            const members = [];
+            for (const host of hosts) {
+              members.push(retry(host + " answers", () => {
+                const admin = connect_to(host);
+                admin.adminCommand({ping: 1});
+                return admin;
+              }));
+              print(host + " answers");
+            }
+
+            // 2. create the set, unless a member already belongs to one (restart, reused volumes)
+            retry("the replica set is created", () => {
+              for (const admin of members) {
+                if (has_configuration(admin)) {
+                  print("The replica set exists.");
+                  return true;
+                }
+              }
+              members[0].adminCommand({replSetInitiate: {
+                _id: "rs0",
+                members: hosts.map((host, i) => ({_id: i, host: host}))
+              }});
+              print("The replica set is created.");
+              return true;
+            });
+
+            // 3. one primary, all others secondary: print the roles, bexhoma stores this log
+            const status = retry("one primary, all others secondary", () => {
+              const now = members[0].adminCommand({replSetGetStatus: 1});
+              const roles = now.members.map(member => member.stateStr);
+              const primaries = roles.filter(role => role === "PRIMARY").length;
+              const secondaries = roles.filter(role => role === "SECONDARY").length;
+              if (primaries === 1 && primaries + secondaries === hosts.length) return now;
+              throw new Error(now.members.map(member => member.name + " " + member.stateStr).join(", "));
+            });
+            print("Replica set " + status.set + ":");
+            for (const member of status.members) print(member.name + " " + member.stateStr);
+      restartPolicy: Never   # a failed pod stays with its message, the job starts a new one
+  ttlSecondsAfterFinished: 300  # Deletes the job and pods 300 seconds after completion
