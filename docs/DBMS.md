@@ -161,6 +161,7 @@ The keys of an entry of `benchmarks`:
 | `option_parameters` | `{ENV_NAME: option}`: environment of the SUT container taken from a boolean option of the command line (`DUCKDB_FORCE_EXECUTION` from `-xdfe`) |
 | `option_experiment` | Init and indexing scripts used when a boolean option is set (Citus: `-xcol` switches to columnar storage) |
 | `max_loading_pods` | Number of loading pods the DBMS tolerates; more are reduced with a message (MariaDB ColumnStore: 1) |
+| `ddl_parameters` | Values of [DDL parameters](#ddl-parameters--xddl) that replace their defaults, usually in a variant (TiDB: `tiflash_replica` is 1 with TiFlash nodes); `-xddl` wins |
 | `max_sut_dbms` | Number of SUT of the DBMS that may run at the same time |
 | `per_loading_threads` | The DBMS gets one configuration per `-nlt` value, with these loading parameters. No DBMS declares it: no TPC-H, TPC-DS or SSB loader reads a thread count, so bexhoma reports `-nlt` as ignored |
 | `pooling` | For a DBMS behind a connection pooler: one configuration per combination of `-xnpp`, `-xnpi` and `-xnpo` (PGBouncer) |
@@ -451,7 +452,8 @@ Commas sweep, one configuration per entry, paired by position with `-rc/-lc/-rr/
 
 **Sizing.** `-rc/-rr/-lc/-lr` and `-rss` apply to the SUT pod and to the *data components* of a configuration.
 By default all StatefulSets are data components.
-A configuration can name them (`config.set_data_components(['tikv'])`); the other StatefulSets (TiDB's PD) then keep the resources and volume size of the template.
+A configuration can name them (`config.set_data_components(['tikv', 'tiflash'])`); the other StatefulSets (TiDB's PD) then keep the resources and volume size of the template.
+A StatefulSet with `replicas: 0` in the template is optional: it is deployed and monitored only when `replicas_<component>` is set above 0 (TiDB's TiFlash).
 The storage class (`-rst`) applies to all volumes.
 Per-component values win in both cases, e.g. `config.set_resources(requests_pd={'cpu': '500m'}, limits_pd={...}, storage_pd='20Gi')`.
 
@@ -1097,6 +1099,7 @@ See [Example: Benchmark CockroachDB](Example-CockroachDB.md) for configuration, 
 
 `TiDB` is the configuration key for TiDB, a distributed, MySQL-compatible DBMS, used as the SUT for YCSB and Benchbase.
 It consists of the TiDB SQL layer (SUT), TiKV storage nodes (worker) and the Placement Driver (PD); all three are deployed and monitored separately.
+TiFlash nodes (columnar replicas) are optional (`-xntf`).
 
 See [Example: Benchmark TiDB](Example-TiDB.md) for configuration, deployment, scaling of the components, scripts, DDL parameters and examples.
 

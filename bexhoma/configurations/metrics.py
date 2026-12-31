@@ -448,6 +448,9 @@ class MetricsCollector:
         node, gpuid = target['host'], target['gpuid']
         schema, database = target['schema'], target['database']
         for component, application_monitoring in cfg.dockertemplate['monitor'].items():
+            if component in getattr(cfg, 'components_off', ()):
+                # not deployed: its metrics would only be reported as missing
+                continue
             console.info(f"{cfg.configuration:30s}: need application metrics for {component}")
             names = application_monitoring['metrics']
             listed = names if isinstance(names, str) else ', '.join(names)

@@ -2491,7 +2491,8 @@
    ],
    "configuration": "TiDB-1",
    "data_components": [
-    "tikv"
+    "tikv",
+    "tiflash"
    ],
    "dialect": "MySQL",
    "docker": "TiDB",
@@ -2593,6 +2594,7 @@
     },
     "replicas_pd": 3,
     "replicas_sut": 1,
+    "replicas_tiflash": 0,
     "requests": {
      "cpu": "4",
      "gpu": 0,

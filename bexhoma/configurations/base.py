@@ -29,6 +29,19 @@ if TYPE_CHECKING:
 __all__ = ['SutConfiguration']
 
 
+def component_counts(resources: dict) -> dict:
+    """The pods of the StatefulSet components sized on their own (``replicas_<component>``, see :meth:`SutConfiguration.get_num_worker`).
+
+    Not the SUT and the pool: they are Deployments and hold no part of the data.
+
+    :param resources: :attr:`SutConfiguration.resources`.
+    :return: Number of pods per ``component`` label.
+    :rtype: dict[str, int]
+    """
+    return {key[len('replicas_'):]: int(count) for key, count in resources.items()
+            if key.startswith('replicas_') and key not in ('replicas_sut', 'replicas_pooling')}
+
+
 class SutConfiguration:
     """Manage a single DBMS configuration plugged into a bexhoma experiment.
 
@@ -233,6 +246,7 @@ class SutConfiguration:
         self.tls_secret = ''                                                     #: Name of the SUT's TLS Secret (see bexhoma.tls); empty when the DBMS uses none.
         self.ssh_secret = ''                                                     #: Name of the SUT's SSH key Secret (see bexhoma.ssh); empty when the DBMS uses none.
         self.script_target = 'sut'                                               #: Where shell init/reset scripts run: 'sut' (first SUT pod) or 'workers' (every worker pod).
+        self.components_off: set = set()                                        #: StatefulSet components of the template that are not deployed (see lifecycle.switched_off_components).
         self.data_components: list | None = None                                 #: StatefulSet components that get the experiment's resources and volume size; None = all.
         self.sut_role = 'data'                                                   #: 'data' (SUT pod holds data) or 'placeholder' (entry point/client/helper; keeps template resources).
         self.pvc_selector = ''                                                   #: Label selector of extra PVCs for storage monitoring (volumes bexhoma did not create, e.g. 'app=yb-tserver').
@@ -1612,7 +1626,8 @@ class SutConfiguration:
         """Labels a loaded volume gets, so a later experiment knows what it holds.
 
         ``ddl_<key>`` per DDL parameter, ``load_<key>`` per
-        :meth:`load_parameters` value, ``shape_num_worker`` and
+        :meth:`load_parameters` value, ``shape_num_worker``,
+        ``shape_replicas_<component>`` (:func:`component_counts`) and
         ``shape_state=stable``. Values that are no valid label value are left
         out (see :func:`bexhoma.ddl_parameters.volume_labels`).
 
@@ -1622,11 +1637,12 @@ class SutConfiguration:
         labels = ddl_parameters.volume_labels(self.ddl_parameters)
         labels.update(ddl_parameters.volume_labels(self.load_parameters(), prefix='load_'))
         labels['shape_num_worker'] = str(self.num_worker)
+        labels.update({f'shape_replicas_{component}': str(count) for component, count in component_counts(getattr(self, 'resources', {})).items()})
         labels['shape_state'] = 'stable'
         return labels
 
     def check_volume_shape(self, volume: str, labels: dict) -> None:
-        """Refuse a reused volume loaded for another number of workers.
+        """Refuse a reused volume loaded for another number of workers (or pods of another component).
 
         The run cannot take the volume's shape: its workers are deployed from
         ``-nw``, and data of a volume set loaded for fewer or more workers is
@@ -1654,6 +1670,12 @@ class SutConfiguration:
             raise ValueError(
                 f"{self.configuration}: existing storage {volume} was loaded with {found} workers, "
                 f"but {self.num_worker} are requested; remove it (-rsr) or request -nw {found}")
+        for component, count in component_counts(getattr(self, 'resources', {})).items():
+            found = labels.get(f'shape_replicas_{component}')
+            if found is not None and found != str(count):
+                raise ValueError(
+                    f"{self.configuration}: existing storage {volume} was loaded with {found} {component} pods, "
+                    f"but {count} are requested; remove it (-rsr) or request {found}")
 
     def load_durability_conflicts(self) -> list:
         """``--set`` values that keep the load from running with the requested ``-xld`` level.

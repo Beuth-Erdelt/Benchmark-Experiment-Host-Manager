@@ -412,7 +412,8 @@ usage: ycsb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                [-ex EXPORT] [--set SETS]
                [-dbms [{PostgreSQL,OrioleDB,CedarDB,PGBouncer,MySQL,MariaDB,YugabyteDB,CockroachDB,Dragonfly,Redis,Cassandra,ScyllaDB,Valkey,Garnet,Aerospike,Citus,TiDB,SQLServer,OracleDB,DB2,DatabaseService} ...]]
                [-xnlf NUM_LOADING_TARGET_FACTORS] [-xnsr NUM_SUT_REPLICAS]
-               [-xnpd NUM_PD_NODES] [-xnbf NUM_BENCHMARKING_TARGET_FACTORS]
+               [-xnpd NUM_PD_NODES] [-xntf NUM_TIFLASH_NODES]
+               [-xnbf NUM_BENCHMARKING_TARGET_FACTORS]
                [-xnpp NUM_POOLING_PODS] [-xnpi NUM_POOLING_IN]
                [-xnpo NUM_POOLING_OUT] [-xwl {a,a2,b,c,c2,d,e,f}]
                [-xop SCALING_FACTOR_OPERATIONS] [-xsbs SCALING_BATCHSIZE]
@@ -625,6 +626,9 @@ options:
   -xnpd NUM_PD_NODES, --xnum-pd-nodes NUM_PD_NODES
                         number of PD (Placement Driver) nodes, independent of
                         -nw (TiDB only; keep odd)
+  -xntf NUM_TIFLASH_NODES, --xnum-tiflash-nodes NUM_TIFLASH_NODES
+                        number of TiFlash (columnar replica) nodes, 0 = no
+                        TiFlash (TiDB only)
   -xnbf NUM_BENCHMARKING_TARGET_FACTORS, --xnum-benchmarking-target-factors NUM_BENCHMARKING_TARGET_FACTORS
                         comma-separated multipliers for the benchmarking ops
                         target (target = -xtb × factor)

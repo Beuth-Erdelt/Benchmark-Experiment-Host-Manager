@@ -65,7 +65,7 @@ VARIANTS = {
     'type-twitter': ['-xbt', 'twitter'],
     'factors': ['-xnbf', '1,2', '-xtb', '100', '-nbp', '2', '-nbt', '2'],
     'pooling': ['-xnpp', '1,2', '-xnpi', '100,200', '-xnpo', '10'],
-    'replicas': ['-xnsr', '2', '-xnpd', '5', '-nw', '3', '-nwr', '2', '-nws', '3'],
+    'replicas': ['-xnsr', '2', '-xnpd', '5', '-xntf', '2', '-nw', '3', '-nwr', '2', '-nws', '3'],
     # YCSB: workers without replicas (cluster mode of the key-value systems), the workload and its sizes
     'cluster': ['-nw', '2'],
     'workload': ['-xwl', 'b', '-xop', '2', '-xio', 'ordered', '-xsbs', '100', '-xmet', '60'],

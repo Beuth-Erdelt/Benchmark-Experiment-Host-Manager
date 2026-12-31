@@ -6652,7 +6652,8 @@
    ],
    "configuration": "TiDB-1",
    "data_components": [
-    "tikv"
+    "tikv",
+    "tiflash"
    ],
    "dialect": "MySQL",
    "docker": "TiDB",
@@ -6766,6 +6767,7 @@
     "nodes_worker": null,
     "replicas_pd": 3,
     "replicas_sut": 1,
+    "replicas_tiflash": 0,
     "requests": {
      "cpu": "4",
      "gpu": 0,
@@ -6838,7 +6840,8 @@
    ],
    "configuration": "TiDB-2",
    "data_components": [
-    "tikv"
+    "tikv",
+    "tiflash"
    ],
    "dialect": "MySQL",
    "docker": "TiDB",
@@ -6952,6 +6955,7 @@
     "nodes_worker": null,
     "replicas_pd": 3,
     "replicas_sut": 1,
+    "replicas_tiflash": 0,
     "requests": {
      "cpu": "4",
      "gpu": 0,

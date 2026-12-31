@@ -1503,12 +1503,13 @@ YCSB SF=1
 
 ### Scaling Components
 
-TiDB has three independently deployed components, and bexhoma exposes an independent scaling flag for each of them:
+TiDB has three independently deployed components and an optional fourth one (TiFlash), and bexhoma exposes an independent scaling flag for each of them:
 
 | Component | Kubernetes kind | Flag | Default | Notes |
 |---|---|---|---|---|
 | TiKV (storage) | StatefulSet, `component: tikv` | `-nw` / `--num-worker` | 0 | The storage/sharding layer - this is the "worker" count used for every distributed DBMS in bexhoma. |
 | PD (Placement Driver) | StatefulSet, `component: pd` | `-xnpd` / `--xnum-pd-nodes` | 3 | Cluster metadata/scheduling nodes. Sized independently of `-nw`, since PD and TiKV serve different roles and typically need different counts (PD is usually kept at a small odd number for quorum, e.g. 3 or 5; TiKV scales with storage/throughput needs). |
+| TiFlash (columnar replica) | StatefulSet, `component: tiflash` | `-xntf` / `--xnum-tiflash-nodes` | 0 | Optional, see [TiFlash](#tiflash). Without the flag, no TiFlash is deployed. |
 | TiDB server (SQL frontend) | Deployment, `component: sut` | `-xnsr` / `--xnum-sut-replicas` | 1 | Stateless SQL frontend; scales independently of storage. |
 
 Example: `-nw 6 -xnpd 3 -xnsr 2` deploys 6 TiKV nodes, 3 PD nodes, and 2 `tidb-server` pods.
@@ -1516,6 +1517,24 @@ Example: `-nw 6 -xnpd 3 -xnsr 2` deploys 6 TiKV nodes, 3 PD nodes, and 2 `tidb-s
 Two more scaling-related flags exist but are **not** pod-count knobs for TiDB:
 * `-nwr` / `--num-worker-replicas` sets PD's `max-replicas` raft configuration (`SET CONFIG pd max-replicas = {num_worker_replicas}`, run once as part of the init schema) - the number of Raft replicas TiKV keeps per data region, a data-durability setting independent of how many TiKV/PD pods are actually running. It is exposed as `BEXHOMA_REPLICAS` on the SUT pods and in the eval summary, but no container in the TiDB manifest uses it as a pod count.
 * `-nws` / `--num-worker-shards` has **no effect** for TiDB - it's a DDL parameter only wired up for Citus (`SET citus.shard_count = ...`). It is still parsed (shared across all entry scripts) but the TiDB init schema does not reference it.
+
+### TiFlash
+
+[TiFlash](https://docs.pingcap.com/tidb/stable/tiflash-overview/) keeps a columnar replica of tables next to the row store TiKV.
+The optimizer decides per query (and per table) which of the two it reads.
+
+* `-xntf 1` deploys one TiFlash pod. Each table then gets one columnar replica.
+* `-xddl tiflash_replica=2` sets another number of replicas per table. It needs at least as many TiFlash nodes, otherwise TiDB refuses the statement and the loading script fails.
+* `-xntf 1 -xddl tiflash_replica=0` deploys TiFlash without using it.
+
+YCSB sets the replica in `initschema-ycsb.sql`, so it is filled during the load.
+Benchbase creates its tables itself, so `waitreplicas-benchbase.sh` sets the replicas after the load.
+In both cases `waitreplicas-<benchmark>.sh` waits until the replicas are complete before the benchmark starts (at most 30 minutes); this time is part of the indexing phase.
+
+TiFlash gets the same resources (`-rc/-rr/-lc/-lr`), volume size (`-rss`) and nodes (`-rnw`) as TiKV.
+A volume that was loaded with another number of TiFlash (or PD) nodes is refused; remove it with `-rsr`.
+With `-ma`, the application metrics include TiFlash's store size, requests, table scans, memory and the time reads wait for the replica to catch up.
+"TiFlash Coprocessor and MPP Requests" stays at 0 if the optimizer never uses the columnar replica.
 
 
 ## Technical Details
@@ -1548,7 +1567,7 @@ In `cluster.config` there is a section:
     'priceperhourdollar': 0.0,
     'worker_port': 2379,
     'store_args': False,
-    'monitor': { ... },  # Prometheus discovery for the tidb-server, PD and TiKV pods
+    'monitor': { ... },  # Prometheus discovery for the tidb-server, PD, TiKV and TiFlash pods
 },
 ```
 
@@ -1558,13 +1577,13 @@ where
 * `JDBC`: used to configure YCSB; TiDB uses the MySQL JDBC driver. A new TiDB cluster creates the user `root` without a password, so the password is empty.
 * `worker_port`: the PD headless service port used internally for cluster coordination
 * `store_args`: suppresses capturing TiDB's verbose startup arguments in the summary
-* `monitor`: Prometheus discovery of all three components
+* `monitor`: Prometheus discovery of all components
 
 ### Deployment
 
-* [deploymenttemplate-TiDB.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-TiDB.yml): tidb-server pods are a Deployment (the SUT), PD and TiKV are stateful sets, to ensure stable identities and persistent storage.
+* [deploymenttemplate-TiDB.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-TiDB.yml): tidb-server pods are a Deployment (the SUT), PD, TiKV and the optional TiFlash are stateful sets, to ensure stable identities and persistent storage.
 * A Kubernetes Service exposes TiDB for external communication within the cluster, while headless Services enable internal discovery and communication between PD and TiKV pods.
-* Only TiKV is a data component (`config.set_data_components(['tikv'])`): `-rc/-rr/-lc/-lr` and `-rss` size TiKV and the SQL pod, while PD keeps the template's resources (0.25-1 CPU, 0.5-2 GiB) and volume size (10Gi).
+* Only TiKV and TiFlash are data components (`config.set_data_components(['tikv', 'tiflash'])`): `-rc/-rr/-lc/-lr` and `-rss` size them and the SQL pod, while PD keeps the template's resources (0.25-1 CPU, 0.5-2 GiB) and volume size (10Gi).
 
 ### Schema and Scripts
 
@@ -1575,6 +1594,7 @@ DDL parameters (`-xddl`, see [DDL parameters](DBMS.md#ddl-parameters--xddl)):
 | Key | Benchmarks | Values | Default | Effect |
 |---|---|---|---|---|
 | `num_worker_replicas` | YCSB, BenchBase TPC-C | integer | `3` | PD max-replicas (TiDB default 3) |
+| `tiflash_replica` | YCSB, BenchBase TPC-C | integer | `0` | columnar replicas (TiFlash) per table; needs at least as many TiFlash nodes (`-xntf`). Default 1 with TiFlash nodes, else 0 |
 | `clustered` | YCSB | `default`, `clustered`, `nonclustered` | `default` | clustered index of usertable (default: tidb_enable_clustered_index of the server); clustered saves a lookup, nonclustered stores rows by a hidden _tidb_rowid |
 | `split_regions` | YCSB | `none`, `4`, `8`, `16`, `32`, `64`, `128` | `none` | regions of usertable on all TiKV nodes before the load, over the YCSB key range user0..user9; needs a clustered key (nonclustered rows are stored by the integer _tidb_rowid, which SHARD_ROW_ID_BITS spreads instead). PRE_SPLIT_REGIONS needs SHARD_ROW_ID_BITS or AUTO_RANDOM, not a VARCHAR key. Requires `clustered` = `default` or `clustered` |
 | `shard_row_id_bits` | YCSB | `none`, `2`, `4`, `6` | `none` | shard bits of the hidden _tidb_rowid of a nonclustered usertable (2^n ranges): spreads the insert hot spot of increasing row ids; too many cost RPCs in scans. Requires `clustered` = `nonclustered` |

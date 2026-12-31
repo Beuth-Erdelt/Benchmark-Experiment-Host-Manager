@@ -320,6 +320,7 @@ usage: benchbase.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                     [-rp] [-ex EXPORT] [--set SETS]
                     [-dbms [{PostgreSQL,OrioleDB,CedarDB,PGBouncer,MySQL,MariaDB,YugabyteDB,CockroachDB,Citus,TiDB,SQLServer,OracleDB,DB2,DatabaseService} ...]]
                     [-xnsr NUM_SUT_REPLICAS] [-xnpd NUM_PD_NODES]
+                    [-xntf NUM_TIFLASH_NODES]
                     [-xnbf NUM_BENCHMARKING_TARGET_FACTORS]
                     [-xnpp NUM_POOLING_PODS] [-xnpi NUM_POOLING_IN]
                     [-xnpo NUM_POOLING_OUT] [-xwl {a,b,c,d,e,f,c2}]
@@ -531,6 +532,9 @@ options:
   -xnpd NUM_PD_NODES, --xnum-pd-nodes NUM_PD_NODES
                         number of PD (Placement Driver) nodes, independent of
                         -nw (TiDB only; keep odd)
+  -xntf NUM_TIFLASH_NODES, --xnum-tiflash-nodes NUM_TIFLASH_NODES
+                        number of TiFlash (columnar replica) nodes, 0 = no
+                        TiFlash (TiDB only)
   -xnbf NUM_BENCHMARKING_TARGET_FACTORS, --xnum-benchmarking-target-factors NUM_BENCHMARKING_TARGET_FACTORS
                         comma-separated multipliers for the benchmarking ops
                         target (target = -xtb × factor)

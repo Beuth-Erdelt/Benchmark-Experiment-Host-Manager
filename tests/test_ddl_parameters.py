@@ -747,9 +747,19 @@ class YcsbExperimentTest(_ExperimentTestBase):
                          {'num_worker_replicas': '3', 'pk_hash': 'hash', 'bucket_count': 'default',
                           'range_max_bytes': 'default', 'column_families': 'one', 'pre_split': 'none'})
         self.assertEqual(by_docker['TiDB'].ddl_parameters,
-                         {'num_worker_replicas': '3', 'clustered': 'default', 'split_regions': 'none',
+                         {'num_worker_replicas': '3', 'tiflash_replica': '0', 'clustered': 'default', 'split_regions': 'none',
                           'shard_row_id_bits': 'none', 'pre_split_regions': 'none'})
         self.assertEqual(by_docker['PostgreSQL'].ddl_parameters, {'fillfactor': '100', 'autovacuum_scale': '0.2'})
+
+    def test_columnar_replica_follows_the_nodes(self):
+        """-xntf gives every table one replica; -xddl wins, also with 0 (nodes without replicas)."""
+        for options, replicas in ((('-xntf', '2'), '1'),
+                                  (('-xntf', '2', '-xddl', 'tiflash_replica=2'), '2'),
+                                  (('-xntf', '1', '-xddl', 'tiflash_replica=0'), '0')):
+            with self.subTest(options=options):
+                (config,) = self.configs('-dbms', 'TiDB', '-nw', '3', *options).values()
+                self.assertEqual(config.ddl_parameters['tiflash_replica'], replicas)
+                self.assertEqual(config.get_num_worker('tiflash'), int(options[1]))
 
     def test_defaults_reproduce_the_scripts(self):
         """With the defaults, the filled scripts equal the scripts before the placeholders."""

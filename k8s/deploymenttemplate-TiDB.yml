@@ -100,6 +100,20 @@ spec:
   clusterIP: None
   publishNotReadyAddresses: true
   selector: {app: bexhoma, component: tikv, configuration: default, experiment: default}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bexhoma-tiflash
+  labels: {app: bexhoma, component: tiflash, configuration: default, experiment: default}
+spec:
+  ports:
+  - {port: 3930, protocol: TCP, name: port-dbms, targetPort: 3930}
+  - {port: 20170, protocol: TCP, name: port-bus, targetPort: 20170}
+  - {port: 20292, protocol: TCP, name: port-web, targetPort: 20292}
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: {app: bexhoma, component: tiflash, configuration: default, experiment: default}
 # --- Disruption budgets -------------------------------------------------------
 # maxUnavailable: 1 is replica-count agnostic: with >=3 PD/TiKV pods it keeps a
 # quorum / majority of stores available during voluntary disruptions (node
@@ -482,6 +496,143 @@ spec:
           storage: 100Gi
       storageClassName: cephcsi
 ---
+# --- TiFlash (columnar replica) StatefulSet, optional --------------------------
+# replicas: 0 marks the component as optional: bexhoma deploys it (and its
+# Service) only when replicas_tiflash is set (-xntf). TiFlash is a Raft learner
+# of TiKV; a table is replicated after ALTER TABLE ... SET TIFLASH REPLICA.
+# It registers with PD without TiDB, so TiDB may wait for it.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: bexhoma-tiflash
+  labels: {app: bexhoma, component: tiflash, configuration: default, experiment: default}
+spec:
+  serviceName: bexhoma-tiflash
+  replicas: 0
+  podManagementPolicy: Parallel
+  revisionHistoryLimit: 10
+  minReadySeconds: 10
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      {app: bexhoma, component: tiflash, configuration: default, experiment: default}
+  template:
+    metadata:
+      labels: {app: bexhoma, component: tiflash, configuration: default, experiment: default}
+    spec:
+      terminationGracePeriodSeconds: 120
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels: {app: bexhoma, component: tiflash}
+      containers:
+      - name: dbms
+        image: pingcap/tiflash:v8.5.8
+        imagePullPolicy: IfNotPresent
+        command: ["/bin/sh", "-c"]
+        args:
+        - |
+          set -e
+          HOST="${POD_NAME}.${BEXHOMA_TIFLASH_SERVICE}.${NAMESPACE}.svc.cluster.local"
+          # TiFlash gives up after 60 s without a bootstrapped cluster
+          echo "Waiting for at least one TiKV store to be Up..."
+          until curl -sf "http://${BEXHOMA_PD_NAME}-0.${BEXHOMA_PD_SERVICE}.${NAMESPACE}.svc.cluster.local:2379/pd/api/v1/stores" \
+                | grep -qE '"state_name":[[:space:]]*"Up"'; do
+            sleep 3
+          done
+          # listen on all addresses, announce the DNS name: the IP changes with every restart
+          cat > /tmp/tiflash.toml <<EOF
+          tmp_path = "/var/lib/tiflash/tmp"
+          listen_host = "0.0.0.0"
+          [storage.main]
+          dir = ["/var/lib/tiflash/data"]
+          [flash]
+          service_addr = "0.0.0.0:3930"
+          [flash.proxy]
+          config = "/tmp/tiflash-learner.toml"
+          addr = "0.0.0.0:20170"
+          advertise-addr = "${HOST}:20170"
+          advertise-engine-addr = "${HOST}:3930"
+          status-addr = "0.0.0.0:20292"
+          advertise-status-addr = "${HOST}:20292"
+          data-dir = "/var/lib/tiflash/proxy"
+          [logger]
+          level = "info"
+          [raft]
+          pd_addr = "${BEXHOMA_PD_LIST}"
+          [status]
+          metrics_port = 8234
+          EOF
+          : > /tmp/tiflash-learner.toml
+          exec /tiflash/tiflash server --config-file /tmp/tiflash.toml
+        env:
+        # POD_NAME and NAMESPACE must be declared before any var that
+        # references them via $(...) substitution.
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: BEXHOMA_TIFLASH_SERVICE
+          value: bexhoma-tiflash
+        - name: BEXHOMA_PD_NAME
+          value: bexhoma-pd
+        - name: BEXHOMA_PD_SERVICE
+          value: bexhoma-pd
+        - name: BEXHOMA_PD_LIST
+          value: "bexhoma-pd-0.bexhoma-pd.$(NAMESPACE).svc.cluster.local:2379,bexhoma-pd-1.bexhoma-pd.$(NAMESPACE).svc.cluster.local:2379,bexhoma-pd-2.bexhoma-pd.$(NAMESPACE).svc.cluster.local:2379"
+        ports:
+        - {containerPort: 3930, name: flash}
+        - {containerPort: 20170, name: proxy}
+        - {containerPort: 20292, name: proxy-status}
+        - {containerPort: 8234, name: metrics}
+        # generous: includes the wait for PD and TiKV
+        startupProbe:
+          tcpSocket: {port: 3930}
+          periodSeconds: 5
+          failureThreshold: 180
+        livenessProbe:
+          tcpSocket: {port: 3930}
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 5
+        readinessProbe:
+          tcpSocket: {port: 3930}
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          limits:   {cpu: 16, memory: 64Gi}
+          requests: {cpu: 16, memory: 64Gi}
+        volumeMounts:
+        - {name: bxw, mountPath: /var/lib/tiflash}
+  volumeClaimTemplates:
+  - metadata:
+      name: bxw
+      labels: {app: bexhoma, component: tiflash, configuration: default, experiment: default}
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 100Gi
+      storageClassName: cephcsi
+---
 # --- TiDB (SQL layer) Deployment ---------------------------------------------
 apiVersion: apps/v1
 kind: Deployment
@@ -532,6 +683,12 @@ spec:
           until curl -sf "http://${BEXHOMA_PD_NAME}-0.${BEXHOMA_PD_SERVICE}.${NAMESPACE}.svc.cluster.local:2379/pd/api/v1/stores" \
                 | grep -qE '"state_name":[[:space:]]*"Up"'; do
             echo "  No TiKV store Up yet, sleeping 5s..."
+            sleep 5
+          done
+          # ALTER TABLE ... SET TIFLASH REPLICA is refused before the TiFlash stores are registered
+          until [ "$(curl -sf "http://${BEXHOMA_PD_NAME}-0.${BEXHOMA_PD_SERVICE}.${NAMESPACE}.svc.cluster.local:2379/pd/api/v1/stores" \
+                | grep -cE '"value":[[:space:]]*"tiflash"')" -ge "${BEXHOMA_TIFLASH_REPLICAS:-0}" ]; do
+            echo "  Not all ${BEXHOMA_TIFLASH_REPLICAS} TiFlash stores registered yet, sleeping 5s..."
             sleep 5
           done
           echo "TiKV is Up. Starting TiDB..."
