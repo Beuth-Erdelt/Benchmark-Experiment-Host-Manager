@@ -4,7 +4,7 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**472 passed, 0 failed, 8 warn, 0 unchecked** (480 runs)
+**473 passed, 0 failed, 8 warn, 0 unchecked** (481 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
@@ -84,6 +84,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_benchbase_postgresql_ycsb_f.log | Example-Benchbase-Others.md | 2026-12-30 | 0.15.0 | 1230s |  |
 | passed | docs_benchbase_tidb.log | Example-TiDB.md | 2026-11-14 | 0.11.17 | 1140s |  |
 | passed | docs_benchbase_tidb_appmetrics.log | Example-Metrics.md | 2026-12-06 | 0.13.5 | 1176s |  |
+| passed | docs_benchbase_tidb_chbenchmark_tiflash.log | Example-TiDB.md | 2026-12-31 | 0.15.0 | 1463s |  |
 | passed | docs_benchbase_tidb_storage.log | Example-TiDB.md | 2026-11-14 | 0.11.17 | 2225s |  |
 | passed | docs_benchbase_tpcc_orioledb.log | Example-OrioleDB.md | 2026-11-23 | 0.12.3 | 710s |  |
 | passed | docs_benchbase_yugabytedb.log | Example-YugaByteDB.md | 2026-11-26 | 0.12.4 | 1329s |  |
