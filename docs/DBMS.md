@@ -801,9 +801,11 @@ It has no storage of its own: the tables are Iceberg tables in object storage, s
 It runs as a single node, or with `-nw` as one coordinator and as many workers.
 Queries run over JDBC. Trino generates the data itself, the loader only sends the statements, so **loading times are not comparable with those of other DBMS**; application metrics come from Trino's OpenMetrics endpoint.
 
+**Run Trino with `-xdt`**: without it the results are not fetched and Trino cancels the queries, which the summary does not report. `Power@Size` and the execution latencies only cover the time until Trino's first response, so they are not comparable with those of other DBMS, see [Fetching the Results](Example-Trino.md#fetching-the-results).
+
 ```bash
-bexhoma tpch -dbms Trino -sf 1 run
-bexhoma tpch -dbms Trino -sf 1 -nw 3 run
+bexhoma tpch -dbms Trino -sf 1 -xdt run
+bexhoma tpch -dbms Trino -sf 1 -nw 3 -xdt run
 ```
 
 See [Example: Benchmark Trino](Example-Trino.md) for deployment, server options, loading, schema, DDL parameters, query variants and examples.
