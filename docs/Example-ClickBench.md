@@ -3458,10 +3458,10 @@ Test successful!
 
 </details>
 
-StarRocks, a StarRocks table and the file in S3 (without `-ma`, see [StarRocks](DBMS.md#starrocks)):
+StarRocks, a StarRocks table and the file in S3:
 
 ```bash
-bexhoma clickbench -dbms StarRocks -xsrc table,parquet-s3 -xrows 10000000 -m -xqr 3 -xbatch 10000000 -nlp 4 -nc 2 -ms 1 -t 1800 -rc 16 -lc 16 -lr 32Gi -rr 32Gi -rst nvme -rss 50Gi -rsr -ks no run
+bexhoma clickbench -dbms StarRocks -xsrc table,parquet-s3 -xrows 10000000 -m -ma -xqr 3 -xbatch 10000000 -nlp 4 -nc 2 -ms 1 -t 1800 -rc 16 -lc 16 -lr 32Gi -rr 32Gi -rst nvme -rss 50Gi -rsr -ks no run
 ```
 
 <details>

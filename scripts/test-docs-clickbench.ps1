@@ -330,7 +330,6 @@ Write-ExperimentResult $LASTEXITCODE "ClickBench ClickHouse, data sources"
 
 
 #### ClickBench StarRocks, data sources (Example-ClickBench.md)
-# without -ma: some S3 metrics of StarRocks are missing with -xsrc parquet-s3 (#1153)
 bexhoma clickbench `
   -dbms StarRocks               <# DBMS under test #> `
   -xsrc "table,parquet-s3"      <# one configuration per source: loaded table, Parquet file in its bucket #> `
@@ -340,6 +339,7 @@ bexhoma clickbench `
   -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
   -nc 2                         <# run twice; the second repetition reuses volume and bucket #> `
   -m                            <# monitor the SUT #> `
+  -ma                           <# application metrics of the DBMS #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -mse 1                        <# one SUT at a time #> `
   -t 1800                       <# query timeout in seconds #> `
