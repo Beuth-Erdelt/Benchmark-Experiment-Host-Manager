@@ -72,7 +72,7 @@ bexhoma tpch \
 This
 * creates a bucket and starts a single Trino node with 16 CPUs and 64 GiB RAM (`-rc`, `-lc`, `-rr`, `-lr`)
 * creates the TPC-H schema in the bucket and lets Trino fill it at SF 1 (`-sf`)
-* runs the 22 TPC-H queries and measures the size of the results (`-xdt`)
+* runs the 22 TPC-H queries, fetches the results and measures their size (`-xdt`, always needed for Trino, see [Fetching the Results](#fetching-the-results))
 * removes the SUT and the bucket (`-ks no`)
 
 ### Evaluate Results
@@ -1172,6 +1172,7 @@ bexhoma tpch \
   -nc 1 \
   -ne 1 \
   -nlp 1 \
+  -xdt \
   -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
@@ -1499,6 +1500,7 @@ bexhoma tpch \
   -ne 3 \
   -xrs 3 \
   -nlp 1 \
+  -xdt \
   -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
@@ -2932,7 +2934,7 @@ At start, the template writes every environment variable `TRINO_CONFIG_<key>` to
 A given option replaces the one that is there, so `--set` reaches all of them:
 
 ```bash
-bexhoma tpch -dbms Trino -sf 1 \
+bexhoma tpch -dbms Trino -sf 1 -xdt \
   --set deployment[bexhoma-deployment-trino].container[dbms].env.TRINO_CONFIG_query.max-memory=100GB \
   run
 ```
@@ -2947,6 +2949,14 @@ A query that exceeds one of them fails:
 |---|---|---|
 | `query.max-memory` | 20GB | memory of a query on all nodes together |
 | `query.max-memory-per-node` | 30% of the Java heap | memory of a query on one node |
+
+### Fetching the Results
+
+**Run Trino with `-xdt`.** Trino's JDBC driver returns at the first response, while the query is still running.
+Without `-xdt` the result is not fetched and Trino cancels the query; the summary does not report this.
+
+With `-xdt` the queries finish.
+`Power@Size` and the execution latencies still only cover the time until the first response, so they are not comparable with those of other DBMS, see [Concepts](Concepts.md#times-behind-geo-times-powersize-and-throughputsize).
 
 ### Loading
 
