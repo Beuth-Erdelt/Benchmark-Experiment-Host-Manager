@@ -455,6 +455,23 @@ QUERY_CLIENT_SPLIT_UNUSED = {
 }
 
 
+def seconds_limit(value: str) -> int:
+    """Parse a time limit in whole seconds, 0 for no limit.
+
+    :param value: The value of the option.
+    :return: The limit in seconds.
+    :rtype: int
+    :raises argparse.ArgumentTypeError: For a negative value or anything but a whole number.
+    """
+    try:
+        limit = int(value)
+    except ValueError:
+        limit = -1
+    if limit < 0:
+        raise argparse.ArgumentTypeError(f"{value!r} is no time limit: whole seconds, 0 for no limit")
+    return limit
+
+
 def make_base_parser(unused: dict | None = None):
     """
     Returns an :class:`~argparse.ArgumentParser` (with ``add_help=False``) pre-loaded
@@ -512,7 +529,7 @@ def make_base_parser(unused: dict | None = None):
     p.add_argument('-nbp', '--num-benchmarking-pods', help='comma-separated list of benchmarker pod counts', default="1")
     p.add_argument('-nbt', '--num-benchmarking-threads', help='total benchmarking threads, split evenly across pods', default="1")
     p.add_argument('-sf',  '--scaling-factor', help='scaling factor controlling dataset size', default=1)
-    p.add_argument('-t',   '--timeout', help='per-query timeout in seconds', default=1800)
+    p.add_argument('-t',   '--timeout', help='timeout per run of a query in seconds', default=1800)
     p.add_argument('-lr',  '--limit-ram', help='RAM limit for the SUT and worker pods (e.g. 64Gi; 0 = no limit); comma-separated to sweep several settings (e.g. 32Gi,64Gi), one configuration per entry', default='0')
     p.add_argument('-lc',  '--limit-cpu', help='CPU limit for the SUT and worker pods (e.g. 4; 0 = no limit); comma-separated to sweep, must then match the length of any other swept resource list', default='0')
     p.add_argument('-rr',  '--request-ram', help='RAM request for the SUT and worker pods (e.g. 16Gi); comma-separated to sweep several settings (e.g. 32Gi,64Gi), one configuration per entry', default='16Gi')
