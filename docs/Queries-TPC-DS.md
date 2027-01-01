@@ -227,7 +227,7 @@ overrides above; the reasons are:
 | ClickHouse profile | `join_use_nulls`, `group_by_use_nulls`, `union_default_mode=DISTINCT`, `cast_keep_nullable`, `allow_lossy_numeric_supertype` (and `distributed_product_mode=global` for the cluster) | SQL-standard NULL and `UNION` semantics, so that the results equal those of the other systems |
 | Indexes | The loader creates indexes, constraints and statistics (`-xii -xic -xis`) | These are not defined by the TPC-DS schema; they are bexhoma's addition |
 | Scope | Only the 99 queries are run, one stream, one parameter draw per query and experiment | Not the TPC-DS power or throughput test; data maintenance is not part of this page |
-| Result validation | The results of an experiment are compared across systems, not against the TPC-DS answer sets | The answer sets are for one set of parameters and for data generated with the seed `19620718`; the loading jobs use `RNGSEED` 123. See the next sections |
+| Result validation | The results of an experiment are compared across systems, not against the TPC-DS answer sets | The answer sets are for one set of parameters, the queries draw theirs. The data is the same: the loading jobs use the default seed `19620718` of the kit (`123` up to v0.15.0, so older results have other data). Raw data of the old seed on the shared volume must be deleted or generated again (`-xrd`), as the seed is not part of the folder name. See the next sections |
 
 ---
 

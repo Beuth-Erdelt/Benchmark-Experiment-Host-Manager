@@ -8,6 +8,7 @@ See LICENSE for details.
 """
 import ast
 import copy
+import glob
 import os
 import re
 import unittest
@@ -100,6 +101,14 @@ class TestTpcdsQueryParameters(unittest.TestCase):
             with self.subTest(query=number):
                 self.assertNotRegex(text, r'avg\((\w+_quantity|inv_quantity_on_hand)\)')
         self.assertEqual(self.queries[58]['DBMS']['DB2'].count('ws_item_rev+0.0e0)/3'), 4)
+
+    def test_loading_jobs_use_the_default_seed_of_the_kit(self):
+        """The answer sets are for data of this seed; one shared folder, so all templates need the same. Trino generates the data itself."""
+        templates = glob.glob(os.path.join(_REPO, 'k8s', 'jobtemplate-loading-tpcds-*.yml'))
+        self.assertTrue(templates)
+        for template in templates:
+            with self.subTest(template=os.path.basename(template)), open(template, encoding='utf-8') as f:
+                self.assertEqual(set(re.findall(r"name: RNGSEED, value: '(\d+)'", f.read())), set() if 'Trino' in template else {'19620718'})
 
     def test_q12_and_q20_vary_the_start_date(self):
         for number in (12, 20):
