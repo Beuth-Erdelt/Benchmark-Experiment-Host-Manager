@@ -458,7 +458,7 @@ Retrieves the 10 unshipped orders with the highest value. Returns the first 10 r
 | bexhoma | TPC-H | Type | Range / Values |
 |---|---|---|---|
 | `{SEGMENT}` | `:1` | list | AUTOMOBILE, BUILDING, FURNITURE, MACHINERY, HOUSEHOLD |
-| `{DATE}` | `:2` | date | [1995-03-01, 1995-03-31] |
+| `{DATE}` | `:2` | date | [1995-03-01, 1995-03-31]; the config says 1995-04-01, as the last day is never drawn |
 
 <details>
 <summary>TPC-H reference SQL</summary>
@@ -877,7 +877,7 @@ Quantifies the revenue increase from eliminating discounts in a given range duri
 | bexhoma | TPC-H | Type | Range |
 |---|---|---|---|
 | `{DATE}` | `:1` | firstofyear | [1993, 1997] |
-| `{DISCOUNT}` | `:2` | float | [0.02, 0.09] |
+| `{DISCOUNT}` | `:2` | list | 0.02, 0.03, …, 0.09 |
 | `{QUANTITY}` | `:3` | integer | [24, 25] |
 
 <details>
@@ -956,6 +956,17 @@ l_shipdate >= date '{DATE}'
 and l_shipdate < date '{DATE}' + 1 year
 and l_discount between {DISCOUNT} - 0.01 and {DISCOUNT} + 0.01
 and l_quantity < {QUANTITY}
+```
+
+</details>
+
+<details>
+<summary>Clickhouse — <code>cast(… as Decimal(15,2))</code> for the discount</summary>
+
+`0.06 + 0.01` is a floating point number below 0.07 in ClickHouse, so rows with a discount of 7% would be lost:
+
+```sql
+and l_discount between cast({DISCOUNT} as Decimal(15,2)) - cast(0.01 as Decimal(15,2)) and cast({DISCOUNT} as Decimal(15,2)) + cast(0.01 as Decimal(15,2))
 ```
 
 </details>
@@ -1979,7 +1990,7 @@ c_custkey c_custkey,
 count(o_orderkey) c_count
 from customer left outer join orders on
 c_custkey = o_custkey
-where o_comment not like '%{WORD1}%{WORD2}%'
+and o_comment not like '%{WORD1}%{WORD2}%'
 group by c_custkey
 ) c_orders
 group by c_count
@@ -1998,7 +2009,7 @@ Determines what percentage of revenue in a given month came from promotional par
 
 | bexhoma | TPC-H | Type | Range |
 |---|---|---|---|
-| `{DATE}` | `:1` | firstofmonth | [1993-01-01, 1997-01-01] |
+| `{DATE}` | `:1` | firstofmonth | [1993-01-01, 1997-12-01] |
 
 <details>
 <summary>TPC-H reference SQL</summary>
@@ -2164,8 +2175,8 @@ Determines the top supplier by total revenue in a given quarter to reward or neg
 | `{DATE}` | `:1` | firstofmonth | [1993-01-01, 1997-10-01] |
 | `{STREAM}` | — | list | [1] — stream suffix for unique view name |
 
-> Note: `datatransfer` is disabled for Q15 (`active: False`) because multi-step view execution
-> does not return rows the way a single SELECT does.
+> Note: all DBMS use the CTE, variant 15a of the TPC-H kit. The variants with a view (`Original_view`,
+> `MySQL_view`) are not used by any DBMS: they end with `drop view`, so they return no result.
 
 <details>
 <summary>TPC-H reference SQL — three-statement CREATE VIEW / SELECT / DROP VIEW pattern</summary>
@@ -2255,36 +2266,40 @@ Statements 2 and 3 identical to Original_view.
 </details>
 
 <details>
-<summary>T-SQL (SQL Server) — three-statement view; <code>dateadd(mm, +3, …)</code></summary>
+<summary>T-SQL (SQL Server) — CTE; <code>dateadd(mm, +3, …)</code></summary>
 
-Statement 1:
 ```sql
-create view revenue{numRun}{STREAM} as
-select l_suppkey supplier_no, sum(l_extendedprice * (1 - l_discount)) total_revenue
+with revenue (supplier_no, total_revenue) as (
+select l_suppkey, sum(l_extendedprice * (1-l_discount))
 from lineitem
 where l_shipdate >= cast('{DATE}' as date)
 and l_shipdate < dateadd(mm, +3, cast('{DATE}' as date))
-group by l_suppkey
+group by l_suppkey)
+select s_suppkey, s_name, s_address, s_phone, total_revenue
+from supplier, revenue
+where s_suppkey = supplier_no
+and total_revenue = (select max(total_revenue) from revenue)
+order by s_suppkey
 ```
-
-Statements 2 and 3 identical to Original_view.
 
 </details>
 
 <details>
-<summary>DB2 — three-statement view; <code>date '…' + 3 month</code></summary>
+<summary>DB2 — CTE; <code>date '…' + 3 month</code></summary>
 
-Statement 1:
 ```sql
-create view revenue{numRun} as
-select l_suppkey supplier_no, sum(l_extendedprice * (1 - l_discount)) total_revenue
+with revenue (supplier_no, total_revenue) as (
+select l_suppkey, sum(l_extendedprice * (1-l_discount))
 from lineitem
 where l_shipdate >= date '{DATE}'
 and l_shipdate < date '{DATE}' + 3 month
-group by l_suppkey
+group by l_suppkey)
+select s_suppkey, s_name, s_address, s_phone, total_revenue
+from supplier, revenue
+where s_suppkey = supplier_no
+and total_revenue = (select max(total_revenue) from revenue)
+order by s_suppkey
 ```
-
-Statements 2 and 3 identical to Original_view.
 
 </details>
 
@@ -2300,7 +2315,7 @@ excluding suppliers with known complaints.
 | bexhoma | TPC-H | Type | Range |
 |---|---|---|---|
 | `{BRAND1}{BRAND2}` | `:1` | two integers 1–5 | forms `Brand#XY` |
-| `{TYPE1}{TYPE2}{TYPE3}` | `:2` | three lists | combined type prefix |
+| `{TYPE1}{TYPE2}` | `:2` | two lists | first two syllables of a type |
 | `{SIZE1}`–`{SIZE8}` | `:3`–`:10` | 8 distinct integers | [1, 50] |
 
 <details>
@@ -2336,7 +2351,7 @@ from partsupp, part
 where
 p_partkey = ps_partkey
 and p_brand <> 'Brand#{BRAND1}{BRAND2}'
-and p_type not like '{TYPE1}{TYPE2}{TYPE3}%'
+and p_type not like '{TYPE1}{TYPE2}%'
 and p_size in ({SIZE1},{SIZE2},{SIZE3},{SIZE4},{SIZE5},{SIZE6},{SIZE7},{SIZE8})
 and ps_suppkey not in (
 select s_suppkey from supplier where s_comment like '%Customer%Complaints%'
@@ -2359,7 +2374,7 @@ container type were no longer taken.
 | bexhoma | TPC-H | Type | Range / Values |
 |---|---|---|---|
 | `{BRAND1}{BRAND2}` | `:1` | two integers 1–5 | forms `Brand#XY` |
-| `{CONTAINER1} {CONTAINER2}` | `:2` | two lists (space-joined) | SM/LG/MED/JUMBO/WRAP + CASE/BOX/BAG/JAR/PKG/PACK |
+| `{CONTAINER1} {CONTAINER2}` | `:2` | two lists (space-joined) | SM/LG/MED/JUMBO/WRAP + CASE/BOX/BAG/JAR/PKG/PACK/CAN/DRUM |
 
 <details>
 <summary>TPC-H reference SQL</summary>
@@ -2432,6 +2447,13 @@ where p.p_brand = 'Brand#{BRAND1}{BRAND2}'
 and li.l_quantity < quantities.quantity
 and p.p_container = '{CONTAINER1} {CONTAINER2}'
 ```
+
+</details>
+
+<details>
+<summary>DB2 — <code>+ 0.0e0</code>, as the quotient of the <code>DECIMAL</code> sum has one decimal only</summary>
+
+The default SQL with `(sum(l_extendedprice)+0.0e0) / 7.0 as avg_yearly`.
 
 </details>
 
@@ -3171,7 +3193,7 @@ Doris (also DorisCluster) has the dialect `PostgreSQL` as well, with overrides o
 | Q3 | ✓ | ✓ | ✓ | | | | | | | | | |
 | Q4 | ✓ | ✓ | | ✓ | | ✓ | | | | | | |
 | Q5 | ✓ | ✓ | | ✓ | | | | ✓ | | | | |
-| Q6 | ✓ | ✓ | | ✓ | | | | | | | | |
+| Q6 | ✓ | ✓ | | ✓ | | ✓ | | | | | | |
 | Q7 | ✓ | ✓ | | | | | | | | | | |
 | Q8 | ✓ | ✓ | | | | | | | ✓ | ✓ | ✓ | ✓ |
 | Q9 | ✓ | ✓ | | | | | ✓ | | | | | |
@@ -3182,12 +3204,27 @@ Doris (also DorisCluster) has the dialect `PostgreSQL` as well, with overrides o
 | Q14 | ✓ | ✓ | | ✓ | ✓ | ✓ | ✓ | | | | | |
 | Q15 | ✓ | ✓ | | ✓ | ✓ | | | | | | | |
 | Q16 | | | | | | | | | | | | |
-| Q17 | | | | | | ✓ | ✓ | ✓ | ✓ | | | |
+| Q17 | | | | ✓ | | ✓ | ✓ | ✓ | ✓ | | | |
 | Q18 | ✓ | ✓ | ✓ | | | | | | | | | |
 | Q19 | | | | | | | | ✓ | | | | |
 | Q20 | ✓ | ✓ | | ✓ | | ✓ | ✓ | | ✓ | | | |
 | Q21 | | ✓ | ✓ | | | ✓ | | | | | | |
 | Q22 | | ✓ | ✓ | | | ✓ | | | ✓ | | ✓ | |
+
+---
+
+## Comparison with the Validation Output of the TPC-H Kit
+
+All 22 queries were compared once with the validation output of the TPC-H kit 3.0.1 (`dbgen/answers`, SF 1, validation
+parameters of the specification), outside of a cluster, in Docker. They match on PostgreSQL, PgDuckDB, Citus, CedarDB,
+MySQL, MariaDB, MariaDBCS, MonetDB, ClickHouse, StarRocks, Doris, Trino, SQL Server, Oracle Database and Db2, in all rows
+and in the order of the rows, with these remarks:
+
+- Numbers agree within 0.01, which is stricter than the tolerances of the specification. The only exception is Q17.
+- Q17: the validation output says 348406.02, all DBMS return 348406.05. This is within the tolerance of the specification.
+- The raw data was created with the kit's default settings. Trino was checked with the data of its built-in generator, as used by Bexhoma.
+
+An experiment draws its own query parameters, so its results can only be compared across DBMS, not with the validation output.
 
 ---
 
