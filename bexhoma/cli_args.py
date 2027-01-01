@@ -517,6 +517,7 @@ def make_base_parser(unused: dict | None = None):
     p.add_argument('-nff', '--no-fail-fast', help='run the whole plan despite failed tests and judge it at the end (turns -ff off)', action='store_false', dest='fail_fast')
     p.add_argument('-lt',  '--loading-timeout', help='maximum loading duration per configuration in minutes; captures diagnostics and removes the experiment when exceeded (default: no limit)', type=int, default=None)
     p.add_argument('-lit', '--loading-idle-timeout', help='minutes the SUT and loading pods of a configuration may stay idle (almost no CPU) before its loading is aborted; needs -m or -mc, 0 turns the check off (default: 15)', type=int, default=None)
+    p.add_argument('-spt', '--sut-pending-timeout', help='minutes the SUT pod of a configuration may stay pending (not scheduled, image or volume not ready) before the experiment is stopped and all its components are removed; 0 turns the limit off (default: 60)', type=int, default=None)
     p.add_argument('-nc',  '--num-config', help='number of experiment repetitions per configuration', default=1)
     p.add_argument('-ne',  '--num-query-executors', help='comma-separated list of parallel client counts to sweep', default="1")
     p.add_argument('-nw',  '--num-worker', help='number of worker nodes for distributed DBMS', default=0)

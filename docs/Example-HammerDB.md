@@ -285,8 +285,8 @@ usage: hammerdb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                    [-e EXPERIMENT] [-m] [-ma] [-mc] [-mm MONITORING_METRICS]
                    [-ms MAX_SUT] [-mse MAX_SUT_EXPERIMENT]
                    [-et EXPERIMENT_TIMEOUT] [-ff] [-nff] [-lt LOADING_TIMEOUT]
-                   [-lit LOADING_IDLE_TIMEOUT] [-nc NUM_CONFIG]
-                   [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
+                   [-lit LOADING_IDLE_TIMEOUT] [-spt SUT_PENDING_TIMEOUT]
+                   [-nc NUM_CONFIG] [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
                    [-nwr NUM_WORKER_REPLICAS] [-nws NUM_WORKER_SHARDS]
                    [-xddl DDL_PARAMETERS] [-nlp NUM_LOADING_PODS]
                    [-nlt NUM_LOADING_THREADS] [-nbp NUM_BENCHMARKING_PODS]
@@ -386,6 +386,12 @@ options:
                         may stay idle (almost no CPU) before its loading is
                         aborted; needs -m or -mc, 0 turns the check off
                         (default: 15)
+  -spt SUT_PENDING_TIMEOUT, --sut-pending-timeout SUT_PENDING_TIMEOUT
+                        minutes the SUT pod of a configuration may stay
+                        pending (not scheduled, image or volume not ready)
+                        before the experiment is stopped and all its
+                        components are removed; 0 turns the limit off
+                        (default: 60)
   -nc NUM_CONFIG, --num-config NUM_CONFIG
                         number of experiment repetitions per configuration
   -ne NUM_QUERY_EXECUTORS, --num-query-executors NUM_QUERY_EXECUTORS

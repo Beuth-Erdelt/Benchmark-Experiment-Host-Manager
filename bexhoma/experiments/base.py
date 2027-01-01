@@ -45,7 +45,7 @@ from bexhoma.tls import TLS_COMPONENT
 from bexhoma.metric_fetching import DEFAULT_MAX_PARALLEL_FETCHES, MetricFetchBatch
 from bexhoma.parallel_steps import DEFAULT_MAX_PARALLEL_STEPS
 from bexhoma.experiments import call
-from bexhoma.experiments.main_loop import MainLoop
+from bexhoma.experiments.main_loop import SUT_PENDING_TIMEOUT_MINUTES, MainLoop
 from bexhoma.experiments.results import ResultStore
 from bexhoma.literal_files import read_config_file, write_config_file
 from bexhoma.loading_idle import (LOADING_IDLE_CPU_CORES, LOADING_IDLE_MINUTES)
@@ -239,6 +239,7 @@ class ExperimentBase():
         self.max_experiment_minutes: Optional[int] = None                # abort and remove experiment from cluster after this many minutes; None = no limit
         self.max_loading_minutes: Optional[int] = None                   # abort a configuration that remains in loading after this many minutes; None = no limit
         self.max_loading_idle_minutes: int = LOADING_IDLE_MINUTES        # abort a load whose SUT and loading pods stay idle this long (-lit); 0 = no check
+        self.max_sut_pending_minutes: int = SUT_PENDING_TIMEOUT_MINUTES  # abort when a SUT pod stays pending this long (-spt); 0 = no limit
         self.client = 0                                                 # number of client in benchmarking list - for synching between different configs (multi-tenant container-wise)
         self.num_tenants = 0                                            # number of tenants for multi-tenant experiments
         self.tenant_per = ""                                            # granularity of tenancy: 'container', 'schema', etc.
@@ -635,6 +636,8 @@ class ExperimentBase():
             self.max_loading_minutes = int(args.loading_timeout)
         if getattr(args, 'loading_idle_timeout', None) is not None:
             self.max_loading_idle_minutes = int(args.loading_idle_timeout)
+        if getattr(args, 'sut_pending_timeout', None) is not None:
+            self.max_sut_pending_minutes = int(args.sut_pending_timeout)
 
     def _set_tenancy(self, args: SimpleNamespace) -> None:
         """Multi-tenancy (-mtn/-mtb/-mtv) (step of :meth:`prepare_testbed`).
@@ -867,6 +870,8 @@ class ExperimentBase():
             self._info(f"\nExperiment is aborted and removed from the cluster after {self.max_experiment_minutes} minutes.")
         if self.fail_fast:
             self._info("\nExperiment is stopped and removed from the cluster at the first failed test (-ff).")
+        if self.max_sut_pending_minutes > 0:
+            self._info(f"\nExperiment is aborted when a SUT stays pending for {self.max_sut_pending_minutes} minutes.")
         if self.max_loading_minutes is not None:
             self._info(f"\nEach configuration has a loading timeout of {self.max_loading_minutes} minutes; "
                        "diagnostics are captured before teardown.")
