@@ -70,6 +70,37 @@ class TestTpcdsQueryParameters(unittest.TestCase):
                 with self.subTest(query=number, dbms=dbms):
                     self.assertIn('(household_demographics.hd_dep_count + 0.0e0)/', text)
 
+    def test_ratios_are_not_divided_as_decimals(self):
+        """ClickHouse and MonetDB keep two or three decimals: rows are missing, or a ratio is off by more than 1%."""
+        for number in (2, 4, 11, 59, 74):
+            for dbms, text in _texts(self.queries[number]).items():
+                with self.subTest(query=number, dbms=dbms):
+                    self.assertRegex(text, r'(\*1\.0000|\+0\.0e0\)) ?/')
+                    self.assertNotRegex(text, r'(year_total|_sales1) ?/')
+
+    def test_columnstore_averages_plain_sums(self):
+        """ColumnStore groups wrongly when the sum inside a window function is part of an expression."""
+        for number in (47, 53, 57, 63, 89):
+            with self.subTest(query=number):
+                self.assertRegex(self.queries[number]['DBMS']['MariaDBCS'], r'avg\(sum\(\w+\)\) over')
+                self.assertNotRegex(self.queries[number]['DBMS']['MariaDBCS'], r'sum\(\w+\)\+')
+
+    def test_columnstore_q16_has_no_exists_with_unequal(self):
+        """ColumnStore keeps rows too many when it is combined with NOT EXISTS."""
+        self.assertNotRegex(self.queries[16]['DBMS']['MariaDBCS'], r'and exists|cs2')
+
+    def test_doris_q17_has_no_deviation_of_one_value(self):
+        text = self.queries[17]['DBMS']['Doris']
+        self.assertEqual(text.count('stddev_samp('), text.count('> 1 then stddev_samp('))
+
+    def test_db2_averages_no_integers(self):
+        """The average of integers is an integer in Db2, and DECIMAL(31,2) is divided without decimals."""
+        for number, query in self.queries.items():
+            text = _texts(query).get('DB2', _texts(query)['main'])
+            with self.subTest(query=number):
+                self.assertNotRegex(text, r'avg\((\w+_quantity|inv_quantity_on_hand)\)')
+        self.assertEqual(self.queries[58]['DBMS']['DB2'].count('ws_item_rev+0.0e0)/3'), 4)
+
     def test_q12_and_q20_vary_the_start_date(self):
         for number in (12, 20):
             for dbms, text in _texts(self.queries[number]).items():

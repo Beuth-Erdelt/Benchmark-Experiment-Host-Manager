@@ -63,7 +63,9 @@ StarRocks and its variants (StarRocksS3, StarRocksCluster, StarRocksClusterS3) h
 Doris and DorisCluster have the dialect `PostgreSQL`, and their connections (`doris-…`, `doriscluster-…`) also match the key `Doris`.
 Trino has the dialect `PostgreSQL`, too, and its connections (`trino-…`) also match the key `Trino`.
 
-61 queries carry a `'DBMS'` key with dialect-specific SQL for one or more systems:
+68 queries carry a `'DBMS'` key with dialect-specific SQL for one or more systems. Not in the table are the overrides of Db2 for syntax only:
+`cast('…' as date) + N days` (Q5, Q12, Q16, Q20, Q21, Q32, Q37, Q40, Q72, Q77, Q80, Q82, Q92, Q94, Q95, Q98), `||` (Q66, Q84) and `GROUP BY` with the columns
+instead of their aliases (Q3).
 
 | Query | DBMS overrides | Reason |
 |-------|---------------|--------|
@@ -71,17 +73,19 @@ Trino has the dialect `PostgreSQL`, too, and its connections (`trino-…`) also 
 | Q3 | Trino | `GROUP BY` the columns instead of their aliases |
 | Q5 | MariaDB, MemSQL, MonetDB, PostgreSQL | Nested CTE workaround (MariaDB <10.4); `GROUP BY ROLLUP` syntax differences |
 | Q6 | ClickHouse, MariaDBCS, MySQL | Correlated scalar subquery rewritten as a join with the per-category average; MariaDBCS: scalar subqueries as derived tables; MySQL (and MariaDB, same dialect): the same text as MariaDBCS (MySQL runs the subquery for every joined row: 63 s at SF 1, 242 s at SF 3, timeout of 1200 s at SF 10; rewritten 11 s at SF 10) |
-| Q7 | MonetDB | Averages computed as `double` (MonetDB averages `DECIMAL` columns with two decimals) |
+| Q7 | Db2, MonetDB | Averages computed as `double` (MonetDB averages `DECIMAL` columns with two decimals); averages of integers computed as `double` (Db2) |
 | Q8 | MariaDBCS | `INTERSECT` as `GROUP BY ... HAVING count(*) = 2` |
 | Q9 | MariaDBCS | All buckets as conditional aggregates of one scan |
 | Q10 | ClickHouse, MariaDBCS | `EXISTS` rewritten as `IN`; MariaDBCS: `EXISTS ... OR EXISTS` as a join with a `UNION` |
+| Q13 | Db2 | Averages of integers computed as `double` |
 | Q14a+b | MariaDB, MariaDBCS, MemSQL, MonetDB, PostgreSQL | Nested CTE workaround + `INTERSECT` substitute (MariaDB); dialect-specific SQL for the others; MariaDBCS: `INTERSECT` as `GROUP BY ... HAVING count(*) = 3`, rollup by a join with one row per level |
-| Q16 | ClickHouse, Trino | `EXISTS` on another warehouse rewritten as `IN` over `GROUP BY … HAVING`; Trino: dates cast explicitly |
+| Q16 | ClickHouse, MariaDBCS, Trino | `EXISTS` on another warehouse rewritten as `IN` over `GROUP BY … HAVING`; Trino: dates cast explicitly |
+| Q17 | Db2, Doris | Standard deviation only from two values on; averages of integers computed as `double` (Db2) |
 | Q18 | MariaDB, MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; MariaDBCS emulates the rollup with `UNION ALL` |
-| Q22 | MariaDB, MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; MariaDBCS emulates the rollup with `UNION ALL` |
+| Q22 | Db2, MariaDB, MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; MariaDBCS emulates the rollup with `UNION ALL`; averages of integers computed as `double` (Db2) |
 | Q23a+b | MariaDBCS | Scalar subquery in `HAVING` as a join |
-| Q26 | MonetDB | Averages computed as `double` (MonetDB averages `DECIMAL` columns with two decimals) |
-| Q27 | MariaDB, MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; the MariaDB version wraps the rollup so that an `ORDER BY` is possible; MariaDBCS emulates the rollup with `UNION ALL` |
+| Q26 | Db2, MonetDB | Averages computed as `double` (MonetDB averages `DECIMAL` columns with two decimals); averages of integers computed as `double` (Db2) |
+| Q27 | Db2, MariaDB, MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; the MariaDB version wraps the rollup so that an `ORDER BY` is possible; MariaDBCS emulates the rollup with `UNION ALL`; averages of integers computed as `double` (Db2) |
 | Q28 | MariaDBCS | Cross join as a join on a constant key |
 | Q30 | ClickHouse | Correlated scalar subquery rewritten as a joined CTE (`state_limit`) |
 | Q31 | ClickHouse | Numerators of the quarterly ratios converted with `toFloat64` (ClickHouse truncates `Decimal` division) |
@@ -90,17 +94,20 @@ Trino has the dialect `PostgreSQL`, too, and its connections (`trino-…`) also 
 | Q35 | ClickHouse, MariaDBCS | `EXISTS` rewritten as `IN`; MariaDBCS: `EXISTS ... OR EXISTS` as a join with a `UNION` |
 | Q36 | Doris, MariaDB, MariaDBCS, MonetDB, PostgreSQL, StarRocks, Trino | `GROUP BY ROLLUP` syntax differences; MariaDB maps real NULLs to a sentinel because it has no `GROUPING()`; MariaDBCS emulates the rollup with `UNION ALL` |
 | Q38 | MariaDBCS | `INTERSECT` as `GROUP BY ... HAVING count(*) = 3` |
+| Q39a+b | Db2 | Averages of integers computed as `double` |
 | Q41 | ClickHouse | Correlated count rewritten as `IN` over `i_manufact` |
 | Q44 | MariaDBCS, MonetDB, Trino | Averages computed as `double` (MonetDB averages `DECIMAL` columns with two decimals); MariaDBCS: scalar subquery in `HAVING` as a join; Trino as MonetDB |
 | Q45 | MariaDBCS | `IN` subquery in `OR` as a `LEFT JOIN` |
 | Q47 | ClickHouse, MariaDBCS | Alias and CTE qualification adjusted (ClickHouse); `lag()`/`lead()` instead of self joins, filter as `HAVING` (MariaDBCS) |
 | Q49 | ClickHouse | Union wrapped as a derived table |
 | Q51 | MySQL | `FULL OUTER JOIN` not supported; rewritten with `UNION ALL` |
+| Q53 | MariaDBCS | `avg(sum(…))` without `+ 0.0e0` |
 | Q54 | MySQL | `CAST(… AS INT)` not supported; replaced by `CAST(… AS SIGNED)` |
 | Q56 | ClickHouse, PostgreSQL | `NULLS FIRST`, as these two sort NULL last |
 | Q57 | ClickHouse, MariaDBCS | Alias and CTE qualification adjusted (ClickHouse); `lag()`/`lead()` instead of self joins, filter as `HAVING` (MariaDBCS) |
-| Q58 | ClickHouse, MonetDB, Trino | Alias adjusted (ClickHouse); numerators converted with `+ 0.0e0` (MonetDB, which rounds `DECIMAL` division); Trino: dates cast explicitly |
+| Q58 | ClickHouse, Db2, MonetDB, Trino | Alias adjusted (ClickHouse); numerators converted with `+ 0.0e0` (MonetDB, which rounds `DECIMAL` division); Trino: dates cast explicitly; numerators and the average as `double` (Db2, which divides `DECIMAL(31,2)` without decimals) |
 | Q61 | MariaDBCS | Cross join as a join on a constant key |
+| Q63 | MariaDBCS | `avg(sum(…))` without `+ 0.0e0` |
 | Q66 | ClickHouse, MonetDB, PostgreSQL | String concatenation `\|\|` → `CONCAT()`; derived-table qualification (ClickHouse) |
 | Q67 | MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; MariaDBCS emulates the rollup with `UNION ALL` |
 | Q69 | ClickHouse | `EXISTS` / `NOT EXISTS` rewritten as `IN` / `NOT IN` |
@@ -111,9 +118,11 @@ Trino has the dialect `PostgreSQL`, too, and its connections (`trino-…`) also 
 | Q81 | ClickHouse | Correlated scalar subquery rewritten as a joined CTE (`state_limit`) |
 | Q83 | Trino | Dates cast explicitly |
 | Q84 | MonetDB, PostgreSQL | String concatenation `\|\|` → `CONCAT()` |
+| Q85 | Db2 | Averages of integers computed as `double` |
 | Q86 | Doris, MariaDB, MariaDBCS, MemSQL, MonetDB, PostgreSQL, StarRocks, Trino | `GROUP BY ROLLUP` syntax differences; MariaDB maps real NULLs to a sentinel because it has no `GROUPING()`; MariaDBCS emulates the rollup with `UNION ALL` |
 | Q87 | MariaDBCS | `EXCEPT` as `GROUP BY ... HAVING` |
 | Q88 | MariaDBCS | Cross join as a join on a constant key |
+| Q89 | MariaDBCS | `avg(sum(…))` without `+ 0.0e0` |
 | Q90 | MariaDBCS | Cross join as a join on a constant key |
 | Q92 | ClickHouse, Trino | Correlated scalar subquery rewritten as a join (`limit_item_sk`); Trino: dates cast explicitly |
 | Q93 | MariaDBCS | `LEFT JOIN` with a filter on the outer table in `WHERE` written as inner joins |
@@ -166,6 +175,10 @@ overrides above; the reasons are:
 | MariaDB | Q27, Q36, Q86 | MariaDB has no `GROUPING()` and no `ORDER BY` next to `ROLLUP`: the rollup is wrapped in a derived table, and real NULL categories are mapped to the sentinel `'~'` before the rollup so that they are not taken for subtotals |
 | MariaDBCS | Q18, Q22, Q27, Q36, Q67, Q70, Q86 | `WITH ROLLUP` emulated: the joins and filters go into the CTE `rollup_input`, each rollup level is its own `GROUP BY`, with `NULL` for the dropped columns, joined by `UNION ALL`. Q70 ranks the levels afterwards. **Remarks:** this is not a minor modification in the TPC's sense. `WITH ROLLUP` directly on a table kills `PrimProc` (ColumnStore 25.10.6), and `WITH ROLLUP` on a derived table runs but gives wrong results. Each level reads `rollup_input` again, so the timings of these queries are not those of a rollup |
 | MariaDBCS | Q47, Q57 | `lag()` and `lead()` in the CTE `v1` instead of two self joins of it, and the final filter as `HAVING` of an outer `GROUP BY` over all columns. **Remarks:** ColumnStore mixes up the instances of the CTE, and a `WHERE` on a CTE reaches its window functions |
+| MariaDBCS | Q47, Q53, Q57, Q63, Q89 | `avg(sum(x)) over (…)` instead of `avg(sum(x)+0.0e0) over (…)`. **Remarks:** ColumnStore groups wrongly, without an error, when the sum inside the window function is part of an expression |
+| MariaDBCS | Q16 | `EXISTS` on another warehouse replaced by `IN` over `GROUP BY … HAVING min(…) <> max(…)`. **Remarks:** ColumnStore keeps rows too many, without an error, when `EXISTS` with `<>` and `NOT EXISTS` are combined |
+| Doris | Q17 | `case when count(x) > 1 then stddev_samp(x) end`: the deviation of one value is 0 in Doris, NULL in the standard and in the answer set. **Remark:** Q35 and Q74 can draw `stddev_samp` as a parameter and are not adapted |
+| Db2 | Q7, Q13, Q17, Q22, Q26, Q27, Q39, Q58, Q85 | `avg(x+0.0e0)` instead of `avg(x)` for quantities, and `(… + 0.0e0)/3` in Q58: the average of integers is an integer in Db2, and a quotient of `DECIMAL(31,2)` has no decimals. Q39 returned 5 rows too many, Q58 percentages of 0 and 100 |
 | MariaDBCS | Q72 | The days of a week as CTE `date_pairs`. **Remarks:** the join with computed keys of the MariaDB variant gives no rows and no error in ColumnStore, the main text exceeds the memory of the join |
 | MariaDBCS | Q93 | Inner joins instead of `LEFT JOIN`, which is the same because of the filter on `sr_reason_sk`. **Remarks:** ColumnStore keeps the rows without a match |
 | MariaDBCS | Q8, Q14, Q38, Q87 | `INTERSECT` and `EXCEPT` are not supported: `UNION ALL` of the distinct rows, then `GROUP BY ... HAVING` on how many of the parts have a row. NULLs count as equal, as in `INTERSECT` |
@@ -190,6 +203,7 @@ overrides above; the reasons are:
 | all | Q12, Q20, Q36, Q98, Q78 | `(sum(x)+0.0e0)*100/…` and `ss_qty*1.0/…` instead of plain division: the same value, but ClickHouse no longer truncates `Decimal` division and PostgreSQL and MonetDB no longer divide integers |
 | all | Q34, Q73 | `(hd_dep_count + 0.0e0)/hd_vehicle_count`: PostgreSQL and MonetDB divide integers without decimals, so rows were missing. The answer sets of the TPC-DS kit need the division with decimals |
 | all | Q5, Q12, Q15, Q18, Q20, Q21, Q22, Q27, Q35, Q36, Q46, Q51, Q62, Q65, Q67, Q68, Q70, Q72, Q74, Q76, Q79, Q80, Q86, Q93, Q99 | Explicit NULL ordering: `ORDER BY col IS NOT NULL, col` puts NULLs **first** on every system (MySQL, MariaDB and MonetDB do this by default; PostgreSQL and ClickHouse sort NULLs last) |
+| all | Q2, Q4, Q11, Q59, Q74 | `*1.0000` (Q2) or `+ 0.0e0` on the numerator of the ratios: the same value, but ClickHouse and MonetDB no longer divide `DECIMAL` with two or three decimals. Q11 missed a customer (growth 0.5279 against 0.5277), ClickHouse was off by up to 2.5% in Q2 |
 | all | Q21 | The ratio test is done in integers: `inv_before > 0 and 3*inv_after >= 2*inv_before and 2*inv_after <= 3*inv_before` instead of `CAST(inv_after AS FLOAT) / inv_before between 2.0/3.0 and 3.0/2.0`. The template test is the same inequality, but `2.0/3.0` is the decimal `0.67` in MonetDB and `FLOAT` is single precision in MySQL, so rows at the boundary were taken or left out differently. The MariaDBCS override, which only avoided `CAST ... AS FLOAT`, is gone |
 | all | Q31, Q47, Q53, Q57, Q63, Q66, Q89 | `+ 0.0e0` on the numerator of the quarterly ratios (Q31), inside the average over the months or quarters (Q47, Q53, Q57, Q63, Q89) and on the monthly sales before they are divided by the square feet (Q66): the same value, but MonetDB no longer rounds `DECIMAL` division and averages to two decimals (Q47: 4267.4999 became 4268; Q31 lost a row at a ratio boundary; Q66: 76.5 became 77) |
 | all | Q68 | `ORDER BY` extended to a total order: `c_last_name IS NOT NULL, c_last_name, ss_ticket_number`, then first name, cities (with the NULL flag) and the three sums. Rows without a last name sort first on every system, and ties at the `LIMIT` boundary no longer depend on the plan |
@@ -213,7 +227,7 @@ overrides above; the reasons are:
 | ClickHouse profile | `join_use_nulls`, `group_by_use_nulls`, `union_default_mode=DISTINCT`, `cast_keep_nullable`, `allow_lossy_numeric_supertype` (and `distributed_product_mode=global` for the cluster) | SQL-standard NULL and `UNION` semantics, so that the results equal those of the other systems |
 | Indexes | The loader creates indexes, constraints and statistics (`-xii -xic -xis`) | These are not defined by the TPC-DS schema; they are bexhoma's addition |
 | Scope | Only the 99 queries are run, one stream, one parameter draw per query and experiment | Not the TPC-DS power or throughput test; data maintenance is not part of this page |
-| Result validation | Results are compared across systems, not against the TPC-DS answer sets | See the next section |
+| Result validation | The results of an experiment are compared across systems, not against the TPC-DS answer sets | The answer sets are for one set of parameters and for data generated with the seed `19620718`; the loading jobs use `RNGSEED` 123. See the next sections |
 
 ---
 
@@ -228,6 +242,19 @@ Known difference:
 | Query | Systems | Cause |
 |-------|---------|-------|
 | Q75 | ClickHouse, ClickHouseCluster | A rounded sum differs by 1 (float against decimal summation at a `.5` boundary) |
+
+### Comparison with the TPC-DS answer sets
+
+All 99 queries were compared once with the answer sets of the TPC-DS kit 4.0.0 (SF 1, qualification parameters of
+Appendix B of the specification, data of the kit's default seed `19620718`), outside of a cluster, in Docker. They match on PostgreSQL, MySQL,
+MariaDB, MariaDBCS, MonetDB, ClickHouse, StarRocks, Doris, Trino and Db2, with these remarks:
+
+- The order of NULLs and of ties is different from the answer set in some queries (for example Q34, Q72, Q77, Q79).
+- Averages and ratios differ by up to 0.01 in some queries on MonetDB, ClickHouse and Trino.
+- Q18: the grand total of the answer set is an average of averages; ours is the average over all rows.
+- Q75: the answer set is for the year 2002, Appendix B says 1999.
+- Q32, Q37, Q40, Q92: the qualification parameters are not the first day of a month, as in our queries. The check used the official days.
+- Trino: its built-in generator creates 75 reasons for returns at SF 1, the kit 35. Q85 and Q93 match with the data of the kit only.
 
 ### How the results are compared
 
@@ -253,6 +280,7 @@ The comparison is done by dbmsbenchmarker (`tools.py` and `benchmarker.py`), not
 | NULL sorts first in MySQL, MariaDB and MonetDB and last in PostgreSQL and ClickHouse, so `LIMIT` keeps different rows | Q20, Q27, Q33, Q56, Q67, Q74, Q76, Q99 | `ORDER BY col is not null, col` (Q74 orders by a `CASE` over its three key columns); Q33 and Q56 `NULLS FIRST` for PostgreSQL and ClickHouse |
 | ClickHouse returns `''` instead of `NULL` for subtotal keys of `ROLLUP` | Q5, Q18, Q67, Q77, Q80 | `group_by_use_nulls = 1` in the ClickHouse deployment profile |
 | ClickHouse truncates `Decimal` division, MonetDB rounds `DECIMAL` division and averages to two decimals | Q7, Q12, Q18, Q20, Q26, Q31, Q36, Q44, Q58, Q66, Q98 | Numerator or average computed as `double` (`+ 0.0e0`, `toFloat64`, `cast(… as double)`), partly as MonetDB or ClickHouse overrides |
+| ClickHouse and MonetDB divide `DECIMAL` with two or three decimals | Q2, Q4, Q11, Q59, Q74 | `*1.0000` or `+ 0.0e0` on the numerator |
 | Integer division in PostgreSQL and MonetDB | Q78 | `ss_qty*1.0/…` |
 | Integer division in PostgreSQL and MonetDB | Q34, Q73 | `(hd_dep_count + 0.0e0)/hd_vehicle_count` |
 | NULL names sort first in MySQL, MariaDB and MonetDB and last in PostgreSQL | Q46 | `c_last_name is not null, c_last_name`, the same for `c_first_name` |
