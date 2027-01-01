@@ -3894,6 +3894,7 @@ Test successful!
 | `-xdt` | measure the data transfer volume per query |
 | `-xve`, `-xse` | print or store EXPLAIN output per query |
 | `-xrw <s>` | seconds the benchmarker waits for the DBMS after a broken connection (default 300) |
+| `-xmt <s>` | limit for all runs of a query together, per connection (default 0: no limit); `-t` limits a single run |
 
 You maybe want to adjust some of the parameters that are set in the file: `python clickbench.py -h`
 
@@ -3904,12 +3905,12 @@ usage: clickbench.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                      [-ms MAX_SUT] [-mse MAX_SUT_EXPERIMENT]
                      [-et EXPERIMENT_TIMEOUT] [-ff] [-nff]
                      [-lt LOADING_TIMEOUT] [-lit LOADING_IDLE_TIMEOUT]
-                     [-nc NUM_CONFIG] [-ne NUM_QUERY_EXECUTORS]
-                     [-nw NUM_WORKER] [-nwr NUM_WORKER_REPLICAS]
-                     [-nws NUM_WORKER_SHARDS] [-xddl DDL_PARAMETERS]
-                     [-nlp NUM_LOADING_PODS] [-nlt NUM_LOADING_THREADS]
-                     [-t TIMEOUT] [-lr LIMIT_RAM] [-lc LIMIT_CPU]
-                     [-rr REQUEST_RAM] [-rc REQUEST_CPU]
+                     [-spt SUT_PENDING_TIMEOUT] [-nc NUM_CONFIG]
+                     [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
+                     [-nwr NUM_WORKER_REPLICAS] [-nws NUM_WORKER_SHARDS]
+                     [-xddl DDL_PARAMETERS] [-nlp NUM_LOADING_PODS]
+                     [-nlt NUM_LOADING_THREADS] [-t TIMEOUT] [-lr LIMIT_RAM]
+                     [-lc LIMIT_CPU] [-rr REQUEST_RAM] [-rc REQUEST_CPU]
                      [-rct REQUEST_CPU_TYPE] [-rg REQUEST_GPU]
                      [-rgt REQUEST_GPU_TYPE] [-rst REQUEST_STORAGE_TYPE]
                      [-rss REQUEST_STORAGE_SIZE] [-rsr] [-rsrp]
@@ -3922,8 +3923,8 @@ usage: clickbench.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                      [--set SETS]
                      [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3,Doris,DorisCluster} ...]]
                      [-xqv {fixed}] [-xrows ROWS] [-xsrc DATA_SOURCES]
-                     [-xbatch BATCH] [-xdt] [-xqr NUM_RUN] [-xii] [-xis]
-                     [-xrd] [-xaq ACTIVE_QUERIES] [-xve] [-xse]
+                     [-xbatch BATCH] [-xdt] [-xqr NUM_RUN] [-xmt MAX_TIME]
+                     [-xii] [-xis] [-xrd] [-xaq ACTIVE_QUERIES] [-xve] [-xse]
                      [-xrw RECONNECT_WAIT]
                      {run,start,load,empty,summary}
 
@@ -4008,6 +4009,12 @@ options:
                         may stay idle (almost no CPU) before its loading is
                         aborted; needs -m or -mc, 0 turns the check off
                         (default: 15)
+  -spt SUT_PENDING_TIMEOUT, --sut-pending-timeout SUT_PENDING_TIMEOUT
+                        minutes the SUT pod of a configuration may stay
+                        pending (not scheduled, image or volume not ready)
+                        before the experiment is stopped and all its
+                        components are removed; 0 turns the limit off
+                        (default: 60)
   -nc NUM_CONFIG, --num-config NUM_CONFIG
                         number of experiment repetitions per configuration
   -ne NUM_QUERY_EXECUTORS, --num-query-executors NUM_QUERY_EXECUTORS
@@ -4031,7 +4038,7 @@ options:
                         comma-separated list of total loader threads (split
                         across pods)
   -t TIMEOUT, --timeout TIMEOUT
-                        per-query timeout in seconds
+                        timeout per run of a query in seconds
   -lr LIMIT_RAM, --limit-ram LIMIT_RAM
                         RAM limit for the SUT and worker pods (e.g. 64Gi; 0 =
                         no limit); comma-separated to sweep several settings
@@ -4143,6 +4150,11 @@ options:
   -xqr NUM_RUN, --xnum-query-runs NUM_RUN
                         number of times to run each query (upstream: 3; run 1
                         and the hot run need 3)
+  -xmt MAX_TIME, --xmax-time MAX_TIME
+                        limit in seconds for all runs of a query together, per
+                        connection: the run in progress is stopped and the
+                        remaining runs are skipped (-t limits a single run;
+                        default 0: no limit)
   -xii, --xinit-indexes
                         create indexes after loading (DBMS that have an index
                         script)

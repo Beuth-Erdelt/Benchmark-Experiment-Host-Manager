@@ -318,6 +318,24 @@ class DBMSBenchmarkerBenchmark(Benchmark):
                        "a restarted DBMS (e.g. with empty caches); compare them with care. `error`: the DBMS did "
                        "not come back in time, and the following queries tried once without waiting."])
 
+    @staticmethod
+    def _build_max_time_section(df: pd.DataFrame) -> Section | None:
+        """
+        Build ``### Time Limit of Queries Reached``: the queries that reached
+        the limit for all their runs together (``-xmt``), or ``None`` if there were none.
+
+        :param df: From the evaluator's ``get_max_time_reached()``.
+        :return: The section, or ``None``.
+        :rtype: Section | None
+        """
+        if df.empty:
+            return None
+        return Section(
+            heading="Time Limit of Queries Reached", level=3, dataframe=df.set_index('connection'), floatfmt="g",
+            lines=["", "All runs of a query together reached the limit (`-xmt`): the run in progress was stopped and "
+                       "the remaining runs were skipped. The timings of these queries cover only the finished runs. "
+                       "A query without a finished run is listed under Errors, too."])
+
     def create_evaluator(self, code: str, path: str, benchmark_run: int):
         """
         Return a ``dbmsbenchmarker`` evaluator scoped to this benchmark's index.
@@ -424,6 +442,9 @@ class DBMSBenchmarkerBenchmark(Benchmark):
         reconnects_section = self._build_reconnects_section(df_reconnects)
         if reconnects_section is not None:
             sections.append(reconnects_section)
+        max_time_section = self._build_max_time_section(self.evaluator.get_max_time_reached())
+        if max_time_section is not None:
+            sections.append(max_time_section)
 
         warnings_section = Section(heading="Warnings (result mismatch)", level=3)
         df_warnings = self.evaluator.get_total_warnings(query_titles=True)

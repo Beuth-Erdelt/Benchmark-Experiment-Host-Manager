@@ -91,6 +91,7 @@ In that summary, `Workflow as planned` is skipped, since the plan was cut short 
 
 | Malfunction | How it can happen | Consequence | How it is handled |
 |---|---|---|---|
+| The SUT does not start | The cluster has no room for its pod, its node is not available, or its image or volume does not get ready | The experiment waits forever | The experiment ends when the SUT pod of a configuration stays pending for 60 minutes (`-spt`, 0 turns the limit off); the reason the cluster gives is a failed test. Waiting for a free slot (`-ms`, `-mse`) does not count. Workers, and a SUT that runs but is not ready, have no such limit |
 | A container of the SUT restarts | The DBMS crashes or is killed, e.g. out of memory | Caches are cold again; without a data volume, the database is empty after the restart | Restarts are counted per repetition, with the reason. Tests `No SUT container restarts` and `SUT data survived container restarts` |
 | The SUT pod is replaced | The pod is evicted, rescheduled or deleted, and Kubernetes starts a new one | The benchmark continues against a different pod: empty, or with an interrupted load | bexhoma notes the pod's UID when loading starts, at the start of every round and at the end of every repetition, for the SUT pod and every worker pod. A replaced pod is not loaded again; the experiment ends. Test `SUT pods not replaced` |
 | A pod terminated on purpose | A benchmark that measures recovery terminates a pod or container | Same as above | Treated like any other replacement or restart: the tests fail |

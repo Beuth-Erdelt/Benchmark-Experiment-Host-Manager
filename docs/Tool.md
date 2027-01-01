@@ -233,7 +233,7 @@ What to consider before a rerun, since the rerun repeats the call, not the clust
   storage (e.g. Ceph) influence the result, as in the original.
 - **Monitoring:** `-m`, `-mc` and `-ma` need the cluster-wide monitoring and the exporters of the
   DBMS, as in the original.
-- **Timeouts:** `-et`, `-lt` and `-lit` are repeated as recorded; a slower cluster may reach them.
+- **Timeouts:** `-et`, `-spt`, `-lt` and `-lit` are repeated as recorded; a slower cluster may reach them.
 - **Results:** a rerun is a new measurement. Compare it with the original as two experiments,
   e.g. with a collector; one rerun says little about variance, repetitions (`-nc`) say more.
   Restrictions on publishing the results of a DBMS apply to the rerun as well.
