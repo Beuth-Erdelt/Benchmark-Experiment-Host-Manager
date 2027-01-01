@@ -39,7 +39,7 @@ spec:
         - {name: PARALLEL, value: '24'}
         - {name: CHILD, value: '1'}
         - {name: SF, value: '500'}
-        - {name: RNGSEED, value: '123'}
+        - {name: RNGSEED, value: '19620718'}
         resources:
           # measured peaks are far below; without a request the cluster default reserves 16Gi
           requests: {memory: 1Gi}
@@ -71,7 +71,7 @@ spec:
         - {name: PARALLEL, value: '24'}
         - {name: CHILD, value: '1'}
         - {name: SF, value: '500'}
-        - {name: RNGSEED, value: '123'}
+        - {name: RNGSEED, value: '19620718'}
         resources:
           # measured peaks are far below; without a request the cluster default reserves 16Gi
           requests: {memory: 256Mi}
