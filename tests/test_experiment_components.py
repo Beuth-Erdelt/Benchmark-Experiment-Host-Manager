@@ -33,7 +33,7 @@ COMPONENTS = {
         '_queue_round', '_submit_round', '_end_finished_jobs', '_follow_up_wait', '_leaves_sut_running',
         'work_benchmark_list', '_note_cluster_monitoring', '_store_experiment_dicts', '_experiment_timed_out',
         '_sut_pod_counts', '_has_rounds_left', '_work_on_configuration', '_work_on_sut_not_running',
-        '_sut_slot_free', '_waits_for_monitoring', '_waits_for_health', '_delay_prepare',
+        '_abort_if_sut_pending_too_long', '_sut_pending_cause', '_sut_slot_free', '_waits_for_monitoring', '_waits_for_health', '_delay_prepare',
         '_start_loading_when_ready', '_start_loader', '_store_init_job_pods', '_start_tenant_phase',
         '_start_tenants_loading', '_start_tenants_indexing', '_print_loading_progress',
         '_waits_before_benchmarking', '_work_on_loaded', '_has_active_jobs', '_sut_pods_with_containers',

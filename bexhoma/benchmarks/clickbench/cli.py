@@ -18,7 +18,7 @@ import argparse
 import urllib3
 
 from bexhoma.experiments.call import remember_call
-from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser
+from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, seconds_limit
 from bexhoma.benchmarks.clickbench.benchmark import (QUERY_VARIANTS, DATASET_ROWS, NUM_RUNS, resolve_data_sources,
                                                      storage_label)
 from bexhoma.benchmarks.clickbench.experiment import ClickBenchExperiment
@@ -54,6 +54,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument('-xbatch', '--xbatch', help='rows per load command of a loading pod, each committed on its own, the same for all DBMS (0 = one load command for all rows, as upstream)', default=0, type=int, dest='batch')
     parser.add_argument('-xdt',   '--xdata-transfer', help='also measure data transfer volume per query', action='store_true', default=False, dest='datatransfer')
     parser.add_argument('-xqr',   '--xnum-query-runs', help=f'number of times to run each query (upstream: {NUM_RUNS}; run 1 and the hot run need 3)', default=NUM_RUNS, dest='num_run')
+    parser.add_argument('-xmt',   '--xmax-time', help='limit in seconds for all runs of a query together, per connection: the run in progress is stopped and the remaining runs are skipped (-t limits a single run; default 0: no limit)', type=seconds_limit, default=0, dest='max_time')
     parser.add_argument('-xii',   '--xinit-indexes', help='create indexes after loading (DBMS that have an index script)', action='store_true', default=False, dest='init_indexes')
     parser.add_argument('-xis',   '--xinit-statistics', help='collect statistics after loading (e.g. ANALYZE)', action='store_true', default=False, dest='init_statistics')
     parser.add_argument('-xrd',   '--xrecreate-data', help='download the data set again although it exists on the shared data volume; the new files replace the old ones atomically', action='store_true', default=False, dest='recreate_data')

@@ -6603,8 +6603,8 @@ usage: hardware.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                    [-e EXPERIMENT] [-m] [-ma] [-mc] [-mm MONITORING_METRICS]
                    [-ms MAX_SUT] [-mse MAX_SUT_EXPERIMENT]
                    [-et EXPERIMENT_TIMEOUT] [-ff] [-nff] [-lt LOADING_TIMEOUT]
-                   [-lit LOADING_IDLE_TIMEOUT] [-nc NUM_CONFIG]
-                   [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
+                   [-lit LOADING_IDLE_TIMEOUT] [-spt SUT_PENDING_TIMEOUT]
+                   [-nc NUM_CONFIG] [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
                    [-nwr NUM_WORKER_REPLICAS] [-nws NUM_WORKER_SHARDS]
                    [-xddl DDL_PARAMETERS] [-nlp NUM_LOADING_PODS]
                    [-nlt NUM_LOADING_THREADS] [-nbp NUM_BENCHMARKING_PODS]
@@ -6621,13 +6621,13 @@ usage: hardware.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                    [-ex EXPORT] [--set SETS] [-dbms [{Hardware} ...]]
                    [-xht {fio,sysbench,sockperf,netperf,s3}]
                    [-xts HARDWARE_SIZE] [-xtd HARDWARE_DURATION]
-                   [-xfrw FIO_RW] [-xfbs FIO_BS]
-                   [-xfid FIO_IODEPTH] [-xfe FIO_ENGINE] [-xfsy FIO_FSYNC]
-                   [-xffd FIO_FDATASYNC] [-xfmx FIO_RWMIXREAD]
-                   [-xfow FIO_OVERWRITE] [-xspm SOCKPERF_MODE]
-                   [-xspr SOCKPERF_MPS] [-xsps SOCKPERF_MSGSIZE]
-                   [-xspp SOCKPERF_PROTOCOL] [-xnpp NETPERF_PROTOCOL]
-                   [-xs3s S3_SIZE] [-xs3p S3_PARTSIZE] [-xs3n S3_OBJECTS]
+                   [-xfrw FIO_RW] [-xfbs FIO_BS] [-xfid FIO_IODEPTH]
+                   [-xfe FIO_ENGINE] [-xfsy FIO_FSYNC] [-xffd FIO_FDATASYNC]
+                   [-xfmx FIO_RWMIXREAD] [-xfow FIO_OVERWRITE]
+                   [-xspm SOCKPERF_MODE] [-xspr SOCKPERF_MPS]
+                   [-xsps SOCKPERF_MSGSIZE] [-xspp SOCKPERF_PROTOCOL]
+                   [-xnpp NETPERF_PROTOCOL] [-xs3s S3_SIZE]
+                   [-xs3p S3_PARTSIZE] [-xs3n S3_OBJECTS]
                    {run,start,summary}
 
 Run Hardware (fio/sysbench/sockperf/netperf/s3) benchmarks against a SUT in
@@ -6713,6 +6713,12 @@ options:
                         may stay idle (almost no CPU) before its loading is
                         aborted; needs -m or -mc, 0 turns the check off
                         (default: 15)
+  -spt SUT_PENDING_TIMEOUT, --sut-pending-timeout SUT_PENDING_TIMEOUT
+                        minutes the SUT pod of a configuration may stay
+                        pending (not scheduled, image or volume not ready)
+                        before the experiment is stopped and all its
+                        components are removed; 0 turns the limit off
+                        (default: 60)
   -nc NUM_CONFIG, --num-config NUM_CONFIG
                         number of experiment repetitions per configuration
   -ne NUM_QUERY_EXECUTORS, --num-query-executors NUM_QUERY_EXECUTORS
@@ -6742,7 +6748,7 @@ options:
   -sf SCALING_FACTOR, --scaling-factor SCALING_FACTOR
                         scaling factor controlling dataset size
   -t TIMEOUT, --timeout TIMEOUT
-                        per-query timeout in seconds
+                        timeout per run of a query in seconds
   -lr LIMIT_RAM, --limit-ram LIMIT_RAM
                         RAM limit for the SUT and worker pods (e.g. 64Gi; 0 =
                         no limit); comma-separated to sweep several settings

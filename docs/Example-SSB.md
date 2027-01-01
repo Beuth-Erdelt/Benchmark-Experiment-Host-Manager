@@ -3071,6 +3071,7 @@ Test successful!
 | `-xdt` | measure the data transfer volume per query |
 | `-xve`, `-xse` | print or store EXPLAIN output per query |
 | `-xrw <s>` | seconds the benchmarker waits for the DBMS after a broken connection (default 300) |
+| `-xmt <s>` | limit for all runs of a query together, per connection (default 0: no limit); `-t` limits a single run |
 | `-ne 1,2` | parallel query clients, each running the full query stream in one pod; `-nbp` and `-nbt` (split of one client over pods and threads in other benchmarks) are refused |
 
 Multi-tenancy (`-mtn`) is not supported for SSB.
@@ -3083,7 +3084,8 @@ usage: ssb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
               [-e EXPERIMENT] [-m] [-ma] [-mc] [-mm MONITORING_METRICS]
               [-ms MAX_SUT] [-mse MAX_SUT_EXPERIMENT] [-et EXPERIMENT_TIMEOUT]
               [-ff] [-nff] [-lt LOADING_TIMEOUT] [-lit LOADING_IDLE_TIMEOUT]
-              [-nc NUM_CONFIG] [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
+              [-spt SUT_PENDING_TIMEOUT] [-nc NUM_CONFIG]
+              [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
               [-nwr NUM_WORKER_REPLICAS] [-nws NUM_WORKER_SHARDS]
               [-xddl DDL_PARAMETERS] [-nlp NUM_LOADING_PODS]
               [-nlt NUM_LOADING_THREADS] [-sf SCALING_FACTOR] [-t TIMEOUT]
@@ -3099,9 +3101,9 @@ usage: ssb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
               [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3,Doris,DorisCluster,Citus} ...]]
               [-xsv {normal,flat}] [-xdim {replicated,distributed}]
               [-xqv {spec,random}] [-xlit LIMIT_IMPORT_TABLE] [-xdt]
-              [-xqr NUM_RUN] [-xnls NUM_LOADING_SPLIT] [-xii] [-xic] [-xis]
-              [-xrcp] [-xrd] [-xshq] [-xaq ACTIVE_QUERIES] [-xdfe] [-xve]
-              [-xse] [-xrw RECONNECT_WAIT]
+              [-xqr NUM_RUN] [-xmt MAX_TIME] [-xnls NUM_LOADING_SPLIT] [-xii]
+              [-xic] [-xis] [-xrcp] [-xrd] [-xshq] [-xaq ACTIVE_QUERIES]
+              [-xdfe] [-xve] [-xse] [-xrw RECONNECT_WAIT]
               {profiling,run,start,load,empty,summary}
 
 Run the Star Schema Benchmark (SSB) queries against a DBMS in Kubernetes. Data
@@ -3187,6 +3189,12 @@ options:
                         may stay idle (almost no CPU) before its loading is
                         aborted; needs -m or -mc, 0 turns the check off
                         (default: 15)
+  -spt SUT_PENDING_TIMEOUT, --sut-pending-timeout SUT_PENDING_TIMEOUT
+                        minutes the SUT pod of a configuration may stay
+                        pending (not scheduled, image or volume not ready)
+                        before the experiment is stopped and all its
+                        components are removed; 0 turns the limit off
+                        (default: 60)
   -nc NUM_CONFIG, --num-config NUM_CONFIG
                         number of experiment repetitions per configuration
   -ne NUM_QUERY_EXECUTORS, --num-query-executors NUM_QUERY_EXECUTORS
@@ -3212,7 +3220,7 @@ options:
   -sf SCALING_FACTOR, --scaling-factor SCALING_FACTOR
                         scaling factor controlling dataset size
   -t TIMEOUT, --timeout TIMEOUT
-                        per-query timeout in seconds
+                        timeout per run of a query in seconds
   -lr LIMIT_RAM, --limit-ram LIMIT_RAM
                         RAM limit for the SUT and worker pods (e.g. 64Gi; 0 =
                         no limit); comma-separated to sweep several settings
@@ -3323,6 +3331,11 @@ options:
                         also measure data transfer volume per query
   -xqr NUM_RUN, --xnum-query-runs NUM_RUN
                         number of times to repeat each query
+  -xmt MAX_TIME, --xmax-time MAX_TIME
+                        limit in seconds for all runs of a query together, per
+                        connection: the run in progress is stopped and the
+                        remaining runs are skipped (-t limits a single run;
+                        default 0: no limit)
   -xnls NUM_LOADING_SPLIT, --xnum-loading-split NUM_LOADING_SPLIT
                         number of parallel loader batches (total loaders ÷
                         this = batch size)
