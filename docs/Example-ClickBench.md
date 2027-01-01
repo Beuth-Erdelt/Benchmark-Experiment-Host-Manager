@@ -3894,6 +3894,7 @@ Test successful!
 | `-xdt` | measure the data transfer volume per query |
 | `-xve`, `-xse` | print or store EXPLAIN output per query |
 | `-xrw <s>` | seconds the benchmarker waits for the DBMS after a broken connection (default 300) |
+| `-xmt <s>` | limit for all runs of a query together, per connection (default 0: no limit); `-t` limits a single run |
 
 You maybe want to adjust some of the parameters that are set in the file: `python clickbench.py -h`
 
@@ -3922,8 +3923,8 @@ usage: clickbench.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                      [--set SETS]
                      [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3,Doris,DorisCluster} ...]]
                      [-xqv {fixed}] [-xrows ROWS] [-xsrc DATA_SOURCES]
-                     [-xbatch BATCH] [-xdt] [-xqr NUM_RUN] [-xii] [-xis]
-                     [-xrd] [-xaq ACTIVE_QUERIES] [-xve] [-xse]
+                     [-xbatch BATCH] [-xdt] [-xqr NUM_RUN] [-xmt MAX_TIME]
+                     [-xii] [-xis] [-xrd] [-xaq ACTIVE_QUERIES] [-xve] [-xse]
                      [-xrw RECONNECT_WAIT]
                      {run,start,load,empty,summary}
 
@@ -4031,7 +4032,7 @@ options:
                         comma-separated list of total loader threads (split
                         across pods)
   -t TIMEOUT, --timeout TIMEOUT
-                        per-query timeout in seconds
+                        timeout per run of a query in seconds
   -lr LIMIT_RAM, --limit-ram LIMIT_RAM
                         RAM limit for the SUT and worker pods (e.g. 64Gi; 0 =
                         no limit); comma-separated to sweep several settings
@@ -4143,6 +4144,11 @@ options:
   -xqr NUM_RUN, --xnum-query-runs NUM_RUN
                         number of times to run each query (upstream: 3; run 1
                         and the hot run need 3)
+  -xmt MAX_TIME, --xmax-time MAX_TIME
+                        limit in seconds for all runs of a query together, per
+                        connection: the run in progress is stopped and the
+                        remaining runs are skipped (-t limits a single run;
+                        default 0: no limit)
   -xii, --xinit-indexes
                         create indexes after loading (DBMS that have an index
                         script)

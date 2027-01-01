@@ -438,7 +438,7 @@ options:
   -sf SCALING_FACTOR, --scaling-factor SCALING_FACTOR
                         scaling factor controlling dataset size
   -t TIMEOUT, --timeout TIMEOUT
-                        per-query timeout in seconds
+                        timeout per run of a query in seconds
   -lr LIMIT_RAM, --limit-ram LIMIT_RAM
                         RAM limit for the SUT and worker pods (e.g. 64Gi; 0 =
                         no limit); comma-separated to sweep several settings

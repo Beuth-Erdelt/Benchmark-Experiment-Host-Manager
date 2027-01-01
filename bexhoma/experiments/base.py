@@ -533,10 +533,12 @@ class ExperimentBase():
         self._set_load_settings(args)
         self._set_tenancy(args)
         self._start_cluster_components()
-        self._set_monitoring(args, num_run, datatransfer)
+        # entry scripts with their own parser may not know -xmt
+        max_time = getattr(args, 'max_time', 0)
+        self._set_monitoring(args, num_run, datatransfer, max_time)
         self._set_sut_resources(args)
         self._set_node_placement(args)
-        self._describe_testbed(args, mode, num_run)
+        self._describe_testbed(args, mode, num_run, max_time)
         self.workload['benchmarking_active'] = self.benchmarking_is_active()
         self.workload['loading_active'] = self.loading_is_active()
 
@@ -656,12 +658,13 @@ class ExperimentBase():
         self.cluster.components.start_messagequeue()
         self._info(f"\nExperiment uses bexhoma version {__version__}.")
 
-    def _set_monitoring(self, args: SimpleNamespace, num_run: int, datatransfer) -> None:
+    def _set_monitoring(self, args: SimpleNamespace, num_run: int, datatransfer, max_time: int = 0) -> None:
         """System and application metrics (-m/-mc/-ma) (step of :meth:`prepare_testbed`).
 
         :param args: The CLI arguments.
         :param num_run: Repetitions of each query (DBMSBenchmarker).
         :param datatransfer: Whether result sets are transferred.
+        :param max_time: Limit in seconds for all runs of a query together (DBMSBenchmarker), 0 for no limit.
         """
         if args.monitoring or args.monitoring_cluster:
             # system metrics always come from a cluster-wide installation;
@@ -669,7 +672,7 @@ class ExperimentBase():
             self.monitoring_active = True
             self.cluster.monitor_cluster_active = bool(args.monitoring_cluster)
             if num_run > 0:
-                self.set_querymanagement_monitoring(numRun=num_run, delay=10, datatransfer=datatransfer)
+                self.set_querymanagement_monitoring(numRun=num_run, delay=10, datatransfer=datatransfer, maxTime=max_time)
             self.cluster.components.start_monitoring_cluster()
             if args.monitoring_cluster:
                 self._info("\nSystem metrics are monitored by a cluster-wide installation for all components.")
@@ -677,7 +680,7 @@ class ExperimentBase():
                 self._info("\nSystem metrics are monitored by a cluster-wide installation for the SUT.")
         else:
             # we want to just run the queries
-            self.set_querymanagement_quicktest(numRun=num_run, datatransfer=datatransfer)
+            self.set_querymanagement_quicktest(numRun=num_run, datatransfer=datatransfer, maxTime=max_time)
         self.monitor_app_active = args.monitoring_app
         if args.monitoring_app:
             self._info("\nApplication metrics are monitored by sidecar containers.")
@@ -767,15 +770,18 @@ class ExperimentBase():
                 })
             self._info(f"\nPooling is fixed to {args.request_node_pooling}.")
 
-    def _describe_testbed(self, args: SimpleNamespace, mode: str, num_run: int) -> None:
+    def _describe_testbed(self, args: SimpleNamespace, mode: str, num_run: int, max_time: int = 0) -> None:
         """Describe the rest of the testbed in ``workload['info']`` (step of :meth:`prepare_testbed`).
 
         :param args: The CLI arguments.
         :param mode: ``run``, ``load`` or ``start``.
         :param num_run: Repetitions of each query (DBMSBenchmarker).
+        :param max_time: Limit in seconds for all runs of a query together (DBMSBenchmarker), 0 for no limit.
         """
         if num_run > 1:
             self._info(f"\nEach query is repeated {num_run} times.")
+        if max_time > 0:
+            self._info(f"\nAll runs of a query together are limited to {max_time} s per connection (-xmt).")
         if args.skip_loading:
             self._info("\nLoading is skipped.")
         if len({(cell['cpu'], cell['cpu_limit'], cell['memory'], cell['memory_limit']) for cell in self.resource_cells}) > 1:
@@ -1381,9 +1387,20 @@ class ExperimentBase():
         self.evaluators[benchmark.name] = benchmark.evaluator
         if len(self.benchmarks) == 1:
             self.evaluator = benchmark.evaluator
+    @staticmethod
+    def _max_time_setting(maxTime: int) -> dict:
+        """
+        The query management setting for a limit of all runs of a query together.
+
+        :param maxTime: Limit in seconds, 0 for no limit
+        :return: ``{'maxTime': ...}``, or empty without a limit, so that ``queries.config`` stays as it is
+        :rtype: dict
+        """
+        return {'maxTime': maxTime} if maxTime > 0 else {}
     def set_querymanagement_quicktest(self,
                                       numRun: int = 1,
-                                      datatransfer: bool = False) -> None:
+                                      datatransfer: bool = False,
+                                      maxTime: int = 0) -> None:
         """
         Sets some parameters that are supposed to be suitable for a quick functional test:
 
@@ -1394,8 +1411,10 @@ class ExperimentBase():
 
         :param numRun: Number of runs per query (this is for the benchmarker component)
         :param datatransfer: If data should we retrieved and compared
+        :param maxTime: Limit in seconds for all runs of a query together, 0 for no limit
         """
         self.set_query_management(
+            **self._max_time_setting(maxTime),
             numWarmup = 0,
             numCooldown = 0,
             numRun = numRun,
@@ -1453,7 +1472,8 @@ class ExperimentBase():
     def set_querymanagement_monitoring(self,
             numRun: int = 256,
             delay: int = 10,
-            datatransfer: bool = False) -> None:
+            datatransfer: bool = False,
+            maxTime: int = 0) -> None:
         """
         Sets some parameters that are supposed to be suitable for a monitoring test:
 
@@ -1465,8 +1485,10 @@ class ExperimentBase():
         :param numRun: Number of runs per query (this is for the benchmarker component)
         :param delay: Number of seconds to wait between queries (this is for the benchmarker component)
         :param datatransfer: If data should we retrieved and compared
+        :param maxTime: Limit in seconds for all runs of a query together, 0 for no limit
         """
         self.set_query_management(
+            **self._max_time_setting(maxTime),
             numWarmup = 0,
             numCooldown = 0,
             numRun = numRun,

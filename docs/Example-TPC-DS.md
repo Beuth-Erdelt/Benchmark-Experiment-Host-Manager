@@ -462,9 +462,9 @@ usage: tpcds.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                 [-ex EXPORT] [--set SETS]
                 [-dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseS3,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksS3,StarRocksCluster,StarRocksClusterS3,Doris,DorisCluster,Trino,DB2} ...]]
                 [-xlit LIMIT_IMPORT_TABLE] [-xdt] [-xqr NUM_RUN]
-                [-xnls NUM_LOADING_SPLIT] [-xii] [-xic] [-xis] [-xcol] [-xrcp]
-                [-xrd] [-xshq] [-xaq ACTIVE_QUERIES] [-xve] [-xse]
-                [-xrw RECONNECT_WAIT]
+                [-xmt MAX_TIME] [-xnls NUM_LOADING_SPLIT] [-xii] [-xic] [-xis]
+                [-xcol] [-xrcp] [-xrd] [-xshq] [-xaq ACTIVE_QUERIES] [-xve]
+                [-xse] [-xrw RECONNECT_WAIT]
                 {profiling,run,start,load,empty,summary}
 
 Run TPC-DS benchmark queries against a DBMS in Kubernetes. Data is generated
@@ -573,7 +573,7 @@ options:
   -sf SCALING_FACTOR, --scaling-factor SCALING_FACTOR
                         scaling factor controlling dataset size
   -t TIMEOUT, --timeout TIMEOUT
-                        per-query timeout in seconds
+                        timeout per run of a query in seconds
   -lr LIMIT_RAM, --limit-ram LIMIT_RAM
                         RAM limit for the SUT and worker pods (e.g. 64Gi; 0 =
                         no limit); comma-separated to sweep several settings
@@ -667,6 +667,11 @@ options:
                         also measure data transfer volume per query
   -xqr NUM_RUN, --xnum-query-runs NUM_RUN
                         number of times to repeat each query
+  -xmt MAX_TIME, --xmax-time MAX_TIME
+                        limit in seconds for all runs of a query together, per
+                        connection: the run in progress is stopped and the
+                        remaining runs are skipped (-t limits a single run;
+                        default 0: no limit)
   -xnls NUM_LOADING_SPLIT, --xnum-loading-split NUM_LOADING_SPLIT
                         number of parallel loader batches (total loaders ÷
                         this = batch size)
