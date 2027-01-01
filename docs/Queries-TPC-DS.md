@@ -44,6 +44,7 @@ package. Each entry is a Python dict:
 |-------------|---------|
 | `"integer"` with `"range": [min, max]` | Uniform random integer in [min, max] |
 | `"list"` with `"range": [v1, v2, …]` | One value chosen uniformly from the list |
+| `"dict"` with `"range": {k: [v1, …], …}` | One key and one value of its list, substituted as `{PARAM1}` and `{PARAM2}` |
 | `"integer"` or `"list"` with `"size": N` | N independent draws, substituted as `{PARAM1}`, `{PARAM2}`, …, `{PARAMN}` |
 
 ## Multi-Statement Queries
@@ -139,13 +140,13 @@ categories:
 
 | Query | What bexhoma does | What the template specifies | Effect |
 |-------|-------------------|-----------------------------|--------|
-| **Q2** | `d_year = {YEAR}` and `d_year = {YEAR}+1` are substituted | Draws `[YEAR]` and `[YEAR]+1` from a uniform distribution (1998–2001) | **Fixed** — all year pairs are exercised |
-| **Q5** | Date window `interval '30' day` | `+ 30 days` | **Fixed** |
-| **Q13** | `d_year = {YEAR}` is substituted, `YEAR` drawn from 1998–2002 | Draws `[YEAR]` from uniform distribution | **Fixed** |
-| **Q30** | `STATE` drawn from all 43 US state codes | Draws `[STATE]` from `fips_county` distribution (any US state) | **Fixed** |
-| **Q49** | No `d_moy` filter in the three channel subqueries, no `MONTH` parameter | No month filter; the template aggregates an entire year | **Fixed** |
-| **Q98** | Start date uses the `{DAY}` parameter (integer 1–28) | Start date drawn from a sales-weighted date distribution within Jan–Jul of `[YEAR]` | **Approximated** — uniform day distribution used; sales-weighted draw not expressible in dbmsbenchmarker |
-| **Q27, Q36** | `'TN'` is always part of the `s_state` list; the other states are drawn at random | `[STATE]` drawn from `fips_county` | **Deviation** — all stores of the generated data are in TN, so any other draw returns an empty result |
+| **Q12, Q20, Q21, Q98** | Start date put together from `{YEAR}`, `{MONTH}` and `{DAY}` (1–28), drawn uniformly | Date drawn from a sales-weighted distribution, Jan 1 – Jul 1 of `[YEAR]` (Q21: Jan 31 – Jul 1) | **Approximated** — same range without the days 29–31; the sales weighting is not expressible in dbmsbenchmarker |
+| **Q32, Q37, Q40, Q92** | Start date is the first day of a month | Any day, drawn from a sales-weighted distribution | **Approximated** |
+| **Q1, Q16, Q27, Q33, Q34, Q36, Q43, Q46, Q68, Q73** | The place of the stores and call centers is fixed: Williamson County, TN, GMT offset -5, and the cities Midway and Fairview | Drawn from the places that have stores or call centers at the scale factor (`active_counties`, `active_states`, `active_cities`) | Same as the template at SF 1, which has only these places. **Deviation** at larger scale factors: the places exist there too, but the template also draws others |
+| **Q9, Q44** | `RC` and `STORE` are drawn from the range of SF 1 | Range depends on the number of rows at the scale factor | **Deviation** at larger scale factors |
+| **Q19** | `MANAGER` drawn uniformly from 1–100 | Managers 1–33 are drawn more often | **Approximated** |
+| **Q89** | Six pairs of a category and one of its classes, drawn independently | Six different categories, each with one of its classes | **Approximated** — a category can appear twice |
+| **Q93** | `REASON` drawn from 34 descriptions | Drawn from 75 descriptions | **Deviation** — the generated data has only 35 reasons |
 | **Q74** | `ORDER BY` is a `CASE` over the three key columns chosen by `{ORDERC1..3}`, each with an explicit NULL-first ordering | `order by {ORDERC1},{ORDERC2},{ORDERC3}` (column positions) | Same sort columns; NULL names are ordered identically on all systems |
 | **Q99** | The query is wrapped in a derived table and ordered by the aliased columns with an explicit NULL-first ordering (MonetDB keeps the plain `ORDER BY`) | `order by substr(w_warehouse_name,1,20), sm_type, cc_name` | Same rows and order apart from the NULL position; the wrapper is needed because MySQL rejects the expression in `ORDER BY` |
 
@@ -187,7 +188,8 @@ overrides above; the reasons are:
 | MySQL, MariaDB | Q6 | Correlated scalar subquery replaced by a join with the per-category average (derived table) and the month sequence as derived table: MySQL does not decorrelate it |
 | MariaDB | Q5, Q14, Q77, Q80 | Nested CTE workaround (MariaDB <10.4) |
 | all | Q12, Q20, Q36, Q98, Q78 | `(sum(x)+0.0e0)*100/…` and `ss_qty*1.0/…` instead of plain division: the same value, but ClickHouse no longer truncates `Decimal` division and PostgreSQL and MonetDB no longer divide integers |
-| all | Q5, Q12, Q15, Q18, Q20, Q21, Q22, Q27, Q35, Q36, Q51, Q62, Q65, Q67, Q68, Q70, Q72, Q74, Q76, Q79, Q80, Q86, Q93, Q99 | Explicit NULL ordering: `ORDER BY col IS NOT NULL, col` puts NULLs **first** on every system (MySQL, MariaDB and MonetDB do this by default; PostgreSQL and ClickHouse sort NULLs last) |
+| all | Q34, Q73 | `(hd_dep_count + 0.0e0)/hd_vehicle_count`: PostgreSQL and MonetDB divide integers without decimals, so rows were missing. The answer sets of the TPC-DS kit need the division with decimals |
+| all | Q5, Q12, Q15, Q18, Q20, Q21, Q22, Q27, Q35, Q36, Q46, Q51, Q62, Q65, Q67, Q68, Q70, Q72, Q74, Q76, Q79, Q80, Q86, Q93, Q99 | Explicit NULL ordering: `ORDER BY col IS NOT NULL, col` puts NULLs **first** on every system (MySQL, MariaDB and MonetDB do this by default; PostgreSQL and ClickHouse sort NULLs last) |
 | all | Q21 | The ratio test is done in integers: `inv_before > 0 and 3*inv_after >= 2*inv_before and 2*inv_after <= 3*inv_before` instead of `CAST(inv_after AS FLOAT) / inv_before between 2.0/3.0 and 3.0/2.0`. The template test is the same inequality, but `2.0/3.0` is the decimal `0.67` in MonetDB and `FLOAT` is single precision in MySQL, so rows at the boundary were taken or left out differently. The MariaDBCS override, which only avoided `CAST ... AS FLOAT`, is gone |
 | all | Q31, Q47, Q53, Q57, Q63, Q66, Q89 | `+ 0.0e0` on the numerator of the quarterly ratios (Q31), inside the average over the months or quarters (Q47, Q53, Q57, Q63, Q89) and on the monthly sales before they are divided by the square feet (Q66): the same value, but MonetDB no longer rounds `DECIMAL` division and averages to two decimals (Q47: 4267.4999 became 4268; Q31 lost a row at a ratio boundary; Q66: 76.5 became 77) |
 | all | Q68 | `ORDER BY` extended to a total order: `c_last_name IS NOT NULL, c_last_name, ss_ticket_number`, then first name, cities (with the NULL flag) and the three sums. Rows without a last name sort first on every system, and ties at the `LIMIT` boundary no longer depend on the plan |
@@ -252,11 +254,13 @@ The comparison is done by dbmsbenchmarker (`tools.py` and `benchmarker.py`), not
 | ClickHouse returns `''` instead of `NULL` for subtotal keys of `ROLLUP` | Q5, Q18, Q67, Q77, Q80 | `group_by_use_nulls = 1` in the ClickHouse deployment profile |
 | ClickHouse truncates `Decimal` division, MonetDB rounds `DECIMAL` division and averages to two decimals | Q7, Q12, Q18, Q20, Q26, Q31, Q36, Q44, Q58, Q66, Q98 | Numerator or average computed as `double` (`+ 0.0e0`, `toFloat64`, `cast(… as double)`), partly as MonetDB or ClickHouse overrides |
 | Integer division in PostgreSQL and MonetDB | Q78 | `ss_qty*1.0/…` |
+| Integer division in PostgreSQL and MonetDB | Q34, Q73 | `(hd_dep_count + 0.0e0)/hd_vehicle_count` |
+| NULL names sort first in MySQL, MariaDB and MonetDB and last in PostgreSQL | Q46 | `c_last_name is not null, c_last_name`, the same for `c_first_name` |
 | `2.0/3.0` is a decimal in MonetDB and `FLOAT` is single precision in MySQL, so rows at the boundary of the ratio test are taken or left out | Q21 | Test in integers: `3*inv_after >= 2*inv_before and 2*inv_after <= 3*inv_before` |
 | MonetDB rounds `DECIMAL` division and averages to two decimals | Q31, Q47, Q53, Q57, Q63, Q66, Q89 | `+ 0.0e0` on the numerator or inside the average (Q53, Q57, Q89 have the same shape as Q63) |
 | NULL last names sort first in MySQL, MariaDB and MonetDB and last in PostgreSQL; ties at the `LIMIT` boundary | Q68 | `c_last_name IS NOT NULL, c_last_name`, then a total order |
 | `DESC` puts NULL first in PostgreSQL and last in MySQL, MariaDB and MonetDB | Q78 | `ss_qty IS NULL, ss_qty DESC` and the same for `ss_wc`, `ss_sp` |
-| Every store in the generated data is in TN, so random states give an empty result | Q27, Q36 | `'TN'` is always part of the state list |
+| At SF 1 all stores and call centers are in Williamson County, TN, so places drawn from the whole US give an empty result | Q1, Q16, Q27, Q33, Q34, Q36, Q43, Q46, Q68, Q73 | The place is fixed, see [the differences above](#semantic-and-parameter-differences-different-result-set-expected) |
 | `\|\|` is logical OR in MySQL and MariaDB, so the ids are 0 or 1 | Q80 | `concat()` in the MariaDB variant and a new MySQL variant |
 | MariaDB has no `GROUPING()`: real NULL categories are taken for subtotals, and Q27 has no `ORDER BY` | Q27, Q36, Q86 | Sentinel for real NULLs before the rollup; wrapped rollup with an outer `ORDER BY` |
 | MonetDB rollup emulation: grand-total rank NULL, subtotal ranks per state | Q70 | Rank 1 for the grand total, subtotal ranks across all states |
@@ -276,7 +280,7 @@ filtered to a specific state and year.
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `AGG_FIELD` | list | `SR_RETURN_AMT`, `SR_FEE`, `SR_REFUNDED_CASH`, `SR_RETURN_AMT_INC_TAX`, `SR_REVERSED_CHARGE`, `SR_STORE_CREDIT`, `SR_RETURN_TAX` |
-| `STATE` | list | US state abbreviations (51 values, AK–WY) |
+| `STATE` | list | `TN` (the generator takes the places of stores and call centers from the start of this list) |
 | `YEAR` | integer | 1998–2002 |
 
 <details>
@@ -758,7 +762,7 @@ filtered by a 10-county set over a 3-month window.
 |-----------|------|---------------|
 | `YEAR` | integer | 1999–2002 |
 | `MONTH` | integer | 1–4 |
-| `COUNTY` | list (×10) | 10 random draws from US county list (1870+ values) — substituted as `{COUNTY.1}`…`{COUNTY.10}` |
+| `COUNTY` | list (×5) | 5 random draws from US county list (1846 values) — substituted as `{COUNTY1}`…`{COUNTY5}` |
 
 <details>
 <summary>TPC-DS Reference SQL (query10.tpl)</summary>
@@ -865,6 +869,9 @@ for a 30-day sales window.
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
+| `YEAR` | integer | 1998–2002 |
+| `MONTH` | integer | 1–6 |
+| `DAY` | integer | 1–28 |
 | `CATEGORY` | list (×3) | 3 draws from: Books, Children, Electronics, Home, Jewelry, Men, Music, Shoes, Sports, Women |
 
 <details>
@@ -900,7 +907,7 @@ three geographic regions, each with different price/profit constraints.
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
-| `STATE` | list (×9) | 9 draws from US state codes (44 values) — substituted as `{STATE.1}`…`{STATE.9}` |
+| `STATE` | list (×9) | 9 draws from US state codes (51 values) — substituted as `{STATE1}`…`{STATE9}` |
 | `MS` | list (×3) | 3 draws from: M, S, D, W, U — substituted as `{MS.1}`…`{MS.3}` |
 | `ES` | list (×3) | 3 draws from: Primary, Secondary, College, 2 yr Degree, 4 yr Degree, Advanced Degree, Unknown |
 
@@ -1087,9 +1094,9 @@ fulfillment and no returns.
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
-| `COUNTY` | list (×5) | 5 random US counties — substituted as `{COUNTY.1}`…`{COUNTY.5}` |
+| `COUNTY` | list (×5) | `Williamson County`, 5 times (the generator takes the places of stores and call centers from the start of this list) |
 | `MONTH` | integer | 2–5 |
-| `STATE` | list | US state codes (44 values) |
+| `STATE` | list | US state codes (51 values) |
 | `YEAR` | integer | 1999–2002 |
 
 <details>
@@ -1179,7 +1186,7 @@ using `ROLLUP`.
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `YEAR` | integer | 1998–2002 |
-| `STATE` | list (×7) | 7 draws from US state codes (44 values) — substituted as `{STATE.1}`…`{STATE.7}` |
+| `STATE` | list (×7) | 7 draws from US state codes (51 values) — substituted as `{STATE1}`…`{STATE7}` |
 | `MONTH` | integer (×6) | 6 draws from 1–12 — substituted as `{MONTH.1}`…`{MONTH.6}` |
 | `GEN` | list | M, F |
 | `ES` | list | Primary, Secondary, College, 2 yr Degree, 4 yr Degree, Advanced Degree, Unknown |
@@ -1271,6 +1278,8 @@ categories over a 30-day window.
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `YEAR` | integer | 1998–2002 |
+| `MONTH` | integer | 1–6 |
+| `DAY` | integer | 1–28 |
 | `CATEGORY` | list (×3) | 3 draws from: Books, Children, Electronics, Home, Jewelry, Men, Music, Shoes, Sports, Women |
 
 <details>
@@ -1305,7 +1314,7 @@ for items priced between $0.99 and $1.49.
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
-| `MONTH` | integer | 1–12 |
+| `MONTH` | integer | 2–6 |
 | `DAY` | integer | 1–28 |
 | `YEAR` | integer | 1998–2002 |
 
@@ -1462,13 +1471,13 @@ order by c_last_name, c_first_name, sales
 ## Q24a+b — Store Sales Paid Amount by Color (Multi-Statement)
 
 Two-statement query. Each part finds customers who paid more than 5% of average net paid per store
-for items in a specific color (Part a uses `{COLOR.1}`, Part b uses `{COLOR.2}`), within a given
+for items in a specific color (Part a uses `{COLOR1}`, Part b uses `{COLOR2}`), within a given
 market.
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `MARKET` | integer | 5–10 |
-| `COLOR` | list (×2) | 2 draws from 67 color names — substituted as `{COLOR.1}`, `{COLOR.2}` |
+| `COLOR` | list (×2) | 2 draws from 92 color names — `{COLOR1}` in the first, `{COLOR2}` in the second statement |
 | `AMOUNTONE` | list | `ss_net_paid`, `ss_net_paid_inc_tax`, `ss_net_profit`, `ss_sales_price`, `ss_ext_sales_price` |
 
 <details>
@@ -1597,7 +1606,7 @@ Similar to Q26 but for store sales, with `ROLLUP` over item and state to produce
 | `GEN` | list | M, F |
 | `MS` | list | S, M, D, W, U |
 | `ES` | list | education distribution values |
-| `STATE` | list (×6) | 6 draws from state codes — substituted as `{STATE.1}`…`{STATE.6}` |
+| `STATE` | list (×6) | `TN`, 6 times (the generator takes the places of stores and call centers from the start of this list) |
 
 <details>
 <summary>TPC-DS Reference SQL (query27.tpl)</summary>
@@ -1723,7 +1732,7 @@ in a given year.
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
-| `STATE` | list | US state codes (44 values) |
+| `STATE` | list | US state codes (51 values) |
 | `YEAR` | integer | 1999–2002 |
 
 <details>
@@ -1853,8 +1862,7 @@ whose items belong to a specified category, in a given GMT timezone, year, and m
 |-----------|------|---------------|
 | `YEAR` | integer | 1998–2002 |
 | `MONTH` | integer | 1–7 |
-| `COUNTY` | integer | 1–N (active store counties) |
-| `GMT` | list | GMT offset derived from county |
+| `GMT` | list | `-5.00`, the offset of Williamson County, TN |
 | `CATEGORY` | list | Books, Home, Electronics, Jewelry, Sports |
 
 <details>
@@ -1892,7 +1900,7 @@ specific counties and years.
 | `BPONE` | list | `1001-5000`, `>10000`, `501-1000` |
 | `BPTWO` | list | `0-500`, `Unknown`, `5001-10000` |
 | `YEAR` | integer | 1998–2000 |
-| `COUNTY` | list (×8) | 8 draws from active store counties — substituted as `{COUNTY.1}`…`{COUNTY.8}` |
+| `COUNTY` | list (×8) | `Williamson County`, 8 times (the generator takes the places of stores and call centers from the start of this list) |
 
 <details>
 <summary>TPC-DS Reference SQL (query34.tpl)</summary>
@@ -1976,7 +1984,7 @@ using `ROLLUP`, then ranks within each hierarchical level.
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `YEAR` | integer | 1998–2002 |
-| `STATE` | list (×8) | 8 draws from active store states — substituted as `{STATE.1}`…`{STATE.8}` |
+| `STATE` | list (×8) | `TN`, 8 times (the generator takes the places of stores and call centers from the start of this list) |
 
 <details>
 <summary>TPC-DS Reference SQL (query36.tpl)</summary>
@@ -2181,7 +2189,7 @@ Women's and Men's categories.
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `MANUFACT` | integer | 667–1000 |
-| `COLOR` | list (×16) | 16 draws from 67 color names |
+| `COLOR` | list (×16) | 16 draws from 92 color names |
 | `UNIT` | list (×16) | 16 draws from unit types |
 | `SIZE` | list (×6) | 6 draws from size values |
 
@@ -2249,8 +2257,7 @@ Pivots store sales by day of the week (Sun–Sat), for stores in a given GMT off
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
-| `COUNTY` | integer | random active county |
-| `GMT` | list | GMT offset derived from county |
+| `GMT` | list | `-5.00`, the offset of Williamson County, TN |
 | `YEAR` | integer | 1998–2002 |
 
 <details>
@@ -2368,7 +2375,7 @@ in high-vehicle-count or specific dependent-count households.
 | `DEPCNT` | integer | 0–9 |
 | `YEAR` | integer | 1998–2000 |
 | `VEHCNT` | integer | -1–4 |
-| `CITY` | list (×5) | 5 draws from active store cities — substituted as `{CITY.1}`…`{CITY.5}` |
+| `CITY` | list (×5) | 5 draws from `Midway` and `Fairview`, each 3 times in the list (the generator takes the places of stores and call centers from the start of this list) |
 
 <details>
 <summary>TPC-DS Reference SQL (query46.tpl)</summary>
@@ -2695,8 +2702,7 @@ given month, then segments them by their subsequent store revenue in the next 3 
 |-----------|------|---------------|
 | `YEAR` | integer | 1998–2002 |
 | `MONTH` | integer | 1–7 |
-| `CATEGORY` | list | derived from categories distribution |
-| `CLASS` | list | derived from category-specific class distribution |
+| `CATEGORY` | dict | a category and one of its classes — substituted as `{CATEGORY1}`, `{CATEGORY2}` |
 
 <details>
 <summary>TPC-DS Reference SQL (query54.tpl)</summary>
@@ -2785,7 +2791,7 @@ in a given GMT offset, year, and month.
 | `YEAR` | integer | 1998–2002 |
 | `MONTH` | integer | 1–7 |
 | `GMT` | list | GMT offset derived from county |
-| `COLOR` | list (×3) | 3 draws from 67 color names — substituted as `{COLOR.1}`…`{COLOR.3}` |
+| `COLOR` | list (×3) | 3 draws from 92 color names — substituted as `{COLOR1}`…`{COLOR3}` |
 
 <details>
 <summary>TPC-DS Reference SQL (query56.tpl)</summary>
@@ -3097,7 +3103,7 @@ compare two consecutive years (syear and fsyear) for items with low return ratio
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
-| `COLOR` | list (×6) | 6 draws from 67 color names — substituted as `{COLOR.1}`…`{COLOR.6}` |
+| `COLOR` | list (×6) | 6 draws from 92 color names — substituted as `{COLOR1}`…`{COLOR6}` |
 | `PRICE` | integer | 0–85 |
 | `YEAR` | integer | 1999–2001 |
 
@@ -3287,7 +3293,7 @@ Simplified version of Q46 with only 2 store cities and purchases on days-of-mont
 | `DEPCNT` | integer | 0–9 |
 | `YEAR` | integer | 1998–2000 |
 | `VEHCNT` | integer | -1–4 |
-| `CITY` | list (×2) | 2 draws from active store cities — substituted as `{CITY.1}`, `{CITY.2}` |
+| `CITY` | list (×2) | `Midway` and `Fairview` in random order (the generator takes the places of stores and call centers from the start of this list) |
 
 <details>
 <summary>TPC-DS Reference SQL (query68.tpl)</summary>
@@ -3509,7 +3515,7 @@ Finds customers with 1–5 store purchases in households with good buy potential
 | `BPONE` | list | `1001-5000`, `>10000`, `501-1000` |
 | `BPTWO` | list | `0-500`, `Unknown`, `5001-10000` |
 | `YEAR` | integer | 1998–2000 |
-| `COUNTY` | list (×4) | 4 draws from active store counties — substituted as `{COUNTY.1}`…`{COUNTY.4}` |
+| `COUNTY` | list (×4) | `Williamson County`, 4 times (the generator takes the places of stores and call centers from the start of this list) |
 
 <details>
 <summary>TPC-DS Reference SQL (query73.tpl)</summary>
@@ -4184,8 +4190,7 @@ average, using window function `AVG(SUM(...)) OVER (PARTITION BY ...)`.
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `YEAR` | integer | 1998–2002 |
-| `CAT_A`…`CAT_F` | list (×6) | 6 draws of category+class pairs |
-| `CLASS_A`…`CLASS_F` | list (×6) | matching class draws |
+| `CAT_A`…`CAT_F` | dict (×6) | a category and one of its classes each — substituted as `{CAT_A1}`, `{CAT_A2}`, … |
 
 <details>
 <summary>TPC-DS Reference SQL (query89.tpl)</summary>
@@ -4539,7 +4544,8 @@ window function, for 3 item categories in a 30-day window.
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `YEAR` | integer | 1998–2002 |
-| `SDATE` | date | derived: Jan 1 – Jul 1 of `{YEAR}` |
+| `MONTH` | integer | 1–6 |
+| `DAY` | integer | 1–28 |
 | `CATEGORY` | list (×3) | 3 draws from categories |
 
 <details>
