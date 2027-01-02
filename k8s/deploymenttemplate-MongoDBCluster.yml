@@ -273,7 +273,14 @@ spec:
               return true;
             });
 
-            // 3. one primary, all others secondary: print the roles, bexhoma stores this log
+            // 3. the stored members are the expected ones (reused volumes may come from another -nw)
+            const stored = retry("the configuration is readable", () =>
+              members[0].adminCommand({replSetGetStatus: 1}).members.map(member => member.name));
+            if (stored.slice().sort().join() !== hosts.slice().sort().join()) {
+              fail("the volumes hold a replica set of " + stored.join(", ") + "; remove them (-rsr)");
+            }
+
+            // 4. one primary, all others secondary: print the roles, bexhoma stores this log
             const status = retry("one primary, all others secondary", () => {
               const now = members[0].adminCommand({replSetGetStatus: 1});
               const roles = now.members.map(member => member.stateStr);
