@@ -2131,7 +2131,7 @@
   "query_management": {
    "delay": 0,
    "numCooldown": 0,
-   "numRun": 1,
+   "numRun": 0,
    "numWarmup": 0,
    "timer": {
     "connection": {
@@ -2201,7 +2201,7 @@
    "monitoring_components": {},
    "multi_tenant_volume": false,
    "name": "HammerDB Workload SF=1 (warehouses for TPC-C)",
-   "num_run": 1,
+   "num_run": 0,
    "num_tenants": 0,
    "optional_monitoring_components": [],
    "tenant_per": "",

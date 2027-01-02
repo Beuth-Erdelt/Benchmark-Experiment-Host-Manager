@@ -154,7 +154,8 @@ def _configure_system(experiment: TpchExperiment, spec: dict, system: dict, tpch
     cpu = resources.get('cpu', {}) or {}
     memory = resources.get('memory', {}) or {}
     config.set_resources(
-        requests={'cpu': cpu.get('request', '4'), 'memory': memory.get('request', '16Gi'), 'gpu': 0},
+        requests={'cpu': cpu.get('request', '4'), 'memory': memory.get('request', '16Gi'),
+                  'gpu': config.resources.get('requests', {}).get('gpu', 0)},
         limits={'cpu': cpu.get('limit', '0'), 'memory': memory.get('limit', '0')},
     )
 

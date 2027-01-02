@@ -145,7 +145,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -157,7 +157,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -333,7 +333,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -345,7 +345,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -519,7 +519,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -531,7 +531,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -709,7 +709,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -721,7 +721,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -898,7 +898,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -910,7 +910,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -1088,7 +1088,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -1100,7 +1100,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -1265,7 +1265,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -1277,7 +1277,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -1451,7 +1451,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -1463,7 +1463,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -1640,7 +1640,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -1652,7 +1652,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -1823,7 +1823,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -1835,7 +1835,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -2019,7 +2019,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -2031,7 +2031,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -2199,7 +2199,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -2211,7 +2211,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -2378,7 +2378,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -2390,7 +2390,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -2561,7 +2561,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -2573,7 +2573,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -2740,7 +2740,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -2753,7 +2753,7 @@
     "replicas_pooling": 1,
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -2928,7 +2928,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -2940,7 +2940,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -3114,7 +3114,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -3126,7 +3126,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -3304,7 +3304,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -3316,7 +3316,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -3490,7 +3490,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -3502,7 +3502,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -3683,7 +3683,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -3698,7 +3698,7 @@
     "replicas_tiflash": 0,
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -3875,7 +3875,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -3887,7 +3887,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -4058,7 +4058,7 @@
     },
     "nodeSelector": {
      "cpu": "epyc",
-     "gpu": "",
+     "gpu": "a100",
      "kubernetes.io/hostname": "n1"
     },
     "nodeSelector_pool": {
@@ -4070,7 +4070,7 @@
     ],
     "requests": {
      "cpu": "4",
-     "gpu": 0,
+     "gpu": 1,
      "memory": "16Gi"
     }
    },
@@ -4156,7 +4156,7 @@
    },
    "nodeSelector": {
     "cpu": "epyc",
-    "gpu": "",
+    "gpu": "a100",
     "kubernetes.io/hostname": "n1"
    },
    "nodeSelector_pool": {
@@ -4168,7 +4168,7 @@
    ],
    "requests": {
     "cpu": "4",
-    "gpu": 0,
+    "gpu": 1,
     "memory": "16Gi"
    }
   },

@@ -25,7 +25,7 @@ __all__ = [
     "storage_suffix", "abbreviate_storage_name", "limit_name", "MAX_STATEFULSET_NAME",
     "set_cell_storage", "resource_cells",
     "KEEP_SUT_CHOICES", "resolve_keep_sut", "split_worker_nodes",
-    "threads_per_pod_error",
+    "threads_per_pod_error", "gpu_request",
 ]
 
 #: ``-rnw`` value that stands for the SUT's node (``-rnn``).
@@ -125,6 +125,30 @@ def threads_per_pod_error(threads: str, pods: str, threads_option: str, pods_opt
                 f"and must be a multiple of each pod count: {', '.join(uneven)} "
                 f"(a pod would get 0 threads or the total would shrink)")
     return ''
+
+
+def gpu_request(request_gpu, request_gpu_type) -> tuple[int, str]:
+    """
+    Number of GPUs and node label the SUT requests (``-rg``, ``-rgt``).
+
+    GPUs are requested only together with a node label, so without ``-rgt`` the SUT
+    gets none. ``-rgt`` alone requests one GPU; ``-rg 0`` only places the SUT on such a node.
+
+    :param request_gpu: ``args.request_gpu``; ``None`` when not given.
+    :param request_gpu_type: ``args.request_gpu_type``; empty when not given.
+    :return: ``(number of GPUs, value of the node label gpu)``, ``(0, '')`` without a label.
+    :rtype: tuple[int, str]
+    :raises ValueError: For a number that is no integer of at least 0, or GPUs without ``-rgt``.
+    """
+    gpu_type = str(request_gpu_type or '')
+    if request_gpu is None:
+        return (1, gpu_type) if gpu_type else (0, '')
+    if not str(request_gpu).isdigit():
+        raise ValueError(f"-rg {request_gpu} must be an integer of at least 0")
+    gpus = int(request_gpu)
+    if gpus > 0 and not gpu_type:
+        raise ValueError(f"-rg {gpus} needs the node label of the GPUs (-rgt)")
+    return gpus, gpu_type
 
 
 def check_tenant_loading_pods(num_loading_pods, num_tenants: int, tenant_by: str,
@@ -535,7 +559,7 @@ def make_base_parser(unused: dict | None = None):
     p.add_argument('-rr',  '--request-ram', help='RAM request for the SUT and worker pods (e.g. 16Gi); comma-separated to sweep several settings (e.g. 32Gi,64Gi), one configuration per entry', default='16Gi')
     p.add_argument('-rc',  '--request-cpu', help='CPU request for the SUT and worker pods (e.g. 4); comma-separated to sweep, must then match the length of any other swept resource list', default='4')
     p.add_argument('-rct', '--request-cpu-type', help='require SUT node to carry label cpu=<value>', default='')
-    p.add_argument('-rg',  '--request-gpu', help='number of GPUs to request for the SUT pod', default=1)
+    p.add_argument('-rg',  '--request-gpu', help='number of GPUs to request for the SUT pod; needs -rgt (default: 1 with -rgt, else none)', default=None)
     p.add_argument('-rgt', '--request-gpu-type', help='require SUT node to carry label gpu=<value>', default='')
     p.add_argument('-rst', '--request-storage-type', help="storage class for the SUT persistent volume ('' or unset = ephemeral, 'ramdisk' = in-memory; other values must be declared for the active cluster context, see cluster config 'storage_classes'); comma-separated to sweep the class, one configuration per entry and paired by position with -rc/-lc/-rr/-lr, an empty entry meaning ephemeral", default=None)
     p.add_argument('-rss', '--request-storage-size', help='size of the SUT persistent volume (e.g. 10Gi)', default='')

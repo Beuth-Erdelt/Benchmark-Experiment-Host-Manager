@@ -4058,7 +4058,8 @@ options:
   -rct REQUEST_CPU_TYPE, --request-cpu-type REQUEST_CPU_TYPE
                         require SUT node to carry label cpu=<value>
   -rg REQUEST_GPU, --request-gpu REQUEST_GPU
-                        number of GPUs to request for the SUT pod
+                        number of GPUs to request for the SUT pod; needs -rgt
+                        (default: 1 with -rgt, else none)
   -rgt REQUEST_GPU_TYPE, --request-gpu-type REQUEST_GPU_TYPE
                         require SUT node to carry label gpu=<value>
   -rst REQUEST_STORAGE_TYPE, --request-storage-type REQUEST_STORAGE_TYPE

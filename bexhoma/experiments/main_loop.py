@@ -136,10 +136,13 @@ class MainLoop:
         config: "SutConfiguration",
         now: datetime,
     ) -> Optional[str]:
-        """Return why an active load must abort, or ``None`` while it may continue."""
+        """Return why an active load, or a cluster that cannot be formed, must abort; ``None`` while it may continue."""
         fatal = getattr(config, 'loading_failed_fatal', '')
         if fatal:
             return f"Loading of {config.configuration} failed: {fatal}"
+        reason = self._failed_init_job(config)
+        if reason:
+            return reason
         if not config.loading_started or config.loading_finished:
             config.loading_started_at = None
             config.loading_idle_watch = None
@@ -172,6 +175,33 @@ class MainLoop:
                 f"Loading for {config.configuration} exceeded its "
                 f"{self._experiment.max_loading_minutes} minute timeout"
             )
+        return None
+
+    def _failed_init_job(self, config: "SutConfiguration") -> Optional[str]:
+        """Return why the experiment must abort because the init job of a cluster failed, or ``None``.
+
+        The init job (``component: init``) forms the cluster of a clustered DBMS
+        once its workers run. Without it the workers may never become ready, or
+        the load would start on a cluster that was never formed, so it is
+        checked whether or not a load has started. A job that is still retrying
+        has no terminal ``Failed`` condition and is left alone.
+
+        :param config: Configuration whose init job is checked; nothing is asked
+            for a DBMS whose manifest has none.
+        :return: The abort reason, or ``None``.
+        """
+        if 'init' not in getattr(config, 'deployment_infos', {}).get('job', {}):
+            return None
+        jobs = self._cluster.jobs.get_jobs(
+            app=config.appname, component='init', experiment=config.code,
+            configuration=config.configuration,
+        ) or []
+        for job in jobs:
+            if self._cluster.jobs.get_job_failed(job):
+                return (
+                    f"Init job {job} of {config.configuration} reached Kubernetes' terminal "
+                    "Failed condition, so the cluster was not formed"
+                )
         return None
 
     def _loading_idle_reason(self, config: "SutConfiguration", now: datetime) -> Optional[str]:
@@ -1178,7 +1208,10 @@ class MainLoop:
             config.loader.start_exec()
 
     def _store_init_job_pods(self, config) -> None:
-        """Store logs and description of the init job pods of a configuration that succeeded.
+        """Store logs and description of the init job pods of a configuration that ended.
+
+        A failed pod is an attempt the job has retried; a job that failed for
+        good ends the experiment (:meth:`_failed_init_job`).
 
         :param config: The configuration.
         """
@@ -1187,7 +1220,7 @@ class MainLoop:
         for pod in pods:
             status = self._cluster.api.get_pod_status(pod)
             self._cluster.logger.debug(f"Pod {pod} has status {status}")
-            if status == "Succeeded":
+            if status in ("Succeeded", "Failed"):
                 self._cluster.logger.debug(f"Store logs of starter job pod {pod}")
                 self._cluster.archive.store_pod_log(pod_name=pod)
                 if not self._cluster.archive.pod_description_exists(pod_name=pod):

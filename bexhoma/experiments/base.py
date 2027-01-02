@@ -34,7 +34,7 @@ from bexhoma import missing_metrics
 from bexhoma import test_status
 from bexhoma.monitoring_math import (counter_total, job_lifetime, min_measurable_window, read_connections,
                                      scoped_job_connections, DEFAULT_SCRAPE_INTERVAL_SECONDS, JOB_COMPONENTS)
-from bexhoma.cli_args import split_storage_types, resource_cells, set_cell_storage, resolve_keep_sut, split_worker_nodes, check_tenant_loading_pods
+from bexhoma.cli_args import split_storage_types, resource_cells, set_cell_storage, resolve_keep_sut, split_worker_nodes, check_tenant_loading_pods, gpu_request
 from bexhoma import ddl_parameters
 from bexhoma.cluster.process import EXEC_LONG_TIMEOUT_SECONDS
 from bexhoma.load_durability import DEFAULT_LEVEL as LOAD_DURABILITY_DEFAULT
@@ -575,9 +575,10 @@ class ExperimentBase():
         """Expand -rc/-lc/-rr/-lr/-rst/-rnw into resource cells and check them (step of :meth:`prepare_testbed`).
 
         :param args: The CLI arguments.
-        :raises ValueError: For a sweep the experiment cannot do, or a storage
-            type the cluster does not have.
+        :raises ValueError: For a sweep the experiment cannot do, a storage
+            type the cluster does not have, or GPUs without a node label.
         """
+        gpu_request(args.request_gpu, args.request_gpu_type)   # refused before anything is started
         self.storage_types = split_storage_types(args.request_storage_type)
         # entry scripts with their own parser may not know -rnw
         worker_nodes = split_worker_nodes(
@@ -701,10 +702,11 @@ class ExperimentBase():
         :param args: The CLI arguments.
         """
         cell = self.resource_cells[0]
+        gpus, gpu_type = gpu_request(args.request_gpu, args.request_gpu_type)
         self.set_resources(
-            requests={'cpu': cell['cpu'], 'memory': cell['memory'], 'gpu': 0},
+            requests={'cpu': cell['cpu'], 'memory': cell['memory'], 'gpu': gpus},
             limits={'cpu': cell['cpu_limit'], 'memory': cell['memory_limit']},
-            nodeSelector={'cpu': str(args.request_cpu_type), 'gpu': ''},
+            nodeSelector={'cpu': str(args.request_cpu_type), 'gpu': gpu_type},
         )
         # persistent storage
         self.set_storage(
@@ -751,7 +753,7 @@ class ExperimentBase():
             self.set_resources(
                 nodeSelector={
                     'cpu': str(args.request_cpu_type),
-                    'gpu': '',
+                    'gpu': str(args.request_gpu_type or ''),
                     'kubernetes.io/hostname': args.request_node_name
                 })
             self._info(f"\nSUT is fixed to {args.request_node_name}.")
@@ -905,8 +907,9 @@ class ExperimentBase():
             self._info(f" RAM limit is {cell['memory_limit']}.")
         if str(args.request_cpu_type):
             self._info(f"\nSUT node must carry label cpu={args.request_cpu_type}.")
-        if str(args.request_gpu_type):
-            self._info(f"\nSUT requests {args.request_gpu} GPU(s) on a node labeled gpu={args.request_gpu_type}.")
+        gpus, gpu_type = gpu_request(args.request_gpu, args.request_gpu_type)
+        if gpu_type:
+            self._info(f"\nSUT requests {gpus} GPU(s) on a node labeled gpu={gpu_type}.")
     def generate_port_forward(self, service: str) -> str:
         """
         Generate a ``kubectl port-forward`` command string for a given service.
@@ -1361,7 +1364,8 @@ class ExperimentBase():
                 clone.alias = f'{base_name}@{cell_number}'
                 if len(cells) > 1:
                     clone.set_resources(
-                        requests = {'cpu': cell['cpu'], 'memory': cell['memory'], 'gpu': 0},
+                        requests = {'cpu': cell['cpu'], 'memory': cell['memory'],
+                                    'gpu': clone.resources.get('requests', {}).get('gpu', 0)},
                         limits = {'cpu': cell['cpu_limit'], 'memory': cell['memory_limit']},
                         nodes_worker = cell.get('worker_nodes'),
                         )

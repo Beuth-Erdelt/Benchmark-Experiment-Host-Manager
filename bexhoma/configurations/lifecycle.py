@@ -357,7 +357,7 @@ def requested_resource(resources: dict, kind: str, name: str):
 
     :param resources: A dict like ``cfg.resources``.
     :param kind: ``'requests'`` or ``'limits'``.
-    :param name: ``'cpu'`` or ``'memory'``.
+    :param name: ``'cpu'``, ``'memory'`` or ``'gpu'``.
     """
     if kind in resources and name in resources[kind]:
         return resources[kind][name]
@@ -770,7 +770,7 @@ scrape_configs:"""
         experiment: str = '',
         configuration: str = '',
     ) -> None:
-        """Store loader and SUT diagnostics while their Kubernetes objects exist.
+        """Store loader, SUT and init job diagnostics while their Kubernetes objects exist.
 
         :param app: App label.
         :param component: Loading component label.
@@ -815,6 +815,35 @@ scrape_configs:"""
                 cluster.archive.store_previous_pod_logs(pod_name=pod, number=number)
             if number is not None or not cluster.archive.pod_description_exists(pod):
                 cluster.archive.store_pod_description(pod_name=pod, number=number)
+        self._capture_init_job_diagnostics(app=app, experiment=experiment, configuration=configuration)
+
+    def _capture_init_job_diagnostics(self, app: str, experiment: str, configuration: str) -> None:
+        """Store the description of an init job that has not succeeded, and logs and descriptions of its pods.
+
+        They say why a cluster was not formed: the job failed, or still waits
+        when the experiment ends. Nothing is asked for a DBMS whose manifest has
+        no init job. File names as in :meth:`MainLoop._store_init_job_pods`, so
+        a pod is stored once.
+
+        :param app: App label.
+        :param experiment: Experiment code.
+        :param configuration: DBMS configuration name.
+        """
+        cfg = self._config
+        if 'init' not in getattr(cfg, 'deployment_infos', {}).get('job', {}):
+            return
+        cluster = cfg.experiment.cluster
+        for job in cluster.jobs.get_jobs(
+                app=app, component='init', experiment=experiment, configuration=configuration) or []:
+            if cluster.jobs.get_job_status(job):
+                continue
+            cluster.archive.store_job_description(job)
+            for pod in cluster.jobs.get_job_pods(
+                    app=app, component='init', experiment=experiment, configuration=configuration, jobname=job) or []:
+                # a pending pod has no log yet, its description says why
+                if cluster.api.get_pod_status(pod) != 'Pending':
+                    cluster.archive.store_pod_log(pod_name=pod)
+                cluster.archive.store_pod_description(pod_name=pod)
 
     def stop_loading(
         self,
@@ -1881,10 +1910,11 @@ scrape_configs:"""
             if pod_spec['nodeSelector'] is None:
                 pod_spec['nodeSelector'] = {}
             pod_spec['nodeSelector']['gpu'] = node_gpu
-            container['resources']['limits']['nvidia.com/gpu'] = int(requested['req_gpu'])
+        # a placeholder SUT holds no data, so it gets no GPU either
+        if requested['req_gpu'] > 0 and getattr(cfg, 'sut_role', 'data') != 'placeholder':
+            container['resources']['limits']['nvidia.com/gpu'] = requested['req_gpu']
         else:
-            if 'nvidia.com/gpu' in container['resources']['limits']:
-                del container['resources']['limits']['nvidia.com/gpu']
+            container['resources']['limits'].pop('nvidia.com/gpu', None)
         if 'nodeSelector' not in pod_spec:
             pod_spec['nodeSelector'] = {}
         if pod_spec['nodeSelector'] is None:
@@ -1921,14 +1951,16 @@ scrape_configs:"""
         """
         cfg = self._config
         resources = cfg.resources
+        node_gpu = resources['nodeSelector'].get('gpu', '') if 'nodeSelector' in resources else ''
         requested = {
             'req_cpu': requested_resource(resources, 'requests', 'cpu'),
             'req_mem': requested_resource(resources, 'requests', 'memory'),
             'limit_cpu': requested_resource(resources, 'limits', 'cpu'),
             'limit_mem': requested_resource(resources, 'limits', 'memory'),
-            'req_gpu': 0,
+            # GPUs only together with the label of their node (-rgt)
+            'req_gpu': int(requested_resource(resources, 'requests', 'gpu')) if node_gpu else 0,
             'node_cpu': resources['nodeSelector'].get('cpu', '') if 'nodeSelector' in resources else '',
-            'node_gpu': resources['nodeSelector'].get('gpu', '') if 'nodeSelector' in resources else '',
+            'node_gpu': node_gpu,
             'node_selectors': resources['nodeSelector'].copy() if 'nodeSelector' in resources else {},
         }
         replicas_overrides = {

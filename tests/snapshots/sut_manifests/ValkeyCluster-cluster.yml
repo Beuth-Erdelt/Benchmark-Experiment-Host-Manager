@@ -484,5 +484,5 @@ spec:
         image: valkey/valkey:9.1.3
         imagePullPolicy: IfNotPresent
         name: dbms
-      restartPolicy: OnFailure
+      restartPolicy: Never
   ttlSecondsAfterFinished: 300

@@ -111,13 +111,13 @@ FUNCTION _work_on_configuration(config, loop_pass):
         _work_on_sut_not_running(config)     # Phase 1
         RETURN
     config.loader.check()                    # refreshes loading_started / loading_finished
-    abort if loading has to be aborted (_abort_loading_if_needed)
+    abort if loading has to be aborted or the init job of the cluster failed (_abort_loading_if_needed)
     IF NOT config.loading_started AND NOT _start_loading_when_ready(config):
         RETURN                               # Phases 2 and 3: still waiting
     abort if the load failed before it ran (loading_failed_fatal)
     IF loaded AND _has_rounds_left(config) AND _waits_for_monitoring(config):
         RETURN
-    _store_init_job_pods(config)             # logs of succeeded init job pods
+    _store_init_job_pods(config)             # logs of ended init job pods
     IF tenant_per == 'container' AND NOT loaded:
         _start_tenant_phase(config)
     IF loaded:
