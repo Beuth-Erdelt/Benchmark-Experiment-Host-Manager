@@ -118,12 +118,8 @@ def run_case(name: str) -> str:
         experiment.cluster.jobs.get_jobs_labels.return_value = labels
         experiment.cluster.api.get_pods.return_value = ['dashboard-pod'] if options.get('dashboard', True) else []
 
-        def read_connections(filename):
-            with open(filename) as f:
-                benchmark.connections = ast.literal_eval(f.read())
-        benchmark = SimpleNamespace(connections=[], getConnectionsFromFile=read_connections)
         config = SimpleNamespace(
-            benchmarking_timespans=None, benchmark=benchmark if options.get('benchmark', True) else None,
+            benchmarking_timespans=None, benchmark=SimpleNamespace() if options.get('benchmark', True) else None,
             deployment_infos=options.get('infos', _infos()), monitoring_sut=options.get('monitoring_sut', True),
             sut_has_pool=options.get('pool', False),
             metrics=SimpleNamespace(fetch=lambda **kwargs: record.append(f"fetch now {sorted(kwargs.items())}")))

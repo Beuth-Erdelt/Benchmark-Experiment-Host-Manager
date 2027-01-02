@@ -10,7 +10,6 @@ Copyright (C) 2026 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
-from dbmsbenchmarker import parameter
 import logging
 import urllib3
 
@@ -59,7 +58,7 @@ class SsbExperiment(DbmsBenchmarkerExperiment):
         self.use_distributed_datasource = False
         self.set_experiment(volume='ssb')
         self.set_experiments_configfolder('experiments/ssb')
-        parameter.defaultParameters = {'SF': str(SF)}
+        self.default_parameters = {'SF': str(SF)}
         self.set_queryfile(queryfile)
         self.set_additional_labels(SF=SF)
         self.set_workload(

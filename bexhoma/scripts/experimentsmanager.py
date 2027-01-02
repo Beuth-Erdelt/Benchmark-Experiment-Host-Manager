@@ -19,7 +19,7 @@ from bexhoma.literal_files import read_config_file
 from bexhoma.object_storage import BUCKET_COMPONENT, PAIR_LABEL, DashboardError, ObjectStorageError, static_prefix
 from bexhoma.scripts.cli import EXPERIMENT_MODES, _find_script
 from bexhoma.scripts.rerun import RerunError, rerun
-from dbmsbenchmarker import benchmarker, inspector
+from dbmsbenchmarker import Inspector
 import logging
 import urllib3
 import argparse
@@ -241,11 +241,7 @@ def _experiment_of_result(cluster, code: str, workload_properties: dict):
     """
     # Reconstructing an experiment object from just its code must not
     # silently fall back to the experiment class's default SF:
-    # that default is written into
-    # dbmsbenchmarker's process-global parameter.defaultParameters and
-    # can leak into a re-evaluated queries.config on -fe, corrupting
-    # Power@Size/Throughput/Throughput[SF/h] for an experiment that
-    # never actually used that scale factor.
+    # the experiment never used that scale factor.
     sf_kwargs = {}
     if 'SF' in workload_properties.get('defaultParameters', {}):
         sf_kwargs['SF'] = workload_properties['defaultParameters']['SF']
@@ -383,10 +379,8 @@ def _localresults(args) -> None:
     cluster = _cluster(args)
     # path of folder containing experiment results
     resultfolder = cluster.resultfolder
-    # create evaluation object for result folder
-    evaluate = inspector.inspector(resultfolder)
     # dataframe of experiments
-    df = evaluate.get_experiments_preview().sort_values('time')
+    df = Inspector(resultfolder).overview().sort_values('time')
     df = df.reset_index()
     df['info'] = df['info'].str.replace('. ', '.\n')
     pt = PrettyTable()
@@ -718,7 +712,7 @@ def manage() -> None:
     if args.debug:
         _set_debug_logging()
     MODES[args.mode](args)
-    benchmarker.logger.setLevel(logging.ERROR)
+    logging.getLogger('dbmsbenchmarker').setLevel(logging.ERROR)
 
 
 # `python -m bexhoma.scripts.experimentsmanager ...` runs the same as `bexperiments ...`;

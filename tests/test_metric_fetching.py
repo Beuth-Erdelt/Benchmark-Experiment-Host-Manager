@@ -149,8 +149,8 @@ class CollectorFetchSwitchesTest(unittest.TestCase):
         self.cfg = SimpleNamespace(
             code='1', path=self.tmp, logger=mock.Mock(), upload_experiment_file=mock.Mock(),
             experiment=SimpleNamespace(workload={}, cluster=cluster),
-            benchmark=SimpleNamespace(dbms={'c': SimpleNamespace(connectiondata={
-                'monitoring': {'metrics': {'total_cpu_memory': {'query': 'q'}}}})}))
+            benchmark=SimpleNamespace(connections={'c': {
+                'monitoring': {'metrics': {'total_cpu_memory': {'query': 'q'}}}}}))
         self.collector = MetricsCollector(self.cfg)
 
     def fetch(self, **switches):

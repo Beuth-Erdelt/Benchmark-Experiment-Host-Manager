@@ -393,13 +393,9 @@ def resolve_scaling_factor(cluster, code, mode: str, cli_scaling_factor) -> str:
 
     For ``mode='summary'`` on an existing experiment ``code``, reads the
     already-persisted ``defaultParameters.SF`` from that experiment's
-    ``queries.config`` instead of trusting the ``-sf`` CLI default. Constructing
-    the experiment with the wrong SF re-arms dbmsbenchmarker's shared, process-global
-    ``parameter.defaultParameters`` with a value the experiment never actually used;
-    if results are then re-evaluated, that wrong value leaks back into
-    ``queries.config`` and corrupts Power@Size/Throughput-style metrics for an
-    experiment that ran at a different scale factor. For every other mode (a fresh
-    or resumed live run), the CLI value is authoritative and is returned unchanged.
+    ``queries.config`` instead of trusting the ``-sf`` CLI default, which the
+    experiment may never have used. For every other mode (a fresh or resumed live
+    run), the CLI value is authoritative and is returned unchanged.
 
     :param cluster: Already-constructed cluster object (provides ``resultfolder``).
     :param code: Experiment identifier, or ``None`` for a brand-new experiment.

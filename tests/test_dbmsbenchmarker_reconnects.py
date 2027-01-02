@@ -36,9 +36,7 @@ _PHASES = {"c-1-1-1-1": "c-1-1", "c-1-2-1-1": "c-1-2", "c-1-2-1-2": "c-1-2"}
 
 def _evaluator() -> DbmsBenchmarkerEvaluator:
     evaluator = DbmsBenchmarkerEvaluator.__new__(DbmsBenchmarkerEvaluator)
-    evaluator.evaluation = mock.Mock()
-    evaluator.evaluation.get_experiment_connection_properties.side_effect = (
-        lambda connection: {"times": {"total": _TOTAL}})
+    evaluator.evaluation = types.SimpleNamespace(connections={c: {"times": {"total": _TOTAL}} for c in _TOTAL})
     evaluator.get_connection_phases = mock.Mock(return_value=dict(_PHASES))
     return evaluator
 

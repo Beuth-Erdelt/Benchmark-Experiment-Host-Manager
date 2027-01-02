@@ -6,7 +6,7 @@
 Show infos about results of bexhoma.
 """
 import argparse
-from dbmsbenchmarker import *
+from dbmsbenchmarker import Inspector
 from prettytable import PrettyTable, ALL
 
 if __name__ == '__main__':
@@ -20,11 +20,8 @@ if __name__ == '__main__':
     # path of folder containing experiment results
     resultfolder = args.resultfolder# "/home/perdelt/benchmarks/"
 
-    # create evaluation object for result folder
-    evaluate = inspector.inspector(resultfolder)
-
     # dataframe of experiments
-    df = evaluate.get_experiments_preview().sort_values('time')
+    df = Inspector(resultfolder).overview().sort_values('time')
     df = df.reset_index()
     df['info'] = df['info'].str.replace('. ', '.\n')
 

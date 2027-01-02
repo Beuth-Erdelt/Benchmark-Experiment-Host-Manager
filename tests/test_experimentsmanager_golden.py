@@ -218,7 +218,7 @@ def run_case(name: str) -> str:
         experiment_class = RecordingExperiment(record, options.get('outcome', 0))
         descriptor = types.SimpleNamespace(experiment=experiment_class) if 'type' in options else None
         inspector = mock.Mock()
-        inspector.return_value.get_experiments_preview.return_value = pd.DataFrame(
+        inspector.return_value.overview.return_value = pd.DataFrame(
             {'time': [2, 1], 'info': ['B. second', 'A. first']}, index=['b', 'a'])
         dashboardcli = types.SimpleNamespace(startup=lambda: record(f"dashboardcli.startup {sys.argv[1:]!r}"))
 
@@ -231,7 +231,7 @@ def run_case(name: str) -> str:
                 mock.patch.object(experimentsmanager.experiments, 'ExperimentBase', experiment_class), \
                 mock.patch.object(experimentsmanager.registry, 'descriptor_for_type',
                                   lambda type_: record(f"descriptor_for_type({type_!r})") or descriptor), \
-                mock.patch.object(experimentsmanager.inspector, 'inspector', inspector), \
+                mock.patch.object(experimentsmanager, 'Inspector', inspector), \
                 mock.patch.dict(sys.modules, {'dbmsbenchmarker.scripts.dashboardcli': dashboardcli}), \
                 mock.patch('subprocess.Popen', lambda cmd: record(f"Popen {cmd!r}")), \
                 mock.patch('logging.basicConfig', lambda **kw: record(f"logging.basicConfig {kw!r}")), \

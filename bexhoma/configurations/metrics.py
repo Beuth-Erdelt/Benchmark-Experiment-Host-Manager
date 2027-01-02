@@ -527,7 +527,7 @@ class MetricsCollector:
             self.register(component_type, title, optional)
             self.expect(connection, component, component_type, metrics_type, time_start, time_end)
         config_folder = '/results/' + cfg.code
-        monitoring = cfg.benchmark.dbms[connection].connectiondata['monitoring']
+        monitoring = cfg.benchmark.connections[connection]['monitoring']
         if metrics_type == 'metrics' and JOB_QUERY_SETS.get(component_type) in monitoring:
             metrics_type = JOB_QUERY_SETS[component_type]
         metrics = monitoring[metrics_type]
@@ -606,7 +606,7 @@ class MetricsCollector:
         """
         cfg = self._config
         try:
-            connectiondata = cfg.benchmark.dbms[connection].connectiondata
+            connectiondata = cfg.benchmark.connections[connection]
         except (AttributeError, KeyError):
             return
         monitoring = connectiondata.get('monitoring') or {}

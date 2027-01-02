@@ -21,7 +21,7 @@ import os
 from collections import OrderedDict
 from typing import Any
 
-from dbmsbenchmarker.tools import config_to_text, parse_config
+from dbmsbenchmarker import config_to_text, parse_config
 
 __all__ = ["read_literal_file", "read_config_file", "write_config_file", "parse_config", "clear_cache"]
 

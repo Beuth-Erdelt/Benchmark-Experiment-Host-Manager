@@ -460,13 +460,11 @@ class DBMSBenchmarkerBenchmark(Benchmark):
             df_errors_by_num = self.evaluator.get_total_errors(query_titles=False)
             list_error_query_nums = list(df_errors_by_num.columns[failing_cols_mask])
             error_lines: list[str] = []
+            messages = self.evaluator.evaluation.errors()
             for query_title, query_num in zip(list_error_query_titles, list_error_query_nums):
-                query_num_stripped = str(query_num).lstrip('Q')
-                list_errors = self.evaluator.evaluation.get_error(query_num_stripped)
-                list_errors = {k: v for k, v in list_errors.items() if len(v) > 0}
                 error_lines.append("* " + query_title)
-                for k, v in list_errors.items():
-                    error_lines.append(f"  * {k}: {v}")
+                for row in messages[messages['query'] == int(str(query_num).lstrip('Q'))].itertuples():
+                    error_lines.append(f"  * {row.connection}: {row.message}")
             errors_section.lines = error_lines
         else:
             errors_section.lines = ["No errors"]
@@ -498,10 +496,10 @@ class DBMSBenchmarkerBenchmark(Benchmark):
         num_active_queries = len(df_errors.columns)
         missing_queries = [q for q in df_errors.columns if q not in pooled_queries]
         num_queries_with_explain = 0
+        all_plans = self.evaluator.evaluation.plans()
         for query_title, query_num in zip(list(df_errors.columns), list(df_errors_by_num.columns)):
-            query_num_stripped = str(query_num).lstrip('Q')
-            list_explains = self.evaluator.evaluation.get_explain(query_num_stripped)
-            list_explains = {k: v for k, v in list_explains.items() if len(v) > 0}
+            plans_of_query = all_plans[all_plans['query'] == int(str(query_num).lstrip('Q'))]
+            list_explains = dict(zip(plans_of_query['connection'], plans_of_query['plan']))
             if not list_explains:
                 continue
             num_queries_with_explain += 1

@@ -62,18 +62,17 @@ You can connect to a Jupyter server there (password is admin).
 There is a variety of evaluation tools included.
 For example to compute the total throughput:
 ```python
-from dbmsbenchmarker import *
+from dbmsbenchmarker import Inspector
 
 resultfolder = "/results/"
 code = "1234"
 
 # load merged results
-evaluate = inspector.inspector(resultfolder)
-evaluate.load_experiment(code)
+experiment = Inspector(resultfolder).load(code)
 
 # read dict of benchmarking times per stream
-list_connections = evaluate.get_experiment_list_connections()
-benchmarker_times = evaluate.get_experiment_connection_properties(list_connections[0])['times']['total']
+connection = list(experiment.connections)[0]
+benchmarker_times = experiment.connections[connection]['times']['total']
 
 # compute min of start and max of end for timespan
 times_start=[]

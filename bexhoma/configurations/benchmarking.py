@@ -7,7 +7,7 @@ from dataclasses import replace
 from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
-from dbmsbenchmarker import benchmarker, tools
+from dbmsbenchmarker import Benchmarker
 
 from bexhoma import console
 from bexhoma.cluster_calls import CALL_STATS
@@ -224,15 +224,16 @@ class BenchmarkRunner:
         # connections.config, protocol.json and experiments.config are read and
         # rewritten by every connection: one configuration at a time
         with cfg.experiment.results.result_files_lock():
-            cfg.benchmark = benchmarker.benchmarker(
-                fixedConnection=connection,
-                fixedQuery=query,
-                result_path=resultfolder,
+            cfg.benchmark = Benchmarker(
+                resultfolder,
+                connection=connection,
+                query=query,
                 batch=True,
                 working='connection',
                 code=code,
                 # numRun, timer settings etc. of the experiment, merged into queries.config
                 query_template=cfg.experiment.query_management,
+                default_parameters=cfg.experiment.default_parameters,
             )
             cfg.code = cfg.benchmark.code
             console.info(f"{configuration:30s}: benchmarking results in folder {cfg.benchmark.path}")
@@ -244,29 +245,20 @@ class BenchmarkRunner:
                 queryfile = experiments_configfolder + '/' + cfg.experiment.queryfile
             else:
                 queryfile = experiments_configfolder + '/queries.config'
-            cfg.benchmark.getConfig(connectionfile=connectionfile, queryfile=queryfile)
+            cfg.benchmark.load_config(connection_file=connectionfile, query_file=queryfile)
             active_queries = getattr(cfg.experiment, 'active_queries', None)
             if active_queries is not None:
-                for query_number, query_entry in enumerate(cfg.benchmark.queryconfig['queries'], start=1):
+                for query_number, query_entry in cfg.benchmark.queries.items():
                     query_entry['active'] = query_number in active_queries
-            if c['name'] in cfg.benchmark.dbms:
+            if c['name'] in cfg.benchmark.connections:
                 console.info("Rerun connection " + connection)
-            else:
-                cfg.benchmark.connections.append(c)
-            cfg.benchmark.dbms[c['name']] = tools.dbms(c, False)
-            write_config_file(cfg.benchmark.path + '/connections.config', cfg.benchmark.connections)
+            # replaces the connection of an earlier run
+            cfg.benchmark.add_connection(c)
             write_config_file(cfg.benchmark.path + '/' + c['name'] + '.config', [c])
-            if len(cfg.experiment.workload) > 0:
-                for workload_key, workload_val in cfg.experiment.workload.items():
-                    cfg.benchmark.queryconfig[workload_key] = workload_val
-                # atomic write: benchmarker pods read this shared file concurrently
-                # while other configs' run_pod() calls may rewrite it; a plain
-                # open(filename, 'w') truncates before writing, so a pod could
-                # observe a 0-byte file mid-write
-                write_config_file(cfg.benchmark.path + '/queries.config', cfg.benchmark.queryconfig)
-            cfg.benchmark.reporterStore.readProtocol()
-            cfg.benchmark.generateAllParameters()
-            cfg.benchmark.reporterStore.writeProtocol()
+            cfg.benchmark.workload.update(cfg.experiment.workload)
+            # writes connections.config, queries.config and protocol.json, each in one
+            # step: benchmarker pods read them while other configurations rewrite them
+            cfg.benchmark.prepare()
 
     def _fill_queues(self, app: str, component: str, connection: str, client: str,
                      parallelism: int, benchmark_run: str) -> dict:

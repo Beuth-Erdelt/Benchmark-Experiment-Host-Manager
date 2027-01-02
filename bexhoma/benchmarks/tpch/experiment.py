@@ -12,7 +12,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 from typing import Any
-from dbmsbenchmarker import parameter
 import logging
 import urllib3
 
@@ -70,7 +69,7 @@ class TpchExperiment(DbmsBenchmarkerExperiment):
             script = 'SF' + str(SF) + '-index'
         self.set_experiment(volume='tpch')
         self.set_experiments_configfolder('experiments/tpch')
-        parameter.defaultParameters = {'SF': str(SF)}
+        self.default_parameters = {'SF': str(SF)}
         self.set_additional_labels(SF=SF)
         self.set_queryfile(queryfile)
         self.set_workload(

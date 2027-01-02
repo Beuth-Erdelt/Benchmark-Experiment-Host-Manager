@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 
 import pandas as pd
-from dbmsbenchmarker import monitor
+from dbmsbenchmarker import write_metrics
 
 from bexhoma.evaluators.logger import LogEvaluator
 from bexhoma.monitoring_math import is_sparse
@@ -58,7 +58,7 @@ class ReadFillTest(unittest.TestCase):
             (Path(folder) / 'connections.config').write_text(
                 repr([_connection('a'), _connection('b')]), encoding='utf-8')
             for name, values in (('a', [1.0, math.nan, 3.0]), ('b', [math.nan, math.nan, math.nan])):
-                monitor.metrics.saveMetricsDataframe(
+                write_metrics(
                     f"{folder}/query_{component}_metric_{metric}_{name}.csv",
                     pd.DataFrame({metric: values}))
             evaluator = LogEvaluator.__new__(LogEvaluator)
@@ -84,7 +84,7 @@ class ReadFillTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / 'connections.config').write_text(
                 repr([_connection('a'), _connection('b')]), encoding='utf-8')
-            monitor.metrics.saveMetricsDataframe(
+            write_metrics(
                 f"{folder}/query_benchmarking_metric_total_cpu_throttled.csv",
                 pd.DataFrame({'a': [1.0, math.nan], 'b': [math.nan, math.nan]}))
             evaluator = LogEvaluator.__new__(LogEvaluator)

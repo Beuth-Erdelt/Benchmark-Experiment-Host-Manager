@@ -42,6 +42,7 @@ from bexhoma.__version__ import __version__
 from bexhoma.cluster.process import KubectlResult
 from bexhoma.configurations import benchmarking, loading, manifest
 from bexhoma.configurations.manifest import JobSpec
+from bexhoma.literal_files import write_config_file
 from bexhoma.system_descriptors import load_dockers
 
 from . import test_naming_conformance as naming
@@ -260,13 +261,19 @@ class JobGoldenTest(naming.SutManifestPerRunTest):
         cfg = self.cfg
         folder = os.path.join(self.tmp_dir.name, str(cfg.code))
         os.makedirs(folder, exist_ok=True)
-        connections = []
+        connections = {}
 
-        def make_benchmarker(**kwargs):
-            self.calls.append(f"benchmarker {dict(sorted((k, v) for k, v in kwargs.items() if k != 'result_path'))!r}")
+        def make_benchmarker(result_path, **kwargs):
+            self.calls.append(f"Benchmarker {dict(sorted(kwargs.items()))!r}")
+            workload = {}
+
+            def prepare():
+                write_config_file(os.path.join(folder, 'connections.config'), list(connections.values()))
+                write_config_file(os.path.join(folder, 'queries.config'), {'queries': [{}, {}], **workload})
             return types.SimpleNamespace(
-                code=cfg.code, path=folder, connections=connections, dbms={}, queryconfig={'queries': [{}, {}]},
-                getConfig=lambda **kw: None, reporterStore=mock.Mock(), generateAllParameters=lambda: None)
+                code=cfg.code, path=folder, connections=connections, queries={1: {}, 2: {}}, workload=workload,
+                load_config=lambda **kw: None, add_connection=lambda c: connections.update({c['name']: c}),
+                prepare=prepare)
 
         def connection_config(connection, alias, dialect, **kwargs):
             return {'name': connection, 'alias': alias, 'dialect': dialect, 'hostsystem': {},
@@ -274,8 +281,7 @@ class JobGoldenTest(naming.SutManifestPerRunTest):
         cfg.metrics = types.SimpleNamespace(get_connection_config=connection_config)
         cfg.host = mock.Mock()
         cfg.experiment.results.result_files_lock = contextlib.nullcontext
-        with mock.patch.object(benchmarking.benchmarker, 'benchmarker', make_benchmarker), \
-                mock.patch.object(benchmarking.tools, 'dbms', lambda c, b: c['name']):
+        with mock.patch.object(benchmarking, 'Benchmarker', make_benchmarker):
             for index, kwargs in enumerate(runs, start=1):
                 connection = f"{cfg.configuration}-1-{kwargs['client']}-{kwargs.get('benchmark_run', index)}".lower()
                 job = {key: kwargs.pop(key) for key in ('client', 'parallelism', 'benchmark_run', 'template_override')

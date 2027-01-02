@@ -11,7 +11,6 @@ Copyright (C) 2020 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
-from dbmsbenchmarker import parameter
 import logging
 import urllib3
 
@@ -64,7 +63,7 @@ class TpcdsExperiment(DbmsBenchmarkerExperiment):
             script = 'SF' + str(SF) + '-index'
         self.set_experiment(volume='tpcds')
         self.set_experiments_configfolder('experiments/tpcds')
-        parameter.defaultParameters = {'SF': str(SF)}
+        self.default_parameters = {'SF': str(SF)}
         self.set_queryfile(queryfile)
         self.set_additional_labels(SF=SF)
         self.set_workload(
