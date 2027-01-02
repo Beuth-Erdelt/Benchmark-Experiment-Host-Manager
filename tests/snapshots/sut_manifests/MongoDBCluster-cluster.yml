@@ -1,0 +1,388 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 27017
+  selector:
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - -c
+        - while true; do sleep 10; done
+        command:
+        - /bin/sh
+        env:
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        image: mongodb/mongodb-community-server:8.0.40-ubuntu2204
+        name: dbms
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      tolerations: null
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  clusterIP: None
+  ports:
+  - name: port-dbms
+    port: 27017
+    protocol: TCP
+    targetPort: 27017
+  publishNotReadyAddresses: true
+  selector:
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  annotations:
+    bexhoma/arg-style: flag
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  podManagementPolicy: Parallel
+  replicas: 3
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: worker
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      usecase: tpc-h
+      volume: tpch
+  serviceName: bx-w-<configuration>-nvme-tpch-1
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: worker
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - --bind_ip_all
+        - --replSet=rs0
+        command:
+        - /bin/bash
+        - -c
+        - "# bash as the first process ignores SIGTERM: stop also while waiting for DNS\ntrap 'exit 143' TERM\n# A member looks for its own name in the stored configuration of the set. After a\n# restart, DNS may still have no address or the old one: wait up to 2 minutes for the new one.\nNAME=\"$POD_NAME.$BEXHOMA_WORKER_NAME\"\nEND=$((SECONDS + 120))\nuntil getent ahosts \"$NAME\" | grep -qwF \"$POD_IP\"; do\n  if [ \"$SECONDS\" -ge \"$END\" ]; then\n    echo \"WARNING: $NAME does not lead to $POD_IP after 120 s, starting mongod anyway\"\n    break\n  fi\n  sleep 1\ndone\n# MongoDB recommends at least 64000 open files; the soft limit may be 1024\nulimit -n \"$(ulimit -Hn)\"\nexec mongod \"$@\"\n"
+        - mongod
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        image: mongodb/mongodb-community-server:8.0.40-ubuntu2204
+        livenessProbe:
+          periodSeconds: 10
+          tcpSocket:
+            port: 27017
+        name: dbms
+        ports:
+        - containerPort: 27017
+          name: server
+        readinessProbe:
+          periodSeconds: 5
+          tcpSocket:
+            port: 27017
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+        startupProbe:
+          exec:
+            command:
+            - /bin/bash
+            - -c
+            - 'HOME=/tmp mongosh --quiet --eval ''const h = db.hello(); quit(h.primary && (h.isWritablePrimary || h.secondary) ? 0 : 1)''
+
+              '
+          failureThreshold: 720
+          periodSeconds: 5
+          timeoutSeconds: 15
+        volumeMounts:
+        - mountPath: /data/db
+          name: bxw
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: null
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      terminationGracePeriodSeconds: 180
+      tolerations: null
+      volumes:
+      - name: bxw
+        persistentVolumeClaim:
+          claimName: bxw
+  volumeClaimTemplates:
+  - metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: worker
+        configuration: <configuration>-nvme
+        dbms: PostgreSQL
+        experiment: tpch-1
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+      name: bxw
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 50Gi
+      storageClassName: nvme
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: init
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: init
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - mongosh
+        - --nodb
+        - --quiet
+        - --eval
+        - "const hosts = process.env.BEXHOMA_WORKER_LIST.split(\",\").map(name => name + \":27017\");\nconst timeout = Number(process.env.INIT_TIMEOUT);\nconst end = Date.now() + timeout * 1000;\n\nfunction fail(message) {\n  print(\"ERROR: \" + message);\n  quit(1);\n}\n\n// repeats a step until it returns something; an error is kept for the message\nfunction retry(what, step) {\n  let problem = \"\";\n  while (Date.now() < end) {\n    try {\n      const result = step();\n      if (result) return result;\n    } catch (error) {\n      if (error.message !== problem) print(\"waiting: \" + what + \" (\" + error.message + \")\");\n      problem = error.message;\n    }\n    sleep(2000);\n  }\n  fail(\"not reached within \" + timeout + \" s: \" + what + (problem ? \" (\" + problem + \")\" : \"\"));\n}\n\nfunction connect_to(host) {\n  return new Mongo(\"mongodb://\" + host + \"/?directConnection=true&serverSelectionTimeoutMS=5000\").getDB(\"admin\");\n}\n\n// a member without a stored configuration answers with NotYetInitialized (94)\nfunction has_configuration(admin) {\n  try {\n    admin.adminCommand({replSetGetStatus: 1});\n    return true;\n  } catch (error) {\n    if (error.code === 94) return false;\n    if (error.code === 93) return true;   // it has one, but does not find itself in it\n    throw error;\n  }\n}\n\nif (hosts.length > 7) fail(\"a replica set has at most 7 voting members, not \" + hosts.length);\n\n// 1. all members answer\nconst members = [];\nfor (const host of hosts) {\n  members.push(retry(host + \" answers\", () => {\n    const admin = connect_to(host);\n    admin.adminCommand({ping: 1});\n    return admin;\n  }));\n  print(host + \" answers\");\n}\n\n// 2. create the set, unless a member already belongs to one (restart, reused volumes)\nretry(\"the replica set is created\", () => {\n  for (const admin of members) {\n    if (has_configuration(admin)) {\n      print(\"The replica set exists.\");\n      return true;\n    }\n  }\n  members[0].adminCommand({replSetInitiate: {\n    _id: \"rs0\",\n    members: hosts.map((host, i) => ({_id: i, host: host}))\n  }});\n  print(\"The replica set is created.\");\n  return true;\n});\n\n// 3. the stored members are the expected ones (reused volumes may come from another -nw)\nconst stored = retry(\"the configuration is readable\", () =>\n  members[0].adminCommand({replSetGetStatus: 1}).members.map(member => member.name));\nif (stored.slice().sort().join() !== hosts.slice().sort().join()) {\n  fail(\"the volumes hold a replica set of \" + stored.join(\", \") + \"; remove them (-rsr)\");\n}\n\n// 4. one primary, all others secondary: print the roles, bexhoma stores this log\nconst status = retry(\"one primary, all others secondary\", () => {\n  const now = members[0].adminCommand({replSetGetStatus: 1});\n  const roles = now.members.map(member => member.stateStr);\n  const primaries = roles.filter(role => role === \"PRIMARY\").length;\n  const secondaries = roles.filter(role => role === \"SECONDARY\").length;\n  if (primaries === 1 && primaries + secondaries === hosts.length) return now;\n  throw new Error(now.members.map(member => member.name + \" \" + member.stateStr).join(\", \"));\n});\nprint(\"Replica set \" + status.set + \":\");\nfor (const member of status.members) print(member.name + \" \" + member.stateStr);\n"
+        env:
+        - name: HOME
+          value: /tmp
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: INIT_TIMEOUT
+          value: '600'
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        image: mongodb/mongodb-community-server:8.0.40-ubuntu2204
+        name: dbms
+      imagePullSecrets:
+      - name: dockerhub
+      restartPolicy: Never
+  ttlSecondsAfterFinished: 300

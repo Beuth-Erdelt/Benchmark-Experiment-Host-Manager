@@ -1,7 +1,7 @@
 """
-Tests for MongoDB Community Server as a single node (issue #1187).
+Tests for MongoDB Community Server as a single node and as a replica set (issue #1187).
 
-The template and the entry in k8s-cluster.config must agree, and the options
+The templates and the entries in k8s-cluster.config must agree, and the options
 of mongod must be reachable by --set.
 
 Authors: Abdelrahman Abdelhamid
@@ -15,18 +15,29 @@ import unittest
 
 import yaml
 
-from bexhoma.configurations.manifest import patch_container
+from bexhoma.configurations.manifest import find_workloads, patch_container
+from bexhoma.experiments.base import parse_set_arg
+
+from .test_reset_scripts import _run_script
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _dockers():
+    with open(os.path.join(_REPO, 'k8s-cluster.config'), encoding='utf-8') as f:
+        return ast.literal_eval(f.read())['dockers']
+
+
+def _manifests(name):
+    with open(os.path.join(_REPO, 'k8s', name), encoding='utf-8') as f:
+        return list(yaml.safe_load_all(f))
 
 
 class MongoDBTest(unittest.TestCase):
 
     def setUp(self):
-        with open(os.path.join(_REPO, 'k8s-cluster.config'), encoding='utf-8') as f:
-            self.docker = ast.literal_eval(f.read())['dockers']['MongoDB']
-        with open(os.path.join(_REPO, 'k8s', 'deploymenttemplate-MongoDB.yml'), encoding='utf-8') as f:
-            documents = {d['kind']: d for d in yaml.safe_load_all(f)}
+        self.docker = _dockers()['MongoDB']
+        documents = {d['kind']: d for d in _manifests('deploymenttemplate-MongoDB.yml')}
         self.service, self.deployment = documents['Service'], documents['Deployment']
         self.container = self.deployment['spec']['template']['spec']['containers'][0]
 
@@ -57,12 +68,70 @@ class MongoDBTest(unittest.TestCase):
         self.assertEqual(
             command, f'HOME=/tmp mongosh --quiet mongodb://sut:{port}/ycsb --file /tmp/initschema-ycsb.sql')
 
-    def test_loading_and_benchmarking_use_the_same_client_settings(self):
+    def test_client_settings_are_the_same_in_all_three_places(self):
+        """Loading, benchmarking and the parameters stored with the results."""
         ycsb = self.docker['benchmarks']['ycsb']
         for name in ('MONGODB_WRITE_CONCERN', 'MONGODB_READ_PREFERENCE'):
             with self.subTest(name):
                 self.assertTrue(ycsb['loading_parameters'][name])
                 self.assertEqual(ycsb['loading_parameters'][name], ycsb['benchmarking_parameters'][name])
+                self.assertEqual(ycsb['loading_parameters'][name], ycsb['eval_parameters'][name])
+
+
+class MongoDBClusterTest(unittest.TestCase):
+
+    def setUp(self):
+        self.dockers = _dockers()
+        self.documents = _manifests('deploymenttemplate-MongoDBCluster.yml')
+        self.workloads = {d['kind']: d for d in self.documents if d['kind'] != 'Service'}
+        self.statefulset = self.workloads['StatefulSet']
+        self.container = self._container('StatefulSet')
+
+    def _container(self, kind):
+        return self.workloads[kind]['spec']['template']['spec']['containers'][0]
+
+    def _configuration(self, *argv):
+        _, configurations = _run_script('ycsb.py', '-dbms', 'MongoDB', *argv)
+        self.assertEqual(len(configurations), 1)
+        return configurations[0]
+
+    def test_same_image_and_version_as_the_single_node(self):
+        single = {d['kind']: d for d in _manifests('deploymenttemplate-MongoDB.yml')}['Deployment']
+        image = single['spec']['template']['spec']['containers'][0]['image']
+        for kind in ('Deployment', 'StatefulSet', 'Job'):
+            with self.subTest(kind):
+                self.assertEqual(self._container(kind)['image'], image)
+        self.assertEqual(self.dockers['MongoDBCluster']['template']['version'],
+                         self.dockers['MongoDB']['template']['version'])
+
+    def test_members_can_form_the_set_before_they_are_ready(self):
+        """A member is ready only in a working set, so neither the start nor DNS may wait for ready pods."""
+        self.assertEqual(self.statefulset['spec']['podManagementPolicy'], 'Parallel')
+        headless = next(d for d in self.documents if d['metadata']['name'] == self.statefulset['spec']['serviceName'])
+        self.assertIs(headless['spec']['publishNotReadyAddresses'], True)
+
+    def test_name_of_the_set_is_the_same_everywhere(self):
+        self.assertIn('--replSet=rs0', self.container['args'])
+        self.assertIn('_id: "rs0"', self._container('Job')['command'][-1])
+        self.assertIn('?replicaSet=rs0"', self.dockers['MongoDBCluster']['loadData'])
+        config = self._configuration('-nw', '3')
+        self.assertEqual((config.docker, config.num_worker), ('MongoDBCluster', 3))
+        self.assertEqual(len(config.benchmarking_parameters_list), 1)
+        for parameters in (config.loading_parameters, *config.benchmarking_parameters_list):
+            self.assertEqual(parameters['MONGODB_REPLICASET'], 'rs0')
+
+    def test_single_node_has_no_name_of_a_set(self):
+        config = self._configuration()
+        self.assertEqual(config.docker, 'MongoDB')
+        self.assertEqual(len(config.benchmarking_parameters_list), 1)
+        for parameters in (config.loading_parameters, *config.benchmarking_parameters_list):
+            self.assertNotIn('MONGODB_REPLICASET', parameters)
+
+    def test_set_reaches_the_statefulset(self):
+        selector, value = parse_set_arg('statefulset[bexhoma-worker].container[dbms].wiredTigerCacheSizeGB=8')
+        self.assertTrue(find_workloads(self.statefulset, selector['kind'], selector['workload']))
+        self.assertTrue(patch_container(self.statefulset, selector['container'], selector['param'], value))
+        self.assertEqual(self.container['args'], ['--bind_ip_all', '--replSet=rs0', '--wiredTigerCacheSizeGB=8'])
 
 
 if __name__ == '__main__':

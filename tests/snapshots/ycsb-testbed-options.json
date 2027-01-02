@@ -1871,7 +1871,7 @@
     "usecase": "ycsb",
     "workload": ""
    },
-   "alias": "Document-1",
+   "alias": "Document-Cluster-1",
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -1888,6 +1888,7 @@
      "BEXHOMA_DBMS_TYPE": "mongodb",
      "BEXHOMA_SYNCH_LOAD": 1,
      "MONGODB_READ_PREFERENCE": "primary",
+     "MONGODB_REPLICASET": "rs0",
      "MONGODB_WRITE_CONCERN": "majority",
      "PARALLEL": "1",
      "SF": "1",
@@ -1903,11 +1904,14 @@
      "YCSB_WORKLOAD": ""
     }
    ],
-   "configuration": "MongoDB-1",
+   "configuration": "MongoDBCluster-1",
    "data_components": null,
    "dialect": "",
-   "docker": "MongoDB",
+   "docker": "MongoDBCluster",
    "eval_parameters": {
+    "BEXHOMA_WORKERS": 2,
+    "MONGODB_READ_PREFERENCE": "primary",
+    "MONGODB_WRITE_CONCERN": "majority",
     "code": "<CODE>"
    },
    "experiment_dict": {
@@ -1923,6 +1927,7 @@
         "BEXHOMA_DBMS_TYPE": "mongodb",
         "BEXHOMA_SYNCH_LOAD": 1,
         "MONGODB_READ_PREFERENCE": "primary",
+        "MONGODB_REPLICASET": "rs0",
         "MONGODB_WRITE_CONCERN": "majority",
         "PARALLEL": "1",
         "SF": "1",
@@ -1955,6 +1960,7 @@
        "BEXHOMA_DBMS_TYPE": "mongodb",
        "BEXHOMA_SYNCH_LOAD": 1,
        "MONGODB_READ_PREFERENCE": "primary",
+       "MONGODB_REPLICASET": "rs0",
        "MONGODB_WRITE_CONCERN": "majority",
        "PARALLEL": "1",
        "SF": "1",
@@ -1980,6 +1986,7 @@
     "BEXHOMA_DBMS_TYPE": "mongodb",
     "BEXHOMA_SYNCH_LOAD": 1,
     "MONGODB_READ_PREFERENCE": "primary",
+    "MONGODB_REPLICASET": "rs0",
     "MONGODB_WRITE_CONCERN": "majority",
     "PARALLEL": "1",
     "SF": "1",
@@ -1995,11 +2002,11 @@
     "YCSB_WORKLOAD": ""
    },
    "max_sut_dbms": null,
-   "monitoring_sut": true,
+   "monitoring_sut": false,
    "num_loading": 1,
    "num_loading_pods": 1,
    "num_tenants": 0,
-   "num_worker": 0,
+   "num_worker": 2,
    "path_experiment_docker": "MongoDB",
    "prometheus_interval": "30s",
    "prometheus_timeout": "30s",
@@ -2029,7 +2036,7 @@
     }
    },
    "script": "Schema",
-   "script_target": "sut",
+   "script_target": "workers",
    "statefulset_name": "",
    "storage": {
     "keep": true,
@@ -2042,9 +2049,9 @@
    "sut_has_pool": false,
    "sut_parameters": {},
    "sut_pod_name": "",
-   "sut_role": "data",
+   "sut_role": "placeholder",
    "sut_service_name": "",
-   "sut_template": "deploymenttemplate-MongoDB.yml",
+   "sut_template": "deploymenttemplate-MongoDBCluster.yml",
    "tenant_per": "",
    "volume": "ycsb",
    "worker_metric_strip_container": false

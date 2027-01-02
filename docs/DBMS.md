@@ -511,7 +511,7 @@ A step without an equivalent is a comment line `step N (...): n/a - <reason>` in
 | Aerospike | n/a | `save-snapshot.sh`: wait until the write and defrag queues of the data file are empty (at most 600 s), then for one `flush-max-ms` (single node: SUT pod; cluster: every worker) | n/a (no command resets the statistics) |
 | Cassandra | n/a | `save-snapshot.sh`: `nodetool flush`, wait until no compactions are pending (at most 1800 s; single node: SUT pod; cluster: every worker) | n/a (the JMX metrics cannot be reset) |
 | ScyllaDB | n/a | `save-snapshot.sh`: `nodetool flush`, wait until no compactions are pending (at most 1800 s; single node: SUT pod; cluster: every worker) | n/a (the metrics cannot be reset) |
-| MongoDB | n/a | `save-snapshot.sh`: `fsync` writes all changed data to disk in a checkpoint and returns when it is done | n/a (the counters of `serverStatus` only restart with the server) |
+| MongoDB | n/a | `save-snapshot.sh`: `fsync` writes all changed data to disk in a checkpoint and returns when it is done (single node: SUT pod; replica set: every worker) | n/a (the counters of `serverStatus` only restart with the server) |
 
 DatabaseService has no reset.
 Benchbase `twitter`, `ycsb` and `chbenchmark` have a reset for PostgreSQL, PGBouncer, OrioleDB and CedarDB only, `chbenchmark` also for TiDB (the other DBMS have no scripts for them).
@@ -1188,9 +1188,14 @@ See [Example: Benchmark ScyllaDB](Example-ScyllaDB.md) for configuration, deploy
 
 ## MongoDB
 
-`MongoDB` is the configuration key for MongoDB Community Server as a single node, the SUT for YCSB with its `mongodb` binding.
+`MongoDB` is the configuration key for MongoDB Community Server as a single node, `MongoDBCluster` for a replica set (`-nw`), used as the SUT for YCSB with its `mongodb` binding.
 The init scripts have the suffix `.sql`, so that they run through `loadData`, but contain JavaScript for `mongosh`.
 There is no exporter, so only cAdvisor metrics are collected.
+
+`-nw` is the number of members of the replica set, 1 to 7; an odd number is recommended.
+Every member holds all data, so `-nwr` has no effect.
+The write concern is `majority`: on a replica set, a write waits until most members have it on disk, so slow storage makes loading slow.
+An init job creates the replica set. If the workers never become ready, look at its log: `kubectl logs -l app=bexhoma,component=init`.
 
 License: Server Side Public License (SSPL) v1, no benchmark clause.
 Use the images of the Community Server only: those of MongoDB Enterprise and Atlas Local have other terms.
