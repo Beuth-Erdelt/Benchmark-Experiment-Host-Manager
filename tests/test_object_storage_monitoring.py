@@ -156,7 +156,8 @@ class ApplicationMetricsTest(unittest.TestCase):
 
     def _collected(self, monitoring, bucket=True):
         """Keys of the active S3 metrics of a connection, all definitions, and what was printed."""
-        cfg = mock.Mock(configuration="SR-1", dockertemplate={"monitor": monitoring}, deployment_infos={"statefulset": {}})
+        cfg = mock.Mock(configuration="SR-1", dockertemplate={"monitor": monitoring}, deployment_infos={"statefulset": {}},
+                        components_off=set())
         cfg.set_metric_of_config_default = lambda metric, **values: metric.format()
         connection = {"monitoring": {"metrics": {}}, "worker": {}}
         with mock.patch("builtins.print") as printed:

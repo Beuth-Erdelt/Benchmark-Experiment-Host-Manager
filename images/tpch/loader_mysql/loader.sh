@@ -141,6 +141,39 @@ bexhoma_start_epoch=$(date -u +%s)
 SECONDS_START=$SECONDS
 echo "Start $SECONDS_START seconds"
 
+######################## Rows the DBMS reports ########################
+# LOAD DATA is the first statement: "Query OK, 25 rows affected" (needs -vv) is the number of rows it
+# inserted. SELECT ROW_COUNT() gives the same for MySQL and MariaDB, but 0 for TiDB.
+reported_rows() {
+    grep -m 1 -oE '^Query OK, [0-9]+ rows? affected' | grep -oE '[0-9]+'
+}
+export -f reported_rows
+
+######################## Load a file in parts ########################
+# MYSQL_LOADING_LINES > 0: a longer file is sent in parts of this many lines, each a transaction of
+# its own, for DBMS that keep a whole transaction in memory. Only one part is on disk at a time.
+load_part() {
+    # reads the lines of a part from stdin; prints and adds up the rows the DBMS reports
+    local _lines _output _reported _attempt
+    cat > /tmp/part.tbl
+    _lines=$(wc -l < /tmp/part.tbl)
+    for _attempt in 1 2 3 4 5 6 7 8 9 10; do
+        _output="$(mysql --batch -vv --skip-column-names --skip-ssl --local-infile=1 --user=$BEXHOMA_USER --password=$BEXHOMA_PASSWORD --host $BEXHOMA_HOST --database $BEXHOMA_DATABASE --port $BEXHOMA_PORT -e "$PART_COMMAND" 2>&1)"
+        _reported=$(echo "$_output" | reported_rows)
+        if [[ "$_reported" == "$_lines" ]]; then
+            echo "$_reported" >> /tmp/parts.txt
+            return 0
+        fi
+        echo "part $(($(wc -l < /tmp/parts.txt) + 1)), attempt $_attempt, expected $_lines rows, reported ${_reported:-none}: $_output"
+        # the DBMS undid the part as a whole and says so: it can be done again
+        [[ "$_output" == *"ROLLBACK"* || "$_output" == *"try again later"* ]] || return 1
+        sleep 1
+    done
+    return 1
+}
+export -f load_part
+export BEXHOMA_USER BEXHOMA_PASSWORD BEXHOMA_HOST BEXHOMA_DATABASE BEXHOMA_PORT
+
 ######################## Execute loading ###################
 mysql --version
 # shuffled
@@ -225,9 +258,8 @@ for i in *tbl*; do
 
     # #848: retry only on known transient errors; any other answer (error, fewer rows)
     # fails this file, the pod exits 1 at the end; one BEXHOMA_INGEST line per file
-    # ROW_COUNT() is the number of rows LOAD DATA inserted: skipped rows (duplicate keys
-    # with LOCAL) lower it, warnings do not; COMMIT for autocommit off (-xld relaxed)
-    COMMAND="${COMMAND%;COMMIT;}; SELECT ROW_COUNT(); COMMIT;"
+    # skipped rows (duplicate keys with LOCAL) lower the number of rows LOAD DATA reports,
+    # warnings do not; COMMIT for autocommit off (-xld relaxed)
     FAILED=1
     ATTEMPTS=0
     while [ $FAILED == 1 ] && [ $ATTEMPTS -lt 10 ]
@@ -236,15 +268,27 @@ for i in *tbl*; do
         ATTEMPTS=$((ATTEMPTS+1))
         SECONDS_START_FILE=$SECONDS
         echo "========== attempt $ATTEMPTS"
-        time mysql --batch --skip-column-names --skip-ssl --local-infile=1 --user=$BEXHOMA_USER --password=$BEXHOMA_PASSWORD --host $BEXHOMA_HOST --database $BEXHOMA_DATABASE --port $BEXHOMA_PORT -e "$COMMAND" &> /tmp/OUTPUT.txt
+        if test "${MYSQL_LOADING_LINES:-0}" -gt 0 && test $lines -gt "$MYSQL_LOADING_LINES"
+        then
+            export PART_COMMAND="${COMMAND/"$destination_raw/$i"//tmp/part.tbl}"
+            : > /tmp/parts.txt
+            # split starts the filter with $SHELL; sh does not pass on functions of bash
+            time SHELL=/bin/bash split -l "$MYSQL_LOADING_LINES" --filter=load_part "$i" &> /tmp/OUTPUT.txt
+            echo "Loaded $(wc -l < /tmp/parts.txt) parts of $MYSQL_LOADING_LINES lines"
+            # parts that were loaded stay, so the file as a whole is not tried again
+            REPORTED=$(awk '{ rows += $1 } END { print rows + 0 }' /tmp/parts.txt)
+            ATTEMPTS=10
+        else
+            time mysql --batch -vv --skip-column-names --skip-ssl --local-infile=1 --user=$BEXHOMA_USER --password=$BEXHOMA_PASSWORD --host $BEXHOMA_HOST --database $BEXHOMA_DATABASE --port $BEXHOMA_PORT -e "$COMMAND" &> /tmp/OUTPUT.txt
+            REPORTED=$(reported_rows < /tmp/OUTPUT.txt)
+        fi
         DURATION=$((SECONDS-SECONDS_START_FILE))
         echo "Duration $DURATION seconds"
         OUTPUT=$(cat /tmp/OUTPUT.txt )
         echo "$OUTPUT"
-        REPORTED=$(grep -xE '[0-9]+' /tmp/OUTPUT.txt | head -1)
         if [[ "$REPORTED" == "$lines" ]]; then echo "Import ok"; FAILED=0; fi
         # rolled back as a whole, so it can be done again
-        if [[ $OUTPUT == *"ROLLBACK"* ]]; then echo "ROLLBACK occured"; FAILED=1; fi
+        if [[ $FAILED == 2 && $OUTPUT == *"ROLLBACK"* ]]; then echo "ROLLBACK occured"; FAILED=1; fi
         if [[ $FAILED == 1 ]]; then echo "Wait 1s before retrying"; sleep 1; fi
     done
     if [[ $FAILED == 0 ]]

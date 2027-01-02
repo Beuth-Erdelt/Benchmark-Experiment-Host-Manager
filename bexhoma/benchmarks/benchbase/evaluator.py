@@ -21,7 +21,8 @@ import glob
 from bexhoma import console
 from bexhoma.evaluators.base import natural_sort, natural_sort_rows
 from bexhoma.evaluators.logger import LogEvaluator
-from bexhoma.evaluators.pooling import HISTOGRAM_COLUMN, PERCENTILES, pooled_percentiles, weighted_mean
+from bexhoma.evaluators.pooling import (HISTOGRAM_COLUMN, PERCENTILES, operation_counts, pooled_percentiles,
+                                        weighted_mean)
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
 
@@ -608,6 +609,42 @@ class BenchbaseEvaluator(LogEvaluator):
             df_aggregated_reduced = self.identity_first(df_aggregated_reduced, self.IDENTITY_PER_PHASE, source=df_aggregated)
             df_aggregated_reduced = df_aggregated_reduced.rename_axis(index="DBMS")
         return df_aggregated_reduced
+    def get_mixed_workload_per_phase(self) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """
+        Transactions and analytical queries of a mixed workload (``-xbt chbenchmark``) apart from each other.
+
+        Benchbase reports one throughput and one latency distribution over both. The latency histograms
+        of the pod logs hold each type of its own; the queries are the types ``Q1`` to ``Q22``.
+
+        :return: One row per phase and class with the number of requests, requests per second and pooled
+                 latencies in milliseconds; and the median latency per query (rows) and phase (columns).
+                 Both empty for any other workload, and without phases whose pods all wrote histograms.
+        :rtype: tuple[pandas.DataFrame, pandas.DataFrame]
+        """
+        df = self.rows_with_results(self.get_df_benchmarking())
+        if df.empty or HISTOGRAM_COLUMN not in df.columns:
+            return pd.DataFrame(), pd.DataFrame()
+        classes = []
+        medians = {}
+        for phase, grp in df[df['bench'] == 'chbenchmark'].groupby('phase'):
+            counts = operation_counts(grp[HISTOGRAM_COLUMN])
+            if not counts:
+                continue
+            queries = [name for name in counts if re.fullmatch(r'Q\d+', name)]
+            seconds = float(pd.to_numeric(grp['time']).max())
+            for name, types in (('transactions', [name for name in counts if name not in queries]), ('queries', queries)):
+                percentiles = (pooled_percentiles(grp[HISTOGRAM_COLUMN], total=name, only=types) or {}).get(name, {})
+                total = sum(counts[operation] for operation in types)
+                classes.append({'phase': phase, 'class': name, 'requests': total, 'requests/second': total / seconds,
+                                **{f'{label} [ms]': percentiles.get(label, float('nan')) / 1000. for label in ('p50', 'p95', 'p99')}})
+            percentiles = pooled_percentiles(grp[HISTOGRAM_COLUMN], only=queries) or {}
+            medians[phase] = {name: percentiles[name]['p50'] / 1000. for name in natural_sort(queries)}
+        if not classes:
+            return pd.DataFrame(), pd.DataFrame()
+        df_classes = pd.DataFrame(classes).set_index('phase').round(2)
+        df_medians = pd.DataFrame(medians)
+        df_medians = df_medians.loc[natural_sort(df_medians.index), natural_sort(df_medians.columns)].round(2)
+        return natural_sort_rows(df_classes), df_medians.rename_axis(index='Queries')
     def get_summary_benchmark_per_phase_multitenant(self):
         """
         Returns benchmarking results aggregated per phase and tenant, one row per ``(phase, tenant_id)``.

@@ -81,10 +81,17 @@ cd $destination_raw
 echo "Found these refresh files:"
 ls $destination_raw -lh
 
+######################## Rows the DBMS reports ########################
+# LOAD DATA is the first statement: "Query OK, 25 rows affected" (needs -vv) is the number of rows it
+# inserted. SELECT ROW_COUNT() gives the same for MySQL, but 0 for TiDB.
+reported_rows() {
+    grep -m 1 -oE '^Query OK, [0-9]+ rows? affected' | grep -oE '[0-9]+'
+}
+
 ######################## MySQL connection options ########################
 # --skip-ssl: the Debian default-mysql-client is the MariaDB client, which can fail
 # SSL negotiation with MySQL 8.x; --skip-ssl disables SSL, matching the loading loader.
-MYSQL_OPTS="-h $BEXHOMA_HOST -P $BEXHOMA_PORT -u $BEXHOMA_USER -p$BEXHOMA_PASSWORD --local-infile=1 --skip-ssl"
+MYSQL_OPTS="-h $BEXHOMA_HOST -P $BEXHOMA_PORT -u $BEXHOMA_USER --password=$BEXHOMA_PASSWORD --local-infile=1 --skip-ssl"
 
 ######################## Wait until all pods of job are ready ########################
 echo "Decrementing job counter bexhoma-benchmarker-podcount-job-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT"
@@ -120,10 +127,10 @@ for K in $(seq $FIRST_SET $LAST_SET); do
     echo "Applying refresh set $K"
 
     #### RF1: insert new orders and lineitems ####
-    # ROW_COUNT() is the number of rows LOAD DATA inserted (skipped rows lower it)
+    # skipped rows (duplicate keys with LOCAL) lower the number of rows LOAD DATA reports
     echo "RF1: inserting orders.tbl.u$K"
     expected=$(wc -l < "$destination_raw/orders.tbl.u$K")
-    mysql $MYSQL_OPTS --batch --skip-column-names $BEXHOMA_DATABASE -e \
+    mysql $MYSQL_OPTS --batch -vv --skip-column-names $BEXHOMA_DATABASE -e \
         "LOAD DATA LOCAL INFILE '$destination_raw/orders.tbl.u$K'
          INTO TABLE orders FIELDS TERMINATED BY '|'
          (@o_orderkey, @o_custkey, @o_orderstatus, @o_totalprice, @o_orderdate,
@@ -132,16 +139,15 @@ for K in $(seq $FIRST_SET $LAST_SET); do
              o_orderstatus=NULLIF(@o_orderstatus,''), o_totalprice=NULLIF(@o_totalprice,''),
              o_orderdate=NULLIF(@o_orderdate,''), o_orderpriority=NULLIF(@o_orderpriority,''),
              o_clerk=NULLIF(@o_clerk,''), o_shippriority=NULLIF(@o_shippriority,''),
-             o_comment=NULLIF(@o_comment,'');
-         SELECT ROW_COUNT();" &> /tmp/OUTPUT.txt
+             o_comment=NULLIF(@o_comment,'');" &> /tmp/OUTPUT.txt
     RC=$?
     cat /tmp/OUTPUT.txt
-    reported=$(grep -xE '[0-9]+' /tmp/OUTPUT.txt | head -1)
+    reported=$(reported_rows < /tmp/OUTPUT.txt)
     ingest_result "rf1-orders-$K" "$expected" "$reported" $RC
 
     echo "RF1: inserting lineitem.tbl.u$K"
     expected=$(wc -l < "$destination_raw/lineitem.tbl.u$K")
-    mysql $MYSQL_OPTS --batch --skip-column-names $BEXHOMA_DATABASE -e \
+    mysql $MYSQL_OPTS --batch -vv --skip-column-names $BEXHOMA_DATABASE -e \
         "LOAD DATA LOCAL INFILE '$destination_raw/lineitem.tbl.u$K'
          INTO TABLE lineitem FIELDS TERMINATED BY '|'
          (@l_orderkey, @l_partkey, @l_suppkey, @l_linenumber, @l_quantity,
@@ -155,11 +161,10 @@ for K in $(seq $FIRST_SET $LAST_SET); do
              l_returnflag=NULLIF(@l_returnflag,''), l_linestatus=NULLIF(@l_linestatus,''),
              l_shipdate=NULLIF(@l_shipdate,''), l_commitdate=NULLIF(@l_commitdate,''),
              l_receiptdate=NULLIF(@l_receiptdate,''), l_shipinstruct=NULLIF(@l_shipinstruct,''),
-             l_shipmode=NULLIF(@l_shipmode,''), l_comment=NULLIF(@l_comment,'');
-         SELECT ROW_COUNT();" &> /tmp/OUTPUT.txt
+             l_shipmode=NULLIF(@l_shipmode,''), l_comment=NULLIF(@l_comment,'');" &> /tmp/OUTPUT.txt
     RC=$?
     cat /tmp/OUTPUT.txt
-    reported=$(grep -xE '[0-9]+' /tmp/OUTPUT.txt | head -1)
+    reported=$(reported_rows < /tmp/OUTPUT.txt)
     ingest_result "rf1-lineitem-$K" "$expected" "$reported" $RC
 
     #### RF2: delete orders identified in delete file ####

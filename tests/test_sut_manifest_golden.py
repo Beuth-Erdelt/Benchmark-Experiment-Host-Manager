@@ -234,6 +234,12 @@ def _initial_cluster(cfg):
                                                'env': 'BEXHOMA_INITIAL_CLUSTER'})
 
 
+def _tiflash(cfg):
+    """An optional component (replicas: 0 in the template) that is requested."""
+    _initial_cluster(cfg)
+    cfg.set_resources(replicas_pd=3, replicas_tiflash=2)
+
+
 def _overrides(cfg):
     """Per-component resources, replicas and volume sizes, and data components."""
     _cluster(cfg)
@@ -274,6 +280,7 @@ OPTION_CASES = {
     'PostgreSQL-monitoring': ('deploymenttemplate-PostgreSQL.yml', _monitoring),
     'Citus-monitoring': ('deploymenttemplate-Citus.yml', _monitoring_workers),
     'TiDB-initial-cluster': ('deploymenttemplate-TiDB.yml', _initial_cluster),
+    'TiDB-tiflash': ('deploymenttemplate-TiDB.yml', _tiflash),
     'Citus-overrides': ('deploymenttemplate-Citus.yml', _overrides),
     'PostgreSQL-placement': ('deploymenttemplate-PostgreSQL.yml', _placement),
     'Citus-placement': ('deploymenttemplate-Citus.yml', _placement),

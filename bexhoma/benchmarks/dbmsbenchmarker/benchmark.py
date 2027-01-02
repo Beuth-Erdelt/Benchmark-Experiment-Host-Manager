@@ -10,11 +10,14 @@ Copyright (C) 2020 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
+import os
 from collections.abc import Sequence
 import pandas as pd
 from bexhoma import failure_timeline
 from bexhoma.benchmarks.base import Benchmark, Section, _key_metrics_section_from_columns
 from bexhoma.benchmarks.dbmsbenchmarker.evaluator import DbmsBenchmarkerEvaluator
+from bexhoma.evaluators.base import natural_sort
+from bexhoma.literal_files import read_literal_file
 
 __all__ = ["DBMSBenchmarkerBenchmark", "DIMENSION_VARIANTS", "dimension_folder", "dimension_info"]
 
@@ -318,6 +321,36 @@ class DBMSBenchmarkerBenchmark(Benchmark):
                        "a restarted DBMS (e.g. with empty caches); compare them with care. `error`: the DBMS did "
                        "not come back in time, and the following queries tried once without waiting."])
 
+    def _build_plan_engines_section(self, plans: dict[str, dict[str, str]]) -> Section | None:
+        """
+        Build ``### Storage Engines (query plans)``: the engines each query reads from, by its stored plan.
+
+        For a DBMS that keeps its tables in more than one engine and lets the optimizer choose. Its
+        ``template`` in ``cluster.config`` names them as ``plan_engines``: name to the mark of the engine in
+        the output of ``explain``. The template is part of the connections in the result folder.
+
+        :param plans: Query title to connection name to plan (``-xse``).
+        :return: The section, or ``None`` without plans of such a DBMS.
+        :rtype: Section | None
+        """
+        try:
+            connections = read_literal_file(os.path.join(self.evaluator.path, 'connections.config'))
+        except (OSError, ValueError, SyntaxError):
+            return None
+        engines = {connection['name']: connection['plan_engines'] for connection in connections
+                   if connection.get('plan_engines')}
+        rows = {title: {name: ', '.join(engine for engine, mark in engines[name].items() if mark in plan) or '-'
+                        for name, plan in by_connection.items() if name in engines}
+                for title, by_connection in plans.items()}
+        rows = {title: row for title, row in rows.items() if row}
+        if not rows:
+            return None
+        df = pd.DataFrame.from_dict(rows, orient='index').fillna('')
+        df.index.names = ['Queries']
+        return Section(
+            heading="Storage Engines (query plans)", level=3, dataframe=df[natural_sort(df.columns)],
+            lines=["", "The engines a query reads its tables from, by the plan of its first run (`-xse`)."])
+
     @staticmethod
     def _build_max_time_section(df: pd.DataFrame) -> Section | None:
         """
@@ -461,6 +494,7 @@ class DBMSBenchmarkerBenchmark(Benchmark):
         # pass/fail/skipped Tests-table row (record_tests() in evaluators/dbmsbenchmarker.py).
         df_errors_by_num = self.evaluator.get_total_errors(query_titles=False)
         explain_lines: list[str] = []
+        plans: dict[str, dict[str, str]] = {}
         num_active_queries = len(df_errors.columns)
         missing_queries = [q for q in df_errors.columns if q not in pooled_queries]
         num_queries_with_explain = 0
@@ -471,6 +505,7 @@ class DBMSBenchmarkerBenchmark(Benchmark):
             if not list_explains:
                 continue
             num_queries_with_explain += 1
+            plans[query_title] = list_explains
             explain_lines.append("* " + query_title)
             for connection_name, explain_text in list_explains.items():
                 explain_lines.append(f"  * {connection_name}")
@@ -478,6 +513,9 @@ class DBMSBenchmarkerBenchmark(Benchmark):
                 explain_lines.extend("    " + line for line in explain_text.splitlines())
                 explain_lines.append("    ```")
         explain_section = Section(heading="EXPLAIN", level=3, lines=explain_lines) if explain_lines else None
+        plan_engines_section = self._build_plan_engines_section(plans)
+        if plan_engines_section is not None:
+            sections.append(plan_engines_section)
 
         extra_context = {
             "num_errors": num_errors,
