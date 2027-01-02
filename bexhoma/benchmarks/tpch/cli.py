@@ -14,7 +14,7 @@ See LICENSE for details.
 import sys
 from typing import Any
 from bexhoma.experiments.call import remember_call
-from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
+from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor, seconds_limit
 from bexhoma.benchmarks.dbmsbenchmarker.benchmark import DIMENSION_VARIANTS, dimension_folder
 from bexhoma.system_descriptors import (IncompatibleBenchmark, base_system, dbms_choices, default_dockers,
                                         dimension_dockers, load_dockers, refresh_template, storage_prefix,
@@ -57,6 +57,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument('-xlit',  '--xlimit-import-table', help='import only this table (useful for partial re-loads)', default='', dest='limit_import_table')
     parser.add_argument('-xdt',   '--xdata-transfer', help='also measure data transfer volume per query', action='store_true', default=False, dest='datatransfer')
     parser.add_argument('-xqr',   '--xnum-query-runs', help='number of times to repeat each query', default=1, dest='num_run')
+    parser.add_argument('-xmt',   '--xmax-time', help='limit in seconds for all runs of a query together, per connection: the run in progress is stopped and the remaining runs are skipped (-t limits a single run; default 0: no limit)', type=seconds_limit, default=0, dest='max_time')
     parser.add_argument('-xnls',  '--xnum-loading-split', help='number of parallel loader batches (total loaders ÷ this = batch size)', default="1", dest='num_loading_split')
     parser.add_argument('-xii',   '--xinit-indexes', help='create indexes on all tables after loading', action='store_true', default=False, dest='init_indexes')
     parser.add_argument('-xic',   '--xinit-constraints', help='add primary-key and foreign-key constraints after loading', action='store_true', default=False, dest='init_constraints')

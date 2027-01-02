@@ -238,8 +238,8 @@ class DorisQueriesTest(unittest.TestCase):
             self.assertLessEqual({k for k in keys if 'doriscluster-1'.startswith(k.lower())}, {'Doris'})
 
     def test_variants_avoid_what_doris_refuses(self):
-        """No DOUBLE PRECISION (TPC-H), no grouping() in ORDER BY (TPC-DS)."""
-        for benchmark, numbers in (('tpch', {8, 10}), ('tpcds', {36, 70, 86}), ('ssb', set())):
+        """No DOUBLE PRECISION (TPC-H), no grouping() in ORDER BY (TPC-DS; Q17: the deviation of one value)."""
+        for benchmark, numbers in (('tpch', {8, 10}), ('tpcds', {17, 36, 70, 86}), ('ssb', set())):
             queries = _queries(benchmark)
             variants = {n: q['DBMS']['Doris'].lower() for n, q in enumerate(queries, start=1) if 'Doris' in q.get('DBMS', {})}
             self.assertEqual(set(variants), numbers)

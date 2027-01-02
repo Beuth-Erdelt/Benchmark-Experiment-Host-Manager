@@ -804,9 +804,11 @@ It has no storage of its own: the tables are Iceberg tables in object storage, s
 It runs as a single node, or with `-nw` as one coordinator and as many workers.
 Queries run over JDBC. Trino generates the data itself, the loader only sends the statements, so **loading times are not comparable with those of other DBMS**; application metrics come from Trino's OpenMetrics endpoint.
 
+**Run Trino with `-xdt`**: without it the results are not fetched and Trino cancels the queries, which the summary does not report. `Power@Size` and the execution latencies only cover the time until Trino's first response, so they are not comparable with those of other DBMS, see [Fetching the Results](Example-Trino.md#fetching-the-results).
+
 ```bash
-bexhoma tpch -dbms Trino -sf 1 run
-bexhoma tpch -dbms Trino -sf 1 -nw 3 run
+bexhoma tpch -dbms Trino -sf 1 -xdt run
+bexhoma tpch -dbms Trino -sf 1 -nw 3 -xdt run
 ```
 
 See [Example: Benchmark Trino](Example-Trino.md) for deployment, server options, loading, schema, DDL parameters, query variants and examples.
@@ -1055,8 +1057,9 @@ YCSB `usertable` has `VARCHAR(3000)` fields in a table space of 32 KiB pages (`t
 `checkschema-<benchmark>.sql` reports the version and license, writes the dirty pages to disk (`FLUSH BUFFERPOOLS ALL`) and reports exact row counts, the sizes of tables and indexes, the log written and the configuration, including the AI optimizer.
 
 Queries use dialect `DB2` of the query files.
-TPC-H: Q1, Q4, Q5, Q6, Q10, Q11, Q12, Q14, Q15 and Q20 have a variant (`N days` instead of `interval`; Q15 as a view per stream).
+TPC-H: Q1, Q4, Q5, Q6, Q10, Q11, Q12, Q14, Q15 and Q20 have a variant (`N days` instead of `interval`), as well as Q17 (division as `double`).
 TPC-DS: Q5, Q12, Q16, Q20, Q21, Q32, Q37, Q40, Q72, Q77, Q80, Q82, Q92, Q94, Q95 and Q98 have a variant with `N days` instead of `interval 'N' day`; Q66 and Q84 use `||` instead of `CONCAT` with three arguments; Q3 groups by the columns instead of their aliases; Q32 and Q92 average `DECIMAL(15,2)`, since `1.3 * AVG` of `DECIMAL(7,2)` overflows.
+TPC-DS, decimals: Q7, Q13, Q17, Q22, Q26, Q27, Q39 and Q85 average integers as `avg(x+0.0e0)`, since Db2 returns an integer otherwise; Q58 adds `+0.0e0` to the sum that is divided, since the quotient of large `DECIMAL` values loses its decimals.
 
 Not supported: SSB (not ported), the other Benchbase benchmarks (no config) and HammerDB TPC-C (the HammerDB image has no Db2 client and no `db2tcl`).
 

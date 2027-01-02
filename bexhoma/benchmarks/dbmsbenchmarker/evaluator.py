@@ -279,6 +279,32 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
             for record in times.get('total', {}).get(connection, {}).get('reconnects', []):
                 rows.append([connection, phase, f"Q{record['query']}", record['waited_s'], record.get('error', '')])
         return pd.DataFrame(rows, columns=columns)
+    def get_max_time_reached(self):
+        """
+        Returns where a query reached its limit for all runs together (``-xmt``).
+
+        DBMSBenchmarker then stopped the run in progress and skipped the
+        remaining runs. The finished runs are kept, and the timings cover only
+        these. If no run finished, the query is an error, too.
+
+        :return: One row per connection of this benchmark and query
+                 (``Q19``): connection, phase, query, the limit in seconds and
+                 the number of stopped and skipped runs; no rows if no query
+                 reached a limit.
+        :rtype: pandas.DataFrame
+        """
+        columns = ['connection', 'phase', 'query', 'limit [s]', 'runs stopped', 'runs skipped']
+        rows = []
+        phases = self.get_connection_phases()
+        queries = self.evaluation.benchmarks.protocol['query'] if phases else {}
+        for connection, phase in phases.items():
+            for number in sorted(queries, key=int):
+                # results of DBMSBenchmarker without the limit have no such entry
+                reached = queries[number].get('maxTime', {}).get(connection)
+                if reached:
+                    rows.append([connection, phase, f"Q{number}", reached['maxTime'],
+                                 len(reached['stopped']), len(reached['skipped'])])
+        return pd.DataFrame(rows, columns=columns)
     def get_pooled_queries(self):
         """
         Returns the queries the experiment-wide totals are computed over.

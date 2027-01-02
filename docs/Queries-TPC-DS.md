@@ -44,6 +44,7 @@ package. Each entry is a Python dict:
 |-------------|---------|
 | `"integer"` with `"range": [min, max]` | Uniform random integer in [min, max] |
 | `"list"` with `"range": [v1, v2, …]` | One value chosen uniformly from the list |
+| `"dict"` with `"range": {k: [v1, …], …}` | One key and one value of its list, substituted as `{PARAM1}` and `{PARAM2}` |
 | `"integer"` or `"list"` with `"size": N` | N independent draws, substituted as `{PARAM1}`, `{PARAM2}`, …, `{PARAMN}` |
 
 ## Multi-Statement Queries
@@ -62,7 +63,9 @@ StarRocks and its variants (StarRocksS3, StarRocksCluster, StarRocksClusterS3) h
 Doris and DorisCluster have the dialect `PostgreSQL`, and their connections (`doris-…`, `doriscluster-…`) also match the key `Doris`.
 Trino has the dialect `PostgreSQL`, too, and its connections (`trino-…`) also match the key `Trino`.
 
-61 queries carry a `'DBMS'` key with dialect-specific SQL for one or more systems:
+68 queries carry a `'DBMS'` key with dialect-specific SQL for one or more systems. Not in the table are the overrides of Db2 for syntax only:
+`cast('…' as date) + N days` (Q5, Q12, Q16, Q20, Q21, Q32, Q37, Q40, Q72, Q77, Q80, Q82, Q92, Q94, Q95, Q98), `||` (Q66, Q84) and `GROUP BY` with the columns
+instead of their aliases (Q3).
 
 | Query | DBMS overrides | Reason |
 |-------|---------------|--------|
@@ -70,17 +73,19 @@ Trino has the dialect `PostgreSQL`, too, and its connections (`trino-…`) also 
 | Q3 | Trino | `GROUP BY` the columns instead of their aliases |
 | Q5 | MariaDB, MemSQL, MonetDB, PostgreSQL | Nested CTE workaround (MariaDB <10.4); `GROUP BY ROLLUP` syntax differences |
 | Q6 | ClickHouse, MariaDBCS, MySQL | Correlated scalar subquery rewritten as a join with the per-category average; MariaDBCS: scalar subqueries as derived tables; MySQL (and MariaDB, same dialect): the same text as MariaDBCS (MySQL runs the subquery for every joined row: 63 s at SF 1, 242 s at SF 3, timeout of 1200 s at SF 10; rewritten 11 s at SF 10) |
-| Q7 | MonetDB | Averages computed as `double` (MonetDB averages `DECIMAL` columns with two decimals) |
+| Q7 | Db2, MonetDB | Averages computed as `double` (MonetDB averages `DECIMAL` columns with two decimals); averages of integers computed as `double` (Db2) |
 | Q8 | MariaDBCS | `INTERSECT` as `GROUP BY ... HAVING count(*) = 2` |
 | Q9 | MariaDBCS | All buckets as conditional aggregates of one scan |
 | Q10 | ClickHouse, MariaDBCS | `EXISTS` rewritten as `IN`; MariaDBCS: `EXISTS ... OR EXISTS` as a join with a `UNION` |
+| Q13 | Db2 | Averages of integers computed as `double` |
 | Q14a+b | MariaDB, MariaDBCS, MemSQL, MonetDB, PostgreSQL | Nested CTE workaround + `INTERSECT` substitute (MariaDB); dialect-specific SQL for the others; MariaDBCS: `INTERSECT` as `GROUP BY ... HAVING count(*) = 3`, rollup by a join with one row per level |
-| Q16 | ClickHouse, Trino | `EXISTS` on another warehouse rewritten as `IN` over `GROUP BY … HAVING`; Trino: dates cast explicitly |
+| Q16 | ClickHouse, MariaDBCS, Trino | `EXISTS` on another warehouse rewritten as `IN` over `GROUP BY … HAVING`; Trino: dates cast explicitly |
+| Q17 | Db2, Doris | Standard deviation only from two values on; averages of integers computed as `double` (Db2) |
 | Q18 | MariaDB, MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; MariaDBCS emulates the rollup with `UNION ALL` |
-| Q22 | MariaDB, MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; MariaDBCS emulates the rollup with `UNION ALL` |
+| Q22 | Db2, MariaDB, MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; MariaDBCS emulates the rollup with `UNION ALL`; averages of integers computed as `double` (Db2) |
 | Q23a+b | MariaDBCS | Scalar subquery in `HAVING` as a join |
-| Q26 | MonetDB | Averages computed as `double` (MonetDB averages `DECIMAL` columns with two decimals) |
-| Q27 | MariaDB, MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; the MariaDB version wraps the rollup so that an `ORDER BY` is possible; MariaDBCS emulates the rollup with `UNION ALL` |
+| Q26 | Db2, MonetDB | Averages computed as `double` (MonetDB averages `DECIMAL` columns with two decimals); averages of integers computed as `double` (Db2) |
+| Q27 | Db2, MariaDB, MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; the MariaDB version wraps the rollup so that an `ORDER BY` is possible; MariaDBCS emulates the rollup with `UNION ALL`; averages of integers computed as `double` (Db2) |
 | Q28 | MariaDBCS | Cross join as a join on a constant key |
 | Q30 | ClickHouse | Correlated scalar subquery rewritten as a joined CTE (`state_limit`) |
 | Q31 | ClickHouse | Numerators of the quarterly ratios converted with `toFloat64` (ClickHouse truncates `Decimal` division) |
@@ -89,17 +94,20 @@ Trino has the dialect `PostgreSQL`, too, and its connections (`trino-…`) also 
 | Q35 | ClickHouse, MariaDBCS | `EXISTS` rewritten as `IN`; MariaDBCS: `EXISTS ... OR EXISTS` as a join with a `UNION` |
 | Q36 | Doris, MariaDB, MariaDBCS, MonetDB, PostgreSQL, StarRocks, Trino | `GROUP BY ROLLUP` syntax differences; MariaDB maps real NULLs to a sentinel because it has no `GROUPING()`; MariaDBCS emulates the rollup with `UNION ALL` |
 | Q38 | MariaDBCS | `INTERSECT` as `GROUP BY ... HAVING count(*) = 3` |
+| Q39a+b | Db2 | Averages of integers computed as `double` |
 | Q41 | ClickHouse | Correlated count rewritten as `IN` over `i_manufact` |
 | Q44 | MariaDBCS, MonetDB, Trino | Averages computed as `double` (MonetDB averages `DECIMAL` columns with two decimals); MariaDBCS: scalar subquery in `HAVING` as a join; Trino as MonetDB |
 | Q45 | MariaDBCS | `IN` subquery in `OR` as a `LEFT JOIN` |
 | Q47 | ClickHouse, MariaDBCS | Alias and CTE qualification adjusted (ClickHouse); `lag()`/`lead()` instead of self joins, filter as `HAVING` (MariaDBCS) |
 | Q49 | ClickHouse | Union wrapped as a derived table |
 | Q51 | MySQL | `FULL OUTER JOIN` not supported; rewritten with `UNION ALL` |
+| Q53 | MariaDBCS | `avg(sum(…))` without `+ 0.0e0` |
 | Q54 | MySQL | `CAST(… AS INT)` not supported; replaced by `CAST(… AS SIGNED)` |
 | Q56 | ClickHouse, PostgreSQL | `NULLS FIRST`, as these two sort NULL last |
 | Q57 | ClickHouse, MariaDBCS | Alias and CTE qualification adjusted (ClickHouse); `lag()`/`lead()` instead of self joins, filter as `HAVING` (MariaDBCS) |
-| Q58 | ClickHouse, MonetDB, Trino | Alias adjusted (ClickHouse); numerators converted with `+ 0.0e0` (MonetDB, which rounds `DECIMAL` division); Trino: dates cast explicitly |
+| Q58 | ClickHouse, Db2, MonetDB, Trino | Alias adjusted (ClickHouse); numerators converted with `+ 0.0e0` (MonetDB, which rounds `DECIMAL` division); Trino: dates cast explicitly; numerators and the average as `double` (Db2, which divides `DECIMAL(31,2)` without decimals) |
 | Q61 | MariaDBCS | Cross join as a join on a constant key |
+| Q63 | MariaDBCS | `avg(sum(…))` without `+ 0.0e0` |
 | Q66 | ClickHouse, MonetDB, PostgreSQL | String concatenation `\|\|` → `CONCAT()`; derived-table qualification (ClickHouse) |
 | Q67 | MariaDBCS, MonetDB, PostgreSQL | `GROUP BY ROLLUP` syntax differences; MariaDBCS emulates the rollup with `UNION ALL` |
 | Q69 | ClickHouse | `EXISTS` / `NOT EXISTS` rewritten as `IN` / `NOT IN` |
@@ -110,9 +118,11 @@ Trino has the dialect `PostgreSQL`, too, and its connections (`trino-…`) also 
 | Q81 | ClickHouse | Correlated scalar subquery rewritten as a joined CTE (`state_limit`) |
 | Q83 | Trino | Dates cast explicitly |
 | Q84 | MonetDB, PostgreSQL | String concatenation `\|\|` → `CONCAT()` |
+| Q85 | Db2 | Averages of integers computed as `double` |
 | Q86 | Doris, MariaDB, MariaDBCS, MemSQL, MonetDB, PostgreSQL, StarRocks, Trino | `GROUP BY ROLLUP` syntax differences; MariaDB maps real NULLs to a sentinel because it has no `GROUPING()`; MariaDBCS emulates the rollup with `UNION ALL` |
 | Q87 | MariaDBCS | `EXCEPT` as `GROUP BY ... HAVING` |
 | Q88 | MariaDBCS | Cross join as a join on a constant key |
+| Q89 | MariaDBCS | `avg(sum(…))` without `+ 0.0e0` |
 | Q90 | MariaDBCS | Cross join as a join on a constant key |
 | Q92 | ClickHouse, Trino | Correlated scalar subquery rewritten as a join (`limit_item_sk`); Trino: dates cast explicitly |
 | Q93 | MariaDBCS | `LEFT JOIN` with a filter on the outer table in `WHERE` written as inner joins |
@@ -139,13 +149,13 @@ categories:
 
 | Query | What bexhoma does | What the template specifies | Effect |
 |-------|-------------------|-----------------------------|--------|
-| **Q2** | `d_year = {YEAR}` and `d_year = {YEAR}+1` are substituted | Draws `[YEAR]` and `[YEAR]+1` from a uniform distribution (1998–2001) | **Fixed** — all year pairs are exercised |
-| **Q5** | Date window `interval '30' day` | `+ 30 days` | **Fixed** |
-| **Q13** | `d_year = {YEAR}` is substituted, `YEAR` drawn from 1998–2002 | Draws `[YEAR]` from uniform distribution | **Fixed** |
-| **Q30** | `STATE` drawn from all 43 US state codes | Draws `[STATE]` from `fips_county` distribution (any US state) | **Fixed** |
-| **Q49** | No `d_moy` filter in the three channel subqueries, no `MONTH` parameter | No month filter; the template aggregates an entire year | **Fixed** |
-| **Q98** | Start date uses the `{DAY}` parameter (integer 1–28) | Start date drawn from a sales-weighted date distribution within Jan–Jul of `[YEAR]` | **Approximated** — uniform day distribution used; sales-weighted draw not expressible in dbmsbenchmarker |
-| **Q27, Q36** | `'TN'` is always part of the `s_state` list; the other states are drawn at random | `[STATE]` drawn from `fips_county` | **Deviation** — all stores of the generated data are in TN, so any other draw returns an empty result |
+| **Q12, Q20, Q21, Q98** | Start date put together from `{YEAR}`, `{MONTH}` and `{DAY}` (1–28), drawn uniformly | Date drawn from a sales-weighted distribution, Jan 1 – Jul 1 of `[YEAR]` (Q21: Jan 31 – Jul 1) | **Approximated** — same range without the days 29–31; the sales weighting is not expressible in dbmsbenchmarker |
+| **Q32, Q37, Q40, Q92** | Start date is the first day of a month | Any day, drawn from a sales-weighted distribution | **Approximated** |
+| **Q1, Q16, Q27, Q33, Q34, Q36, Q43, Q46, Q68, Q73** | The place of the stores and call centers is fixed: Williamson County, TN, GMT offset -5, and the cities Midway and Fairview | Drawn from the places that have stores or call centers at the scale factor (`active_counties`, `active_states`, `active_cities`) | Same as the template at SF 1, which has only these places. **Deviation** at larger scale factors: the places exist there too, but the template also draws others |
+| **Q9, Q44** | `RC` and `STORE` are drawn from the range of SF 1 | Range depends on the number of rows at the scale factor | **Deviation** at larger scale factors |
+| **Q19** | `MANAGER` drawn uniformly from 1–100 | Managers 1–33 are drawn more often | **Approximated** |
+| **Q89** | Six pairs of a category and one of its classes, drawn independently | Six different categories, each with one of its classes | **Approximated** — a category can appear twice |
+| **Q93** | `REASON` drawn from 34 descriptions | Drawn from 75 descriptions | **Deviation** — the generated data has only 35 reasons |
 | **Q74** | `ORDER BY` is a `CASE` over the three key columns chosen by `{ORDERC1..3}`, each with an explicit NULL-first ordering | `order by {ORDERC1},{ORDERC2},{ORDERC3}` (column positions) | Same sort columns; NULL names are ordered identically on all systems |
 | **Q99** | The query is wrapped in a derived table and ordered by the aliased columns with an explicit NULL-first ordering (MonetDB keeps the plain `ORDER BY`) | `order by substr(w_warehouse_name,1,20), sm_type, cc_name` | Same rows and order apart from the NULL position; the wrapper is needed because MySQL rejects the expression in `ORDER BY` |
 
@@ -165,6 +175,10 @@ overrides above; the reasons are:
 | MariaDB | Q27, Q36, Q86 | MariaDB has no `GROUPING()` and no `ORDER BY` next to `ROLLUP`: the rollup is wrapped in a derived table, and real NULL categories are mapped to the sentinel `'~'` before the rollup so that they are not taken for subtotals |
 | MariaDBCS | Q18, Q22, Q27, Q36, Q67, Q70, Q86 | `WITH ROLLUP` emulated: the joins and filters go into the CTE `rollup_input`, each rollup level is its own `GROUP BY`, with `NULL` for the dropped columns, joined by `UNION ALL`. Q70 ranks the levels afterwards. **Remarks:** this is not a minor modification in the TPC's sense. `WITH ROLLUP` directly on a table kills `PrimProc` (ColumnStore 25.10.6), and `WITH ROLLUP` on a derived table runs but gives wrong results. Each level reads `rollup_input` again, so the timings of these queries are not those of a rollup |
 | MariaDBCS | Q47, Q57 | `lag()` and `lead()` in the CTE `v1` instead of two self joins of it, and the final filter as `HAVING` of an outer `GROUP BY` over all columns. **Remarks:** ColumnStore mixes up the instances of the CTE, and a `WHERE` on a CTE reaches its window functions |
+| MariaDBCS | Q47, Q53, Q57, Q63, Q89 | `avg(sum(x)) over (…)` instead of `avg(sum(x)+0.0e0) over (…)`. **Remarks:** ColumnStore groups wrongly, without an error, when the sum inside the window function is part of an expression |
+| MariaDBCS | Q16 | `EXISTS` on another warehouse replaced by `IN` over `GROUP BY … HAVING min(…) <> max(…)`. **Remarks:** ColumnStore keeps rows too many, without an error, when `EXISTS` with `<>` and `NOT EXISTS` are combined |
+| Doris | Q17 | `case when count(x) > 1 then stddev_samp(x) end`: the deviation of one value is 0 in Doris, NULL in the standard and in the answer set. **Remark:** Q35 and Q74 can draw `stddev_samp` as a parameter and are not adapted |
+| Db2 | Q7, Q13, Q17, Q22, Q26, Q27, Q39, Q58, Q85 | `avg(x+0.0e0)` instead of `avg(x)` for quantities, and `(… + 0.0e0)/3` in Q58: the average of integers is an integer in Db2, and a quotient of `DECIMAL(31,2)` has no decimals. Q39 returned 5 rows too many, Q58 percentages of 0 and 100 |
 | MariaDBCS | Q72 | The days of a week as CTE `date_pairs`. **Remarks:** the join with computed keys of the MariaDB variant gives no rows and no error in ColumnStore, the main text exceeds the memory of the join |
 | MariaDBCS | Q93 | Inner joins instead of `LEFT JOIN`, which is the same because of the filter on `sr_reason_sk`. **Remarks:** ColumnStore keeps the rows without a match |
 | MariaDBCS | Q8, Q14, Q38, Q87 | `INTERSECT` and `EXCEPT` are not supported: `UNION ALL` of the distinct rows, then `GROUP BY ... HAVING` on how many of the parts have a row. NULLs count as equal, as in `INTERSECT` |
@@ -187,7 +201,9 @@ overrides above; the reasons are:
 | MySQL, MariaDB | Q6 | Correlated scalar subquery replaced by a join with the per-category average (derived table) and the month sequence as derived table: MySQL does not decorrelate it |
 | MariaDB | Q5, Q14, Q77, Q80 | Nested CTE workaround (MariaDB <10.4) |
 | all | Q12, Q20, Q36, Q98, Q78 | `(sum(x)+0.0e0)*100/…` and `ss_qty*1.0/…` instead of plain division: the same value, but ClickHouse no longer truncates `Decimal` division and PostgreSQL and MonetDB no longer divide integers |
-| all | Q5, Q12, Q15, Q18, Q20, Q21, Q22, Q27, Q35, Q36, Q51, Q62, Q65, Q67, Q68, Q70, Q72, Q74, Q76, Q79, Q80, Q86, Q93, Q99 | Explicit NULL ordering: `ORDER BY col IS NOT NULL, col` puts NULLs **first** on every system (MySQL, MariaDB and MonetDB do this by default; PostgreSQL and ClickHouse sort NULLs last) |
+| all | Q34, Q73 | `(hd_dep_count + 0.0e0)/hd_vehicle_count`: PostgreSQL and MonetDB divide integers without decimals, so rows were missing. The answer sets of the TPC-DS kit need the division with decimals |
+| all | Q5, Q12, Q15, Q18, Q20, Q21, Q22, Q27, Q35, Q36, Q46, Q51, Q62, Q65, Q67, Q68, Q70, Q72, Q74, Q76, Q79, Q80, Q86, Q93, Q99 | Explicit NULL ordering: `ORDER BY col IS NOT NULL, col` puts NULLs **first** on every system (MySQL, MariaDB and MonetDB do this by default; PostgreSQL and ClickHouse sort NULLs last) |
+| all | Q2, Q4, Q11, Q59, Q74 | `*1.0000` (Q2) or `+ 0.0e0` on the numerator of the ratios: the same value, but ClickHouse and MonetDB no longer divide `DECIMAL` with two or three decimals. Q11 missed a customer (growth 0.5279 against 0.5277), ClickHouse was off by up to 2.5% in Q2 |
 | all | Q21 | The ratio test is done in integers: `inv_before > 0 and 3*inv_after >= 2*inv_before and 2*inv_after <= 3*inv_before` instead of `CAST(inv_after AS FLOAT) / inv_before between 2.0/3.0 and 3.0/2.0`. The template test is the same inequality, but `2.0/3.0` is the decimal `0.67` in MonetDB and `FLOAT` is single precision in MySQL, so rows at the boundary were taken or left out differently. The MariaDBCS override, which only avoided `CAST ... AS FLOAT`, is gone |
 | all | Q31, Q47, Q53, Q57, Q63, Q66, Q89 | `+ 0.0e0` on the numerator of the quarterly ratios (Q31), inside the average over the months or quarters (Q47, Q53, Q57, Q63, Q89) and on the monthly sales before they are divided by the square feet (Q66): the same value, but MonetDB no longer rounds `DECIMAL` division and averages to two decimals (Q47: 4267.4999 became 4268; Q31 lost a row at a ratio boundary; Q66: 76.5 became 77) |
 | all | Q68 | `ORDER BY` extended to a total order: `c_last_name IS NOT NULL, c_last_name, ss_ticket_number`, then first name, cities (with the NULL flag) and the three sums. Rows without a last name sort first on every system, and ties at the `LIMIT` boundary no longer depend on the plan |
@@ -211,7 +227,7 @@ overrides above; the reasons are:
 | ClickHouse profile | `join_use_nulls`, `group_by_use_nulls`, `union_default_mode=DISTINCT`, `cast_keep_nullable`, `allow_lossy_numeric_supertype` (and `distributed_product_mode=global` for the cluster) | SQL-standard NULL and `UNION` semantics, so that the results equal those of the other systems |
 | Indexes | The loader creates indexes, constraints and statistics (`-xii -xic -xis`) | These are not defined by the TPC-DS schema; they are bexhoma's addition |
 | Scope | Only the 99 queries are run, one stream, one parameter draw per query and experiment | Not the TPC-DS power or throughput test; data maintenance is not part of this page |
-| Result validation | Results are compared across systems, not against the TPC-DS answer sets | See the next section |
+| Result validation | The results of an experiment are compared across systems, not against the TPC-DS answer sets | The answer sets are for one set of parameters, the queries draw theirs. The data is the same: the loading jobs use the default seed `19620718` of the kit (`123` up to v0.15.0, so older results have other data). Raw data of the old seed on the shared volume must be deleted or generated again (`-xrd`), as the seed is not part of the folder name. See the next sections |
 
 ---
 
@@ -226,6 +242,19 @@ Known difference:
 | Query | Systems | Cause |
 |-------|---------|-------|
 | Q75 | ClickHouse, ClickHouseCluster | A rounded sum differs by 1 (float against decimal summation at a `.5` boundary) |
+
+### Comparison with the TPC-DS answer sets
+
+All 99 queries were compared once with the answer sets of the TPC-DS kit 4.0.0 (SF 1, qualification parameters of
+Appendix B of the specification, data of the kit's default seed `19620718`), outside of a cluster, in Docker. They match on PostgreSQL, MySQL,
+MariaDB, MariaDBCS, MonetDB, ClickHouse, StarRocks, Doris, Trino and Db2, with these remarks:
+
+- The order of NULLs and of ties is different from the answer set in some queries (for example Q34, Q72, Q77, Q79).
+- Averages and ratios differ by up to 0.01 in some queries on MonetDB, ClickHouse and Trino.
+- Q18: the grand total of the answer set is an average of averages; ours is the average over all rows.
+- Q75: the answer set is for the year 2002, Appendix B says 1999.
+- Q32, Q37, Q40, Q92: the qualification parameters are not the first day of a month, as in our queries. The check used the official days.
+- Trino: its built-in generator creates 75 reasons for returns at SF 1, the kit 35. Q85 and Q93 match with the data of the kit only.
 
 ### How the results are compared
 
@@ -251,12 +280,15 @@ The comparison is done by dbmsbenchmarker (`tools.py` and `benchmarker.py`), not
 | NULL sorts first in MySQL, MariaDB and MonetDB and last in PostgreSQL and ClickHouse, so `LIMIT` keeps different rows | Q20, Q27, Q33, Q56, Q67, Q74, Q76, Q99 | `ORDER BY col is not null, col` (Q74 orders by a `CASE` over its three key columns); Q33 and Q56 `NULLS FIRST` for PostgreSQL and ClickHouse |
 | ClickHouse returns `''` instead of `NULL` for subtotal keys of `ROLLUP` | Q5, Q18, Q67, Q77, Q80 | `group_by_use_nulls = 1` in the ClickHouse deployment profile |
 | ClickHouse truncates `Decimal` division, MonetDB rounds `DECIMAL` division and averages to two decimals | Q7, Q12, Q18, Q20, Q26, Q31, Q36, Q44, Q58, Q66, Q98 | Numerator or average computed as `double` (`+ 0.0e0`, `toFloat64`, `cast(… as double)`), partly as MonetDB or ClickHouse overrides |
+| ClickHouse and MonetDB divide `DECIMAL` with two or three decimals | Q2, Q4, Q11, Q59, Q74 | `*1.0000` or `+ 0.0e0` on the numerator |
 | Integer division in PostgreSQL and MonetDB | Q78 | `ss_qty*1.0/…` |
+| Integer division in PostgreSQL and MonetDB | Q34, Q73 | `(hd_dep_count + 0.0e0)/hd_vehicle_count` |
+| NULL names sort first in MySQL, MariaDB and MonetDB and last in PostgreSQL | Q46 | `c_last_name is not null, c_last_name`, the same for `c_first_name` |
 | `2.0/3.0` is a decimal in MonetDB and `FLOAT` is single precision in MySQL, so rows at the boundary of the ratio test are taken or left out | Q21 | Test in integers: `3*inv_after >= 2*inv_before and 2*inv_after <= 3*inv_before` |
 | MonetDB rounds `DECIMAL` division and averages to two decimals | Q31, Q47, Q53, Q57, Q63, Q66, Q89 | `+ 0.0e0` on the numerator or inside the average (Q53, Q57, Q89 have the same shape as Q63) |
 | NULL last names sort first in MySQL, MariaDB and MonetDB and last in PostgreSQL; ties at the `LIMIT` boundary | Q68 | `c_last_name IS NOT NULL, c_last_name`, then a total order |
 | `DESC` puts NULL first in PostgreSQL and last in MySQL, MariaDB and MonetDB | Q78 | `ss_qty IS NULL, ss_qty DESC` and the same for `ss_wc`, `ss_sp` |
-| Every store in the generated data is in TN, so random states give an empty result | Q27, Q36 | `'TN'` is always part of the state list |
+| At SF 1 all stores and call centers are in Williamson County, TN, so places drawn from the whole US give an empty result | Q1, Q16, Q27, Q33, Q34, Q36, Q43, Q46, Q68, Q73 | The place is fixed, see [the differences above](#semantic-and-parameter-differences-different-result-set-expected) |
 | `\|\|` is logical OR in MySQL and MariaDB, so the ids are 0 or 1 | Q80 | `concat()` in the MariaDB variant and a new MySQL variant |
 | MariaDB has no `GROUPING()`: real NULL categories are taken for subtotals, and Q27 has no `ORDER BY` | Q27, Q36, Q86 | Sentinel for real NULLs before the rollup; wrapped rollup with an outer `ORDER BY` |
 | MonetDB rollup emulation: grand-total rank NULL, subtotal ranks per state | Q70 | Rank 1 for the grand total, subtotal ranks across all states |
@@ -276,7 +308,7 @@ filtered to a specific state and year.
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `AGG_FIELD` | list | `SR_RETURN_AMT`, `SR_FEE`, `SR_REFUNDED_CASH`, `SR_RETURN_AMT_INC_TAX`, `SR_REVERSED_CHARGE`, `SR_STORE_CREDIT`, `SR_RETURN_TAX` |
-| `STATE` | list | US state abbreviations (51 values, AK–WY) |
+| `STATE` | list | `TN` (the generator takes the places of stores and call centers from the start of this list) |
 | `YEAR` | integer | 1998–2002 |
 
 <details>
@@ -758,7 +790,7 @@ filtered by a 10-county set over a 3-month window.
 |-----------|------|---------------|
 | `YEAR` | integer | 1999–2002 |
 | `MONTH` | integer | 1–4 |
-| `COUNTY` | list (×10) | 10 random draws from US county list (1870+ values) — substituted as `{COUNTY.1}`…`{COUNTY.10}` |
+| `COUNTY` | list (×5) | 5 random draws from US county list (1846 values) — substituted as `{COUNTY1}`…`{COUNTY5}` |
 
 <details>
 <summary>TPC-DS Reference SQL (query10.tpl)</summary>
@@ -865,6 +897,9 @@ for a 30-day sales window.
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
+| `YEAR` | integer | 1998–2002 |
+| `MONTH` | integer | 1–6 |
+| `DAY` | integer | 1–28 |
 | `CATEGORY` | list (×3) | 3 draws from: Books, Children, Electronics, Home, Jewelry, Men, Music, Shoes, Sports, Women |
 
 <details>
@@ -900,7 +935,7 @@ three geographic regions, each with different price/profit constraints.
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
-| `STATE` | list (×9) | 9 draws from US state codes (44 values) — substituted as `{STATE.1}`…`{STATE.9}` |
+| `STATE` | list (×9) | 9 draws from US state codes (51 values) — substituted as `{STATE1}`…`{STATE9}` |
 | `MS` | list (×3) | 3 draws from: M, S, D, W, U — substituted as `{MS.1}`…`{MS.3}` |
 | `ES` | list (×3) | 3 draws from: Primary, Secondary, College, 2 yr Degree, 4 yr Degree, Advanced Degree, Unknown |
 
@@ -1087,9 +1122,9 @@ fulfillment and no returns.
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
-| `COUNTY` | list (×5) | 5 random US counties — substituted as `{COUNTY.1}`…`{COUNTY.5}` |
+| `COUNTY` | list (×5) | `Williamson County`, 5 times (the generator takes the places of stores and call centers from the start of this list) |
 | `MONTH` | integer | 2–5 |
-| `STATE` | list | US state codes (44 values) |
+| `STATE` | list | US state codes (51 values) |
 | `YEAR` | integer | 1999–2002 |
 
 <details>
@@ -1179,7 +1214,7 @@ using `ROLLUP`.
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `YEAR` | integer | 1998–2002 |
-| `STATE` | list (×7) | 7 draws from US state codes (44 values) — substituted as `{STATE.1}`…`{STATE.7}` |
+| `STATE` | list (×7) | 7 draws from US state codes (51 values) — substituted as `{STATE1}`…`{STATE7}` |
 | `MONTH` | integer (×6) | 6 draws from 1–12 — substituted as `{MONTH.1}`…`{MONTH.6}` |
 | `GEN` | list | M, F |
 | `ES` | list | Primary, Secondary, College, 2 yr Degree, 4 yr Degree, Advanced Degree, Unknown |
@@ -1271,6 +1306,8 @@ categories over a 30-day window.
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `YEAR` | integer | 1998–2002 |
+| `MONTH` | integer | 1–6 |
+| `DAY` | integer | 1–28 |
 | `CATEGORY` | list (×3) | 3 draws from: Books, Children, Electronics, Home, Jewelry, Men, Music, Shoes, Sports, Women |
 
 <details>
@@ -1305,7 +1342,7 @@ for items priced between $0.99 and $1.49.
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
-| `MONTH` | integer | 1–12 |
+| `MONTH` | integer | 2–6 |
 | `DAY` | integer | 1–28 |
 | `YEAR` | integer | 1998–2002 |
 
@@ -1462,13 +1499,13 @@ order by c_last_name, c_first_name, sales
 ## Q24a+b — Store Sales Paid Amount by Color (Multi-Statement)
 
 Two-statement query. Each part finds customers who paid more than 5% of average net paid per store
-for items in a specific color (Part a uses `{COLOR.1}`, Part b uses `{COLOR.2}`), within a given
+for items in a specific color (Part a uses `{COLOR1}`, Part b uses `{COLOR2}`), within a given
 market.
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `MARKET` | integer | 5–10 |
-| `COLOR` | list (×2) | 2 draws from 67 color names — substituted as `{COLOR.1}`, `{COLOR.2}` |
+| `COLOR` | list (×2) | 2 draws from 92 color names — `{COLOR1}` in the first, `{COLOR2}` in the second statement |
 | `AMOUNTONE` | list | `ss_net_paid`, `ss_net_paid_inc_tax`, `ss_net_profit`, `ss_sales_price`, `ss_ext_sales_price` |
 
 <details>
@@ -1597,7 +1634,7 @@ Similar to Q26 but for store sales, with `ROLLUP` over item and state to produce
 | `GEN` | list | M, F |
 | `MS` | list | S, M, D, W, U |
 | `ES` | list | education distribution values |
-| `STATE` | list (×6) | 6 draws from state codes — substituted as `{STATE.1}`…`{STATE.6}` |
+| `STATE` | list (×6) | `TN`, 6 times (the generator takes the places of stores and call centers from the start of this list) |
 
 <details>
 <summary>TPC-DS Reference SQL (query27.tpl)</summary>
@@ -1723,7 +1760,7 @@ in a given year.
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
-| `STATE` | list | US state codes (44 values) |
+| `STATE` | list | US state codes (51 values) |
 | `YEAR` | integer | 1999–2002 |
 
 <details>
@@ -1853,8 +1890,7 @@ whose items belong to a specified category, in a given GMT timezone, year, and m
 |-----------|------|---------------|
 | `YEAR` | integer | 1998–2002 |
 | `MONTH` | integer | 1–7 |
-| `COUNTY` | integer | 1–N (active store counties) |
-| `GMT` | list | GMT offset derived from county |
+| `GMT` | list | `-5.00`, the offset of Williamson County, TN |
 | `CATEGORY` | list | Books, Home, Electronics, Jewelry, Sports |
 
 <details>
@@ -1892,7 +1928,7 @@ specific counties and years.
 | `BPONE` | list | `1001-5000`, `>10000`, `501-1000` |
 | `BPTWO` | list | `0-500`, `Unknown`, `5001-10000` |
 | `YEAR` | integer | 1998–2000 |
-| `COUNTY` | list (×8) | 8 draws from active store counties — substituted as `{COUNTY.1}`…`{COUNTY.8}` |
+| `COUNTY` | list (×8) | `Williamson County`, 8 times (the generator takes the places of stores and call centers from the start of this list) |
 
 <details>
 <summary>TPC-DS Reference SQL (query34.tpl)</summary>
@@ -1976,7 +2012,7 @@ using `ROLLUP`, then ranks within each hierarchical level.
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `YEAR` | integer | 1998–2002 |
-| `STATE` | list (×8) | 8 draws from active store states — substituted as `{STATE.1}`…`{STATE.8}` |
+| `STATE` | list (×8) | `TN`, 8 times (the generator takes the places of stores and call centers from the start of this list) |
 
 <details>
 <summary>TPC-DS Reference SQL (query36.tpl)</summary>
@@ -2181,7 +2217,7 @@ Women's and Men's categories.
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `MANUFACT` | integer | 667–1000 |
-| `COLOR` | list (×16) | 16 draws from 67 color names |
+| `COLOR` | list (×16) | 16 draws from 92 color names |
 | `UNIT` | list (×16) | 16 draws from unit types |
 | `SIZE` | list (×6) | 6 draws from size values |
 
@@ -2249,8 +2285,7 @@ Pivots store sales by day of the week (Sun–Sat), for stores in a given GMT off
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
-| `COUNTY` | integer | random active county |
-| `GMT` | list | GMT offset derived from county |
+| `GMT` | list | `-5.00`, the offset of Williamson County, TN |
 | `YEAR` | integer | 1998–2002 |
 
 <details>
@@ -2368,7 +2403,7 @@ in high-vehicle-count or specific dependent-count households.
 | `DEPCNT` | integer | 0–9 |
 | `YEAR` | integer | 1998–2000 |
 | `VEHCNT` | integer | -1–4 |
-| `CITY` | list (×5) | 5 draws from active store cities — substituted as `{CITY.1}`…`{CITY.5}` |
+| `CITY` | list (×5) | 5 draws from `Midway` and `Fairview`, each 3 times in the list (the generator takes the places of stores and call centers from the start of this list) |
 
 <details>
 <summary>TPC-DS Reference SQL (query46.tpl)</summary>
@@ -2695,8 +2730,7 @@ given month, then segments them by their subsequent store revenue in the next 3 
 |-----------|------|---------------|
 | `YEAR` | integer | 1998–2002 |
 | `MONTH` | integer | 1–7 |
-| `CATEGORY` | list | derived from categories distribution |
-| `CLASS` | list | derived from category-specific class distribution |
+| `CATEGORY` | dict | a category and one of its classes — substituted as `{CATEGORY1}`, `{CATEGORY2}` |
 
 <details>
 <summary>TPC-DS Reference SQL (query54.tpl)</summary>
@@ -2785,7 +2819,7 @@ in a given GMT offset, year, and month.
 | `YEAR` | integer | 1998–2002 |
 | `MONTH` | integer | 1–7 |
 | `GMT` | list | GMT offset derived from county |
-| `COLOR` | list (×3) | 3 draws from 67 color names — substituted as `{COLOR.1}`…`{COLOR.3}` |
+| `COLOR` | list (×3) | 3 draws from 92 color names — substituted as `{COLOR1}`…`{COLOR3}` |
 
 <details>
 <summary>TPC-DS Reference SQL (query56.tpl)</summary>
@@ -3097,7 +3131,7 @@ compare two consecutive years (syear and fsyear) for items with low return ratio
 
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
-| `COLOR` | list (×6) | 6 draws from 67 color names — substituted as `{COLOR.1}`…`{COLOR.6}` |
+| `COLOR` | list (×6) | 6 draws from 92 color names — substituted as `{COLOR1}`…`{COLOR6}` |
 | `PRICE` | integer | 0–85 |
 | `YEAR` | integer | 1999–2001 |
 
@@ -3287,7 +3321,7 @@ Simplified version of Q46 with only 2 store cities and purchases on days-of-mont
 | `DEPCNT` | integer | 0–9 |
 | `YEAR` | integer | 1998–2000 |
 | `VEHCNT` | integer | -1–4 |
-| `CITY` | list (×2) | 2 draws from active store cities — substituted as `{CITY.1}`, `{CITY.2}` |
+| `CITY` | list (×2) | `Midway` and `Fairview` in random order (the generator takes the places of stores and call centers from the start of this list) |
 
 <details>
 <summary>TPC-DS Reference SQL (query68.tpl)</summary>
@@ -3509,7 +3543,7 @@ Finds customers with 1–5 store purchases in households with good buy potential
 | `BPONE` | list | `1001-5000`, `>10000`, `501-1000` |
 | `BPTWO` | list | `0-500`, `Unknown`, `5001-10000` |
 | `YEAR` | integer | 1998–2000 |
-| `COUNTY` | list (×4) | 4 draws from active store counties — substituted as `{COUNTY.1}`…`{COUNTY.4}` |
+| `COUNTY` | list (×4) | `Williamson County`, 4 times (the generator takes the places of stores and call centers from the start of this list) |
 
 <details>
 <summary>TPC-DS Reference SQL (query73.tpl)</summary>
@@ -4184,8 +4218,7 @@ average, using window function `AVG(SUM(...)) OVER (PARTITION BY ...)`.
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `YEAR` | integer | 1998–2002 |
-| `CAT_A`…`CAT_F` | list (×6) | 6 draws of category+class pairs |
-| `CLASS_A`…`CLASS_F` | list (×6) | matching class draws |
+| `CAT_A`…`CAT_F` | dict (×6) | a category and one of its classes each — substituted as `{CAT_A1}`, `{CAT_A2}`, … |
 
 <details>
 <summary>TPC-DS Reference SQL (query89.tpl)</summary>
@@ -4539,7 +4572,8 @@ window function, for 3 item categories in a 30-day window.
 | Parameter | Type | Range / Values |
 |-----------|------|---------------|
 | `YEAR` | integer | 1998–2002 |
-| `SDATE` | date | derived: Jan 1 – Jul 1 of `{YEAR}` |
+| `MONTH` | integer | 1–6 |
+| `DAY` | integer | 1–28 |
 | `CATEGORY` | list (×3) | 3 draws from categories |
 
 <details>

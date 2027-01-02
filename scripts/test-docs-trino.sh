@@ -221,6 +221,7 @@ report_result $? "TPC-H Trino with cache  sf=10  nc=2"
 # -nc 1                         number of repeated runs per configuration
 # -ne 1                         parallel client counts to sweep (comma-separated)
 # -nlp 1                        one loader pod: it sends the statements, Trino generates the data
+# -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
@@ -238,6 +239,7 @@ bexhoma tpch \
   -nc 1 \
   -ne 1 \
   -nlp 1 \
+  -xdt \
   -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \
@@ -262,6 +264,7 @@ report_result $? "TPC-H Trino partitions  sf=10"
 # -ne 3                         parallel query streams
 # -xrs 3                        refresh stream: apply 3 RF1+RF2 pairs per benchmarking round, in parallel with the query streams
 # -nlp 1                        one loader pod: it sends the statements, Trino generates the data
+# -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
@@ -277,6 +280,7 @@ bexhoma tpch \
   -ne 3 \
   -xrs 3 \
   -nlp 1 \
+  -xdt \
   -ms $BEXHOMA_MS \
   -lc 16 \
   -lr 64Gi \

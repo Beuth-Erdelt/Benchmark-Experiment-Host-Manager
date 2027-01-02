@@ -455,6 +455,23 @@ QUERY_CLIENT_SPLIT_UNUSED = {
 }
 
 
+def seconds_limit(value: str) -> int:
+    """Parse a time limit in whole seconds, 0 for no limit.
+
+    :param value: The value of the option.
+    :return: The limit in seconds.
+    :rtype: int
+    :raises argparse.ArgumentTypeError: For a negative value or anything but a whole number.
+    """
+    try:
+        limit = int(value)
+    except ValueError:
+        limit = -1
+    if limit < 0:
+        raise argparse.ArgumentTypeError(f"{value!r} is no time limit: whole seconds, 0 for no limit")
+    return limit
+
+
 def make_base_parser(unused: dict | None = None):
     """
     Returns an :class:`~argparse.ArgumentParser` (with ``add_help=False``) pre-loaded
@@ -500,6 +517,7 @@ def make_base_parser(unused: dict | None = None):
     p.add_argument('-nff', '--no-fail-fast', help='run the whole plan despite failed tests and judge it at the end (turns -ff off)', action='store_false', dest='fail_fast')
     p.add_argument('-lt',  '--loading-timeout', help='maximum loading duration per configuration in minutes; captures diagnostics and removes the experiment when exceeded (default: no limit)', type=int, default=None)
     p.add_argument('-lit', '--loading-idle-timeout', help='minutes the SUT and loading pods of a configuration may stay idle (almost no CPU) before its loading is aborted; needs -m or -mc, 0 turns the check off (default: 15)', type=int, default=None)
+    p.add_argument('-spt', '--sut-pending-timeout', help='minutes the SUT pod of a configuration may stay pending (not scheduled, image or volume not ready) before the experiment is stopped and all its components are removed; 0 turns the limit off (default: 60)', type=int, default=None)
     p.add_argument('-nc',  '--num-config', help='number of experiment repetitions per configuration', default=1)
     p.add_argument('-ne',  '--num-query-executors', help='comma-separated list of parallel client counts to sweep', default="1")
     p.add_argument('-nw',  '--num-worker', help='number of worker nodes for distributed DBMS', default=0)
@@ -511,7 +529,7 @@ def make_base_parser(unused: dict | None = None):
     p.add_argument('-nbp', '--num-benchmarking-pods', help='comma-separated list of benchmarker pod counts', default="1")
     p.add_argument('-nbt', '--num-benchmarking-threads', help='total benchmarking threads, split evenly across pods', default="1")
     p.add_argument('-sf',  '--scaling-factor', help='scaling factor controlling dataset size', default=1)
-    p.add_argument('-t',   '--timeout', help='per-query timeout in seconds', default=1800)
+    p.add_argument('-t',   '--timeout', help='timeout per run of a query in seconds', default=1800)
     p.add_argument('-lr',  '--limit-ram', help='RAM limit for the SUT and worker pods (e.g. 64Gi; 0 = no limit); comma-separated to sweep several settings (e.g. 32Gi,64Gi), one configuration per entry', default='0')
     p.add_argument('-lc',  '--limit-cpu', help='CPU limit for the SUT and worker pods (e.g. 4; 0 = no limit); comma-separated to sweep, must then match the length of any other swept resource list', default='0')
     p.add_argument('-rr',  '--request-ram', help='RAM request for the SUT and worker pods (e.g. 16Gi); comma-separated to sweep several settings (e.g. 32Gi,64Gi), one configuration per entry', default='16Gi')

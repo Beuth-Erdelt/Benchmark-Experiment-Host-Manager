@@ -115,6 +115,17 @@ class EvaluateResultsTest(unittest.TestCase):
         self.assertEqual(experiment.results.method_calls[-2:], [
             call.download_experiment_file(filename=''), call.upload_experiment_file(filename='')])
 
+    def test_logs_are_parsed_after_the_download(self) -> None:
+        """The pod has the DataFrames of the previous evaluation, they must not replace the new ones."""
+        experiment = _experiment()
+        experiment.evaluator.workflow_errors = {'a.log': {'error': ['line']}}
+        ExperimentBase.evaluate_results(experiment)
+        steps = [c[0] for c in experiment.method_calls if c[0].startswith(('results.', 'evaluator.'))]
+        self.assertEqual(steps, [
+            'results.has_result_files', 'results.download_experiment_file', 'evaluator.evaluate_results',
+            'results.upload_experiment_file'])
+        self.assertEqual(experiment.workload['workflow_errors'], {'a.log': {'error': ['line']}})
+
     def test_cube_is_built_from_the_joined_results(self) -> None:
         for active, commands in ((True, [f'python merge.py -r /results/ -c {CODE}']), (False, [])):
             with self.subTest(benchmarking=active):
