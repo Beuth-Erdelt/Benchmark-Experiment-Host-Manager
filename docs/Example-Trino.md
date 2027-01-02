@@ -2966,7 +2966,7 @@ There are no files of the benchmark and no data generator pods.
 
 * **Loading times are not comparable with those of other DBMS**, which load generated files: here they include the generation of the data, and exclude the way from the loader to the DBMS.
 * There is always one loader pod (`-nlp 1`). A second one would insert everything again.
-* The loader compares the number of rows Trino reports as written with the number of rows in the table. A failed table is not retried, and the loader pod fails.
+* A table counts as loaded if its `INSERT` ends without an error and Trino reports written rows. The loader does not read the table to check it. A failed table is not retried, and the loader pod fails.
 
 The generated data was compared with that of `dbgen` and `dsdgen` at SF 1, column by column:
 

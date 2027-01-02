@@ -38,7 +38,7 @@ FLAG_ORDER = [
     # G: Benchmarking parallelism
     '-nbp', '-nbt',
     # H: SUT topology
-    '-xnsr', '-nw', '-xnpd', '-nwr', '-nws',
+    '-xnsr', '-nw', '-xnpd', '-xntf', '-nwr', '-nws',
     # I: Connection pooling
     '-xnpp', '-xnpi', '-xnpo',
     # J: Post-load init (logical order)

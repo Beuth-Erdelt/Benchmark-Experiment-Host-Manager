@@ -86,12 +86,13 @@ class AccessorsTest(unittest.TestCase):
 
     def test_notes_selected_flag_and_always(self) -> None:
         dockers = {
-            'A': {'benchmarks': {'x': {'notes': [{'text': 'A runs {n} pods.', 'when': 'selected'}]}}},
+            'A': {'benchmarks': {'x': {'default': True, 'notes': [{'text': 'A runs {n} pods.', 'when': 'selected'}]}}},
             'B': {'benchmarks': {'x': {'notes': [{'text': 'B is forced.', 'when': 'force'},
                                                  {'text': 'B always.'}]}}},
+            'C': {'benchmarks': {'x': {'notes': [{'text': 'C runs.', 'when': 'selected'}]}}},
         }
         args = types.SimpleNamespace(dbms=[], n=3, force=False)
-        # -dbms not given: the 'selected' note shows, the flag note does not
+        # -dbms not given: the 'selected' note of the default DBMS shows, not that of the others, nor the flag note
         self.assertEqual(sd.notes(dockers, 'x', args), '\nA runs 3 pods.\nB always.')
         args = types.SimpleNamespace(dbms=['B'], n=3, force=True)
         self.assertEqual(sd.notes(dockers, 'x', args), '\nB is forced.\nB always.')

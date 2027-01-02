@@ -328,6 +328,30 @@ def worker_addresses(name: str, count: int, port: str = '') -> list:
     return [f"{name}-{worker}.{name}{port}" for worker in range(count)]
 
 
+def switched_off_components(manifest: list, resources: dict) -> set:
+    """StatefulSet components of a SUT template that this configuration does not deploy.
+
+    A component whose StatefulSet has ``replicas: 0`` in the template is optional: it is
+    deployed only when ``replicas_<component>`` is set (above 0). So a configuration that does not
+    know the component never gets it with the number of workers. ``replicas_<component>`` 0
+    switches off any component.
+
+    :param manifest: All documents of the template.
+    :param resources: ``cfg.resources``.
+    :return: ``component`` labels.
+    :rtype: set
+    """
+    off = set()
+    for doc in manifest:
+        if not isinstance(doc, dict) or doc.get('kind') != 'StatefulSet':
+            continue
+        component = doc['metadata']['labels']['component']
+        default = 0 if doc['spec'].get('replicas') == 0 else None
+        if resources.get(f'replicas_{component}', default) == 0:
+            off.add(component)
+    return off
+
+
 def requested_resource(resources: dict, kind: str, name: str):
     """Return a value of a resources dict, e.g. ``resources['requests']['cpu']``, or 0 if it is not set.
 
@@ -606,6 +630,8 @@ scrape_configs:"""
         cfg = self._config
         prometheus_config = ''
         for monitor_component, application_monitoring in cfg.dockertemplate['monitor'].items():
+            if monitor_component in getattr(cfg, 'components_off', ()):
+                continue
             console.info(f"{configuration:30s}: need application monitoring for {monitor_component}")
             if ('discovery' in application_monitoring
                     and application_monitoring['discovery']
@@ -911,7 +937,9 @@ scrape_configs:"""
         cfg.object_storage.ensure(start, already_deployed)
         self._sut_environment(start)
         with open(sut_manifest_file) as stream:
-            result = list(yaml.safe_load_all(stream))
+            result = [doc for doc in yaml.safe_load_all(stream)
+                      if not (isinstance(doc, dict)
+                              and doc['metadata'].get('labels', {}).get('component') in cfg.components_off)]
         result = cfg.manifest.patch_dbms_args(result, cfg.experiment.dbms_args)
         # in reverse: a document may be removed; copies appended for tenants are not patched again
         for key in reversed(range(len(result))):
@@ -967,6 +995,9 @@ scrape_configs:"""
         cfg = self._config
         app, configuration = start.app, start.configuration
         deploys, ssets, pvcs = component_labels_of_manifest(sut_manifest_file)
+        with open(sut_manifest_file) as stream:
+            cfg.components_off = switched_off_components(list(yaml.safe_load_all(stream)), cfg.resources)
+        ssets = [stateful_set for stateful_set in ssets if stateful_set not in cfg.components_off]
         console.info(f"{configuration:30s}: deployments {deploys}")
         console.info(f"{configuration:30s}: stateful sets {ssets}")
         console.info(f"{configuration:30s}: pvcs {pvcs}")

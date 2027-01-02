@@ -36,5 +36,8 @@ CREATE TABLE ycsb.usertable (
 
 {split_regions}
 
+-- Columnar replica (TiFlash, -xntf); 0 changes nothing. waitreplicas-ycsb.sh waits for it after the load
+ALTER TABLE ycsb.usertable SET TIFLASH REPLICA {tiflash_replica};
+
 SHOW CREATE TABLE ycsb.usertable;
 SHOW TABLE ycsb.usertable REGIONS;

@@ -15,7 +15,7 @@ The image is based on `alpine` with `bash`, `curl`, `jq` and `redis`. Statements
 4. For each table (or only `TRINO_TABLE`):
    * Read its columns and those of the generator. They are matched by name and cast to the types of the table; `CHAR` of the generator is padded with blanks, which are removed. A column the generator lacks is an error.
    * `INSERT INTO ... SELECT`, a single commit.
-   * Count the rows of the table. `BEXHOMA_INGEST:<table>:<written>:<found>:ok` if this is the number the `INSERT` reported, otherwise `failed`.
+   * `BEXHOMA_INGEST:<table>::<written>:ok` if the `INSERT` ends without an error and reports more than 0 written rows, otherwise `failed`. The table is not read to check it (no `COUNT(*)`), and the expected number stays empty, because the generator does not tell it.
 5. Emit `BEXHOMA_DURATION`, `BEXHOMA_START`, `BEXHOMA_END`. Exit with code 1 if a table failed. A failed table is not retried, as its `INSERT` may have been committed.
 
 ## Environment variables

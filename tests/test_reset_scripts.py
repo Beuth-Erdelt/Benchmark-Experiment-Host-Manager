@@ -114,6 +114,7 @@ EXPECTED = {
         'Doris': [_FLUSH],
         'DorisCluster': [_FLUSH],
         'Trino': [_FLUSH],
+        'TiDB': ['reset-tpch.sql'],
     },
     'tpcds.py': {
         'PostgreSQL': ['reset-tpcds.sql'],
@@ -158,6 +159,8 @@ EXPECTED = {
 
 #: Benchbase benchmarks other than tpcc have folders (and resets) only for these DBMS (R4).
 BENCHBASE_NON_TPCC = {'PostgreSQL', 'PGBouncer', 'OrioleDB', 'CedarDB'}
+#: More DBMS with scripts for single Benchbase benchmarks.
+BENCHBASE_MORE = {'chbenchmark': {'TiDB'}}
 
 
 def _run_script(script: str, *argv: str) -> tuple:
@@ -203,12 +206,13 @@ class ResetCompletenessTest(unittest.TestCase):
         self.assertEqual(set(_dbms_choices(script)) - NO_RESET, set(expected),
                          f'{script}: -dbms choices without an entry in EXPECTED')
         seen = set()
+        non_tpcc = BENCHBASE_NON_TPCC | BENCHBASE_MORE.get(benchmark, set())
         for config in configurations:
             with self.subTest(script=script, benchmark=benchmark, configuration=config.configuration):
                 resets = _resets(config)
                 lists = [r for r in resets.values() if r]
                 if config.docker in NO_RESET or (
-                        benchmark not in (None, 'tpcc') and config.docker not in BENCHBASE_NON_TPCC):
+                        benchmark not in (None, 'tpcc') and config.docker not in non_tpcc):
                     self.assertEqual(lists, [], config.docker)
                     continue
                 seen.add(config.docker)
@@ -216,7 +220,7 @@ class ResetCompletenessTest(unittest.TestCase):
                 for name in expected[config.docker]:
                     path = os.path.join(_REPO, folder, config.path_experiment_docker, name)
                     self.assertTrue(os.path.isfile(path), path)
-        wanted = set(expected) if benchmark in (None, 'tpcc') else BENCHBASE_NON_TPCC
+        wanted = set(expected) if benchmark in (None, 'tpcc') else non_tpcc
         self.assertEqual(seen, wanted, script)
 
     def test_ycsb(self):
@@ -262,7 +266,7 @@ class ResetCompletenessTest(unittest.TestCase):
     def test_tpch_refresh_stream_gets_no_second_reset(self):
         """The reset runs once per round, before the query stream, not again before the refresh stream."""
         # one refresh job serves all DBMS of a run: run the groups that share one
-        for group in (['PostgreSQL', 'PgDuckDB'], ['MySQL'], ['MariaDB', 'MariaDBCS'], ['MonetDB']):
+        for group in (['PostgreSQL', 'PgDuckDB'], ['MySQL', 'TiDB'], ['MariaDB', 'MariaDBCS'], ['MonetDB']):
             _, configurations = _run_script('tpch.py', '-xrs', '1', '-dbms', *group)
             self.assertEqual({c.docker for c in configurations}, set(group))
             for config in configurations:

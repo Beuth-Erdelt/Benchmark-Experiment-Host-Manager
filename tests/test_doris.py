@@ -119,7 +119,7 @@ class DorisScriptsTest(unittest.TestCase):
         for benchmark, schemas in (('tpch', ['Schema']), ('tpcds', ['Schema']), ('ssb', ['Schema', 'Schema_flat'])):
             scripts = volumes[benchmark]['initscripts']
             wanted = {s for name in ['Checks', 'Index_and_Constraints_and_Statistics'] + schemas for s in scripts[name]}
-            for script in (wanted | {'reset-flush.sh'}) - {'durability.sql', 'restoredurability.sql'}:
+            for script in (wanted | {'reset-flush.sh'}) - {'durability.sql', 'restoredurability.sql', 'waitreplicas-tpch.sh'}:   # the last one: TiDB only
                 with self.subTest(benchmark=benchmark, script=script):
                     self.assertTrue(os.path.isfile(os.path.join(_REPO, 'experiments', benchmark, 'Doris', script)))
 

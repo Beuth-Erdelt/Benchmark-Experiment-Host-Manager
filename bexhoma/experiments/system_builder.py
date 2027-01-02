@@ -42,7 +42,8 @@ _THREAD_SPLITS = {
 }
 
 #: Command line options that are numbers in the descriptors' placeholders.
-_INTEGER_OPTIONS = ("num_worker", "num_worker_replicas", "num_worker_shards", "num_sut_replicas", "num_pd_nodes")
+_INTEGER_OPTIONS = ("num_worker", "num_worker_replicas", "num_worker_shards", "num_sut_replicas", "num_pd_nodes",
+                    "num_tiflash_nodes")
 
 
 def context_of(args) -> dict:
@@ -407,6 +408,8 @@ def build_configuration(experiment, docker: str, benchmark: str, args,
         config.set_sut_parameters(**sut_parameters)
     if entry.get('eval_parameters'):
         config.set_eval_parameters(**_without_none(descriptors.expand(entry['eval_parameters'], context)))
+    if entry.get('ddl_parameters'):
+        config.set_ddl_parameters(**_without_none(descriptors.expand(entry['ddl_parameters'], context)))
     for option, scripts in (entry.get('option_experiment') or {}).items():
         if context.get(option, False):
             config.set_experiment(**scripts)

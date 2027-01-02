@@ -709,7 +709,7 @@ spec:
       automountServiceAccountToken: false
       containers:
       - args:
-        - "set -e\necho \"Installing mysql client...\"\nyum install -y mysql --nogpgcheck || echo \"WARNING: mysql client install failed; continuing.\"\necho \"Waiting for at least one TiKV store to be Up...\"\nuntil curl -sf \"http://${BEXHOMA_PD_NAME}-0.${BEXHOMA_PD_SERVICE}.${NAMESPACE}.svc.cluster.local:2379/pd/api/v1/stores\" \\\n      | grep -qE '\"state_name\":[[:space:]]*\"Up\"'; do\n  echo \"  No TiKV store Up yet, sleeping 5s...\"\n  sleep 5\ndone\necho \"TiKV is Up. Starting TiDB...\"\nexec /tidb-server --store=tikv --status=9500 --path=\"${BEXHOMA_PD_LIST}\"\n"
+        - "set -e\necho \"Installing mysql client...\"\nyum install -y mysql --nogpgcheck || echo \"WARNING: mysql client install failed; continuing.\"\necho \"Waiting for at least one TiKV store to be Up...\"\nuntil curl -sf \"http://${BEXHOMA_PD_NAME}-0.${BEXHOMA_PD_SERVICE}.${NAMESPACE}.svc.cluster.local:2379/pd/api/v1/stores\" \\\n      | grep -qE '\"state_name\":[[:space:]]*\"Up\"'; do\n  echo \"  No TiKV store Up yet, sleeping 5s...\"\n  sleep 5\ndone\n# ALTER TABLE ... SET TIFLASH REPLICA is refused before the TiFlash stores are registered\nuntil [ \"$(curl -sf \"http://${BEXHOMA_PD_NAME}-0.${BEXHOMA_PD_SERVICE}.${NAMESPACE}.svc.cluster.local:2379/pd/api/v1/stores\" \\\n      | grep -cE '\"value\":[[:space:]]*\"tiflash\"')\" -ge \"${BEXHOMA_TIFLASH_REPLICAS:-0}\" ]; do\n  echo \"  Not all ${BEXHOMA_TIFLASH_REPLICAS} TiFlash stores registered yet, sleeping 5s...\"\n  sleep 5\ndone\necho \"TiKV is Up. Starting TiDB...\"\nexec /tidb-server --store=tikv --status=9500 --path=\"${BEXHOMA_PD_LIST}\"\n"
         command:
         - /bin/sh
         - -c

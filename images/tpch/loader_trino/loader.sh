@@ -148,7 +148,6 @@ for basename in $TABLES; do
     echo "INSERT INTO $TRINO_TARGET_CATALOG.$BEXHOMA_DATABASE.$basename from $TRINO_SOURCE_CATALOG.sf$SF"
     SECONDS_START_TABLE=$SECONDS
     WRITTEN=""
-    FOUND=""
     STATE=failed
     # columns of the table by name, cast to its types; CHAR of the generator is padded with blanks.
     # An empty string is NULL, as in the files of dsdgen (t_meal_time).
@@ -173,12 +172,9 @@ for basename in $TABLES; do
         elif trino "INSERT INTO $TRINO_TARGET_CATALOG.$BEXHOMA_DATABASE.$basename ($COLUMNS) SELECT $EXPRESSIONS FROM $TRINO_SOURCE_CATALOG.\"sf$SF\".$basename"
         then
             WRITTEN=$UPDATE_COUNT
-            # what the INSERT reports must be what the table has
-            if trino "SELECT count(*) FROM $TRINO_TARGET_CATALOG.$BEXHOMA_DATABASE.$basename"
-            then
-                FOUND=$(jq -r '.[0]' /tmp/rows)
-            fi
-            if [ -n "$WRITTEN" ] && [ "$WRITTEN" = "$FOUND" ] && test "$FOUND" -gt 0
+            # Trino's own number of written rows. The table is not read: no COUNT(*), which would
+            # touch the data before the benchmark. No table of the generator is empty
+            if [[ "$WRITTEN" =~ ^[0-9]+$ ]] && test "$WRITTEN" -gt 0
             then
                 STATE=ok
             fi
@@ -186,8 +182,9 @@ for basename in $TABLES; do
     fi
     DURATION=$((SECONDS-SECONDS_START_TABLE))
     echo "Duration $DURATION seconds"
-    echo "Import $STATE ($WRITTEN rows written, $FOUND rows in the table)"
-    echo "BEXHOMA_INGEST:$basename:$WRITTEN:$FOUND:$STATE"
+    echo "Import $STATE (${WRITTEN:-no} rows written)"
+    # no expected number: the generator does not tell how many rows it has
+    echo "BEXHOMA_INGEST:$basename::$WRITTEN:$STATE"
     if [ "$STATE" != "ok" ]
     then
         # no retry: the INSERT may have been committed
