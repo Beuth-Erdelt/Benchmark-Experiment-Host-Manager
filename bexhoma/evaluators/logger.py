@@ -13,7 +13,7 @@ See LICENSE for details.
 """
 import pandas as pd
 import os
-from dbmsbenchmarker import monitor
+from dbmsbenchmarker import read_metrics, write_metrics
 from bexhoma import console
 from ..literal_files import read_literal_file
 from ..monitoring_math import is_sparse
@@ -23,6 +23,11 @@ pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
 
 __all__ = ["LogEvaluator"]
+
+
+def _read_metrics_if_exists(filename: str) -> pd.DataFrame | None:
+    """The metrics of a CSV file, or ``None`` if there is no such file."""
+    return read_metrics(filename) if os.path.isfile(filename) else None
 
 
 class LogEvaluator(EvaluatorBase):
@@ -586,7 +591,7 @@ class LogEvaluator(EvaluatorBase):
         metric_keys = self.get_monitoring_metrics()
         for metric_key in metric_keys:
             out_filename = f"query_{component}_metric_{metric_key}.csv"
-            df_all = monitor.metrics.loadMetricsDataframe(self.path + "/" + out_filename)
+            df_all = _read_metrics_if_exists(self.path + "/" + out_filename)
             connection_filenames = []
             processed_names = set()
             for connection in connections_sorted:
@@ -601,11 +606,11 @@ class LogEvaluator(EvaluatorBase):
                     connection_filenames.append(own_filename)
                 if connectionname in processed_names:
                     continue
-                df = monitor.metrics.loadMetricsDataframe(self.path + "/" + filename)
+                df = _read_metrics_if_exists(self.path + "/" + filename)
                 if df is None and own_filename != filename:
                     # job-level file doesn't exist; fall back to this connection's own per-pod file
                     filename = own_filename
-                    df = monitor.metrics.loadMetricsDataframe(self.path + "/" + filename)
+                    df = _read_metrics_if_exists(self.path + "/" + filename)
                 if df is None:
                     continue
                 processed_names.add(connectionname)
@@ -616,7 +621,8 @@ class LogEvaluator(EvaluatorBase):
                     if connectionname in df_all.columns:
                         df_all = df_all.drop(columns=[connectionname])
                     df_all = df_all.merge(df, how='outer', left_index=True, right_index=True)
-            monitor.metrics.saveMetricsDataframe(self.path + "/" + out_filename, df_all)
+            if df_all is not None:
+                write_metrics(self.path + "/" + out_filename, df_all)
             for filename in connection_filenames:
                 resolved = resolve_within_result_folder(self.path, filename)
                 if resolved is not None and os.path.isfile(resolved):

@@ -301,8 +301,8 @@ class _FakeEvaluation:
     def __init__(self, timers: dict):
         self.timers = timers
 
-    def get_timer(self, number: int, timer: str):
-        assert timer == 'execution'
+    def measures(self, number: int, name: str):
+        assert name == 'execution'
         result = self.timers[number]
         if isinstance(result, Exception):
             raise result
@@ -364,15 +364,15 @@ class RunsTableTest(unittest.TestCase):
         self.assertIsNone(df_hot)
 
     def test_skips_queries_without_times(self):
-        # a timer that raises, one that is None and one that is empty are left out
-        bench = self._bench({1: KeyError('no timer'), 2: None, 3: pd.DataFrame(), 4: _times([1000, 400, 600])},
-                            ['Q1', 'Q2', 'Q3', 'Q4'])
+        # a query whose times cannot be read and one without times are left out
+        bench = self._bench({1: KeyError('no timer'), 2: pd.DataFrame(), 3: _times([1000, 400, 600])},
+                            ['Q1', 'Q2', 'Q3'])
         df_first, df_hot = bench.runs_table()
-        self.assertEqual(list(df_first.index), ['Q4 title'])
-        self.assertEqual(list(df_hot.index), ['Q4 title'])
+        self.assertEqual(list(df_first.index), ['Q3 title'])
+        self.assertEqual(list(df_hot.index), ['Q3 title'])
 
     def test_no_query_with_times(self):
-        self.assertIsNone(self._bench({1: None}, ['Q1']).runs_table())
+        self.assertIsNone(self._bench({1: pd.DataFrame()}, ['Q1']).runs_table())
 
     def _sections(self, bench: ClickBench, experiment: _FakeExperiment):
         inherited = ([Section(heading="Errors", level=3)], {'num_errors': 0}, None)

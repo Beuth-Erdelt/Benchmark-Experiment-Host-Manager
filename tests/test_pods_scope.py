@@ -320,7 +320,7 @@ class FetchQuerySetTest(unittest.TestCase):
         cfg = types.SimpleNamespace(
             code='1', path=self.tmp, logger=mock.Mock(), upload_experiment_file=mock.Mock(),
             experiment=types.SimpleNamespace(workload={}, cluster=types.SimpleNamespace(exec=types.SimpleNamespace(execute_command_in_pod=self.exec))),
-            benchmark=types.SimpleNamespace(dbms={'c': types.SimpleNamespace(connectiondata={'monitoring': monitoring})}))
+            benchmark=types.SimpleNamespace(connections={'c': {'monitoring': monitoring}}))
         with mock.patch('builtins.print'):
             MetricsCollector(cfg).fetch(
                 connection='c', connection_file='c.config', container='x', component='x',

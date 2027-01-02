@@ -286,10 +286,10 @@ class ClickBench(DBMSBenchmarkerBenchmark):
         max_runs = 0
         for label, title in titles.items():
             try:
-                times = evaluation.get_timer(int(str(label).lstrip('Q')), 'execution')
+                times = evaluation.measures(int(str(label).lstrip('Q')), name='execution')
             except Exception:
                 continue
-            if times is None or times.empty:
+            if times.empty:
                 continue
             first, hot = first_and_hot_runs(times)
             first_columns[title] = first

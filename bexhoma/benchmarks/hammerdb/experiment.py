@@ -9,7 +9,6 @@ Copyright (C) 2020 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
-from dbmsbenchmarker import parameter
 import logging
 import urllib3
 
@@ -53,7 +52,7 @@ class HammerdbExperiment(MixedExperiment):
         self.set_experiment(script='Schema')
         self.set_experiment(indexing='Checks')
         self.set_experiments_configfolder('experiments/hammerdb')
-        parameter.defaultParameters = {'SF': str(SF)}
+        self.default_parameters = {'SF': str(SF)}
         self.set_queryfile('queries.config')
         self.set_workload(
             name='TPC-C Queries SF=' + str(SF),

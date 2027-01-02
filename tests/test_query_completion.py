@@ -20,9 +20,9 @@ from bexhoma.benchmarks.tpch.benchmark import TPCH
 from bexhoma.benchmarks.dbmsbenchmarker.evaluator import DbmsBenchmarkerEvaluator
 
 _PHASES = {"c-1-1-1-1": "c-1-1", "c-1-2-1-1": "c-1-2", "c-1-2-1-2": "c-1-2"}
-#: Inspector query indices (0-based) each connection completed: Q1 and Q18 are
-#: active; one pod of phase c-1-2 failed Q18.
-_SUCCESSFUL = {"c-1-1-1-1": [0, 17], "c-1-2-1-1": [0, 17], "c-1-2-1-2": [0]}
+#: Numbers of the queries each connection completed: Q1 and Q18 are active; one
+#: pod of phase c-1-2 failed Q18.
+_SUCCESSFUL = {"c-1-1-1-1": [1, 18], "c-1-2-1-1": [1, 18], "c-1-2-1-2": [1]}
 
 
 def _completion() -> pd.DataFrame:
@@ -34,9 +34,9 @@ def _completion() -> pd.DataFrame:
 
 def _evaluator() -> DbmsBenchmarkerEvaluator:
     evaluator = DbmsBenchmarkerEvaluator.__new__(DbmsBenchmarkerEvaluator)
-    evaluator.evaluation = mock.Mock()
-    evaluator.evaluation.get_survey_successful.side_effect = (
-        lambda timername, dbms_filter=(): _SUCCESSFUL[dbms_filter[0]] if dbms_filter else []
+    evaluator.evaluation = mock.Mock(connections=dict.fromkeys(_PHASES, {}))
+    evaluator.evaluation.successful_queries.side_effect = (
+        lambda connections=None: _SUCCESSFUL[connections[0]] if connections else []
     )
     evaluator.get_connection_phases = mock.Mock(return_value=dict(_PHASES))
     evaluator.get_total_errors = mock.Mock(return_value=pd.DataFrame(columns=["Q1", "Q18"]))
@@ -76,11 +76,29 @@ class EvaluatorCompletionTest(unittest.TestCase):
         self.assertTrue(evaluator.get_summary_benchmark_per_phase_complete(completion).empty)
         evaluator.get_df_benchmarking.assert_not_called()
 
+    def test_connection_without_results_completed_nothing(self) -> None:
+        # e.g. an inactive connection: DBMSBenchmarker raises for a name it does not evaluate
+        evaluator = _evaluator()
+        del evaluator.evaluation.connections["c-1-2-1-2"]
+        completion = evaluator.get_query_completion()
+        pd.testing.assert_frame_equal(completion, _completion().assign(Q1=[True, True, False]))
+
+    def test_messages_become_a_table_of_queries_and_connections(self) -> None:
+        evaluator = DbmsBenchmarkerEvaluator.__new__(DbmsBenchmarkerEvaluator)
+        evaluator.evaluation = mock.Mock(connections={"b": {}, "a": {}}, queries={1: {"title": "First"}, 18: {}})
+        evaluator.evaluation.errors.return_value = pd.DataFrame(
+            [(18, "a", "canceled")], columns=["query", "connection", "message"])
+        evaluator.evaluation.warnings.return_value = pd.DataFrame(columns=["query", "connection", "message"])
+        pd.testing.assert_frame_equal(
+            evaluator.get_total_errors(), pd.DataFrame({"Q1": [False, False], "Q18": [True, False]}, index=["a", "b"]))
+        self.assertEqual(list(evaluator.get_total_errors(query_titles=True).columns), ["First", "Q18"])
+        self.assertFalse(evaluator.get_total_warnings().any(axis=None))
+
     def test_pooled_queries_are_labels(self) -> None:
         evaluator = _evaluator()
         self.assertEqual(evaluator.get_pooled_queries(), [])
-        evaluator.evaluation.get_survey_successful.side_effect = None
-        evaluator.evaluation.get_survey_successful.return_value = [0]
+        evaluator.evaluation.successful_queries.side_effect = None
+        evaluator.evaluation.successful_queries.return_value = [1]
         self.assertEqual(evaluator.get_pooled_queries(), ["Q1"])
 
 
@@ -207,7 +225,6 @@ class ThroughputTest(unittest.TestCase):
     def _aggregate(df: pd.DataFrame) -> pd.Series:
         evaluator = DbmsBenchmarkerEvaluator.__new__(DbmsBenchmarkerEvaluator)
         evaluator.evaluation = mock.Mock()
-        evaluator.evaluation.get_aggregated_query_statistics.return_value = None
         return evaluator.benchmarking_aggregate_by_parallel_pods(df).iloc[0]
 
     def test_runs_are_counted(self) -> None:

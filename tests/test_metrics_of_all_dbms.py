@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 
 import pandas as pd
-from dbmsbenchmarker import monitor
+from dbmsbenchmarker import write_metrics
 
 from bexhoma.evaluators.logger import LogEvaluator
 from bexhoma.experiments.base import ExperimentBase
@@ -47,7 +47,7 @@ class MetricsOfAllDbmsTest(unittest.TestCase):
         """connections.config, and per (metric, connection) the values of the component worker."""
         (self.folder / 'connections.config').write_text(repr(connections), encoding='utf-8')
         for (metric, connection), values in files.items():
-            monitor.metrics.saveMetricsDataframe(
+            write_metrics(
                 f"{self.folder}/query_worker_metric_{metric}_{connection}.csv", pd.DataFrame({metric: values}))
 
     def _table(self, connections: list) -> pd.DataFrame | None:

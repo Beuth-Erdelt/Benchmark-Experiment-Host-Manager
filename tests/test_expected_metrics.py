@@ -255,11 +255,10 @@ class CollectorTest(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.mkdtemp()
         monitoring = dict(prometheus_url="http://p", metrics=dict(cpu=dict(query="q"), ram=dict(query="q")))
-        dbms = {name: types.SimpleNamespace(connectiondata=dict(active=True, monitoring=monitoring))
-                for name in ("pg-1", "pg-2")}
+        connections = {name: dict(active=True, monitoring=monitoring) for name in ("pg-1", "pg-2")}
         self.workload = {}
         self.cfg = types.SimpleNamespace(
-            path=self.folder, code="1", configuration="PostgreSQL-1", benchmark=types.SimpleNamespace(dbms=dbms),
+            path=self.folder, code="1", configuration="PostgreSQL-1", benchmark=types.SimpleNamespace(connections=connections),
             experiment=types.SimpleNamespace(workload=self.workload, results=types.SimpleNamespace()))
         self.collector = MetricsCollector(self.cfg)
 

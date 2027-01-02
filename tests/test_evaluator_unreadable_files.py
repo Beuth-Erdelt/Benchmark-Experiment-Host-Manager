@@ -61,9 +61,9 @@ class UnreadableFilesTest(unittest.TestCase):
 
 class QueryTitleTest(unittest.TestCase):
 
-    def test_title_comes_from_the_given_properties(self) -> None:
-        properties = {'1': {'config': {'title': 'Pricing Summary'}}, '2': {'config': {}}}
-        self.assertEqual([map_index_to_queryname(query, properties) for query in ('Q1', 'Q2', 'Q3')],
+    def test_title_comes_from_the_given_queries(self) -> None:
+        queries = {1: {'title': 'Pricing Summary'}, 2: {}}
+        self.assertEqual([map_index_to_queryname(query, queries) for query in ('Q1', 'Q2', 'Q3')],
                          ['Pricing Summary', 'Q2', 'Q3'])
 
 

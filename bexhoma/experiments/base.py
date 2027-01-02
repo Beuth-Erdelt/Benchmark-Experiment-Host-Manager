@@ -264,6 +264,7 @@ class ExperimentBase():
         self.jobtemplate_loading = ""                                   # name of YAML manifest for loading component
         self.jobtemplate_benchmarking = ""                              # name of YAML manifest for benchmarking component
         self.query_management = {}                                      # parameters for query.config
+        self.default_parameters = {}                                    # parameters that hold for all queries of the workload, e.g. SF
         self.additional_labels = dict()                                 # dict of additional labels for components
         self.workload: dict = {}                                              # dict containing workload infos - will be written to query.config
         self.workload['monitoring_components'] = {}                     # dict for infos about which components are monitored
@@ -2601,7 +2602,7 @@ class ExperimentBase():
     def _write_connections_timespans(self, config, connection: str, upload) -> None:
         """Write the benchmarking timespans of a connection into ``connections.config`` and upload it.
 
-        :param config: The configuration, with ``benchmark`` and ``benchmarking_timespans``.
+        :param config: The configuration, with ``benchmarking_timespans``.
         :param connection: Name of the connection.
         :param upload: Uploads a file of the result folder to the dashboard pod.
         """
@@ -2609,13 +2610,13 @@ class ExperimentBase():
         connectionfile = self.path+"/"+filename
         # jobs of other configurations may end at the same time (see parallel_steps)
         with self.results.result_files_lock():
-            config.benchmark.getConnectionsFromFile(filename=connectionfile)
-            for k,c in enumerate(config.benchmark.connections):
+            connections = read_config_file(connectionfile)
+            for c in connections:
                 if c['name'] == connection:
-                    config.benchmark.connections[k]['hostsystem']['benchmarking_timespans'] = config.benchmarking_timespans
+                    c['hostsystem']['benchmarking_timespans'] = config.benchmarking_timespans
                     console.info("{:30s}: found and updated times {}".format(c['name'], config.benchmarking_timespans))
                     break
-            write_config_file(connectionfile, config.benchmark.connections)
+            write_config_file(connectionfile, connections)
         # upload connections infos with benchmarking times
         stdout = upload(filename)
         self.cluster.logger.debug(stdout)

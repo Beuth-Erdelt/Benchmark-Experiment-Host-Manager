@@ -119,8 +119,7 @@ _QUERIES = {
 
 def _evaluator() -> DbmsBenchmarkerEvaluator:
     evaluator = DbmsBenchmarkerEvaluator.__new__(DbmsBenchmarkerEvaluator)
-    evaluator.evaluation = mock.Mock()
-    evaluator.evaluation.benchmarks.protocol = {"query": _QUERIES}
+    evaluator.evaluation = types.SimpleNamespace(protocol={"query": _QUERIES})
     evaluator.get_connection_phases = mock.Mock(return_value={"c-1-1-1-1": "c-1-1", "c-1-1-1-2": "c-1-1"})
     return evaluator
 

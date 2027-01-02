@@ -14,7 +14,7 @@ import pandas as pd
 import os
 import shutil
 from typing import Any
-from dbmsbenchmarker import parameter, inspector
+from dbmsbenchmarker import Inspector
 from datetime import datetime
 import numpy as np
 from bexhoma import console
@@ -26,7 +26,7 @@ pd.set_option('display.max_colwidth', None)
 __all__ = ["DbmsBenchmarkerEvaluator", "map_index_to_queryname"]
 
 
-def map_index_to_queryname(numQuery, query_properties):
+def map_index_to_queryname(numQuery, queries):
     """
     Maps a query index string (e.g., ``'q1'``) to a human-readable title from
     the properties of the queries.
@@ -35,26 +35,20 @@ def map_index_to_queryname(numQuery, query_properties):
 
     :param numQuery: A query index string, typically a letter followed by a number (e.g., ``'q1'``).
     :type numQuery: str
-    :param query_properties: Properties per query number, from the inspector's
-        ``get_experiment_query_properties()``.
-    :type query_properties: dict
-    :return: The query title from ``query_properties``, or ``numQuery`` if not found.
+    :param queries: Configuration per query number, ``queries`` of the
+        loaded experiment.
+    :type queries: dict
+    :return: The query title from ``queries``, or ``numQuery`` if not found.
     :rtype: str
     """
-    if (
-        numQuery[1:] in query_properties
-        and 'config' in query_properties[numQuery[1:]]
-        and 'title' in query_properties[numQuery[1:]]['config']
-    ):
-        return query_properties[numQuery[1:]]['config']['title']
-    return numQuery
+    return queries.get(int(numQuery[1:]), {}).get('title', numQuery)
 
 
 class DbmsBenchmarkerEvaluator(LogEvaluator):
     """
     Evaluator for a DBMSBenchmarker experiment.
 
-    Wraps a :class:`dbmsbenchmarker.inspector.inspector` instance and exposes
+    Wraps a :class:`dbmsbenchmarker.Experiment` instance and exposes
     loading times, per-query latency statistics, throughput metrics, warning and
     error counts, and aggregation over parallel pods.
 
@@ -65,7 +59,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
     """
     def __init__(self, code, path, include_loading=False, include_benchmarking=True, benchmark_run: int = 0, name: str = ''):
         """
-        Initialises the inspector before delegating to the parent constructor.
+        Loads the DBMSBenchmarker results after delegating to the parent constructor.
 
         :param code: Experiment identifier.
         :param path: Root path that contains the result folders.
@@ -83,28 +77,15 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         self.load_inspector()
     def load_inspector(self):
         """
-        Loads the DBMSBenchmarker inspector for this experiment.
+        Loads the DBMSBenchmarker results of this experiment.
 
-        Creates an :class:`inspector.inspector` rooted at ``self.path_base``,
-        loads the experiment identified by ``self.code``, and stores the result
-        in ``self.evaluation``.  Sets ``self.evaluation`` to ``None`` if loading
-        fails so callers can detect the uninitialized state.
-
-        Skips the load attempt entirely while ``queries.config`` does not exist
-        yet (e.g. right after this evaluator is constructed at experiment setup,
-        before any benchmarker job has run). ``inspector.load_experiment()`` reads
-        ``result_path + "/" + code`` internally without being told which part of
-        that joined path is already the code folder; called this early it would
-        re-append ``code`` a second time and create an empty ``<code>/<code>``
-        directory before failing on the missing config and being caught below.
+        Stores a :class:`dbmsbenchmarker.Experiment` in ``self.evaluation``.
+        Sets ``self.evaluation`` to ``None`` if loading fails so callers can
+        detect the uninitialized state, e.g. right after this evaluator is
+        constructed at experiment setup, before any benchmarker job has run.
         """
-        if not os.path.isfile(self.path + "/queries.config"):
-            self.evaluation = None
-            return
         try:
-            self.evaluation = inspector.inspector(self.path_base)
-            self.evaluation.load_experiment(code=self.code, silent=True)
-            self.evaluation.code = self.code
+            self.evaluation = Inspector(self.path_base).load(self.code)
         except Exception:
             self.evaluation = None
     def cleanup_connection_subfolders(self) -> None:
@@ -140,7 +121,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         Returns the DataFrame containing all loading-phase timing results.
 
         Reads loading time fields (``time_generated``, ``time_ingested``, ``time_schema``,
-        ``time_index``, ``time_loading``) from the inspector's connection data.
+        ``time_index``, ``time_loading``) from the configuration of the connections.
 
         :return: DataFrame with one row per DBMS connection indexed as ``"DBMS"``.
         :rtype: pandas.DataFrame
@@ -150,11 +131,11 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         if self.evaluation is None:
             return pd.DataFrame()
         loading_times: dict = {}
-        for conn_name, connection in self.evaluation.benchmarks.dbms.items():
+        for conn_name, connection_data in self.evaluation.connection_config().items():
             loading_times[conn_name] = {}
             for time_key in ('time_generated', 'time_ingested', 'time_schema', 'time_index', 'time_loading'):
-                if time_key in connection.connectiondata:
-                    loading_times[conn_name][time_key] = connection.connectiondata[time_key]
+                if time_key in connection_data:
+                    loading_times[conn_name][time_key] = connection_data[time_key]
         df = pd.DataFrame(loading_times)
         df = df.reindex(sorted(df.columns), axis=1)
         df = df.round(2).T
@@ -205,7 +186,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         """
         Returns the phase identifier of one connection.
 
-        :param connection_data: The inspector's ``connectiondata`` dict.
+        :param connection_data: Its configuration, as in ``connections.config``.
         :return: ``<configuration>-<experiment_run>-<client>``: the job name
                  (``orig_name``) without its trailing benchmark_run segment.
         :rtype: str
@@ -219,7 +200,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         """
         Returns the phase of every connection that belongs to this benchmark.
 
-        :return: Connection name to phase identifier, in the inspector's order.
+        :return: Connection name to phase identifier, in the order of ``connections.config``.
         :rtype: dict[str, str]
         """
         if self.evaluation is None:
@@ -227,8 +208,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         if self.evaluation is None:
             return {}
         phases = {}
-        for connection in self.evaluation.benchmarks.dbms.values():
-            connection_data = connection.connectiondata
+        for connection_data in self.evaluation.connection_config().values():
             configuration = connection_data.get('configuration', '-')
             client_num = int(connection_data['parameter']['client'])
             benchmark_run = int(connection_data['parameter'].get('numBenchmark', 0) or 0)
@@ -246,7 +226,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         """
         windows: dict = {}
         for connection, phase in self.get_connection_phases().items():
-            times = self.evaluation.get_experiment_connection_properties(connection).get('times', {})
+            times = self.evaluation.connections.get(connection, {}).get('times', {})
             total = times.get('total', {}).get(connection, {})
             if 'time_start' not in total or 'time_end' not in total:
                 continue
@@ -275,7 +255,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         columns = ['connection', 'phase', 'query', 'waited [s]', 'error']
         rows = []
         for connection, phase in self.get_connection_phases().items():
-            times = self.evaluation.get_experiment_connection_properties(connection).get('times', {})
+            times = self.evaluation.connections.get(connection, {}).get('times', {})
             for record in times.get('total', {}).get(connection, {}).get('reconnects', []):
                 rows.append([connection, phase, f"Q{record['query']}", record['waited_s'], record.get('error', '')])
         return pd.DataFrame(rows, columns=columns)
@@ -296,7 +276,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         columns = ['connection', 'phase', 'query', 'limit [s]', 'runs stopped', 'runs skipped']
         rows = []
         phases = self.get_connection_phases()
-        queries = self.evaluation.benchmarks.protocol['query'] if phases else {}
+        queries = self.evaluation.protocol['query'] if phases else {}
         for connection, phase in phases.items():
             for number in sorted(queries, key=int):
                 # results of DBMSBenchmarker without the limit have no such entry
@@ -319,7 +299,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         """
         if self.evaluation is None:
             return []
-        return [f'Q{i + 1}' for i in self.evaluation.get_survey_successful(timername='run')]
+        return [f'Q{number}' for number in self.evaluation.successful_queries()]
     def get_query_completion(self):
         """
         Returns which active query each connection of this benchmark completed.
@@ -341,10 +321,8 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         active_queries = list(df_errors.columns)
         rows = {}
         for connection, phase in phases.items():
-            successful = {
-                f'Q{i + 1}'
-                for i in self.evaluation.get_survey_successful(timername='run', dbms_filter=[connection])
-            }
+            successful = ({f'Q{number}' for number in self.evaluation.successful_queries(connections=[connection])}
+                          if connection in self.evaluation.connections else set())
             failed = (set(df_errors.columns[df_errors.loc[connection].astype(bool)])
                       if connection in df_errors.index else set())
             rows[connection] = {'phase': phase,
@@ -444,12 +422,12 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         Returns the DataFrame containing all benchmarking-phase results.
 
         Combines per-query latency statistics, geo-mean execution times, and per-connection
-        timing data from the DBMSBenchmarker inspector into a single DataFrame.
+        timing data of DBMSBenchmarker into a single DataFrame.
         Includes ``tenant_id`` read from the ``BEXHOMA_TENANT_ID`` loading parameter
         (``-1`` when absent).
 
-        :param dbms_filter: Connection names to restrict the result to. The
-            inspector then pools the successful-query set over these
+        :param dbms_filter: Connection names to restrict the result to.
+            DBMSBenchmarker then pools the successful-query set over these
             connections only, instead of over every connection of the
             experiment. ``None`` keeps the experiment-wide pool.
         :return: DataFrame with one row per connection/pod, or empty DataFrame on failure.
@@ -460,33 +438,20 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         if self.evaluation is None:
             return pd.DataFrame()
         dbms_filter = list(dbms_filter or [])
-        query_properties = self.evaluation.get_experiment_query_properties()
-        num_of_queries = 0
-        df_stats = self.evaluation.get_aggregated_query_statistics(type='latency', name='execution', dbms_filter=dbms_filter, query_aggregate='Mean')
-        if df_stats is not None:
-            df_stats = df_stats.sort_index().T.round(2)
-            df_stats.index = df_stats.index.map(lambda query: map_index_to_queryname(query, query_properties))
-            num_of_queries = len(df_stats.index)
-        # Successful runs per connection, over the pooled queries: the inspector
+        connections = dbms_filter or None
+        num_of_queries = len(self.evaluation.query_statistics('Mean', name='execution', connections=connections).columns)
+        # Successful runs per connection, over the pooled queries: DBMSBenchmarker
         # stores a failed run as 0 and its 'n' counts only the non-zero ones.
-        executions = pd.Series(dtype=float)
-        df_runs = self.evaluation.get_aggregated_query_statistics(type='timer', name='run', dbms_filter=dbms_filter, query_aggregate='n')
-        if df_runs is not None and not df_runs.empty:
-            executions = df_runs.sum(axis=1)
-        df = self.evaluation.get_aggregated_experiment_statistics(type='timer', name='execution', dbms_filter=dbms_filter, query_aggregate='Median', total_aggregate='Geo')
-        df = (df / 1000.0).sort_index().astype('float')
-        if df.empty:
+        executions = self.evaluation.query_statistics('n', name='run', connections=connections).sum(axis=1)
+        # geometric mean over the queries of the median times, in seconds
+        geo_times = {name: self.evaluation.experiment_statistics('Median', 'Geo', name=name, connections=connections)
+                     for name in ('execution', 'run')}
+        if any(table.empty for table in geo_times.values()):
             return pd.DataFrame()
-        df['Power@Size [~Q/h]'] = float(parameter.defaultParameters['SF']) * 3600. / df
-        df_power = df.copy()
-        df = self.evaluation.get_aggregated_experiment_statistics(type='timer', name='run', dbms_filter=dbms_filter, query_aggregate='Median', total_aggregate='Geo')
-        df = (df / 1000.0).sort_index()
-        df.columns = ['Geo Times [s]']
-        df_geo_mean_runtime = df.copy()
-        df = pd.concat([df_power, df_geo_mean_runtime], axis=1)
+        df = pd.DataFrame({name: table.iloc[:, 0].astype(float) / 1000.0 for name, table in geo_times.items()})
+        df = df.rename(columns={'run': 'Geo Times [s]'}).rename_axis(index=None).sort_index()
         df_timing_rows = pd.DataFrame()
-        for pod_idx, (_conn_nr, connection) in enumerate(self.evaluation.benchmarks.dbms.items(), start=1):
-            connection_data = connection.connectiondata
+        for pod_idx, connection_data in enumerate(self.evaluation.connection_config().values(), start=1):
             conn_name = connection_data['name']
             orig_name = connection_data['orig_name']
             configuration = connection_data.get('configuration', '-')
@@ -499,13 +464,13 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
                 # configuration's round, so it also carries connections belonging to a
                 # co-running benchmark of a different type (e.g. YCSB registered
                 # alongside this DBMSBenchmarker-based benchmark via add_benchmark()).
-                # The DBMSBenchmarker inspector cube has no real query/timing data for
+                # DBMSBenchmarker has no real query/timing data for
                 # those foreign connections, so skip them rather than asking the
                 # library about a connection it doesn't understand (mirrors the
                 # is_own_benchmark() filtering LogEvaluator already does for its own logs).
                 continue
             phase_id = self._phase_of_connection(connection_data)
-            connection_props = self.evaluation.get_experiment_connection_properties(conn_name)
+            connection_props = self.evaluation.connections[conn_name]
             df_row = pd.DataFrame(index=[conn_name])
             df_row['phase'] = phase_id
             df_row['job'] = orig_name
@@ -558,8 +523,8 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         df_benchmark['pod'] = df_benchmark['connection']
         df = pd.concat([df, df_benchmark], axis=1)
         df.drop('SF2', axis=1, inplace=True)
-        df['Power@Size [~Q/h]'] = df['SF'] * 3600. / df['total_timer_execution']
-        df.drop('total_timer_execution', axis=1, inplace=True)
+        df['Power@Size [~Q/h]'] = df['SF'] * 3600. / df['execution']
+        df.drop('execution', axis=1, inplace=True)
         df['code'] = self.evaluation.code
         df = df.sort_values(['experiment_run', 'client'])
         _columns = ['code', 'configuration', 'phase', 'job', 'connection', 'experiment_run', 'client',
@@ -573,7 +538,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         the column is absent so that DataFrames of older result folders remain
         compatible with aggregation code that expects the column.
 
-        DBMSBenchmarker results are otherwise already typed by the inspector;
+        DBMSBenchmarker results are otherwise already typed;
         no other conversion is needed.
 
         :param df: DataFrame of results.
@@ -618,11 +583,6 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
             self.load_inspector()
         if self.evaluation is None:
             return pd.DataFrame()
-        query_properties = self.evaluation.get_experiment_query_properties()
-        df_stats = self.evaluation.get_aggregated_query_statistics(type='latency', name='execution', query_aggregate='Mean')
-        if df_stats is not None:
-            df_stats = df_stats.sort_index().T.round(2)
-            df_stats.index = df_stats.index.map(lambda query: map_index_to_queryname(query, query_properties))
         df_aggregated = pd.DataFrame()
         has_tenant_id = 'tenant_id' in df.columns
         # Frames written before num_of_executions existed count each query once.
@@ -665,6 +625,25 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
                     'Geo Times [s]', 'Power@Size [~Q/h]', 'Throughput@Size', 'tenant_id', 'pod']
         df_aggregated = df_aggregated[[c for c in _columns if c in df_aggregated.columns]]
         return df_aggregated
+    def _message_flags(self, messages, query_titles):
+        """
+        Returns which connection has a message at which active query.
+
+        :param messages: Table with the columns ``query`` and ``connection``,
+            one row per message.
+        :param query_titles: When ``True``, the columns are the titles of the
+            queries instead of ``'Q1'``, ...
+        :return: Boolean DataFrame with queries as columns and DBMS as rows.
+        :rtype: pandas.DataFrame
+        """
+        queries = self.evaluation.queries
+        found = set(zip(messages['connection'], messages['query']))
+        connections = sorted(self.evaluation.connections)
+        df = pd.DataFrame([[(connection, number) in found for number in queries] for connection in connections],
+                          index=connections, columns=[f'Q{number}' for number in queries])
+        if query_titles:
+            df.columns = df.columns.map(lambda query: map_index_to_queryname(query, queries))
+        return df
     def get_total_warnings(self, query_titles=False):
         """
         Returns the per-query warning counts for this experiment.
@@ -675,11 +654,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         :return: DataFrame of warning counts with queries as columns and DBMS as rows.
         :rtype: pandas.DataFrame
         """
-        df = self.evaluation.get_total_warnings().T
-        if query_titles:
-            query_properties = self.evaluation.get_experiment_query_properties()
-            df.index = df.index.map(lambda query: map_index_to_queryname(query, query_properties))
-        return df.T
+        return self._message_flags(self.evaluation.warnings(), query_titles)
     def get_total_errors(self, query_titles=False):
         """
         Returns the per-query error counts for this experiment.
@@ -690,11 +665,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         :return: DataFrame of error counts with queries as columns and DBMS as rows.
         :rtype: pandas.DataFrame
         """
-        df = self.evaluation.get_total_errors().T
-        if query_titles:
-            query_properties = self.evaluation.get_experiment_query_properties()
-            df.index = df.index.map(lambda query: map_index_to_queryname(query, query_properties))
-        return df.T
+        return self._message_flags(self.evaluation.errors(), query_titles)
     def get_query_latencies(self, query_titles=False, dbms_filter=None):
         """
         Returns the mean execution latency per query and DBMS.
@@ -702,22 +673,18 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         :param query_titles: When ``True``, replaces query index labels with
                              human-readable titles from ``queries.config``.
         :type query_titles: bool
-        :param dbms_filter: Connection names to restrict to; the inspector then
+        :param dbms_filter: Connection names to restrict to; DBMSBenchmarker then
             keeps the queries every one of these connections completed, instead
             of those every connection of the experiment completed.
-        :return: DataFrame of mean latencies (ms) with queries as columns and DBMS as rows.
+        :return: DataFrame of mean latencies (ms) with queries as columns and DBMS as rows;
+            empty if no query was completed.
         :rtype: pandas.DataFrame
         """
-        raw = self.evaluation.get_aggregated_query_statistics(
-            type='latency', name='execution', dbms_filter=list(dbms_filter or []), query_aggregate='Mean')
-        if raw is None:
-            return None
-        df = raw.T
+        df = self.evaluation.query_statistics('Mean', name='execution', connections=dbms_filter or None)
         if query_titles:
-            query_properties = self.evaluation.get_experiment_query_properties()
             df = df.round(2)
-            df.index = df.index.map(lambda query: map_index_to_queryname(query, query_properties))
-        return df.T
+            df.columns = df.columns.map(lambda query: map_index_to_queryname(query, self.evaluation.queries))
+        return df.rename_axis(index='DBMS')
     def get_summary_benchmark_per_phase(self):
         """
         Returns benchmarking results aggregated over parallel pods, one row per phase.
