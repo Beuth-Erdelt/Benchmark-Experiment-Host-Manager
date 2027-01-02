@@ -1,6 +1,6 @@
 # Example: Benchmark TiDB
 
-This example shows how to benchmark TiDB with YCSB and Benchbase's TPC-C, as a cluster managed by bexhoma.
+This example shows how to benchmark TiDB with YCSB, TPC-H and Benchbase's TPC-C and CH-benCHmark, as a cluster managed by bexhoma.
 
 <img src="https://raw.githubusercontent.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/master/docs/workflow-sketch-simple.png"/>
 
@@ -1503,12 +1503,13 @@ YCSB SF=1
 
 ### Scaling Components
 
-TiDB has three independently deployed components, and bexhoma exposes an independent scaling flag for each of them:
+TiDB has three independently deployed components and an optional fourth one (TiFlash), and bexhoma exposes an independent scaling flag for each of them:
 
 | Component | Kubernetes kind | Flag | Default | Notes |
 |---|---|---|---|---|
 | TiKV (storage) | StatefulSet, `component: tikv` | `-nw` / `--num-worker` | 0 | The storage/sharding layer - this is the "worker" count used for every distributed DBMS in bexhoma. |
 | PD (Placement Driver) | StatefulSet, `component: pd` | `-xnpd` / `--xnum-pd-nodes` | 3 | Cluster metadata/scheduling nodes. Sized independently of `-nw`, since PD and TiKV serve different roles and typically need different counts (PD is usually kept at a small odd number for quorum, e.g. 3 or 5; TiKV scales with storage/throughput needs). |
+| TiFlash (columnar replica) | StatefulSet, `component: tiflash` | `-xntf` / `--xnum-tiflash-nodes` | 0 | Optional, see [TiFlash](#tiflash). Without the flag, no TiFlash is deployed. |
 | TiDB server (SQL frontend) | Deployment, `component: sut` | `-xnsr` / `--xnum-sut-replicas` | 1 | Stateless SQL frontend; scales independently of storage. |
 
 Example: `-nw 6 -xnpd 3 -xnsr 2` deploys 6 TiKV nodes, 3 PD nodes, and 2 `tidb-server` pods.
@@ -1516,6 +1517,25 @@ Example: `-nw 6 -xnpd 3 -xnsr 2` deploys 6 TiKV nodes, 3 PD nodes, and 2 `tidb-s
 Two more scaling-related flags exist but are **not** pod-count knobs for TiDB:
 * `-nwr` / `--num-worker-replicas` sets PD's `max-replicas` raft configuration (`SET CONFIG pd max-replicas = {num_worker_replicas}`, run once as part of the init schema) - the number of Raft replicas TiKV keeps per data region, a data-durability setting independent of how many TiKV/PD pods are actually running. It is exposed as `BEXHOMA_REPLICAS` on the SUT pods and in the eval summary, but no container in the TiDB manifest uses it as a pod count.
 * `-nws` / `--num-worker-shards` has **no effect** for TiDB - it's a DDL parameter only wired up for Citus (`SET citus.shard_count = ...`). It is still parsed (shared across all entry scripts) but the TiDB init schema does not reference it.
+
+### TiFlash
+
+[TiFlash](https://docs.pingcap.com/tidb/stable/tiflash-overview/) keeps a columnar replica of tables next to the row store TiKV.
+The optimizer decides per query (and per table) which of the two it reads.
+
+* `-xntf 1` deploys one TiFlash pod. Each table then gets one columnar replica.
+* `-xddl tiflash_replica=2` sets another number of replicas per table. It needs at least as many TiFlash nodes, otherwise TiDB refuses the statement and the loading script fails.
+* `-xntf 1 -xddl tiflash_replica=0` deploys TiFlash without using it.
+
+YCSB and TPC-H set the replica in `initschema-<benchmark>.sql`, so it is filled during the load.
+Benchbase creates its tables itself, so `waitreplicas-benchbase.sh` sets the replicas after the load.
+In both cases `waitreplicas-<benchmark>.sh` waits until the replicas are complete before the benchmark starts (at most 30 minutes); this time is part of the indexing phase.
+
+TiFlash gets the same resources (`-rc/-rr/-lc/-lr`), volume size (`-rss`) and nodes (`-rnw`) as TiKV.
+Set a CPU limit (e.g. `-rc 16 -lc 16`): by default bexhoma sets none (`-lc 0`), and TiFlash then sizes itself for all cores of the node. On nodes with 256 cores it ran out of memory this way in CH-benCHmark at SF 2 with 32 GiB (`Memory limit (total) exceeded`).
+A volume that was loaded with another number of TiFlash (or PD) nodes is refused; remove it with `-rsr`.
+With `-ma`, the application metrics include TiFlash's store size, requests, table scans, memory and the time reads wait for the replica to catch up.
+"TiFlash Coprocessor and MPP Requests" stays at 0 if the optimizer never uses the columnar replica.
 
 
 ## Technical Details
@@ -1548,7 +1568,7 @@ In `cluster.config` there is a section:
     'priceperhourdollar': 0.0,
     'worker_port': 2379,
     'store_args': False,
-    'monitor': { ... },  # Prometheus discovery for the tidb-server, PD and TiKV pods
+    'monitor': { ... },  # Prometheus discovery for the tidb-server, PD, TiKV and TiFlash pods
 },
 ```
 
@@ -1558,13 +1578,13 @@ where
 * `JDBC`: used to configure YCSB; TiDB uses the MySQL JDBC driver. A new TiDB cluster creates the user `root` without a password, so the password is empty.
 * `worker_port`: the PD headless service port used internally for cluster coordination
 * `store_args`: suppresses capturing TiDB's verbose startup arguments in the summary
-* `monitor`: Prometheus discovery of all three components
+* `monitor`: Prometheus discovery of all components
 
 ### Deployment
 
-* [deploymenttemplate-TiDB.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-TiDB.yml): tidb-server pods are a Deployment (the SUT), PD and TiKV are stateful sets, to ensure stable identities and persistent storage.
+* [deploymenttemplate-TiDB.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-TiDB.yml): tidb-server pods are a Deployment (the SUT), PD, TiKV and the optional TiFlash are stateful sets, to ensure stable identities and persistent storage.
 * A Kubernetes Service exposes TiDB for external communication within the cluster, while headless Services enable internal discovery and communication between PD and TiKV pods.
-* Only TiKV is a data component (`config.set_data_components(['tikv'])`): `-rc/-rr/-lc/-lr` and `-rss` size TiKV and the SQL pod, while PD keeps the template's resources (0.25-1 CPU, 0.5-2 GiB) and volume size (10Gi).
+* Only TiKV and TiFlash are data components (`config.set_data_components(['tikv', 'tiflash'])`): `-rc/-rr/-lc/-lr` and `-rss` size them and the SQL pod, while PD keeps the template's resources (0.25-1 CPU, 0.5-2 GiB) and volume size (10Gi).
 
 ### Schema and Scripts
 
@@ -1574,7 +1594,8 @@ DDL parameters (`-xddl`, see [DDL parameters](DBMS.md#ddl-parameters--xddl)):
 
 | Key | Benchmarks | Values | Default | Effect |
 |---|---|---|---|---|
-| `num_worker_replicas` | YCSB, BenchBase TPC-C | integer | `3` | PD max-replicas (TiDB default 3) |
+| `num_worker_replicas` | YCSB, TPC-H, BenchBase TPC-C, CH-benCHmark | integer | `3` | PD max-replicas (TiDB default 3) |
+| `tiflash_replica` | YCSB, TPC-H, BenchBase TPC-C, CH-benCHmark | integer | `0` | columnar replicas (TiFlash) per table; needs at least as many TiFlash nodes (`-xntf`). Default 1 with TiFlash nodes, else 0 |
 | `clustered` | YCSB | `default`, `clustered`, `nonclustered` | `default` | clustered index of usertable (default: tidb_enable_clustered_index of the server); clustered saves a lookup, nonclustered stores rows by a hidden _tidb_rowid |
 | `split_regions` | YCSB | `none`, `4`, `8`, `16`, `32`, `64`, `128` | `none` | regions of usertable on all TiKV nodes before the load, over the YCSB key range user0..user9; needs a clustered key (nonclustered rows are stored by the integer _tidb_rowid, which SHARD_ROW_ID_BITS spreads instead). PRE_SPLIT_REGIONS needs SHARD_ROW_ID_BITS or AUTO_RANDOM, not a VARCHAR key. Requires `clustered` = `default` or `clustered` |
 | `shard_row_id_bits` | YCSB | `none`, `2`, `4`, `6` | `none` | shard bits of the hidden _tidb_rowid of a nonclustered usertable (2^n ranges): spreads the insert hot spot of increasing row ids; too many cost RPCs in scans. Requires `clustered` = `nonclustered` |
@@ -1594,6 +1615,632 @@ With `-ar`, the reset script `reset-<benchmark>.sql` runs before each benchmarki
 3. Counters: `FLUSH STATUS` on the TiDB server the connection reaches
 
 See [Reset scripts](DBMS.md#reset-scripts--ar) for the reset contract and [Test: Reset Scripts](Test-Reset.md) for the test runs, with results for [YCSB](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_reset_ycsb_tidb_summary.md), [Benchbase](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_reset_benchbase_tidb_summary.md).
+
+
+## TPC-H
+
+TPC-H uses the MySQL variants of the queries and the MySQL loader.
+
+```bash
+bexhoma tpch \
+  -dbms TiDB \
+  -sf 10 \
+  -xii -xic -xis \
+  -xse \
+  -nlp 8 \
+  -xntf 3 \
+  -xnsr 1 \
+  -nw 3 \
+  -xnpd 3 \
+  -nwr 3 \
+  -m \
+  -ma \
+  -ms $BEXHOMA_MS \
+  -rc 16 \
+  -lc 16 \
+  -lr 64Gi \
+  -rr 64Gi \
+  -nc 2 \
+  -rsr \
+  -rss 100Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT \
+  -rnl $BEXHOMA_NODE_LOAD \
+  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  run &>$LOG_DIR/docs_tpch_tidb_tiflash.log
+```
+
+The experiment is repeated twice (`-nc 2`): the second instance of TiDB reuses the volumes and skips loading.
+
+* The scripts are in [experiments/tpch/TiDB](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/tpch/TiDB). The primary keys are part of `CREATE TABLE`, because TiDB stores a table by its primary key only if the key exists from the beginning. `-xii`, `-xic` and `-xis` add the other indexes, the foreign keys and the statistics.
+* TiDB keeps a whole transaction in memory (at most `tidb_mem_quota_query`, 1 GiB by default), and a `LOAD DATA` is one transaction. The loader therefore sends a file in parts of 500000 lines (`MYSQL_LOADING_LINES`).
+* The columnar replicas are filled during the load. `waitreplicas-tpch.sh` waits until they are complete.
+* Without `-xntf` all queries read from TiKV. `-xntf 3 -xddl tiflash_replica=0` does the same on a cluster with the same pods.
+* With `-xse` the summary has a section "Storage Engines (query plans)": the engines each query reads from, TiKV, TiFlash or both, taken from the stored plans.
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_tidb_tiflash_summary.md" target="_blank" rel="noopener">docs_tpch_tidb_tiflash.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+TPC-H Queries SF=10
+* Type: tpch
+* Duration: 1843s 
+* Code: 1798886174
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=10) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * TiDB uses 1 SUT replica(s) and 3 PD node(s).
+  * TiDB uses 3 TiFlash node(s).
+  * EXPLAIN statements are run and stored in the protocol after the first run of each query.
+  * Import sets indexes, constraints, statistics recomputation after loading.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['TiDB'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker23.
+  * Benchmarking is fixed to cl-worker23.
+  * SUT is fixed to cl-worker28.
+  * Workers are fixed to cl-worker27, cl-worker28.
+  * Database is persisted to disk of type nvme and size 100Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run 2 times.
+  * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Experiment is aborted when a SUT stays pending for 60 minutes.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Distributed DBMS uses 3 worker nodes, 3 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+
+### Connections
+* tidb-1-1-1-1-1 uses docker image pingcap/tidb:v8.5.8
+  * RAM:1077382627328
+  * CPU:AMD EPYC 7742 64-Core Processor
+  * Cores:256
+  * host:6.8.0-1060-nvidia
+  * node:cl-worker28
+  * disk:282151
+  * cpu_list:0-255
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * pd 0
+    * RAM:1077382627328
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-1060-nvidia
+    * node:cl-worker28
+    * disk:282151
+    * datadisk:123
+    * volume_size:9.8G
+    * volume_used:123M
+    * cpu_list:0-255
+  * pd 1
+    * RAM:1077382627328
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-1060-nvidia
+    * node:cl-worker28
+    * disk:282151
+    * datadisk:123
+    * volume_size:9.8G
+    * volume_used:123M
+    * cpu_list:0-255
+  * pd 2
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563831
+    * datadisk:123
+    * volume_size:9.8G
+    * volume_used:123M
+    * cpu_list:0-255
+  * tikv 0
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563831
+    * datadisk:18288
+    * volume_size:98G
+    * volume_used:18G
+    * cpu_list:0-255
+  * tikv 1
+    * RAM:1077382627328
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-1060-nvidia
+    * node:cl-worker28
+    * disk:282151
+    * datadisk:18245
+    * volume_size:98G
+    * volume_used:18G
+    * cpu_list:0-255
+  * tikv 2
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563831
+    * datadisk:17976
+    * volume_size:98G
+    * volume_used:18G
+    * cpu_list:0-255
+  * tiflash 0
+    * RAM:1077382627328
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-1060-nvidia
+    * node:cl-worker28
+    * disk:282151
+    * datadisk:7461
+    * volume_size:98G
+    * volume_used:7.3G
+    * cpu_list:0-255
+  * tiflash 1
+    * RAM:1077382627328
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-1060-nvidia
+    * node:cl-worker28
+    * disk:282151
+    * datadisk:8422
+    * volume_size:98G
+    * volume_used:8.3G
+    * cpu_list:0-255
+  * tiflash 2
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563831
+    * datadisk:7379
+    * volume_size:98G
+    * volume_used:7.3G
+    * cpu_list:0-255
+  * resources_total: 112.75 CPU, 449.5 GiB RAM requested in 10 pods
+    * pd: 3 x, 0.75 CPU, 1.5 GiB RAM
+    * tikv: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * tiflash: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798886174
+    * BEXHOMA_REPLICAS:3
+    * BEXHOMA_WORKERS:3
+    * BEXHOMA_TIFLASH_NODES:3
+* tidb-1-2-1-1-1 uses docker image pingcap/tidb:v8.5.8
+  * RAM:1077382627328
+  * CPU:AMD EPYC 7742 64-Core Processor
+  * Cores:256
+  * host:6.8.0-1060-nvidia
+  * node:cl-worker28
+  * disk:282338
+  * cpu_list:0-255
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * pd 0
+    * RAM:1077382627328
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-1060-nvidia
+    * node:cl-worker28
+    * disk:282338
+    * datadisk:123
+    * volume_size:9.8G
+    * volume_used:123M
+    * cpu_list:0-255
+  * pd 1
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563806
+    * datadisk:123
+    * volume_size:9.8G
+    * volume_used:123M
+    * cpu_list:0-255
+  * pd 2
+    * RAM:1077382627328
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-1060-nvidia
+    * node:cl-worker28
+    * disk:282338
+    * datadisk:123
+    * volume_size:9.8G
+    * volume_used:123M
+    * cpu_list:0-255
+  * tikv 0
+    * RAM:1077382627328
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-1060-nvidia
+    * node:cl-worker28
+    * disk:282338
+    * datadisk:17672
+    * volume_size:98G
+    * volume_used:18G
+    * cpu_list:0-255
+  * tikv 1
+    * RAM:1077382627328
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-1060-nvidia
+    * node:cl-worker28
+    * disk:282338
+    * datadisk:17639
+    * volume_size:98G
+    * volume_used:18G
+    * cpu_list:0-255
+  * tikv 2
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563807
+    * datadisk:17326
+    * volume_size:98G
+    * volume_used:17G
+    * cpu_list:0-255
+  * tiflash 0
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563807
+    * datadisk:7587
+    * volume_size:98G
+    * volume_used:7.5G
+    * cpu_list:0-255
+  * tiflash 1
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563807
+    * datadisk:9181
+    * volume_size:98G
+    * volume_used:9.0G
+    * cpu_list:0-255
+  * tiflash 2
+    * RAM:1077382627328
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-1060-nvidia
+    * node:cl-worker28
+    * disk:282338
+    * datadisk:7741
+    * volume_size:98G
+    * volume_used:7.6G
+    * cpu_list:0-255
+  * resources_total: 112.75 CPU, 449.5 GiB RAM requested in 10 pods
+    * pd: 3 x, 0.75 CPU, 1.5 GiB RAM
+    * tikv: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * tiflash: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798886174
+    * BEXHOMA_REPLICAS:3
+    * BEXHOMA_WORKERS:3
+    * BEXHOMA_TIFLASH_NODES:3
+    * ddl_num_worker_replicas:3
+
+### Inherited Loading
+* loading skipped, loading times copied from an earlier repetition: TiDB-1-2
+
+### Data Parameters of Reused Volumes
+* TiDB-1: DDL values of the volume: num_worker_replicas=3, tiflash_replica=1
+* TiDB-1: loading values of the volume: script=Schema, indexing=Index_and_Constraints_and_Statistics
+
+### Ingestion
+* TiDB-1: 50 of 50 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-tidb-1-1798886174-6777545896-6xh7k: 0
+* bx-pd-ti-nvme-tpch-10-0: 0
+* bx-pd-ti-nvme-tpch-10-1: 0
+* bx-pd-ti-nvme-tpch-10-2: 0
+* bx-tikv-ti-nvme-tpch-10-0: 0
+* bx-tikv-ti-nvme-tpch-10-1: 0
+* bx-tikv-ti-nvme-tpch-10-2: 0
+* bx-tiflash-ti-nvme-tpch-10-0: 0
+* bx-tiflash-ti-nvme-tpch-10-1: 0
+* bx-tiflash-ti-nvme-tpch-10-2: 0
+* bexhoma-sut-tidb-1-1798886174-6996447d48-ks8s7: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS TiDB-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS TiDB-1 - Experiment 2 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS TiDB-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS TiDB-1 - Experiment 2 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS     |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:---------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| TiDB-1-1 |                1 |   10 |      760.00 |           8.00 |           19.00 |        464.00 |          269.00 |              8 |         0 |             | None           |             0 | False         |               47.37 | False               |
+| TiDB-1-2 |                2 |   10 |      760.00 |           8.00 |           19.00 |        464.00 |          269.00 |              8 |         0 |             | None           |             0 | False         |               47.37 | True                |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase      | configuration   |   experiment_run |   ddl_num_worker_replicas |
+|:-----------|:----------------|-----------------:|--------------------------:|
+| tidb-1-1-1 | TiDB-1          |                1 |                       nan |
+| tidb-1-2-1 | TiDB-1          |                2 |                         3 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments, `ddl_*` its DDL parameters (`-xddl`), `data_source` where its queries read their data from.
+
+#### Per Connection
+
+| connection     | phase      | job          |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:---------------|:-----------|:-------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| tidb-1-1-1-1-1 | tidb-1-1-1 | tidb-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |         12 |            0.33 |           109693.94 |          66000.00 |          -1 |
+| tidb-1-2-1-1-1 | tidb-1-2-1 | tidb-1-2-1-1 |                2 |        1 |               1 |       1 | 10.00 |               22 |                  22 |         18 |            0.42 |            85078.14 |          44000.00 |          -1 |
+
+#### Per Phase
+
+| DBMS       | phase      |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------|:-----------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| tidb-1-1-1 | tidb-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |         12 |            0.33 |           109693.94 |          66000.00 |          -1 |
+| tidb-1-2-1 | tidb-1-2-1 |                2 |        1 |               1 |           1 | 10.00 |               22 |                  22 |         18 |            0.42 |            85078.14 |          44000.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase      |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:-----------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| tidb-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| tidb-1-2-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   tidb-1-1-1-1-1 |   tidb-1-2-1-1-1 |
+|:----------------------------------------------------|-----------------:|-----------------:|
+| Pricing Summary Report (TPC-H Q1)                   |           702.60 |           614.91 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |           145.33 |           191.89 |
+| Shipping Priority (TPC-H Q3)                        |           302.29 |           434.70 |
+| Order Priority Checking Query (TPC-H Q4)            |          1203.72 |          6196.60 |
+| Local Supplier Volume (TPC-H Q5)                    |           450.76 |           550.02 |
+| Forecasting Revenue Change (TPC-H Q6)               |            76.95 |            97.98 |
+| Volume Shipping Query (TPC-H Q7)                    |           208.37 |           257.49 |
+| National Market Share (TPC-H Q8)                    |           351.84 |           407.04 |
+| Product Type Profit Measure (TPC-H Q9)              |           777.73 |           792.34 |
+| Returned Item Reporting Query (TPC-H Q10)           |           402.50 |           551.46 |
+| Important Stock Identification (TPC-H Q11)          |           640.46 |          1386.09 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |           189.61 |           215.88 |
+| Customer Distribution (TPC-H Q13)                   |           349.97 |           363.20 |
+| Promotion Effect Query (TPC-H Q14)                  |           125.16 |           136.36 |
+| Top Supplier Query (TPC-H Q15)                      |           128.60 |           140.33 |
+| Parts/Supplier Relationship (TPC-H Q16)             |           229.21 |           259.14 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |           407.04 |           688.62 |
+| Large Volume Customer (TPC-H Q18)                   |           566.02 |           643.63 |
+| Discounted Revenue (TPC-H Q19)                      |           226.59 |           251.00 |
+| Potential Part Promotion (TPC-H Q20)                |          1333.18 |          1754.64 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |           532.22 |           576.85 |
+| Global Sales Opportunity Query (TPC-H Q22)          |           131.73 |           127.36 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Storage Engines (query plans)
+
+| Queries                                             | tidb-1-1-1-1-1   | tidb-1-2-1-1-1   |
+|:----------------------------------------------------|:-----------------|:-----------------|
+| Pricing Summary Report (TPC-H Q1)                   | TiFlash          | TiFlash          |
+| Minimum Cost Supplier Query (TPC-H Q2)              | TiFlash          | TiFlash          |
+| Shipping Priority (TPC-H Q3)                        | TiFlash          | TiFlash          |
+| Order Priority Checking Query (TPC-H Q4)            | TiFlash, TiKV    | TiFlash, TiKV    |
+| Local Supplier Volume (TPC-H Q5)                    | TiFlash          | TiFlash          |
+| Forecasting Revenue Change (TPC-H Q6)               | TiFlash          | TiFlash          |
+| Volume Shipping Query (TPC-H Q7)                    | TiFlash          | TiFlash          |
+| National Market Share (TPC-H Q8)                    | TiFlash          | TiFlash          |
+| Product Type Profit Measure (TPC-H Q9)              | TiFlash          | TiFlash          |
+| Returned Item Reporting Query (TPC-H Q10)           | TiFlash          | TiFlash          |
+| Important Stock Identification (TPC-H Q11)          | TiFlash          | TiFlash          |
+| Shipping Modes and Order Priority (TPC-H Q12)       | TiFlash          | TiFlash          |
+| Customer Distribution (TPC-H Q13)                   | TiFlash          | TiFlash          |
+| Promotion Effect Query (TPC-H Q14)                  | TiFlash          | TiFlash          |
+| Top Supplier Query (TPC-H Q15)                      | TiFlash, TiKV    | TiFlash, TiKV    |
+| Parts/Supplier Relationship (TPC-H Q16)             | TiFlash          | TiFlash          |
+| Small-Quantity-Order Revenue (TPC-H Q17)            | TiFlash, TiKV    | TiFlash, TiKV    |
+| Large Volume Customer (TPC-H Q18)                   | TiFlash          | TiFlash          |
+| Discounted Revenue (TPC-H Q19)                      | TiFlash          | TiFlash          |
+| Potential Part Promotion (TPC-H Q20)                | TiFlash, TiKV    | TiFlash, TiKV    |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) | TiFlash          | TiFlash          |
+| Global Sales Opportunity Query (TPC-H Q22)          | TiFlash          | TiFlash          |
+
+The engines a query reads its tables from, by the plan of its first run (`-xse`).
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|-------------:|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 |      2887.80 |      7.24 |          10.72 |                 11.03 |
+
+### Loading phase: component pd
+
+| DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|-------------:|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 |       132.74 |      0.19 |           0.21 |                  0.21 |
+
+### Loading phase: component tikv
+
+| DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|-------------:|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 |     10261.09 |     22.71 |          50.55 |                 83.86 |
+
+### Loading phase: component tiflash
+
+| DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|-------------:|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 |      1958.54 |      4.73 |           6.49 |                 31.84 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS         | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|:-------------|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 | n/a          |      0.08 |           7.39 |                  7.52 |
+| tidb-1-2-1-1 | n/a          |      0.20 |           0.67 |                  0.81 |
+
+### Benchmarking phase: component pd
+
+| DBMS         | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|:-------------|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 | n/a          |      0.13 |           0.21 |                  0.21 |
+| tidb-1-2-1-1 | n/a          |      0.14 |           0.20 |                  0.21 |
+
+### Benchmarking phase: component tikv
+
+| DBMS         | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|:-------------|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 | n/a          |      0.14 |          50.42 |                 83.73 |
+| tidb-1-2-1-1 | n/a          |      0.94 |           7.14 |                 11.94 |
+
+### Benchmarking phase: component tiflash
+
+| DBMS         | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|:-------------|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 | n/a          |      2.63 |           6.09 |                 20.07 |
+| tidb-1-2-1-1 | n/a          |      1.45 |           4.87 |                 14.46 |
+
+### Missing Monitoring Metrics
+* PD Leader Balance Actions [count] for connection tidb-1-1-1-1 (bexhoma-metrics-tidb-1-1-1-1-pdbenchmarking.log, expected: series exists only while non-zero)
+* PD Leader Balance Actions [count] for connection tidb-1-1-1-1 (bexhoma-metrics-tidb-1-1-1-1-pdloading.log, expected: series exists only while non-zero)
+* TiDB SQL Statement Throughput [ops/s] for connection tidb-1-2-1-1 (bexhoma-metrics-tidb-1-2-1-1-benchmarking.log, expected: phase shorter than scrape interval)
+* PD Leader Balance Actions [count] for connection tidb-1-2-1-1 (bexhoma-metrics-tidb-1-2-1-1-pdbenchmarking.log, expected: series exists only while non-zero)
+
+### Application Metrics
+
+#### Loading phase: SUT deployment
+
+| DBMS         |   TiDB SQL Statement Throughput [ops/s] |   TiDB Avg Query Duration since Start [ms] |
+|:-------------|----------------------------------------:|-------------------------------------------:|
+| tidb-1-1-1-1 |                                    1.29 |                                    1219.78 |
+
+#### Loading phase: component pd
+
+| DBMS         |   PD Cluster Leader Count |   PD Leader Balance Actions [count] |
+|:-------------|--------------------------:|------------------------------------:|
+| tidb-1-1-1-1 |                    275.00 |                                0.00 |
+
+#### Loading phase: component tikv
+
+| DBMS         |   TiKV Store Size Used [GiB] |   TiKV Store Used [%] |   TiKV Compaction Time Median, Max over Instances [s] |   TiKV Compaction Flow [GiB] |   TiKV Compaction Pending [GiB] |
+|:-------------|-----------------------------:|----------------------:|------------------------------------------------------:|-----------------------------:|--------------------------------:|
+| tidb-1-1-1-1 |                        46.88 |                 15.97 |                                                  1.29 |                       737.07 |                            6.94 |
+
+#### Loading phase: component tiflash
+
+| DBMS         |   TiFlash Store Size Used [GiB] |   TiFlash Coprocessor and MPP Requests [count] |   TiFlash Table Scans [count] |   TiFlash Memory Tracked [GiB] |   TiFlash Wait for Raft Index [s] |
+|:-------------|--------------------------------:|-----------------------------------------------:|------------------------------:|-------------------------------:|----------------------------------:|
+| tidb-1-1-1-1 |                           23.12 |                                           1.00 |                          1.00 |                           1.47 |                              0.00 |
+
+#### Benchmarking phase: SUT deployment
+
+| DBMS         |   TiDB SQL Statement Throughput [ops/s] |   TiDB Avg Query Duration since Start [ms] |
+|:-------------|----------------------------------------:|-------------------------------------------:|
+| tidb-1-1-1-1 |                                    0.10 |                                     706.90 |
+| tidb-1-2-1-1 |                                  nan    |                                      10.94 |
+
+#### Benchmarking phase: component pd
+
+| DBMS         |   PD Cluster Leader Count |   PD Leader Balance Actions [count] |
+|:-------------|--------------------------:|------------------------------------:|
+| tidb-1-1-1-1 |                    275.00 |                                0.00 |
+| tidb-1-2-1-1 |                    188.00 |                                0.00 |
+
+#### Benchmarking phase: component tikv
+
+| DBMS         |   TiKV Store Size Used [GiB] |   TiKV Store Used [%] |   TiKV Compaction Time Median, Max over Instances [s] |   TiKV Compaction Flow [GiB] |   TiKV Compaction Pending [GiB] |
+|:-------------|-----------------------------:|----------------------:|------------------------------------------------------:|-----------------------------:|--------------------------------:|
+| tidb-1-1-1-1 |                        37.77 |                 12.87 |                                                  0.00 |                         0.00 |                            0.00 |
+| tidb-1-2-1-1 |                        29.89 |                 10.18 |                                                  0.00 |                         0.00 |                            0.00 |
+
+#### Benchmarking phase: component tiflash
+
+| DBMS         |   TiFlash Store Size Used [GiB] |   TiFlash Coprocessor and MPP Requests [count] |   TiFlash Table Scans [count] |   TiFlash Memory Tracked [GiB] |   TiFlash Wait for Raft Index [s] |
+|:-------------|--------------------------------:|-----------------------------------------------:|------------------------------:|-------------------------------:|----------------------------------:|
+| tidb-1-1-1-1 |                            6.51 |                                          53.00 |                         35.00 |                           0.11 |                              0.00 |
+| tidb-1-2-1-1 |                            8.01 |                                          91.00 |                         58.00 |                           0.07 |                              0.00 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component pd contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component tikv contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component tiflash contains no 0 or NaN in CPU [CPUs]
+* TEST skipped: Benchmarking phase: SUT deployment contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST skipped: Benchmarking phase: component pd contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST skipped: Benchmarking phase: component tikv contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST skipped: Benchmarking phase: component tiflash contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (390 metric files)
+* TEST skipped: Monitoring metrics missing (phase shorter than scrape interval; series exists only while non-zero)
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST passed: EXPLAIN captured for every active query
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
 
 
 ## Benchbase's TPC-C
@@ -3093,6 +3740,507 @@ Benchbase Workload tpcc SF=16
 * TEST passed: Every pod ran for the configured time
 * TEST passed: Results of all benchmarker pods
 * TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
+
+## Benchbase's CH-benCHmark
+
+[CH-benCHmark](Example-Benchbase-Others.md#ch-benchmark) runs the transactions of TPC-C and 22 analytical queries at the same time on the same tables.
+
+```bash
+bexhoma benchbase \
+  -dbms TiDB \
+  -sf 2 \
+  -xbt chbenchmark \
+  -xsd 5 \
+  -xtb 1024 \
+  -xnbf 4 \
+  -nlp 1 \
+  -nbp 1 \
+  -nbt 8 \
+  -ar \
+  -xntf 1 \
+  -xnsr 1 \
+  -nw 3 \
+  -xnpd 1 \
+  -nwr 3 \
+  -m \
+  -ma \
+  -ms $BEXHOMA_MS \
+  -rc 16 \
+  -lc 16 \
+  -lr 64Gi \
+  -rr 64Gi \
+  -nc 2 \
+  -rsr \
+  -rss 20Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT \
+  -rnl $BEXHOMA_NODE_LOAD \
+  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  run &>$LOG_DIR/docs_benchbase_tidb_chbenchmark_tiflash.log
+```
+
+The experiment is repeated twice (`-nc 2`): the second instance of TiDB reuses the volumes and skips loading.
+
+* The scripts are in [experiments/benchbase/chbenchmark/TiDB](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/benchbase/chbenchmark/TiDB).
+* The summary has two more sections: "Transactions and Analytical Queries" with throughput and latency of both parts, and "Median Latency of Analytical Queries [ms]" per query.
+* `-xntf 1 -xddl tiflash_replica=0` runs the same on TiKV only.
+* Q15 creates and drops a view (`revenue0`) that all terminals share, so with more than one terminal some Q15 fail ("Unknown table", "already exists") and count as errors. The SQL comes from Benchbase. bexhoma has no test for failed queries, so look at the column `errors`.
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_benchbase_tidb_chbenchmark_tiflash_summary.md" target="_blank" rel="noopener">docs_benchbase_tidb_chbenchmark_tiflash.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+Benchbase Workload chbenchmark SF=2
+* Type: benchbase
+* Duration: 1463s 
+* Code: 1798723322
+* Benchbase runs the CH-Benchmark benchmark.
+* This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
+  * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
+  * Benchmark is 'chbenchmark'. Scaling factor is 2. Target is based on multiples of '1024'. Factors for benchmarking are [4]. Benchmarking runs for 5 minutes. A reset script (e.g. CHECKPOINT/VACUUM) runs before each benchmarking round.
+  * TiDB uses 1 SUT replica(s) and 1 PD node(s).
+  * TiDB uses 1 TiFlash node(s).
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.15.0.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['TiDB'].
+  * Import is handled by 1 processes (pods).
+  * Loading is fixed to cl-worker23.
+  * Benchmarking is fixed to cl-worker23.
+  * SUT is fixed to cl-worker28.
+  * Workers are fixed to cl-worker27, cl-worker28.
+  * Database is persisted to disk of type nvme and size 20Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [0] threads, split into [1] pods.
+  * Benchmarking is tested with [8] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run 2 times.
+  * Maximum DBMS across the whole cluster is 10.
+  * Experiment is stopped and removed from the cluster at the first failed test (-ff).
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Distributed DBMS uses 3 worker nodes, 3 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+
+### Connections
+* tidb-1-1-1-1 uses docker image pingcap/tidb:v8.5.8
+  * RAM:1077382627328
+  * CPU:AMD EPYC 7742 64-Core Processor
+  * Cores:256
+  * host:6.8.0-1060-nvidia
+  * node:cl-worker28
+  * disk:239944
+  * cpu_list:0-255
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * pd 0
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563039
+    * datadisk:123
+    * volume_size:9.8G
+    * volume_used:123M
+    * cpu_list:0-255
+  * tikv 0
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563039
+    * datadisk:2463
+    * volume_size:20G
+    * volume_used:2.5G
+    * cpu_list:0-255
+  * tikv 1
+    * RAM:1077382627328
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-1060-nvidia
+    * node:cl-worker28
+    * disk:239944
+    * datadisk:2486
+    * volume_size:20G
+    * volume_used:2.5G
+    * cpu_list:0-255
+  * tikv 2
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563039
+    * datadisk:2458
+    * volume_size:20G
+    * volume_used:2.4G
+    * cpu_list:0-255
+  * tiflash 0
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563039
+    * datadisk:578
+    * volume_size:20G
+    * volume_used:578M
+    * cpu_list:0-255
+  * resources_total: 80.25 CPU, 320.5 GiB RAM requested in 6 pods
+    * pd: 1 x, 0.25 CPU, 0.5 GiB RAM
+    * tikv: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * tiflash: 1 x, 16.0 CPU, 64.0 GiB RAM
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798723322
+    * BEXHOMA_REPLICAS:3
+    * BEXHOMA_WORKERS:3
+    * BEXHOMA_TIFLASH_NODES:1
+* tidb-1-2-1-1 uses docker image pingcap/tidb:v8.5.8
+  * RAM:1077382627328
+  * CPU:AMD EPYC 7742 64-Core Processor
+  * Cores:256
+  * host:6.8.0-1060-nvidia
+  * node:cl-worker28
+  * disk:239954
+  * cpu_list:0-255
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * pd 0
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563048
+    * datadisk:123
+    * volume_size:9.8G
+    * volume_used:123M
+    * cpu_list:0-255
+  * tikv 0
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563048
+    * datadisk:2111
+    * volume_size:20G
+    * volume_used:2.1G
+    * cpu_list:0-255
+  * tikv 1
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563048
+    * datadisk:2114
+    * volume_size:20G
+    * volume_used:2.1G
+    * cpu_list:0-255
+  * tikv 2
+    * RAM:1077382627328
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-1060-nvidia
+    * node:cl-worker28
+    * disk:239954
+    * datadisk:2115
+    * volume_size:20G
+    * volume_used:2.1G
+    * cpu_list:0-255
+  * tiflash 0
+    * RAM:1077381263360
+    * CPU:AMD EPYC 7742 64-Core Processor
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker27
+    * disk:563048
+    * datadisk:908
+    * volume_size:20G
+    * volume_used:908M
+    * cpu_list:0-255
+  * resources_total: 80.25 CPU, 320.5 GiB RAM requested in 6 pods
+    * pd: 1 x, 0.25 CPU, 0.5 GiB RAM
+    * tikv: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * tiflash: 1 x, 16.0 CPU, 64.0 GiB RAM
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1798723322
+    * BEXHOMA_REPLICAS:3
+    * BEXHOMA_WORKERS:3
+    * BEXHOMA_TIFLASH_NODES:1
+    * ddl_num_worker_replicas:3
+
+### Inherited Loading
+* loading skipped, loading times copied from an earlier repetition: TiDB-1-2
+
+### Data Parameters of Reused Volumes
+* TiDB-1: DDL values of the volume: num_worker_replicas=3, tiflash_replica=1
+* TiDB-1: loading values of the volume: script=Schema, indexing=Checks
+
+### Ingestion
+* TiDB-1: 1 of 1 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-tidb-1-1798723322-855c5db5d6-h2448: 0
+* bx-pd-ti-nvme-benchbase-chbenchmark-2-0: 0
+* bx-tikv-ti-nvme-benchbase-chbenchmark-2-0: 0
+* bx-tikv-ti-nvme-benchbase-chbenchmark-2-1: 0
+* bx-tikv-ti-nvme-benchbase-chbenchmark-2-2: 0
+* bx-tiflash-ti-nvme-benchbase-chbenchmark-2-0: 0
+* bexhoma-sut-tidb-1-1798723322-6f746b9657-d55hw: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS TiDB-1 - Experiment 1 Client 1: benchbase (1 pods)
+* DBMS TiDB-1 - Experiment 2 Client 1: benchbase (1 pods)
+
+#### Planned
+
+* DBMS TiDB-1 - Experiment 1 Client 1: benchbase (1 pods)
+* DBMS TiDB-1 - Experiment 2 Client 1: benchbase (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS     |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:---------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| TiDB-1-1 |                1 |    2 |      116.00 |           7.00 |            0.00 |         85.00 |           24.00 |              1 |         0 |             | None           |             0 | False         |               62.07 | False               |
+| TiDB-1-2 |                2 |    2 |      116.00 |           7.00 |            0.00 |         85.00 |           24.00 |              1 |         0 |             | None           |             0 | False         |               62.07 | True                |
+
+### Benchmarking
+
+#### Phase Factors
+
+| phase      | configuration   |   experiment_run |   ddl_num_worker_replicas |
+|:-----------|:----------------|-----------------:|--------------------------:|
+| tidb-1-1-1 | TiDB-1          |                1 |                       nan |
+| tidb-1-2-1 | TiDB-1          |                2 |                         3 |
+
+One row per phase, with only the setup that differs between phases; everything else is the same for all phases. Columns are named as in the connection parameters: `pods` is the number of benchmarker pods of the phase, `host_requests_*`/`host_limits_*` are the SUT's resources, `arg_*` its DBMS arguments, `ddl_*` its DDL parameters (`-xddl`), `data_source` where its queries read their data from.
+
+#### Per Connection
+
+| connection     | phase      | job          |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
+|:---------------|:-----------|:-------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
+| tidb-1-1-1-1-1 | tidb-1-1-1 | tidb-1-1-1-1 |                1 |        1 |               1 |       1 |         8 |     4096 |          -1 | 300.00 |      248 |                         228.28 |                      224.81 |         0.00 |                                                     247286.00 |                                              70018.00 |
+| tidb-1-2-1-1-1 | tidb-1-2-1 | tidb-1-2-1-1 |                2 |        1 |               1 |       1 |         8 |     4096 |          -1 | 300.00 |      169 |                         214.36 |                      211.18 |         0.00 |                                                     300484.00 |                                              74572.00 |
+
+#### Per Phase
+
+| DBMS       | phase      |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.pooled 95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
+|:-----------|:-----------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|---------------------------------------------------------------------:|------------------------------------------------------:|
+| tidb-1-1-1 | tidb-1-1-1 |                1 |        1 |               1 |           1 |         8 |     4096 |          -1 | 300.00 |      248 |                         228.28 |                      224.81 |         0.00 |                                                     247286.00 |                                                            247295.00 |                                              70018.00 |
+| tidb-1-2-1 | tidb-1-2-1 |                2 |        1 |               1 |           1 |         8 |     4096 |          -1 | 300.00 |      169 |                         214.36 |                      211.18 |         0.00 |                                                     300484.00 |                                                            300543.00 |                                              74572.00 |
+
+#### Reset
+
+| phase      | job          |   experiment_run |   client |   benchmark_run |   time_reset | reset_failed   |
+|:-----------|:-------------|-----------------:|---------:|----------------:|-------------:|:---------------|
+| tidb-1-1-1 | tidb-1-1-1-1 |                1 |        1 |               1 |        11.00 |                |
+| tidb-1-2-1 | tidb-1-2-1-1 |                2 |        1 |               1 |        12.00 |                |
+
+### Transactions and Analytical Queries
+
+| phase      | class        |   requests |   requests/second |   p50 [ms] |   p95 [ms] |   p99 [ms] |
+|:-----------|:-------------|-----------:|------------------:|-----------:|-----------:|-----------:|
+| tidb-1-1-1 | transactions |      62331 |            207.77 |      33.47 |      71.30 |     170.75 |
+| tidb-1-1-1 | queries      |       6152 |             20.51 |     246.78 |    1123.33 |    1678.34 |
+| tidb-1-2-1 | transactions |      59112 |            197.04 |      33.25 |      81.34 |     233.22 |
+| tidb-1-2-1 | queries      |       5196 |             17.32 |     326.14 |    1263.62 |    1843.20 |
+
+The two workloads of CH-benCHmark apart; the tables above are over both. Latencies are pooled over the pods of a phase.
+
+### Median Latency of Analytical Queries [ms]
+
+| Queries   |   tidb-1-1-1 |   tidb-1-2-1 |
+|:----------|-------------:|-------------:|
+| Q1        |       149.63 |       210.82 |
+| Q2        |       174.72 |       228.35 |
+| Q3        |       181.89 |       257.66 |
+| Q4        |       189.57 |       267.52 |
+| Q5        |       259.84 |       378.88 |
+| Q6        |        75.33 |       124.16 |
+| Q7        |       676.35 |       382.72 |
+| Q8        |       214.40 |       351.74 |
+| Q9        |      1083.39 |      1302.53 |
+| Q10       |       365.57 |       440.58 |
+| Q11       |       206.34 |       295.17 |
+| Q12       |        79.17 |       105.09 |
+| Q13       |        75.58 |       107.78 |
+| Q14       |        71.61 |       116.48 |
+| Q15       |       696.32 |       964.61 |
+| Q16       |       279.55 |       305.66 |
+| Q17       |       223.36 |       316.93 |
+| Q18       |       314.88 |       424.45 |
+| Q19       |       129.47 |       188.67 |
+| Q20       |       222.59 |       330.75 |
+| Q21       |       560.64 |       549.89 |
+| Q22       |       187.14 |       154.11 |
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|-------------:|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 |        83.04 |      0.89 |           0.39 |                  0.52 |
+
+### Loading phase: component pd
+
+| DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|-------------:|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 |        16.78 |      0.13 |           0.08 |                  0.08 |
+
+### Loading phase: component tikv
+
+| DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|-------------:|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 |       256.50 |      3.55 |           5.16 |                  7.92 |
+
+### Loading phase: component tiflash
+
+| DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|-------------:|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 |        15.90 |      0.11 |           1.77 |                  1.77 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|-------------:|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 |      1335.98 |      5.36 |           7.41 |                  7.57 |
+| tidb-1-2-1-1 |      1374.12 |      4.94 |           4.99 |                  5.16 |
+
+### Benchmarking phase: component pd
+
+| DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|-------------:|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 |       156.56 |      0.59 |           0.08 |                  0.08 |
+| tidb-1-2-1-1 |       157.49 |      0.57 |           0.10 |                  0.10 |
+
+### Benchmarking phase: component tikv
+
+| DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|-------------:|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 |      1979.03 |      9.06 |           5.80 |                 10.74 |
+| tidb-1-2-1-1 |      1830.85 |      7.13 |           5.57 |                  8.97 |
+
+### Benchmarking phase: component tiflash
+
+| DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------|-------------:|----------:|---------------:|----------------------:|
+| tidb-1-1-1-1 |      4058.74 |     14.65 |           3.83 |                  5.47 |
+| tidb-1-2-1-1 |      4049.92 |     14.90 |           3.94 |                  6.11 |
+
+### Missing Monitoring Metrics
+* PD Leader Balance Actions [count] for connection tidb-1-1-1-1 (bexhoma-metrics-tidb-1-1-1-1-pdbenchmarking.log, expected: series exists only while non-zero)
+* PD Leader Balance Actions [count] for connection tidb-1-1-1-1 (bexhoma-metrics-tidb-1-1-1-1-pdloading.log, expected: series exists only while non-zero)
+* PD Leader Balance Actions [count] for connection tidb-1-2-1-1 (bexhoma-metrics-tidb-1-2-1-1-pdbenchmarking.log, expected: series exists only while non-zero)
+
+### Application Metrics
+
+#### Loading phase: SUT deployment
+
+| DBMS         |   TiDB SQL Statement Throughput [ops/s] |   TiDB Avg Query Duration since Start [ms] |
+|:-------------|----------------------------------------:|-------------------------------------------:|
+| tidb-1-1-1-1 |                                   64.78 |                                       7.92 |
+
+#### Loading phase: component pd
+
+| DBMS         |   PD Cluster Leader Count |   PD Leader Balance Actions [count] |
+|:-------------|--------------------------:|------------------------------------:|
+| tidb-1-1-1-1 |                     39.00 |                                0.00 |
+
+#### Loading phase: component tikv
+
+| DBMS         |   TiKV Store Size Used [GiB] |   TiKV Store Used [%] |   TiKV Compaction Time Median, Max over Instances [s] |   TiKV Compaction Flow [GiB] |   TiKV Compaction Pending [GiB] |
+|:-------------|-----------------------------:|----------------------:|------------------------------------------------------:|-----------------------------:|--------------------------------:|
+| tidb-1-1-1-1 |                         5.35 |                  9.14 |                                                  0.02 |                         0.24 |                            0.00 |
+
+#### Loading phase: component tiflash
+
+| DBMS         |   TiFlash Store Size Used [GiB] |   TiFlash Coprocessor and MPP Requests [count] |   TiFlash Table Scans [count] |   TiFlash Memory Tracked [GiB] |   TiFlash Wait for Raft Index [s] |
+|:-------------|--------------------------------:|-----------------------------------------------:|------------------------------:|-------------------------------:|----------------------------------:|
+| tidb-1-1-1-1 |                            0.00 |                                           3.00 |                          3.00 |                           0.01 |                              0.00 |
+
+#### Benchmarking phase: SUT deployment
+
+| DBMS         |   TiDB SQL Statement Throughput [ops/s] |   TiDB Avg Query Duration since Start [ms] |
+|:-------------|----------------------------------------:|-------------------------------------------:|
+| tidb-1-1-1-1 |                                 4963.67 |                                       8.24 |
+| tidb-1-2-1-1 |                                 4679.84 |                                      21.47 |
+
+#### Benchmarking phase: component pd
+
+| DBMS         |   PD Cluster Leader Count |   PD Leader Balance Actions [count] |
+|:-------------|--------------------------:|------------------------------------:|
+| tidb-1-1-1-1 |                    104.00 |                                0.00 |
+| tidb-1-2-1-1 |                    147.00 |                                0.00 |
+
+#### Benchmarking phase: component tikv
+
+| DBMS         |   TiKV Store Size Used [GiB] |   TiKV Store Used [%] |   TiKV Compaction Time Median, Max over Instances [s] |   TiKV Compaction Flow [GiB] |   TiKV Compaction Pending [GiB] |
+|:-------------|-----------------------------:|----------------------:|------------------------------------------------------:|-----------------------------:|--------------------------------:|
+| tidb-1-1-1-1 |                         6.55 |                 11.19 |                                                  2.20 |                         1.24 |                            0.45 |
+| tidb-1-2-1-1 |                         8.18 |                 13.98 |                                                  0.02 |                         0.76 |                            0.00 |
+
+#### Benchmarking phase: component tiflash
+
+| DBMS         |   TiFlash Store Size Used [GiB] |   TiFlash Coprocessor and MPP Requests [count] |   TiFlash Table Scans [count] |   TiFlash Memory Tracked [GiB] |   TiFlash Wait for Raft Index [s] |
+|:-------------|--------------------------------:|-----------------------------------------------:|------------------------------:|-------------------------------:|----------------------------------:|
+| tidb-1-1-1-1 |                            0.34 |                                       28191.00 |                      23476.00 |                           0.79 |                              1.99 |
+| tidb-1-2-1-1 |                            0.45 |                                       26295.00 |                      21597.00 |                           0.76 |                              2.86 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component pd contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component tikv contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component tiflash contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: component pd contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: component tikv contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: component tiflash contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (390 metric files)
+* TEST skipped: Monitoring metrics missing (series exists only while non-zero)
+* TEST passed: Throughput (requests/second) contains no 0 or NaN
+* TEST skipped: efficiency (not computed: needs key-and-think time (-xkey) and the tpcc benchmark)
+* TEST passed: Workflow as planned
+* TEST passed: Every pod ran for the configured time
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+* TEST passed: Reset scripts ran without errors
 
 Test successful!
 ```

@@ -127,7 +127,7 @@ class MariaDBCSScriptsTest(unittest.TestCase):
             names = ['Checks', 'Index', 'Index_and_Constraints_and_Statistics'] + schemas
             for name in names:
                 for script in scripts[name]:
-                    if script not in ('durability.sql', 'restoredurability.sql'):
+                    if script not in ('durability.sql', 'restoredurability.sql', 'waitreplicas-tpch.sh'):   # the last one: TiDB only
                         with self.subTest(benchmark=benchmark, script=script):
                             self.assertTrue(os.path.isfile(os.path.join(_REPO, 'experiments', benchmark, 'MariaDBCS', script)))
 
@@ -157,7 +157,7 @@ class MariaDBCSScriptsTest(unittest.TestCase):
         variants = {q['title']: q['DBMS'] for q in queries if 'MariaDBCS' in q.get('DBMS', {})}
         rollups = {f'TPC-DS Q{n}' for n in (18, 22, 27, 36, 67, 70, 86)}
         refused = {f'TPC-DS Q{n}' for n in (6, 8, 9, 10, 28, 35, 38, 44, 45, 61, 77, 87, 88, 90)} | {'TPC-DS Q14a+b', 'TPC-DS Q23a+b'}
-        self.assertEqual(set(variants), rollups | refused | {f'TPC-DS Q{n}' for n in (47, 57, 72, 93)})
+        self.assertEqual(set(variants), rollups | refused | {f'TPC-DS Q{n}' for n in (16, 47, 53, 57, 63, 72, 89, 93)})
         for title in refused:
             with self.subTest(query=title):
                 self.assertEqual(list(variants[title])[-1], 'MariaDBCS')

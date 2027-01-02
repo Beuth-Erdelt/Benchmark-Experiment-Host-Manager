@@ -52,6 +52,12 @@ BENCHMARK_START_TIMEOUT_MINUTES = 15
 #: never placed leaves the others waiting forever, also without ``-lt``.
 LOADING_UNSCHEDULABLE_TIMEOUT_MINUTES = 15
 
+#: Default of ``-spt/--sut-pending-timeout``: minutes a SUT pod may stay
+#: ``Pending`` (not scheduled, image or volume not ready) before the experiment
+#: is aborted. Waiting for a slot (``-ms``, ``-mse``) does not count: there is
+#: no pod yet.
+SUT_PENDING_TIMEOUT_MINUTES = 60
+
 #: Samples in a row without a CPU value after which the idle check of a load says so.
 LOADING_IDLE_UNKNOWN_WARN = 5
 
@@ -114,6 +120,7 @@ class MainLoop:
         # configuration -> (round counter key, submission time) until all pods of the round started
         self._benchmark_rounds_starting: dict[str, tuple[str, datetime]] = {}
         self._round_counters_unreadable: dict[str, datetime] = {}  # round counter key -> since when
+        self._sut_pending_since: dict[str, datetime] = {}        # configuration -> first pass that saw its SUT pending
         self._image_pull_waits_seen: set[str] = set()           # loading pods reported as waiting for their image
         self._follow_up_waits_in_a_row = 0                       # short waits in a row, see _follow_up_wait()
         self._jobs_ended: set = set()                            # jobs whose end was handled, see _ended_jobs()
@@ -967,6 +974,7 @@ class MainLoop:
             return True
         if not config.status.sut_running():
             return self._work_on_sut_not_running(config, loop_pass)
+        self._sut_pending_since.pop(config.configuration, None)
         # check if loading is done
         config.loader.check()
         if self._abort_loading_if_needed(config, datetime.now(timezone.utc).replace(tzinfo=None)):
@@ -1005,13 +1013,50 @@ class MainLoop:
             return True
         if config.status.sut_pending():
             console.info(f"{config.configuration:30s}: is pending")
-            return True
+            return not self._abort_if_sut_pending_too_long(config, datetime.now(timezone.utc).replace(tzinfo=None))
         if self._sut_slot_free(config, loop_pass):
             console.info(f"{config.configuration:30s}: will start now")
+            self._sut_pending_since.pop(config.configuration, None)
             if not self._start_sut_or_abort(config):
                 return False
             loop_pass.count_started_sut(config)
         return True
+
+    def _abort_if_sut_pending_too_long(self, config, now: datetime) -> bool:
+        """Abort the experiment when the SUT of a configuration stays pending for ``-spt`` minutes.
+
+        The time counts from the first pass that saw the SUT pending, and anew
+        for every start of a SUT (each repetition).
+
+        :param config: The configuration, whose SUT is pending.
+        :param now: Current time (UTC, naive).
+        :return: True if the experiment was aborted and removed.
+        """
+        limit = self._experiment.max_sut_pending_minutes
+        since = self._sut_pending_since.setdefault(config.configuration, now)
+        if limit <= 0 or (now - since).total_seconds() < limit * SECONDS_PER_MINUTE:
+            return False
+        reason = (f"SUT of {config.configuration} was pending for {limit} minutes (-spt): "
+                  f"{self._sut_pending_cause(config)}")
+        console.warning(f"{'Experiment':30s}: {reason} - stopping and removing all components")
+        self._experiment.results.record_runtime_failure(reason)
+        self._experiment.remove_experiment()
+        return True
+
+    def _sut_pending_cause(self, config) -> str:
+        """Why the SUT pods of a configuration are pending, as far as the cluster says.
+
+        :param config: The configuration.
+        """
+        causes = []
+        for pod in self._cluster.api.get_pods(app=config.appname, component='sut', experiment=config.code,
+                                              configuration=config.configuration, status='Pending') or []:
+            unschedulable = self._cluster.api.get_pod_unschedulable(pod)
+            if unschedulable:
+                causes.append(unschedulable[1].strip() or 'Unschedulable')
+            else:
+                causes += self._cluster.api.get_pod_waiting_reasons(pod)
+        return ', '.join(dict.fromkeys(causes)) or 'no reason reported by the cluster'
 
     def _sut_slot_free(self, config, loop_pass: LoopPass) -> bool:
         """Whether a configuration may start its SUT now: ``-mse``, ``-ms`` and ``max_sut_dbms`` are checked.

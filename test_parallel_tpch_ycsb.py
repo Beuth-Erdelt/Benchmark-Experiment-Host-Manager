@@ -123,6 +123,7 @@ if __name__ == '__main__':
     parser.add_argument('-xnbf', '--xnum-benchmarking-target-factors', help='comma-separated multipliers for the YCSB benchmarking ops target', default="1", dest='num_benchmarking_target_factors')
     parser.add_argument('-xmet',  '--xmax-execution-time', help='maximum execution time in seconds for loading and benchmarking (0 = no limit)', default=0, type=int, dest='max_execution_time')
     parser.add_argument('-xnpd',  '--xnum-pd-nodes', help='number of PD (Placement Driver) nodes, independent of -nw (TiDB only; keep odd)', default=3, dest='num_pd_nodes')
+    parser.add_argument('-xntf',  '--xnum-tiflash-nodes', help='number of TiFlash (columnar replica) nodes, 0 = no TiFlash (TiDB only)', default=0, type=int, dest='num_tiflash_nodes')
     parser.add_argument('-xnsr',  '--xnum-sut-replicas', help='number of SUT replicas per configuration', default=1, dest='num_sut_replicas')
     parser.add_argument('-xli',   '--xlogging-interval', help='status logging interval in seconds', default=10, dest='scaling_logging')
     args = parser.parse_args()

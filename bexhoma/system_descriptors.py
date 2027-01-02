@@ -21,7 +21,7 @@ the entry script of that benchmark needs to configure the DBMS:
 ``notes``
     Lines for the workload info of the experiment: ``[{'text': ..., 'when': ...}]``. ``text`` is
     formatted with the command line arguments (``{num_pd_nodes}``). ``when`` is ``selected``
-    (the DBMS is in ``-dbms``, or ``-dbms`` is not given) or the name of a boolean argument
+    (the DBMS is in ``-dbms``, or a default one and ``-dbms`` is not given) or the name of a boolean argument
     that has to be set; without ``when`` the line is always shown.
 ``refresh_template``
     Name of the job template in ``k8s/`` that runs the benchmark's refresh stream against this DBMS.
@@ -39,6 +39,9 @@ the entry script of that benchmark needs to configure the DBMS:
     Environment of the loading and benchmarking jobs, and evaluation parameters, that the
     benchmark needs for this DBMS (e.g. the driver type). Values are expanded with the
     command line (:func:`expand`).
+``ddl_parameters``
+    Values of DDL parameters (``ddl-parameters.config`` of the script folder) that replace their defaults, e.g. in a
+    variant; ``-xddl`` wins. They are expanded with the command line (:func:`expand`).
 ``max_sut_dbms``
     Number of SUT of this DBMS that may run at the same time.
 ``tenant_parameters``
@@ -149,6 +152,7 @@ ENTRY_KEYS = {
     'loading_parameters': dict,
     'benchmarking_parameters': dict,
     'eval_parameters': dict,
+    'ddl_parameters': dict,
     'max_sut_dbms': int,
     'multi_tenancy': list,
     'per_loading_threads': dict,
@@ -184,7 +188,7 @@ SUT_STATEFULSETS = 'statefulsets'
 
 #: Dict-valued entry keys whose values a variant merges into the entry's (any other key is replaced).
 MERGED_KEYS = ('loading_parameters', 'benchmarking_parameters', 'sut_parameters', 'eval_parameters',
-               'sut_attributes', 'tenant_parameters', 'pooling')
+               'ddl_parameters', 'sut_attributes', 'tenant_parameters', 'pooling')
 
 _ARITHMETIC = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.FloorDiv: operator.floordiv}
 _COMPARISON = {ast.Eq: operator.eq, ast.NotEq: operator.ne, ast.Lt: operator.lt, ast.LtE: operator.le,
@@ -273,7 +277,7 @@ def notes(dockers: dict, benchmark: str, args) -> str:
     :return: Each line with a leading newline, ``''`` when none applies.
     :rtype: str
     """
-    selected = getattr(args, 'dbms', None) or []
+    selected = getattr(args, 'dbms', None) or default_dockers(dockers, benchmark)
     text = ''
     for name in compatible_dockers(dockers, benchmark):
         for note in dockers[name]['benchmarks'][benchmark].get('notes') or []:
@@ -281,7 +285,7 @@ def notes(dockers: dict, benchmark: str, args) -> str:
             if when is None:
                 applies = True
             elif when == 'selected':
-                applies = not selected or name in selected
+                applies = name in selected
             else:
                 applies = bool(getattr(args, when, False))
             if applies:

@@ -30,7 +30,7 @@ No multi-tenant logic in the TPC-DS generator (unlike the TPC-H generator).
 * `SF`: Scale factor — total data size in GB (1 ≈ 1 GB). Each pod generates its share using `dsdgen -scale <SF> -parallel <NUM_PODS> -child <CHILD>`. Default: `1`.
 * `BEXHOMA_NUM_PODS`: Total number of generator pods. Default: `4`.
 * `BEXHOMA_CHILD`: Index of this pod (1-based). Overwritten at runtime by the value popped from the Redis queue. Default: `1`.
-* `RNGSEED`: Random-number seed passed to `dsdgen -RNGSEED`. Not set in the image; the loading job templates set `123`. The same seed, `SF`, `BEXHOMA_NUM_PODS` and `BEXHOMA_CHILD` give identical files. The seed is not part of the folder name, so all configurations that share `/bexhoma-data` must use the same seed.
+* `RNGSEED`: Random-number seed passed to `dsdgen -RNGSEED`. Not set in the image; the loading job templates set `19620718`, the default of `dsdgen`, which the answer sets of the TPC-DS kit need (`123` up to v0.15.0). The same seed, `SF`, `BEXHOMA_NUM_PODS` and `BEXHOMA_CHILD` give identical files. The seed is not part of the folder name, so all configurations that share `/bexhoma-data` must use the same seed. After a change of the seed, delete `/bexhoma-data/tpcds` or generate again with `-xrd`; otherwise the old files are used.
 * `BEXHOMA_RNGSEED`: Random-number seed of the common Bexhoma environment — not used by this script. Default: `123`.
 
 ### Data storage

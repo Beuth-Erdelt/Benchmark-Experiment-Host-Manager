@@ -85,7 +85,8 @@ class DbmsBenchmarkerExperiment(MixedExperiment):
         (they are only consumed by dbmsbenchmarker's interactive evaluation notebooks).
 
         The output is persisted to ``evaluate_results.log`` in the result folder so the cube-building step can be
-        inspected after the fact.
+        inspected after the fact. It is uploaded at once: :meth:`evaluate_results` downloads the whole folder next,
+        and the pod still has the log of the previous evaluation if this is a re-evaluation.
 
         :param pod_dashboard: Name of the dashboard pod
         """
@@ -104,6 +105,7 @@ class DbmsBenchmarkerExperiment(MixedExperiment):
             f.write(stdout)
             if stderr:
                 f.write(stderr)
+        self.results.upload_experiment_file(filename='evaluate_results.log')
     def evaluate_results(self,
                          pod_dashboard: str = '') -> None:
         """

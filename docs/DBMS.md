@@ -32,7 +32,7 @@ Each supported DBMS has a short section below; configuration, deployment, script
 | Distributed SQL | [Citus](#citus) | `Citus` | TPC-H, SSB, YCSB, Benchbase, HammerDB | [Example-Citus](Example-Citus.md) |
 | Distributed SQL | [YugabyteDB](#yugabytedb) | `YugabyteDB` | YCSB, Benchbase | [Example-YugaByteDB](Example-YugaByteDB.md) |
 | Distributed SQL | [CockroachDB](#cockroachdb) | `CockroachDB` | YCSB, Benchbase | [Example-CockroachDB](Example-CockroachDB.md) |
-| Distributed SQL | [TiDB](#tidb) | `TiDB` | YCSB, Benchbase | [Example-TiDB](Example-TiDB.md) |
+| Distributed SQL | [TiDB](#tidb) | `TiDB` | TPC-H, YCSB, Benchbase | [Example-TiDB](Example-TiDB.md) |
 | Key-Value | [Redis](#redis) | `Redis` | YCSB | [Example-Redis](Example-Redis.md) |
 | Key-Value | [Dragonfly](#dragonfly) | `Dragonfly` | YCSB | [Example-Dragonfly](Example-Dragonfly.md) |
 | Key-Value | [Valkey](#valkey) | `Valkey` | YCSB | [Example-Valkey](Example-Valkey.md) |
@@ -81,6 +81,7 @@ Every entry in the `dockers` section of `cluster.config` may contain the followi
 | `initial_cluster` | no | `{component, port, scheme, env}`: the members of this component are passed to the SUT pods as `env`, for a DBMS that bootstraps as a cluster (TiDB: the `pd` nodes) |
 | `template.alias` | yes | The name of the DBMS in the reports: one per DBMS, the same for every benchmark and experiment. It names the architecture, not the product (`General-A`, `Columnwise-B`, `Cloud-Native-1`, `Key-Value-2`, ...), and does not show whether a DBMS is built on another one. `template.alias` and the short `template.docker_alias` (used in the connection names of anonymized DBMSBenchmarker runs, e.g. `GP-B`, `CW-A`) must be unique across `dockers` (checked by `validate_descriptors`) |
 | `template.dialect` | no | SQL dialect of the DBMS: the key of its query variants in the query files (`MySQL`, `Clickhouse`, `CedarDB`, ...) |
+| `template.plan_engines` | no | `{engine: text}`: the storage engines a query can read from, each with a text that only occurs in a query plan that uses it (TiDB: `[tikv]`, `[tiflash]`). With stored plans (`-xse`), the summary lists the engines per query |
 | `monitor.<component>.blackbox_database` | no | Database that the blackbox probe of the application monitoring connects to |
 
 ¹ Only required for SQL DBMS queried via DBMSBenchmarker. Entries whose SUT is
@@ -161,6 +162,7 @@ The keys of an entry of `benchmarks`:
 | `option_parameters` | `{ENV_NAME: option}`: environment of the SUT container taken from a boolean option of the command line (`DUCKDB_FORCE_EXECUTION` from `-xdfe`) |
 | `option_experiment` | Init and indexing scripts used when a boolean option is set (Citus: `-xcol` switches to columnar storage) |
 | `max_loading_pods` | Number of loading pods the DBMS tolerates; more are reduced with a message (MariaDB ColumnStore: 1) |
+| `ddl_parameters` | Values of [DDL parameters](#ddl-parameters--xddl) that replace their defaults, usually in a variant (TiDB: `tiflash_replica` is 1 with TiFlash nodes); `-xddl` wins |
 | `max_sut_dbms` | Number of SUT of the DBMS that may run at the same time |
 | `per_loading_threads` | The DBMS gets one configuration per `-nlt` value, with these loading parameters. No DBMS declares it: no TPC-H, TPC-DS or SSB loader reads a thread count, so bexhoma reports `-nlt` as ignored |
 | `pooling` | For a DBMS behind a connection pooler: one configuration per combination of `-xnpp`, `-xnpi` and `-xnpo` (PGBouncer) |
@@ -451,7 +453,8 @@ Commas sweep, one configuration per entry, paired by position with `-rc/-lc/-rr/
 
 **Sizing.** `-rc/-rr/-lc/-lr` and `-rss` apply to the SUT pod and to the *data components* of a configuration.
 By default all StatefulSets are data components.
-A configuration can name them (`config.set_data_components(['tikv'])`); the other StatefulSets (TiDB's PD) then keep the resources and volume size of the template.
+A configuration can name them (`config.set_data_components(['tikv', 'tiflash'])`); the other StatefulSets (TiDB's PD) then keep the resources and volume size of the template.
+A StatefulSet with `replicas: 0` in the template is optional: it is deployed and monitored only when `replicas_<component>` is set above 0 (TiDB's TiFlash).
 The storage class (`-rst`) applies to all volumes.
 Per-component values win in both cases, e.g. `config.set_resources(requests_pd={'cpu': '500m'}, limits_pd={...}, storage_pd='20Gi')`.
 
@@ -508,7 +511,7 @@ A step without an equivalent is a comment line `step N (...): n/a - <reason>` in
 | MongoDB | n/a | `save-snapshot.sh`: `fsync` writes all changed data to disk in a checkpoint and returns when it is done (single node: SUT pod; replica set: every worker) | n/a (the counters of `serverStatus` only restart with the server) |
 
 DatabaseService has no reset.
-Benchbase `twitter`, `ycsb` and `chbenchmark` have a reset for PostgreSQL, PGBouncer, OrioleDB and CedarDB only (the other DBMS have no scripts for them).
+Benchbase `twitter`, `ycsb` and `chbenchmark` have a reset for PostgreSQL, PGBouncer, OrioleDB and CedarDB only, `chbenchmark` also for TiDB (the other DBMS have no scripts for them).
 With `-ar` on a configuration without a reset, the experiment prints a warning at the start; a listed script missing in the experiment folder is skipped with a message.
 
 Scripts are in the experiment folder of the DBMS (`experiments/<benchmark>/<DBMS>/`, Benchbase `experiments/benchbase/<benchmark>/<DBMS>/`), named `reset-<benchmark>.sql`, plus `reset-flush.sh` (MySQL, MariaDB, ClickHouse, StarRocks, Doris), `reset-counters.sh` (YugabyteDB) or `save-snapshot.sh` (Dragonfly, Redis, Aerospike, Cassandra, ScyllaDB, MongoDB).
@@ -1054,8 +1057,9 @@ YCSB `usertable` has `VARCHAR(3000)` fields in a table space of 32 KiB pages (`t
 `checkschema-<benchmark>.sql` reports the version and license, writes the dirty pages to disk (`FLUSH BUFFERPOOLS ALL`) and reports exact row counts, the sizes of tables and indexes, the log written and the configuration, including the AI optimizer.
 
 Queries use dialect `DB2` of the query files.
-TPC-H: Q1, Q4, Q5, Q6, Q10, Q11, Q12, Q14, Q15 and Q20 have a variant (`N days` instead of `interval`; Q15 as a view per stream).
+TPC-H: Q1, Q4, Q5, Q6, Q10, Q11, Q12, Q14, Q15 and Q20 have a variant (`N days` instead of `interval`), as well as Q17 (division as `double`).
 TPC-DS: Q5, Q12, Q16, Q20, Q21, Q32, Q37, Q40, Q72, Q77, Q80, Q82, Q92, Q94, Q95 and Q98 have a variant with `N days` instead of `interval 'N' day`; Q66 and Q84 use `||` instead of `CONCAT` with three arguments; Q3 groups by the columns instead of their aliases; Q32 and Q92 average `DECIMAL(15,2)`, since `1.3 * AVG` of `DECIMAL(7,2)` overflows.
+TPC-DS, decimals: Q7, Q13, Q17, Q22, Q26, Q27, Q39 and Q85 average integers as `avg(x+0.0e0)`, since Db2 returns an integer otherwise; Q58 adds `+0.0e0` to the sum that is divided, since the quotient of large `DECIMAL` values loses its decimals.
 
 Not supported: SSB (not ported), the other Benchbase benchmarks (no config) and HammerDB TPC-C (the HammerDB image has no Db2 client and no `db2tcl`).
 
@@ -1097,8 +1101,9 @@ See [Example: Benchmark CockroachDB](Example-CockroachDB.md) for configuration, 
 
 ## TiDB
 
-`TiDB` is the configuration key for TiDB, a distributed, MySQL-compatible DBMS, used as the SUT for YCSB and Benchbase.
+`TiDB` is the configuration key for TiDB, a distributed, MySQL-compatible DBMS, used as the SUT for TPC-H, YCSB and Benchbase.
 It consists of the TiDB SQL layer (SUT), TiKV storage nodes (worker) and the Placement Driver (PD); all three are deployed and monitored separately.
+TiFlash nodes (columnar replicas) are optional (`-xntf`).
 
 See [Example: Benchmark TiDB](Example-TiDB.md) for configuration, deployment, scaling of the components, scripts, DDL parameters and examples.
 

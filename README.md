@@ -53,11 +53,20 @@ See [example results](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-
 
 ## Installation
 
-1. Install the package:
+Bexhoma is used from a clone of this repository. The package on PyPI contains only the Python code, so `pip install bexhoma` alone is not enough to run experiments.
+
+1. Clone the repository and install Bexhoma from it:
    ```
-   pip install bexhoma
+   git clone https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager.git
+   cd Benchmark-Experiment-Host-Manager
+   pip install -e .
    ```
-   This requires Java and build tools.
+   This gives you the latest release. For a certain release, run `git checkout vX.Y.Z` before `pip install`.
+   The installation requires Java and build tools.
+
+   Run all `bexhoma` commands in this folder. These subfolders are meant to be adapted to your needs:
+   - [`k8s/`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/k8s) — manifest templates of the DBMS, the jobs and the other components
+   - [`experiments/`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments) — schema and loading scripts per DBMS, and the queries
 
 1. Ensure `kubectl` is installed and configured for a running Kubernetes cluster (e.g. [Minikube](https://minikube.sigs.k8s.io/docs/start/)) with dynamic PVC provisioning.
 

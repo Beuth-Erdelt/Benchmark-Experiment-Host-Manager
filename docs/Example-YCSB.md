@@ -394,8 +394,8 @@ usage: ycsb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                [-e EXPERIMENT] [-m] [-ma] [-mc] [-mm MONITORING_METRICS]
                [-ms MAX_SUT] [-mse MAX_SUT_EXPERIMENT]
                [-et EXPERIMENT_TIMEOUT] [-ff] [-nff] [-lt LOADING_TIMEOUT]
-               [-lit LOADING_IDLE_TIMEOUT] [-nc NUM_CONFIG]
-               [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
+               [-lit LOADING_IDLE_TIMEOUT] [-spt SUT_PENDING_TIMEOUT]
+               [-nc NUM_CONFIG] [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
                [-nwr NUM_WORKER_REPLICAS] [-nws NUM_WORKER_SHARDS]
                [-xddl DDL_PARAMETERS] [-nlp NUM_LOADING_PODS]
                [-nlt NUM_LOADING_THREADS] [-nbp NUM_BENCHMARKING_PODS]
@@ -410,9 +410,10 @@ usage: ycsb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                [-rnp [REQUEST_NODE_POOLING]] [-rnw [REQUEST_NODE_WORKER]]
                [-mtn MULTI_TENANT_NUM] [-mtb MULTI_TENANT_BY] [-mtv] [-rp]
                [-ex EXPORT] [--set SETS]
-               [-dbms [{PostgreSQL,OrioleDB,CedarDB,PGBouncer,MySQL,MariaDB,YugabyteDB,CockroachDB,Dragonfly,Redis,Cassandra,ScyllaDB,Valkey,Garnet,Aerospike,Citus,TiDB,SQLServer,OracleDB,DB2,DatabaseService} ...]]
+               [-dbms [{PostgreSQL,OrioleDB,CedarDB,PGBouncer,MySQL,MariaDB,YugabyteDB,CockroachDB,Dragonfly,Redis,Cassandra,ScyllaDB,Valkey,Garnet,Aerospike,MongoDB,Citus,TiDB,SQLServer,OracleDB,DB2,DatabaseService} ...]]
                [-xnlf NUM_LOADING_TARGET_FACTORS] [-xnsr NUM_SUT_REPLICAS]
-               [-xnpd NUM_PD_NODES] [-xnbf NUM_BENCHMARKING_TARGET_FACTORS]
+               [-xnpd NUM_PD_NODES] [-xntf NUM_TIFLASH_NODES]
+               [-xnbf NUM_BENCHMARKING_TARGET_FACTORS]
                [-xnpp NUM_POOLING_PODS] [-xnpi NUM_POOLING_IN]
                [-xnpo NUM_POOLING_OUT] [-xwl {a,a2,b,c,c2,d,e,f}]
                [-xop SCALING_FACTOR_OPERATIONS] [-xsbs SCALING_BATCHSIZE]
@@ -500,6 +501,12 @@ options:
                         may stay idle (almost no CPU) before its loading is
                         aborted; needs -m or -mc, 0 turns the check off
                         (default: 15)
+  -spt SUT_PENDING_TIMEOUT, --sut-pending-timeout SUT_PENDING_TIMEOUT
+                        minutes the SUT pod of a configuration may stay
+                        pending (not scheduled, image or volume not ready)
+                        before the experiment is stopped and all its
+                        components are removed; 0 turns the limit off
+                        (default: 60)
   -nc NUM_CONFIG, --num-config NUM_CONFIG
                         number of experiment repetitions per configuration
   -ne NUM_QUERY_EXECUTORS, --num-query-executors NUM_QUERY_EXECUTORS
@@ -529,7 +536,7 @@ options:
   -sf SCALING_FACTOR, --scaling-factor SCALING_FACTOR
                         scaling factor controlling dataset size
   -t TIMEOUT, --timeout TIMEOUT
-                        per-query timeout in seconds
+                        timeout per run of a query in seconds
   -lr LIMIT_RAM, --limit-ram LIMIT_RAM
                         RAM limit for the SUT and worker pods (e.g. 64Gi; 0 =
                         no limit); comma-separated to sweep several settings
@@ -615,7 +622,7 @@ options:
                         of the SUT via
                         deployment[NAME].volume[VOLUME].sizeLimit=64Gi or
                         .medium=Memory (empty: node disk)
-  -dbms [{PostgreSQL,OrioleDB,CedarDB,PGBouncer,MySQL,MariaDB,YugabyteDB,CockroachDB,Dragonfly,Redis,Cassandra,ScyllaDB,Valkey,Garnet,Aerospike,Citus,TiDB,SQLServer,OracleDB,DB2,DatabaseService} ...], --dbms [{PostgreSQL,OrioleDB,CedarDB,PGBouncer,MySQL,MariaDB,YugabyteDB,CockroachDB,Dragonfly,Redis,Cassandra,ScyllaDB,Valkey,Garnet,Aerospike,Citus,TiDB,SQLServer,OracleDB,DB2,DatabaseService} ...]
+  -dbms [{PostgreSQL,OrioleDB,CedarDB,PGBouncer,MySQL,MariaDB,YugabyteDB,CockroachDB,Dragonfly,Redis,Cassandra,ScyllaDB,Valkey,Garnet,Aerospike,MongoDB,Citus,TiDB,SQLServer,OracleDB,DB2,DatabaseService} ...], --dbms [{PostgreSQL,OrioleDB,CedarDB,PGBouncer,MySQL,MariaDB,YugabyteDB,CockroachDB,Dragonfly,Redis,Cassandra,ScyllaDB,Valkey,Garnet,Aerospike,MongoDB,Citus,TiDB,SQLServer,OracleDB,DB2,DatabaseService} ...]
                         one or more DBMS engines to test
   -xnlf NUM_LOADING_TARGET_FACTORS, --xnum-loading-target-factors NUM_LOADING_TARGET_FACTORS
                         comma-separated multipliers for the loading ops target
@@ -625,6 +632,9 @@ options:
   -xnpd NUM_PD_NODES, --xnum-pd-nodes NUM_PD_NODES
                         number of PD (Placement Driver) nodes, independent of
                         -nw (TiDB only; keep odd)
+  -xntf NUM_TIFLASH_NODES, --xnum-tiflash-nodes NUM_TIFLASH_NODES
+                        number of TiFlash (columnar replica) nodes, 0 = no
+                        TiFlash (TiDB only)
   -xnbf NUM_BENCHMARKING_TARGET_FACTORS, --xnum-benchmarking-target-factors NUM_BENCHMARKING_TARGET_FACTORS
                         comma-separated multipliers for the benchmarking ops
                         target (target = -xtb × factor)

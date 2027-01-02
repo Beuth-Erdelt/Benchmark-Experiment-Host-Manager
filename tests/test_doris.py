@@ -119,7 +119,7 @@ class DorisScriptsTest(unittest.TestCase):
         for benchmark, schemas in (('tpch', ['Schema']), ('tpcds', ['Schema']), ('ssb', ['Schema', 'Schema_flat'])):
             scripts = volumes[benchmark]['initscripts']
             wanted = {s for name in ['Checks', 'Index_and_Constraints_and_Statistics'] + schemas for s in scripts[name]}
-            for script in (wanted | {'reset-flush.sh'}) - {'durability.sql', 'restoredurability.sql'}:
+            for script in (wanted | {'reset-flush.sh'}) - {'durability.sql', 'restoredurability.sql', 'waitreplicas-tpch.sh'}:   # the last one: TiDB only
                 with self.subTest(benchmark=benchmark, script=script):
                     self.assertTrue(os.path.isfile(os.path.join(_REPO, 'experiments', benchmark, 'Doris', script)))
 
@@ -238,8 +238,8 @@ class DorisQueriesTest(unittest.TestCase):
             self.assertLessEqual({k for k in keys if 'doriscluster-1'.startswith(k.lower())}, {'Doris'})
 
     def test_variants_avoid_what_doris_refuses(self):
-        """No DOUBLE PRECISION (TPC-H), no grouping() in ORDER BY (TPC-DS)."""
-        for benchmark, numbers in (('tpch', {8, 10}), ('tpcds', {36, 70, 86}), ('ssb', set())):
+        """No DOUBLE PRECISION (TPC-H), no grouping() in ORDER BY (TPC-DS; Q17: the deviation of one value)."""
+        for benchmark, numbers in (('tpch', {8, 10}), ('tpcds', {17, 36, 70, 86}), ('ssb', set())):
             queries = _queries(benchmark)
             variants = {n: q['DBMS']['Doris'].lower() for n, q in enumerate(queries, start=1) if 'Doris' in q.get('DBMS', {})}
             self.assertEqual(set(variants), numbers)

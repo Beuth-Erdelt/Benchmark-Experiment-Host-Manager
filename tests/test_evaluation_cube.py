@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import shutil
 import tempfile
 import types
 import unittest
@@ -34,6 +35,7 @@ class BuildEvaluationCubeTest(unittest.TestCase):
         self.folder = folder.name
         os.mkdir(f'{self.folder}/{CODE}')
         self.commands: list[str] = []
+        self.results = mock.Mock()
 
     def build(self, answers: list[tuple[str, str]]) -> tuple[str, str]:
         """Builds the cube in a pod that answers with these (stdout, stderr); returns what is printed and the log."""
@@ -45,6 +47,7 @@ class BuildEvaluationCubeTest(unittest.TestCase):
             return '', stdout, stderr
         experiment = DbmsBenchmarkerExperiment.__new__(DbmsBenchmarkerExperiment)
         experiment.code = CODE
+        experiment.results = self.results
         experiment.cluster = types.SimpleNamespace(
             resultfolder=self.folder, logger=mock.Mock(), exec=types.SimpleNamespace(execute_command_in_pod=execute))
         with contextlib.redirect_stdout(io.StringIO()) as printed:
@@ -68,6 +71,19 @@ class BuildEvaluationCubeTest(unittest.TestCase):
         printed, log = self.build([('', 'KeyError\n')])
         self.assertEqual(len(self.commands), 1)
         self.assertEqual((printed, log), ('', 'KeyError\n'))
+
+    def test_log_survives_the_download_of_a_reevaluation(self) -> None:
+        """The pod has the log of the previous evaluation, and the whole folder is downloaded afterwards (#1235)."""
+        pod = f'{self.folder}/pod'
+        os.mkdir(pod)
+        with open(f'{pod}/evaluate_results.log', 'w', encoding='utf-8') as file:
+            file.write('old\n')
+        self.results.upload_experiment_file.side_effect = (
+            lambda filename: shutil.copy(f'{self.folder}/{CODE}/{filename}', f'{pod}/{filename}'))
+        self.build([('new\n', '')])
+        shutil.copytree(pod, f'{self.folder}/{CODE}', dirs_exist_ok=True)  # download_experiment_file('')
+        with open(f'{self.folder}/{CODE}/evaluate_results.log', encoding='utf-8') as file:
+            self.assertEqual(file.read(), 'new\n')
 
 
 if __name__ == '__main__':

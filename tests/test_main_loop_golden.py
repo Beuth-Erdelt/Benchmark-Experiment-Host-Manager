@@ -440,6 +440,7 @@ def make_experiment(sim: Simulation, folder: str, configs: list, max_sut=None, c
     e.max_sut = max_sut
     e.tenant_per = tenant_per
     e.max_experiment_minutes = timeout
+    e.max_sut_pending_minutes = 0
     e.client = 0
     e.workload = {}
     e.args = types.SimpleNamespace(mode=mode)

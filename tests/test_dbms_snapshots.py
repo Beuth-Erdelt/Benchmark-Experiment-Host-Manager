@@ -65,7 +65,7 @@ VARIANTS = {
     'type-twitter': ['-xbt', 'twitter'],
     'factors': ['-xnbf', '1,2', '-xtb', '100', '-nbp', '2', '-nbt', '2'],
     'pooling': ['-xnpp', '1,2', '-xnpi', '100,200', '-xnpo', '10'],
-    'replicas': ['-xnsr', '2', '-xnpd', '5', '-nw', '3', '-nwr', '2', '-nws', '3'],
+    'replicas': ['-xnsr', '2', '-xnpd', '5', '-xntf', '2', '-nw', '3', '-nwr', '2', '-nws', '3'],
     # YCSB: workers without replicas (cluster mode of the key-value systems), the workload and its sizes
     'cluster': ['-nw', '2'],
     'workload': ['-xwl', 'b', '-xop', '2', '-xio', 'ordered', '-xsbs', '100', '-xmet', '60'],
@@ -80,7 +80,7 @@ VARIANTS = {
     'hw-fio-mix': ['-xfrw', 'randrw,read', '-xfmx', '30,70', '-xfsy', '0,1', '-xfow', '0,1', '-xfe', 'sync,libaio'],
     'hw-tenants-container': ['-xht', 'sysbench', '-mtn', '2', '-mtb', 'container', '-nbt', '2'],
     # the options of prepare_testbed(): monitoring, timeouts, nodes, limits, --set, DDL, storage removal
-    'testbed-options': ['-m', '-ma', '-et', '600', '-lt', '120', '-lit', '30',
+    'testbed-options': ['-m', '-ma', '-et', '600', '-lt', '120', '-lit', '30', '-spt', '90',
                         '-rnn', 'n1', '-rnl', 'n2', '-rnb', 'n3', '-rnp', 'n4', '-rnw', 'a+b', '-nw', '2',
                         '-lc', '8', '-rct', 'epyc', '-rgt', 'a100', '-rg', '1', '-ms', '2', '-mse', '1', '-nc', '2',
                         '-xddl', 'fillfactor=90', '-ks', 'yes', '-rst', 'shared', '-rss', '10Gi', '-rsrp', '-ar',
@@ -158,7 +158,8 @@ SNAPSHOT_KEYS = frozenset({
 EXPERIMENT_KEYS = frozenset({
     'benchmarking_active', 'benchmarking_patch', 'dbms_args', 'ddl_assignments', 'ddl_keys_given',
     'keep_sut', 'load_durability', 'loading_deactivated', 'loading_patch', 'max_experiment_minutes',
-    'max_loading_idle_minutes', 'max_loading_minutes', 'monitor_app_active', 'monitoring_active',
+    'max_loading_idle_minutes', 'max_loading_minutes', 'max_sut_pending_minutes', 'monitor_app_active',
+    'monitoring_active',
     'monitoring_metric_overrides', 'multi_tenant_volume', 'num_tenants', 'query_management',
     'resetscript_active', 'resource_cells', 'resources', 'storage', 'storage_types', 'tenant_per',
     'workload',
