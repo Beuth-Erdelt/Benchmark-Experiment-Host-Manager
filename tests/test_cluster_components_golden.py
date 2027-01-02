@@ -48,6 +48,7 @@ CLUSTER_CALLS = {
 API_CALLS = {
     'get_pods': [], 'get_pod_status': '', 'get_pvc': [], 'get_deployments': [], 'get_services': [],
     'get_stateful_sets': [], 'get_service_endpoints': [],
+    'list_deployments_full': [], 'list_stateful_sets_full': [], 'list_services_full': [], 'list_jobs_full': [],
 }
 #: Methods of the cluster's kubectl (``cluster.exec``) the components call, with their default answer.
 EXEC_CALLS = {'execute_command_in_pod': ('', '', ''), '_port_forward': True}
