@@ -1195,7 +1195,9 @@ There is no exporter, so only cAdvisor metrics are collected.
 `-nw` is the number of members of the replica set, 1 to 7; an odd number is recommended.
 Every member holds all data, so `-nwr` has no effect.
 The write concern is `majority`: on a replica set, a write waits until most members have it on disk, so slow storage makes loading slow.
-An init job creates the replica set. If the workers never become ready, look at its log: `kubectl logs -l app=bexhoma,component=init`.
+An init job creates the replica set, or checks the one that reused volumes hold.
+It fails for more than 7 members, and for volumes of a replica set with other members, e.g. from a run with another `-nw`; remove those volumes with `-rsr`.
+A failed init job ends the experiment after its retries; the reason is in the logs of its pods, stored in the result folder.
 
 License: Server Side Public License (SSPL) v1, no benchmark clause.
 Use the images of the Community Server only: those of MongoDB Enterprise and Atlas Local have other terms.
