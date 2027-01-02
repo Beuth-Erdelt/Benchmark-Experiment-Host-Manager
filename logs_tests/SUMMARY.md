@@ -4,7 +4,7 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**473 passed, 0 failed, 8 warn, 0 unchecked** (481 runs)
+**474 passed, 0 failed, 8 warn, 0 unchecked** (482 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
@@ -377,6 +377,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpch_starrocksclusters3.log | Example-StarRocks.md | 2026-12-30 | 0.15.0 | 2519s |  |
 | passed | docs_tpch_starrocksclusters3_nocache.log | Example-StarRocks.md | 2026-12-30 | 0.15.0 | 678s |  |
 | passed | docs_tpch_starrocksclusters3_nw2.log | Example-StarRocks.md | 2026-12-30 | 0.15.0 | 441s |  |
+| passed | docs_tpch_tidb_tiflash.log | Example-TiDB.md | 2027-01-02 | 0.15.0 | 1843s |  |
 | passed | docs_tpch_trino.log | Example-Trino.md | 2026-12-30 | 0.15.0 | 425s |  |
 | passed | docs_tpch_trino_cache.log | Example-Trino.md | 2026-12-30 | 0.15.0 | 1029s |  |
 | passed | docs_tpch_trino_cluster.log | Example-Trino.md | 2026-12-30 | 0.15.0 | 1082s |  |
