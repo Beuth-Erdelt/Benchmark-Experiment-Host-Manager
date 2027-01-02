@@ -29,7 +29,7 @@ configuration:
       gpu: a100
     requests:
       cpu: '8'
-      gpu: 0
+      gpu: 1
       memory: 16Gi
   service: bexhoma-sut-<configuration>-<code>
   storage_reused: false

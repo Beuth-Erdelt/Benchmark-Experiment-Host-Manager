@@ -195,5 +195,5 @@ spec:
         image: redis:8.10.2
         imagePullPolicy: IfNotPresent
         name: dbms
-      restartPolicy: OnFailure
+      restartPolicy: Never
   ttlSecondsAfterFinished: 300

@@ -62,7 +62,7 @@ This
 * imports TPC-C data for 16 warehouses (`-sf 16`) into a persistent 100Gi volume (`-rsr -rss 100Gi`), which is freshly created
 * runs 2 experiment iterations (`-nc 2`) each with 2 benchmarking configurations (`-nbp 1,2`):
   * 1 pod × 160 threads; then 2 pods × 80 threads each
-  * target is 16×(`-xnbf`) × 1024 (`-xtb`) ops per pod
+  * target is 16×(`-xnbf`) × 1024 (`-xtb`) ops per second for all pods together
   * each stream runs for 5 minutes (`-xsd 5`)
 * monitors SUT metrics (`-m`), application metrics via sidecar (`-ma`), and metrics of the other components (`-mc`)
 * runs at most 10 DBMS at a time (`-ms`)
@@ -5243,7 +5243,7 @@ This
 * loads 3M YCSB rows (`-sf 3`) using 8 loader pods × 64 threads each (`-nlp 8 -nlt 64`) into a fresh 15Gi volume
 * runs YCSB workload A (50% reads, 50% updates), 1M operations (`-xop 1`)
 * two benchmarking configurations: 1 pod × 64 threads, then 8 pods × 8 threads each (`-nbp 1,8 -nbt 64`)
-* target is 2×(`-xnbf`) × 16384 (`-xtb`) ops per pod
+* target is 2×(`-xnbf`) × 16384 (`-xtb`) ops per second for all pods together
 
 The result looks something like
 

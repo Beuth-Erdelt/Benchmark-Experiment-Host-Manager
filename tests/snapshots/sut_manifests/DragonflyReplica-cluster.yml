@@ -413,6 +413,6 @@ spec:
               - redis-cli
               - SAVE
         name: dbms
-      restartPolicy: OnFailure
+      restartPolicy: Never
       terminationGracePeriodSeconds: 180
   ttlSecondsAfterFinished: 300

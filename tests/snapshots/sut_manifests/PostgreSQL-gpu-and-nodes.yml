@@ -171,7 +171,7 @@ spec:
           limits:
             cpu: '8'
             memory: 16Gi
-            nvidia.com/gpu: 0
+            nvidia.com/gpu: 1
           requests:
             cpu: '8'
             memory: 16Gi

@@ -58,7 +58,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument('-xsbs',  '--xscaling-batchsize', help='batch size for insert operations', default="", dest='scaling_batchsize')
     parser.add_argument('-xli',   '--xlogging-interval', help='status logging interval in seconds', default=10, dest='scaling_logging')
     parser.add_argument('-xio',   '--extra-insert-order', help='key insertion order: hashed (uniform) or ordered (sequential)', default='hashed', choices=['hashed', 'ordered'])
-    parser.add_argument('-xtb',   '--xtarget-base', help='base ops-per-second target; multiply by -xnlf/-xnbf factors to get per-pod target', default="16384", dest='target_base')
+    parser.add_argument('-xtb',   '--xtarget-base', help='base ops-per-second target; multiplied by the -xnlf/-xnbf factors, it is the target of all pods (-nlp/-nbp) together', default="16384", dest='target_base')
     parser.add_argument('-xmet',  '--xmax-execution-time', help='maximum execution time in seconds for loading and benchmarking (0 = no limit)', default=0, type=int, dest='max_execution_time')
     return parser
 
@@ -154,7 +154,8 @@ def _add_configurations(experiment, args: argparse.Namespace, operations: int, t
                 # keeps running without resource requests/limits, as before.
                 if getattr(args, 'apply_sut_resources', False):
                     config.set_resources(
-                        requests = {'cpu': args.request_cpu, 'memory': args.request_ram, 'gpu': 0},
+                        requests = {'cpu': args.request_cpu, 'memory': args.request_ram,
+                                    'gpu': config.resources.get('requests', {}).get('gpu', 0)},
                         limits = {'cpu': args.limit_cpu, 'memory': args.limit_ram},
                         )
                 config.set_loading(parallel=pods, num_pods=pods)

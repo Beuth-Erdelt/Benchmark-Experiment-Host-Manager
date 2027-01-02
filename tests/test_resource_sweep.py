@@ -28,6 +28,7 @@ from bexhoma.benchmarks.tpch import cli as tpch
 from bexhoma.benchmarks.ycsb import cli as ycsb
 from bexhoma.benchmarks.tpch.experiment import TpchExperiment
 from bexhoma.benchmarks.ycsb.experiment import YcsbExperiment
+from bexhoma.cli_args import gpu_request
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.object_storage import parse_stores
 
@@ -155,6 +156,26 @@ class TpchSweepTest(_SweepTestBase):
         self.assertEqual(experiment.resources['requests']['memory'], '32Gi')
         self.assertEqual(experiment.storage['storageClassName'], 'cephcsi')
 
+    def test_no_gpu_without_the_node_label(self):
+        config, = self._expanded('-dbms', 'PostgreSQL').values()
+        self.assertEqual(config.resources['requests']['gpu'], 0)
+        self.assertEqual(config.resources['nodeSelector']['gpu'], '')
+        self.assertNotIn('GPU', self.captured.workload['info'])
+
+    def test_gpus_reach_every_configuration_of_a_sweep(self):
+        configs = self._expanded('-dbms', 'PostgreSQL', '-rgt', 'a100', '-rg', '2', '-rr', '32Gi,64Gi', '-rnn', 'n1')
+        self.assertEqual(sorted(configs), ['PostgreSQL-1', 'PostgreSQL-2'])
+        for name, config in configs.items():
+            with self.subTest(name):
+                self.assertEqual(config.resources['requests']['gpu'], 2)
+                self.assertEqual(config.resources['nodeSelector'],
+                                 {'cpu': '', 'gpu': 'a100', 'kubernetes.io/hostname': 'n1'})
+        self.assertIn('SUT requests 2 GPU(s) on a node labeled gpu=a100.', self.captured.workload['info'])
+
+    def test_gpus_without_the_node_label_are_refused(self):
+        with self.assertRaisesRegex(ValueError, 'needs the node label'):
+            self._build('-dbms', 'PostgreSQL', '-rg', '2')
+
     def test_expanding_twice_does_nothing(self):
         experiment = self._build('-dbms', 'MonetDB', '-rr', '32Gi,64Gi')
         experiment.expand_resource_cells()
@@ -182,6 +203,13 @@ class YcsbSweepTest(_SweepTestBase):
         self.assertEqual(configs['MySQL-2'].storage['storageClassName'], 'cephcsi')
         self.assertEqual(configs['MySQL-2'].get_storage_configuration(), 'mysql-2-cephcsi')
 
+    def test_catalog_resources_keep_the_gpus(self):
+        args = ycsb.build_parser().parse_args(['run', '-dbms', 'PostgreSQL', '-rgt', 'a100', '-rc', '8'])
+        args.apply_sut_resources = True
+        ycsb.run(args)
+        self.assertEqual(self.captured.configurations[0].resources['requests'],
+                         {'cpu': '8', 'memory': '16Gi', 'gpu': 1})
+
     def test_catalog_scopes_name_the_expanded_configurations(self):
         """The ``--set`` scopes ``build_ycsb_argv`` emits land on real cells."""
         import copy
@@ -200,6 +228,21 @@ class YcsbSweepTest(_SweepTestBase):
         names = {config.configuration for config in self.captured.configurations}
         self.assertEqual(scopes, {'PostgreSQL-1', 'PostgreSQL-2'})
         self.assertEqual(names, scopes)
+
+
+class GpuRequestTest(unittest.TestCase):
+    """``-rg`` and ``-rgt`` together decide what the SUT requests."""
+
+    def test_values(self):
+        for given, expected in (((None, ''), (0, '')), ((None, 'a100'), (1, 'a100')), (('0', ''), (0, '')),
+                                (('0', 'a100'), (0, 'a100')), (('2', 'a100'), (2, 'a100'))):
+            with self.subTest(given):
+                self.assertEqual(gpu_request(*given), expected)
+
+    def test_refused(self):
+        for given in (('1', ''), ('-1', 'a100'), ('x', 'a100')):
+            with self.subTest(given), self.assertRaises(ValueError):
+                gpu_request(*given)
 
 
 class SupportTest(unittest.TestCase):

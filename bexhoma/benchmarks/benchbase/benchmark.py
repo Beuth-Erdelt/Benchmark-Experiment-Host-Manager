@@ -177,6 +177,6 @@ class Benchbase(Benchmark):
             if args.activate_reset:
                 experiment.workload['info'] += " A reset script (e.g. CHECKPOINT/VACUUM) runs before each benchmarking round."
         if scaling_logging > 0:
-            experiment.workload['info'] += f"\nStatus is logged every {scaling_logging}ms."
+            experiment.workload['info'] += f"\nStatus is logged every {scaling_logging}s."
         experiment.workload['info'] += notes(experiment.cluster.dockers, 'benchbase', args)
 

@@ -270,6 +270,9 @@ The key must match the `dockers` key in `cluster.config` exactly.
 See [Deployment Template Conventions](#deployment-template-conventions) for the full authoring rules.
 
 The template sets the defaults. At runtime, the CLI parameters override the resources of the SUT and worker pods (`-rc`, `-rr`, `-lc`, `-lr`, `-rg`, `-rgt`) and the nodes of the components (`-rnn`, `-rnl`, `-rnb`); a script sets them with `experiment.set_resources(requests=..., limits=..., nodeSelector=...)`, which a configuration can override.
+
+`-rgt <value>` requests GPUs for the SUT pod: the pod is placed on a node with the label `gpu=<value>` and gets a limit for `nvidia.com/gpu`, one GPU or the number given with `-rg` (`-rg 0` only places the pod). `-rg` without `-rgt` is refused. Workers and placeholder SUT pods get no GPU. This is checked on the manifests only; it has not been tested on a node with a GPU yet.
+
 Most templates name the image pull secret `dockerhub` (`imagePullSecrets`); change or remove it to match your cluster.
 
 ---
@@ -553,6 +556,7 @@ Nothing reads the loaded tables to check a load. A load counts as failed if
 Generated raw data (TPC-H, TPC-DS, SSB) is reused only with the completion marker the generator writes after it succeeded; files without it are generated again.
 
 A failed loading job aborts the experiment (with diagnostics). A failed load never labels its volume `loaded=True`; such a volume is not reused, remove it with `-rsr`.
+A failed init job of a cluster (a Job with `component: init` in the template) aborts the experiment in the same way, whether or not a load has started. Such a Job uses `restartPolicy: Never`: with `OnFailure`, Kubernetes removes the pod, and with it the log, when the job finally fails.
 
 ### DDL parameters (`-xddl`)
 

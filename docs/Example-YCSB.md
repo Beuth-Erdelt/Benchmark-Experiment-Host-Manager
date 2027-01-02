@@ -556,7 +556,8 @@ options:
   -rct REQUEST_CPU_TYPE, --request-cpu-type REQUEST_CPU_TYPE
                         require SUT node to carry label cpu=<value>
   -rg REQUEST_GPU, --request-gpu REQUEST_GPU
-                        number of GPUs to request for the SUT pod
+                        number of GPUs to request for the SUT pod; needs -rgt
+                        (default: 1 with -rgt, else none)
   -rgt REQUEST_GPU_TYPE, --request-gpu-type REQUEST_GPU_TYPE
                         require SUT node to carry label gpu=<value>
   -rst REQUEST_STORAGE_TYPE, --request-storage-type REQUEST_STORAGE_TYPE
@@ -663,8 +664,9 @@ options:
                         key insertion order: hashed (uniform) or ordered
                         (sequential)
   -xtb TARGET_BASE, --xtarget-base TARGET_BASE
-                        base ops-per-second target; multiply by -xnlf/-xnbf
-                        factors to get per-pod target
+                        base ops-per-second target; multiplied by the
+                        -xnlf/-xnbf factors, it is the target of all pods
+                        (-nlp/-nbp) together
   -xmet MAX_EXECUTION_TIME, --xmax-execution-time MAX_EXECUTION_TIME
                         maximum execution time in seconds for loading and
                         benchmarking (0 = no limit)

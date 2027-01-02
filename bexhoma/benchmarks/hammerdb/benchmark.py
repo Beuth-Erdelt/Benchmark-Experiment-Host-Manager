@@ -78,7 +78,6 @@ class HammerDB(Benchmark):
         SD = int(args.scaling_duration)
         extra_latency = int(args.extra_latency)
         extra_keying = int(args.extra_keying)
-        datatransfer = args.datatransfer
         num_rampup_time = int(args.num_rampup_time)
         if mode == 'run':
             experiment.set_workload(
@@ -119,8 +118,6 @@ class HammerDB(Benchmark):
                 experiment.workload['info'] += " Benchmarking has keying and thinking times activated."
             if extra_latency:
                 experiment.workload['info'] += " Benchmarking also logs latencies."
-            if datatransfer:
-                experiment.workload['info'] += " Data transfer volume per query is also measured."
             if args.activate_reset:
                 experiment.workload['info'] += " A reset script (e.g. CHECKPOINT/VACUUM) runs before each benchmarking round."
 

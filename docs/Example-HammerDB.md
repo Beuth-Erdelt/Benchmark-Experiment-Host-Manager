@@ -302,8 +302,8 @@ usage: hammerdb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                    [-mtn MULTI_TENANT_NUM] [-mtb MULTI_TENANT_BY] [-mtv] [-rp]
                    [-ex EXPORT] [--set SETS]
                    [-dbms [{PostgreSQL,OrioleDB,MySQL,MariaDB,Citus,SQLServer,OracleDB} ...]]
-                   [-xdt] [-xqr NUM_RUN] [-xrt NUM_RAMPUP_TIME]
-                   [-xsd SCALING_DURATION] [-xlat] [-xkey]
+                   [-xrt NUM_RAMPUP_TIME] [-xsd SCALING_DURATION] [-xlat]
+                   [-xkey]
                    {run,start,load,summary}
 
 Run HammerDB TPC-C benchmarks against a DBMS in Kubernetes. Controls loading
@@ -441,7 +441,8 @@ options:
   -rct REQUEST_CPU_TYPE, --request-cpu-type REQUEST_CPU_TYPE
                         require SUT node to carry label cpu=<value>
   -rg REQUEST_GPU, --request-gpu REQUEST_GPU
-                        number of GPUs to request for the SUT pod
+                        number of GPUs to request for the SUT pod; needs -rgt
+                        (default: 1 with -rgt, else none)
   -rgt REQUEST_GPU_TYPE, --request-gpu-type REQUEST_GPU_TYPE
                         require SUT node to carry label gpu=<value>
   -rst REQUEST_STORAGE_TYPE, --request-storage-type REQUEST_STORAGE_TYPE
@@ -509,11 +510,6 @@ options:
                         .medium=Memory (empty: node disk)
   -dbms [{PostgreSQL,OrioleDB,MySQL,MariaDB,Citus,SQLServer,OracleDB} ...], --dbms [{PostgreSQL,OrioleDB,MySQL,MariaDB,Citus,SQLServer,OracleDB} ...]
                         one or more DBMS engines to test
-  -xdt, --xdata-transfer
-                        also measure data transfer volume per query (not just
-                        execution time)
-  -xqr NUM_RUN, --xnum-query-runs NUM_RUN
-                        number of times to repeat each query
   -xrt NUM_RAMPUP_TIME, --xrampup-time NUM_RAMPUP_TIME
                         ramp-up period in minutes before measurements begin
   -xsd SCALING_DURATION, --xscaling-duration SCALING_DURATION
