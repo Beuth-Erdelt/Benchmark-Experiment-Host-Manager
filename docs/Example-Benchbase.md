@@ -465,7 +465,8 @@ options:
   -rct REQUEST_CPU_TYPE, --request-cpu-type REQUEST_CPU_TYPE
                         require SUT node to carry label cpu=<value>
   -rg REQUEST_GPU, --request-gpu REQUEST_GPU
-                        number of GPUs to request for the SUT pod
+                        number of GPUs to request for the SUT pod; needs -rgt
+                        (default: 1 with -rgt, else none)
   -rgt REQUEST_GPU_TYPE, --request-gpu-type REQUEST_GPU_TYPE
                         require SUT node to carry label gpu=<value>
   -rst REQUEST_STORAGE_TYPE, --request-storage-type REQUEST_STORAGE_TYPE
@@ -557,7 +558,7 @@ options:
   -xsd SCALING_DURATION, --xscaling-duration SCALING_DURATION
                         benchmark duration in minutes
   -xli SCALING_LOGGING, --xlogging-interval SCALING_LOGGING
-                        status logging interval in milliseconds (0 = disabled)
+                        status logging interval in seconds (0 = disabled)
   -xkey, --extra-keying
                         simulate TPC-C keying and think times between
                         transactions
@@ -568,8 +569,9 @@ options:
   -xbt {tpcc,twitter,chbenchmark,ycsb,auctionmark,epinions,hyadapt,noop,otmetrics,resourcestresser,seats,sibench,smallbank,tatp,voter,wikipedia}, --xbenchmark-type {tpcc,twitter,chbenchmark,ycsb,auctionmark,epinions,hyadapt,noop,otmetrics,resourcestresser,seats,sibench,smallbank,tatp,voter,wikipedia}
                         Benchbase benchmark suite to run
   -xtb TARGET_BASE, --xtarget-base TARGET_BASE
-                        base ops-per-second target; multiply by -xnbf factors
-                        to get per-pod target (0 = unlimited)
+                        base ops-per-second target; multiplied by the -xnbf
+                        factors, it is the target of all pods (-nbp) together
+                        (0 = unlimited)
   -xwu WARMUP, --xwarmup WARMUP
                         warmup in seconds before the measured benchmark
                         duration (not part of the results; goodput and

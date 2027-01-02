@@ -293,7 +293,7 @@ spec:
       - command:
         - /bin/bash
         - -ec
-        - "echo \"Starting CockroachDB safe init job...\"\n\nHOST=\"${BEXHOMA_WORKER_FIRST}\"\n\n# The job starts together with the workers; until the first worker\n# resolves and listens, init fails. Retry here instead of failing the\n# container, so a restart of this job means a real failure.\nLIMIT=\"\"\nif command -v timeout >/dev/null 2>&1; then LIMIT=\"timeout 30\"; fi\nfor attempt in $(seq 1 60); do\n  echo \"Attempt $attempt: running init on $HOST ...\"\n  if output=$($LIMIT cockroach init --insecure --host=\"$HOST\" 2>&1); then\n    echo \"$output\"\n    echo \"Cluster init completed.\"\n    exit 0\n  fi\n  echo \"$output\"\n  if echo \"$output\" | grep -q \"already been initialized\"; then\n    echo \"Cluster already initialized. Nothing to do.\"\n    exit 0\n  fi\n  sleep 5\ndone\necho \"Cluster init failed: $HOST not reachable.\"\nexit 1\n"
+        - "echo \"Starting CockroachDB safe init job...\"\n\nHOST=\"${BEXHOMA_WORKER_FIRST}\"\n\n# The job starts together with the workers; until the first worker\n# resolves and listens, init fails. Retry here instead of failing the\n# pod, so a second pod of this job means a real failure.\nLIMIT=\"\"\nif command -v timeout >/dev/null 2>&1; then LIMIT=\"timeout 30\"; fi\nfor attempt in $(seq 1 60); do\n  echo \"Attempt $attempt: running init on $HOST ...\"\n  if output=$($LIMIT cockroach init --insecure --host=\"$HOST\" 2>&1); then\n    echo \"$output\"\n    echo \"Cluster init completed.\"\n    exit 0\n  fi\n  echo \"$output\"\n  if echo \"$output\" | grep -q \"already been initialized\"; then\n    echo \"Cluster already initialized. Nothing to do.\"\n    exit 0\n  fi\n  sleep 5\ndone\necho \"Cluster init failed: $HOST not reachable.\"\nexit 1\n"
         env:
         - name: BEXHOMA_WORKER_FIRST
           value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
@@ -322,7 +322,7 @@ spec:
         image: cockroachdb/cockroach:v24.2.4
         imagePullPolicy: IfNotPresent
         name: cluster-init
-      restartPolicy: OnFailure
+      restartPolicy: Never
   ttlSecondsAfterFinished: 300
 ---
 apiVersion: apps/v1

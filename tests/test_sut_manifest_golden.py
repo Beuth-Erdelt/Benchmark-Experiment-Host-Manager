@@ -203,6 +203,25 @@ def _gpu_and_nodes(cfg):
     cfg.nodes = {'sut': 'database'}
 
 
+def _gpu_on_node(cfg):
+    """-rgt with -rg 2 and -rnn."""
+    _resources(cfg)
+    cfg.set_resources(nodeSelector={'cpu': '', 'gpu': 'a100', 'kubernetes.io/hostname': 'n1'})
+    cfg.resources['requests']['gpu'] = 2
+
+
+def _gpu_without_label(cfg):
+    """GPUs without the label of their node are not requested."""
+    _resources(cfg)
+    cfg.resources['requests']['gpu'] = 1
+
+
+def _gpu_placeholder(cfg):
+    """A placeholder SUT is placed, but gets no GPU."""
+    _gpu_on_node(cfg)
+    cfg.sut_role = 'placeholder'
+
+
 def _placeholder(cfg):
     _resources(cfg)
     cfg.sut_role = 'placeholder'
@@ -274,6 +293,9 @@ OPTION_CASES = {
     'Citus-ephemeral': ('deploymenttemplate-Citus.yml', _ephemeral_workers),
     'Citus-ramdisk': ('deploymenttemplate-Citus.yml', _ramdisk_workers),
     'PostgreSQL-gpu-and-nodes': ('deploymenttemplate-PostgreSQL.yml', _gpu_and_nodes),
+    'PostgreSQL-gpu-on-node': ('deploymenttemplate-PostgreSQL.yml', _gpu_on_node),
+    'PostgreSQL-gpu-without-label': ('deploymenttemplate-PostgreSQL.yml', _gpu_without_label),
+    'PostgreSQL-gpu-placeholder': ('deploymenttemplate-PostgreSQL.yml', _gpu_placeholder),
     'PostgreSQL-placeholder': ('deploymenttemplate-PostgreSQL.yml', _placeholder),
     'Cassandra-datasource': ('deploymenttemplate-Cassandra.yml', _datasource),
     'PGBouncer-pool': ('deploymenttemplate-PGBouncer.yml', _pool),

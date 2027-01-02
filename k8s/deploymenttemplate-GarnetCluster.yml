@@ -287,5 +287,5 @@ spec:
             valkey-cli -h $node -p 6379 cluster info
             valkey-cli -h $node -p 6379 cluster nodes
             echo "Redis Cluster is ready!"
-      restartPolicy: OnFailure
+      restartPolicy: Never   # a failed pod stays with its log, the job starts a new one
   ttlSecondsAfterFinished: 300  # Deletes the job and pods 300 seconds after completion

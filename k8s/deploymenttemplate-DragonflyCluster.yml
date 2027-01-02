@@ -326,6 +326,6 @@ spec:
               redis-cli -h ${NODES[0]} -p $PORT CLUSTER NODES
 
               echo "Dragonfly cluster formation complete!"
-      restartPolicy: OnFailure
+      restartPolicy: Never   # a failed pod stays with its log, the job starts a new one
       terminationGracePeriodSeconds: 180
   ttlSecondsAfterFinished: 300  # Deletes the job and pods 300 seconds after completion

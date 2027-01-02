@@ -231,7 +231,7 @@ spec:
     metadata:
       labels: {app: bexhoma, component: init, configuration: default, experiment: default}
     spec:
-      restartPolicy: OnFailure
+      restartPolicy: Never   # a failed pod stays with its log, the job starts a new one
       containers:
       - name: cluster-init
         image: cockroachdb/cockroach:v24.2.4
@@ -252,7 +252,7 @@ spec:
 
             # The job starts together with the workers; until the first worker
             # resolves and listens, init fails. Retry here instead of failing the
-            # container, so a restart of this job means a real failure.
+            # pod, so a second pod of this job means a real failure.
             LIMIT=""
             if command -v timeout >/dev/null 2>&1; then LIMIT="timeout 30"; fi
             for attempt in $(seq 1 60); do
