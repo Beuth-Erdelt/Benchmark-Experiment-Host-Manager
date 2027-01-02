@@ -805,6 +805,32 @@
   - - delete_pod_disruption_budgets
     - - app=bexhoma,component=sut,experiment=42,configuration=pg-1
     - {}
+  - - jobs.get_jobs
+    - []
+    - app: bexhoma
+      component: sut
+      experiment: '42'
+      configuration: pg-1
+  - - api.list_deployments_full
+    - []
+    - app: bexhoma
+      experiment: '42'
+      configuration: pg-1
+  - - api.list_stateful_sets_full
+    - []
+    - app: bexhoma
+      experiment: '42'
+      configuration: pg-1
+  - - api.list_services_full
+    - []
+    - app: bexhoma
+      experiment: '42'
+      configuration: pg-1
+  - - api.list_jobs_full
+    - []
+    - app: bexhoma
+      experiment: '42'
+      configuration: pg-1
   - - api.get_deployments
     - []
     - app: bexhoma
@@ -835,6 +861,12 @@
   - - delete_pod_disruption_budgets
     - - app=bexhoma,component=worker,experiment=42,configuration=pg-1
     - {}
+  - - jobs.get_jobs
+    - []
+    - app: bexhoma
+      component: worker
+      experiment: '42'
+      configuration: pg-1
   - - api.get_deployments
     - []
     - app: bexhoma
@@ -859,6 +891,12 @@
   - - delete_pod_disruption_budgets
     - - app=bexhoma,component=pool,experiment=42,configuration=pg-1
     - {}
+  - - jobs.get_jobs
+    - []
+    - app: bexhoma
+      component: pool
+      experiment: '42'
+      configuration: pg-1
 - step: stop_sut worker
   result: null
   printed: []
@@ -887,6 +925,12 @@
   - - delete_pod_disruption_budgets
     - - component=worker,configuration=pg-1
     - {}
+  - - jobs.get_jobs
+    - []
+    - app: ''
+      component: worker
+      experiment: ''
+      configuration: pg-1
 - step: stop_loading
   result: null
   printed:

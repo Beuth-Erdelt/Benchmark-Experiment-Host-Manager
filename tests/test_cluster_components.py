@@ -12,6 +12,7 @@ import contextlib
 import io
 import os
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 from bexhoma.cluster.api import ClusterApi
@@ -86,6 +87,65 @@ class ComponentsTest(unittest.TestCase):
                 cluster.jobs.delete_job.assert_called_once_with('job-1')
                 cluster.jobs.get_job_pods.assert_called_once_with('bexhoma', component, '42', 'pg-1')
                 cluster.delete_pod.assert_called_once_with('pod-1')
+
+    def _stopped_by_stop_sut(self, objects, **selectors):
+        """Names deleted by ``stop_sut()`` in a cluster with these objects, per kind.
+
+        :param objects: kind -> list of (name, labels).
+        """
+        def matching(kind, wanted):
+            return [(name, labels) for name, labels in objects.get(kind, [])
+                    if all(labels.get(key) == value for key, value in wanted.items() if value)]
+
+        def names(kind):
+            return lambda **wanted: [name for name, _ in matching(kind, wanted)]
+
+        def full(kind):
+            return lambda **wanted: [SimpleNamespace(metadata=SimpleNamespace(name=name, labels=labels))
+                                     for name, labels in matching(kind, wanted)]
+
+        deleted = {kind: [] for kind in ('deployment', 'stateful_set', 'service', 'job')}
+        cluster = SimpleNamespace(
+            api=SimpleNamespace(
+                get_deployments=names('deployment'), get_stateful_sets=names('stateful_set'),
+                get_services=names('service'),
+                list_deployments_full=full('deployment'), list_stateful_sets_full=full('stateful_set'),
+                list_services_full=full('service'), list_jobs_full=full('job')),
+            jobs=SimpleNamespace(get_jobs=names('job'), delete_job=deleted['job'].append),
+            delete_deployment=deleted['deployment'].append, delete_stateful_set=deleted['stateful_set'].append,
+            delete_service=deleted['service'].append, delete_pod_disruption_budgets=mock.Mock())
+        ClusterComponents(cluster).stop_sut(**selectors)
+        return {kind: sorted(found) for kind, found in deleted.items()}
+
+    @staticmethod
+    def _labels(component, configuration='TiDB-1'):
+        return {'app': 'bexhoma', 'component': component, 'configuration': configuration, 'experiment': '42'}
+
+    def test_stop_sut_stops_components_with_names_of_their_own(self):
+        """TiDB's pd and tikv, the fe of StarRocks and Doris, and a cluster's init job."""
+        deleted = self._stopped_by_stop_sut({
+            'deployment': [('sut', self._labels('sut'))],
+            'stateful_set': [(name, self._labels(name)) for name in ('pd', 'tikv', 'fe', 'worker')],
+            'service': [('svc-pd', self._labels('pd')), ('svc-only', self._labels('only-a-service'))],
+            'job': [('init', self._labels('init'))]})
+        self.assertEqual(deleted, {
+            'deployment': ['sut'], 'stateful_set': ['fe', 'pd', 'tikv', 'worker'],
+            'service': ['svc-only', 'svc-pd'], 'job': ['init']})
+
+    def test_stop_sut_keeps_what_is_not_of_a_sut(self):
+        """Services of the whole cluster stay; monitoring, loading and benchmarker have a stop of their own."""
+        others = ('dashboard', 'messagequeue', 'objectstore', 'monitoring', 'loading', 'benchmarker')
+        cluster_wide = {'app': 'bexhoma', 'component': 'something-new', 'experiment': 'default'}
+        objects = [(name, self._labels(name)) for name in others] + [('something-new', cluster_wide), ('bare', {})]
+        deleted = self._stopped_by_stop_sut(
+            {kind: objects for kind in ('deployment', 'stateful_set', 'service', 'job')})
+        self.assertEqual(deleted, {'deployment': [], 'stateful_set': [], 'service': [], 'job': []})
+
+    def test_stop_sut_of_one_configuration(self):
+        deleted = self._stopped_by_stop_sut({'stateful_set': [
+            ('pd-1', self._labels('pd')), ('pd-2', self._labels('pd', 'TiDB-2')),
+            ('fe-2', self._labels('fe', 'StarRocks-1'))]}, configuration='TiDB-1')
+        self.assertEqual(deleted['stateful_set'], ['pd-1'])
 
     def test_cluster_object_has_its_components(self):
         cluster = Kubernetes(os.path.join(_REPO, 'k8s-cluster.config'), context='none', connect=False)

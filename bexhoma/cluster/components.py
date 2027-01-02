@@ -44,6 +44,9 @@ COMPONENT_TIMEOUT_SECONDS = 900
 #: Seconds until a component counts as rejected: its manifest was refused and nothing of it exists.
 COMPONENT_REJECTED_SECONDS = 60
 
+#: Components that do not belong to a SUT: those of the whole cluster stay, the others have a stop of their own.
+NOT_SUT_COMPONENTS = frozenset({'dashboard', 'messagequeue', 'objectstore', 'monitoring', 'loading', 'benchmarker'})
+
 
 class ClusterComponents:
     """Components of the experiments in the cluster (``cluster.components``).
@@ -424,11 +427,35 @@ class ClusterComponents:
         ):
             self._cluster.delete_service(service)
 
+    def _further_sut_components(self, app='', experiment='', configuration='') -> list[str]:
+        """
+        Return the components of the SUTs in the cluster besides ``sut`` itself.
+
+        A DBMS names its components freely (e.g. ``pd`` and ``tikv`` of TiDB, ``fe`` of
+        StarRocks), so they are read from the labels of what is there. Objects without a
+        ``configuration`` label belong to the whole cluster and are left out.
+
+        :param app: ``app`` label value.
+        :param experiment: Filter by experiment code (optional).
+        :param configuration: Filter by DBMS configuration name (optional).
+        :return: ``worker`` and ``pool``, then the others found, sorted.
+        """
+        api = self._cluster.api
+        found = set()
+        for list_objects in (api.list_deployments_full, api.list_stateful_sets_full,
+                             api.list_services_full, api.list_jobs_full):
+            for item in list_objects(app=app, experiment=experiment, configuration=configuration) or []:
+                labels = item.metadata.labels or {}
+                if labels.get('component') and labels.get('configuration'):
+                    found.add(labels['component'])
+        return ['worker', 'pool'] + sorted(found - NOT_SUT_COMPONENTS - {'sut', 'worker', 'pool'})
+
     def stop_sut(self, app='', component='sut', experiment='', configuration=''):
         """
-        Stop all SUT Deployments, StatefulSets, Services and PodDisruptionBudgets in the cluster.
+        Stop all SUT Deployments, StatefulSets, Services, PodDisruptionBudgets and Jobs in the cluster.
 
-        When ``component='sut'``, worker and pool sub-components are recursively stopped.
+        When ``component='sut'``, all further components of the SUTs are stopped, too
+        (workers, pools and whatever else the DBMS consists of). Volumes are kept.
 
         :param app: ``app`` label value.
         :param component: Component label.  Defaults to ``sut``.
@@ -450,9 +477,14 @@ class ClusterComponents:
         labels = {'app': app, 'component': component, 'experiment': experiment, 'configuration': configuration}
         self._cluster.delete_pod_disruption_budgets(
             ",".join(f"{key}={value}" for key, value in labels.items() if value))
+        # e.g. the init job of a cluster
+        for job in self._cluster.jobs.get_jobs(
+            app=app, component=component, experiment=experiment, configuration=configuration
+        ) or []:
+            self._cluster.jobs.delete_job(job)
         if component == 'sut':
-            self.stop_sut(app=app, component='worker', experiment=experiment, configuration=configuration)
-            self.stop_sut(app=app, component='pool', experiment=experiment, configuration=configuration)
+            for further in self._further_sut_components(app, experiment, configuration):
+                self.stop_sut(app=app, component=further, experiment=experiment, configuration=configuration)
 
     def stop_benchmarker(self, experiment='', configuration=''):
         """

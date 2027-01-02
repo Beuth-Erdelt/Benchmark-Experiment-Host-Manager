@@ -54,7 +54,10 @@ creating new components after they've been removed.
 
 `bexhoma stop` without `-e` and `-c` stops all experiments of the namespace, also those of
 other people who share it. It lists them and asks first. In a script there is nobody to
-ask: it stops nothing and exits with 1, unless `-y` is given.
+ask: it stops nothing and exits with 1, unless `-y` is given. All components of a DBMS are
+stopped, also those with names of their own (e.g. `pd` and `tikv` of TiDB). The dashboard,
+the message queue, the object store and all volumes are kept.
+`bexhoma stop -c PostgreSQL-1` does the same for one DBMS only.
 
 ## status
 
